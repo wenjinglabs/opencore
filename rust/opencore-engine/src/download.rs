@@ -1,0 +1,1131 @@
+//! Multi-source async downloader with HTTP Range resume, streaming hashing and
+//! atomic read-only commit.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use futures_util::StreamExt;
+use reqwest::header::{CONTENT_RANGE, RANGE};
+use reqwest::StatusCode;
+use sha1::{Digest as _, Sha1};
+use sha2::Sha256;
+use tokio::io::AsyncWriteExt;
+
+const DEFAULT_MAX_CONCURRENCY: usize = 8;
+const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const PART_SUFFIX: &str = ".part";
+
+/// Tunables for [`Downloader`].
+#[derive(Debug, Clone)]
+pub struct DownloaderConfig {
+    /// Maximum number of files downloaded concurrently by [`Downloader::download_many`].
+    pub max_concurrency: usize,
+    pub connect_timeout: Duration,
+    pub user_agent: String,
+}
+
+impl Default for DownloaderConfig {
+    fn default() -> Self {
+        Self {
+            max_concurrency: DEFAULT_MAX_CONCURRENCY,
+            connect_timeout: DEFAULT_CONNECT_TIMEOUT,
+            user_agent: format!("opencore/{}", env!("CARGO_PKG_VERSION")),
+        }
+    }
+}
+
+/// Why a single download source failed (mirrors are tried in order).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SourceFailureKind {
+    Http { status: u16 },
+    ChecksumMismatch { expected: String, actual: String },
+    SizeMismatch { expected: u64, actual: u64 },
+    Protocol(String),
+    Transport(String),
+    LocalIo(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceFailure {
+    pub url: String,
+    pub kind: SourceFailureKind,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum DownloadError {
+    #[error("no download sources configured")]
+    NoSources,
+    #[error("failed to build HTTP client: {0}")]
+    Client(String),
+    #[error("local IO error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("all download sources failed: {failures:?}")]
+    AllSourcesFailed { failures: Vec<SourceFailure> },
+}
+
+/// One file to download. Sources are tried in order; earlier entries win.
+#[derive(Debug, Clone)]
+pub struct DownloadRequest {
+    pub sources: Vec<String>,
+    pub destination: PathBuf,
+    /// Expected lowercase hex SHA-1, verified while streaming.
+    pub expected_sha1: Option<String>,
+    /// Expected lowercase hex SHA-256, verified while streaming.
+    pub expected_sha256: Option<String>,
+    /// Expected final file size in bytes.
+    pub expected_size: Option<u64>,
+}
+
+impl DownloadRequest {
+    pub fn new(
+        destination: impl Into<PathBuf>,
+        sources: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        Self {
+            sources: sources.into_iter().map(Into::into).collect(),
+            destination: destination.into(),
+            expected_sha1: None,
+            expected_sha256: None,
+            expected_size: None,
+        }
+    }
+
+    pub fn with_sha1(mut self, sha1: impl Into<String>) -> Self {
+        self.expected_sha1 = Some(sha1.into());
+        self
+    }
+
+    pub fn with_sha256(mut self, sha256: impl Into<String>) -> Self {
+        self.expected_sha256 = Some(sha256.into());
+        self
+    }
+
+    pub fn with_expected_size(mut self, size: u64) -> Self {
+        self.expected_size = Some(size);
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DownloadResult {
+    pub path: PathBuf,
+    pub bytes: u64,
+    pub sha1: Option<String>,
+    pub sha256: Option<String>,
+    pub source: String,
+    /// Bytes that were already present in the `.part` file before this attempt.
+    pub resumed_from: u64,
+}
+
+/// Async downloader sharing one HTTP/2 connection-pooled client.
+#[derive(Clone)]
+pub struct Downloader {
+    client: reqwest::Client,
+    config: DownloaderConfig,
+}
+
+impl Downloader {
+    pub fn new(config: DownloaderConfig) -> Result<Self, DownloadError> {
+        let client = reqwest::Client::builder()
+            .user_agent(config.user_agent.clone())
+            .connect_timeout(config.connect_timeout)
+            .build()
+            .map_err(|err| DownloadError::Client(err.to_string()))?;
+        Ok(Self { client, config })
+    }
+
+    pub fn with_default_config() -> Result<Self, DownloadError> {
+        Self::new(DownloaderConfig::default())
+    }
+
+    /// Downloads one file, falling back through `request.sources` in order.
+    pub async fn download(
+        &self,
+        request: DownloadRequest,
+    ) -> Result<DownloadResult, DownloadError> {
+        if request.sources.is_empty() {
+            return Err(DownloadError::NoSources);
+        }
+        if let Some(parent) = request.destination.parent() {
+            if !parent.as_os_str().is_empty() {
+                tokio::fs::create_dir_all(parent).await?;
+            }
+        }
+        let part = part_path(&request.destination);
+        let mut failures = Vec::new();
+        for url in &request.sources {
+            match download_from_source(&self.client, url, &request, &part).await {
+                Ok(result) => return Ok(result),
+                Err(kind) => failures.push(SourceFailure {
+                    url: url.clone(),
+                    kind,
+                }),
+            }
+        }
+        Err(DownloadError::AllSourcesFailed { failures })
+    }
+
+    /// Fetches a small text document (e.g. JSON manifests) through the shared client.
+    pub async fn fetch_text(&self, url: &str) -> Result<String, DownloadError> {
+        let failure = |kind: SourceFailureKind| DownloadError::AllSourcesFailed {
+            failures: vec![SourceFailure {
+                url: url.to_string(),
+                kind,
+            }],
+        };
+        let response = self
+            .client
+            .get(url)
+            .send()
+            .await
+            .map_err(|err| failure(SourceFailureKind::Transport(err.to_string())))?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(failure(SourceFailureKind::Http {
+                status: status.as_u16(),
+            }));
+        }
+        response
+            .text()
+            .await
+            .map_err(|err| failure(SourceFailureKind::Transport(err.to_string())))
+    }
+
+    /// Downloads multiple files concurrently (bounded by `max_concurrency`),
+    /// returning results in the same order as `requests`.
+    pub async fn download_many(
+        &self,
+        requests: Vec<DownloadRequest>,
+    ) -> Vec<Result<DownloadResult, DownloadError>> {
+        let concurrency = self.config.max_concurrency.max(1);
+        futures_util::stream::iter(requests.into_iter().map(|request| {
+            let downloader = self.clone();
+            async move { downloader.download(request).await }
+        }))
+        .buffered(concurrency)
+        .collect()
+        .await
+    }
+}
+
+async fn download_from_source(
+    client: &reqwest::Client,
+    url: &str,
+    request: &DownloadRequest,
+    part: &Path,
+) -> Result<DownloadResult, SourceFailureKind> {
+    // A stale or oversized `.part` can trigger 416; restart once from scratch.
+    for fresh_attempt in 0..2 {
+        let existing_len = match tokio::fs::metadata(part).await {
+            Ok(meta) if meta.is_file() => meta.len(),
+            _ => 0,
+        };
+        let mut builder = client.get(url);
+        if existing_len > 0 {
+            builder = builder.header(RANGE, format!("bytes={existing_len}-"));
+        }
+        let response = builder
+            .send()
+            .await
+            .map_err(|err| SourceFailureKind::Transport(err.to_string()))?;
+        let status = response.status();
+
+        if status == StatusCode::RANGE_NOT_SATISFIABLE && existing_len > 0 && fresh_attempt == 0 {
+            remove_file_if_exists(part).await.map_err(io_failure)?;
+            continue;
+        }
+
+        let append = match status {
+            StatusCode::PARTIAL_CONTENT => {
+                let header = response.headers().get(CONTENT_RANGE);
+                validate_content_range(header, existing_len)?;
+                true
+            }
+            StatusCode::OK => false,
+            other => {
+                return Err(SourceFailureKind::Http {
+                    status: other.as_u16(),
+                })
+            }
+        };
+        let resumed_from = if append { existing_len } else { 0 };
+
+        let mut hasher = StreamingHasher::new(
+            request.expected_sha1.is_some(),
+            request.expected_sha256.is_some(),
+        );
+        let mut file = if append && resumed_from > 0 {
+            let file = tokio::fs::OpenOptions::new()
+                .append(true)
+                .open(part)
+                .await
+                .map_err(io_failure)?;
+            hash_existing_part(part, resumed_from, &mut hasher).await?;
+            file
+        } else {
+            tokio::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(part)
+                .await
+                .map_err(io_failure)?
+        };
+
+        let mut downloaded = 0u64;
+        let mut stream = response.bytes_stream();
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|err| SourceFailureKind::Transport(err.to_string()))?;
+            file.write_all(&chunk).await.map_err(io_failure)?;
+            hasher.update(&chunk);
+            downloaded += chunk.len() as u64;
+        }
+        file.flush().await.map_err(io_failure)?;
+        file.sync_all().await.map_err(io_failure)?;
+        drop(file);
+
+        let total = resumed_from + downloaded;
+        if let Some(expected) = request.expected_size {
+            if total != expected {
+                let _ = tokio::fs::remove_file(part).await;
+                return Err(SourceFailureKind::SizeMismatch {
+                    expected,
+                    actual: total,
+                });
+            }
+        }
+
+        let (actual_sha1, actual_sha256) = hasher.finish_hex();
+        for (expected, actual) in [
+            (request.expected_sha1.as_deref(), actual_sha1.as_deref()),
+            (request.expected_sha256.as_deref(), actual_sha256.as_deref()),
+        ] {
+            if let Some(expected) = expected {
+                let actual = actual.unwrap_or_default();
+                if !actual.eq_ignore_ascii_case(expected) {
+                    let _ = tokio::fs::remove_file(part).await;
+                    return Err(SourceFailureKind::ChecksumMismatch {
+                        expected: expected.to_string(),
+                        actual: actual.to_string(),
+                    });
+                }
+            }
+        }
+
+        // Atomic commit: mark the complete `.part` read-only, then rename over destination.
+        set_readonly_0444(part).map_err(io_failure)?;
+        if tokio::fs::try_exists(&request.destination)
+            .await
+            .map_err(io_failure)?
+        {
+            remove_file_force(&request.destination)
+                .await
+                .map_err(io_failure)?;
+        }
+        tokio::fs::rename(part, &request.destination)
+            .await
+            .map_err(io_failure)?;
+
+        return Ok(DownloadResult {
+            path: request.destination.clone(),
+            bytes: total,
+            sha1: requested_hash(request.expected_sha1.as_ref(), actual_sha1),
+            sha256: requested_hash(request.expected_sha256.as_ref(), actual_sha256),
+            source: url.to_string(),
+            resumed_from,
+        });
+    }
+
+    Err(SourceFailureKind::Protocol(
+        "range not satisfiable after restart".to_string(),
+    ))
+}
+
+fn requested_hash(expected: Option<&String>, actual: Option<String>) -> Option<String> {
+    expected.map(|_| actual.unwrap_or_default())
+}
+
+struct StreamingHasher {
+    sha1: Option<Sha1>,
+    sha256: Option<Sha256>,
+}
+
+impl StreamingHasher {
+    fn new(sha1: bool, sha256: bool) -> Self {
+        Self {
+            sha1: sha1.then(Sha1::new),
+            sha256: sha256.then(Sha256::new),
+        }
+    }
+
+    fn update(&mut self, data: &[u8]) {
+        if let Some(hasher) = &mut self.sha1 {
+            hasher.update(data);
+        }
+        if let Some(hasher) = &mut self.sha256 {
+            hasher.update(data);
+        }
+    }
+
+    fn finish_hex(self) -> (Option<String>, Option<String>) {
+        (
+            self.sha1.map(|hasher| hex_lower(&hasher.finalize())),
+            self.sha256.map(|hasher| hex_lower(&hasher.finalize())),
+        )
+    }
+}
+
+async fn hash_existing_part(
+    part: &Path,
+    existing_len: u64,
+    hasher: &mut StreamingHasher,
+) -> Result<(), SourceFailureKind> {
+    use tokio::io::AsyncReadExt;
+
+    let mut file = tokio::fs::File::open(part).await.map_err(io_failure)?;
+    let mut remaining = existing_len;
+    let mut buffer = vec![0u8; 64 * 1024];
+    while remaining > 0 {
+        let to_read = remaining.min(buffer.len() as u64) as usize;
+        let read = file
+            .read(&mut buffer[..to_read])
+            .await
+            .map_err(io_failure)?;
+        if read == 0 {
+            return Err(SourceFailureKind::LocalIo(format!(
+                "partial file is shorter than expected ({existing_len} bytes)"
+            )));
+        }
+        hasher.update(&buffer[..read]);
+        remaining -= read as u64;
+    }
+    Ok(())
+}
+
+fn validate_content_range(
+    header: Option<&reqwest::header::HeaderValue>,
+    expected_start: u64,
+) -> Result<(), SourceFailureKind> {
+    let raw = header
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(|| SourceFailureKind::Protocol("missing Content-Range".to_string()))?;
+    let range = raw
+        .strip_prefix("bytes ")
+        .ok_or_else(|| SourceFailureKind::Protocol(format!("bad Content-Range: {raw}")))?;
+    let start = range
+        .split('-')
+        .next()
+        .and_then(|value| value.parse::<u64>().ok())
+        .ok_or_else(|| SourceFailureKind::Protocol(format!("bad Content-Range: {raw}")))?;
+    if start != expected_start {
+        return Err(SourceFailureKind::Protocol(format!(
+            "Content-Range starts at {start}, expected {expected_start}"
+        )));
+    }
+    Ok(())
+}
+
+fn part_path(destination: &Path) -> PathBuf {
+    let mut name = destination.as_os_str().to_os_string();
+    name.push(PART_SUFFIX);
+    PathBuf::from(name)
+}
+
+fn hex_lower(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push(HEX[(byte >> 4) as usize] as char);
+        out.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    out
+}
+
+fn io_failure(err: std::io::Error) -> SourceFailureKind {
+    SourceFailureKind::LocalIo(err.to_string())
+}
+
+async fn remove_file_if_exists(path: &Path) -> std::io::Result<()> {
+    match tokio::fs::remove_file(path).await {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err),
+    }
+}
+
+pub(crate) async fn remove_file_force(path: &Path) -> std::io::Result<()> {
+    match tokio::fs::remove_file(path).await {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {
+            clear_readonly(path)?;
+            match tokio::fs::remove_file(path).await {
+                Ok(()) => Ok(()),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(err) => Err(err),
+            }
+        }
+        Err(err) => Err(err),
+    }
+}
+
+#[cfg(unix)]
+pub(crate) fn set_readonly_0444(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o444))
+}
+
+#[cfg(not(unix))]
+pub(crate) fn set_readonly_0444(path: &Path) -> std::io::Result<()> {
+    let mut permissions = std::fs::metadata(path)?.permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(path, permissions)
+}
+
+#[cfg(unix)]
+fn clear_readonly(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o644))
+}
+
+#[cfg(not(unix))]
+#[allow(clippy::permissions_set_readonly_false)] // Windows: clear the read-only attribute only
+fn clear_readonly(path: &Path) -> std::io::Result<()> {
+    let mut permissions = std::fs::metadata(path)?.permissions();
+    permissions.set_readonly(false);
+    std::fs::set_permissions(path, permissions)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::{HashMap, HashSet};
+    use std::net::SocketAddr;
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::{TcpListener, TcpStream};
+    use tokio::task::JoinHandle;
+
+    #[derive(Clone, Default)]
+    struct MockRoute {
+        body: Vec<u8>,
+        status: Option<u16>,
+        ignore_range: bool,
+        delay_ms: u64,
+        drop_once_after: Option<usize>,
+    }
+
+    impl MockRoute {
+        fn ok(body: impl Into<Vec<u8>>) -> Self {
+            Self {
+                body: body.into(),
+                ..Self::default()
+            }
+        }
+
+        fn status(status: u16) -> Self {
+            Self {
+                status: Some(status),
+                ..Self::default()
+            }
+        }
+
+        fn ignoring_range(mut self) -> Self {
+            self.ignore_range = true;
+            self
+        }
+
+        fn delayed(mut self, delay_ms: u64) -> Self {
+            self.delay_ms = delay_ms;
+            self
+        }
+
+        fn drop_first_after(mut self, bytes: usize) -> Self {
+            self.drop_once_after = Some(bytes);
+            self
+        }
+    }
+
+    #[derive(Default)]
+    struct MockShared {
+        routes: Mutex<HashMap<String, MockRoute>>,
+        dropped_once: Mutex<HashSet<String>>,
+        range_headers: Mutex<Vec<String>>,
+        request_paths: Mutex<Vec<String>>,
+        active: AtomicUsize,
+        max_active: AtomicUsize,
+    }
+
+    struct MockServer {
+        addr: SocketAddr,
+        shared: Arc<MockShared>,
+        task: JoinHandle<()>,
+    }
+
+    impl MockServer {
+        async fn start() -> Self {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let shared = Arc::new(MockShared::default());
+            let server_shared = Arc::clone(&shared);
+            let task = tokio::spawn(async move {
+                while let Ok((mut socket, _)) = listener.accept().await {
+                    let shared = Arc::clone(&server_shared);
+                    tokio::spawn(async move {
+                        handle_connection(&mut socket, &shared).await;
+                    });
+                }
+            });
+            Self { addr, shared, task }
+        }
+
+        fn url(&self, path: &str) -> String {
+            format!("http://{}{path}", self.addr)
+        }
+
+        fn route(&self, path: &str, route: MockRoute) {
+            self.shared
+                .routes
+                .lock()
+                .unwrap()
+                .insert(path.to_string(), route);
+        }
+
+        fn range_headers(&self) -> Vec<String> {
+            self.shared.range_headers.lock().unwrap().clone()
+        }
+
+        fn max_active(&self) -> usize {
+            self.shared.max_active.load(Ordering::SeqCst)
+        }
+    }
+
+    impl Drop for MockServer {
+        fn drop(&mut self) {
+            self.task.abort();
+        }
+    }
+
+    async fn handle_connection(socket: &mut TcpStream, shared: &MockShared) {
+        let mut buf = Vec::new();
+        let mut tmp = [0u8; 1024];
+        while !buf.windows(4).any(|window| window == b"\r\n\r\n") {
+            match socket.read(&mut tmp).await {
+                Ok(0) | Err(_) => return,
+                Ok(n) => {
+                    buf.extend_from_slice(&tmp[..n]);
+                    if buf.len() > 64 * 1024 {
+                        return;
+                    }
+                }
+            }
+        }
+
+        let text = String::from_utf8_lossy(&buf);
+        let mut lines = text.split("\r\n");
+        let Some(request_line) = lines.next() else {
+            return;
+        };
+        let mut parts = request_line.split_whitespace();
+        let _method = parts.next();
+        let Some(path) = parts.next() else {
+            return;
+        };
+        let path = path.to_string();
+        let mut headers = HashMap::new();
+        for line in lines {
+            if line.is_empty() {
+                break;
+            }
+            if let Some((name, value)) = line.split_once(':') {
+                headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_string());
+            }
+        }
+
+        shared.request_paths.lock().unwrap().push(path.clone());
+        let route = shared.routes.lock().unwrap().get(&path).cloned();
+        let current = shared.active.fetch_add(1, Ordering::SeqCst) + 1;
+        shared.max_active.fetch_max(current, Ordering::SeqCst);
+        let _ = write_response(socket, shared, &path, &headers, route).await;
+        shared.active.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    async fn write_response(
+        socket: &mut TcpStream,
+        shared: &MockShared,
+        path: &str,
+        headers: &HashMap<String, String>,
+        route: Option<MockRoute>,
+    ) -> std::io::Result<()> {
+        let Some(route) = route else {
+            return write_status_only(socket, 404).await;
+        };
+        if let Some(status) = route.status {
+            return write_status_only(socket, status).await;
+        }
+        if route.delay_ms > 0 {
+            tokio::time::sleep(Duration::from_millis(route.delay_ms)).await;
+        }
+        if let Some(range) = headers.get("range") {
+            shared.range_headers.lock().unwrap().push(range.clone());
+        }
+        if let Some(after) = route.drop_once_after {
+            let first = shared.dropped_once.lock().unwrap().insert(path.to_string());
+            if first {
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    route.body.len()
+                );
+                socket.write_all(head.as_bytes()).await?;
+                socket
+                    .write_all(&route.body[..after.min(route.body.len())])
+                    .await?;
+                socket.flush().await?;
+                return Ok(());
+            }
+        }
+
+        let range_start = if route.ignore_range {
+            None
+        } else {
+            headers
+                .get("range")
+                .and_then(|value| parse_range_start(value))
+        };
+        if let Some(start) = range_start {
+            if start >= route.body.len() {
+                let head = format!(
+                    "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    route.body.len()
+                );
+                socket.write_all(head.as_bytes()).await?;
+                socket.flush().await?;
+                return Ok(());
+            }
+            let slice = &route.body[start..];
+            let head = format!(
+                "HTTP/1.1 206 Partial Content\r\nContent-Length: {}\r\nContent-Range: bytes {}-{}/{}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+                slice.len(),
+                start,
+                route.body.len() - 1,
+                route.body.len()
+            );
+            socket.write_all(head.as_bytes()).await?;
+            socket.write_all(slice).await?;
+            socket.flush().await?;
+            return Ok(());
+        }
+
+        let head = format!(
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+            route.body.len()
+        );
+        socket.write_all(head.as_bytes()).await?;
+        socket.write_all(&route.body).await?;
+        socket.flush().await?;
+        Ok(())
+    }
+
+    async fn write_status_only(socket: &mut TcpStream, status: u16) -> std::io::Result<()> {
+        let head =
+            format!("HTTP/1.1 {status} Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        socket.write_all(head.as_bytes()).await?;
+        socket.flush().await?;
+        Ok(())
+    }
+
+    fn parse_range_start(value: &str) -> Option<usize> {
+        value
+            .strip_prefix("bytes=")?
+            .strip_suffix('-')?
+            .parse::<usize>()
+            .ok()
+    }
+
+    static TEST_DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    struct TestDir {
+        root: PathBuf,
+    }
+
+    impl TestDir {
+        fn new() -> Self {
+            let id = TEST_DIR_COUNTER.fetch_add(1, Ordering::SeqCst);
+            let root = std::env::temp_dir().join(format!(
+                "opencore-download-test-{}-{id}",
+                std::process::id()
+            ));
+            std::fs::create_dir_all(&root).unwrap();
+            Self { root }
+        }
+
+        fn path(&self, name: &str) -> PathBuf {
+            self.root.join(name)
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            clear_readonly_recursive(&self.root);
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+
+    fn clear_readonly_recursive(path: &Path) {
+        let Ok(meta) = std::fs::symlink_metadata(path) else {
+            return;
+        };
+        if meta.is_dir() {
+            if let Ok(entries) = std::fs::read_dir(path) {
+                for entry in entries.flatten() {
+                    clear_readonly_recursive(&entry.path());
+                }
+            }
+        } else {
+            let _ = clear_readonly(path);
+        }
+    }
+
+    #[cfg(unix)]
+    fn is_readonly(path: &Path) -> bool {
+        use std::os::unix::fs::PermissionsExt;
+        let metadata = std::fs::metadata(path).unwrap();
+        metadata.permissions().mode() & 0o222 == 0
+    }
+
+    #[cfg(not(unix))]
+    fn is_readonly(path: &Path) -> bool {
+        std::fs::metadata(path).unwrap().permissions().readonly()
+    }
+
+    fn sha1_hex(data: &[u8]) -> String {
+        let mut hasher = Sha1::new();
+        hasher.update(data);
+        hex_lower(&hasher.finalize())
+    }
+
+    fn sha256_hex(data: &[u8]) -> String {
+        let mut hasher = Sha256::new();
+        hasher.update(data);
+        hex_lower(&hasher.finalize())
+    }
+
+    #[tokio::test]
+    async fn downloads_verifies_hashes_and_sets_readonly() {
+        let server = MockServer::start().await;
+        let body = b"hello opencore downloader".to_vec();
+        server.route("/file.bin", MockRoute::ok(body.clone()));
+        let expected_sha1 = sha1_hex(&body);
+        let expected_sha256 = sha256_hex(&body);
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let result = downloader
+            .download(
+                DownloadRequest::new(&dest, [server.url("/file.bin")])
+                    .with_sha1(expected_sha1.clone())
+                    .with_sha256(expected_sha256.clone())
+                    .with_expected_size(body.len() as u64),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.bytes, body.len() as u64);
+        assert_eq!(result.sha1.as_deref(), Some(expected_sha1.as_str()));
+        assert_eq!(result.sha256.as_deref(), Some(expected_sha256.as_str()));
+        assert_eq!(result.resumed_from, 0);
+        assert_eq!(result.source, server.url("/file.bin"));
+        assert_eq!(std::fs::read(&dest).unwrap(), body);
+        assert!(is_readonly(&dest));
+        assert!(!part_path(&dest).exists());
+    }
+
+    #[tokio::test]
+    async fn falls_back_to_next_source_on_http_failure() {
+        let server = MockServer::start().await;
+        server.route("/broken", MockRoute::status(503));
+        let body = b"from second mirror".to_vec();
+        server.route("/ok", MockRoute::ok(body.clone()));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let result = downloader
+            .download(DownloadRequest::new(
+                &dest,
+                [server.url("/broken"), server.url("/ok")],
+            ))
+            .await
+            .unwrap();
+
+        assert_eq!(result.source, server.url("/ok"));
+        assert_eq!(std::fs::read(&dest).unwrap(), body);
+    }
+
+    #[tokio::test]
+    async fn reports_all_sources_failed() {
+        let server = MockServer::start().await;
+        server.route("/broken", MockRoute::status(503));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let err = downloader
+            .download(DownloadRequest::new(
+                &dest,
+                [
+                    server.url("/broken"),
+                    server.url("/missing"),
+                    server.url("/broken"),
+                ],
+            ))
+            .await
+            .unwrap_err();
+
+        match err {
+            DownloadError::AllSourcesFailed { failures } => {
+                assert_eq!(failures.len(), 3);
+                assert_eq!(failures[0].kind, SourceFailureKind::Http { status: 503 });
+                assert_eq!(failures[1].kind, SourceFailureKind::Http { status: 404 });
+            }
+            other => panic!("unexpected error: {other}"),
+        }
+        assert!(!dest.exists());
+    }
+
+    #[tokio::test]
+    async fn falls_back_on_checksum_mismatch() {
+        let server = MockServer::start().await;
+        server.route("/wrong", MockRoute::ok(b"tampered payload".to_vec()));
+        let good = b"the real payload".to_vec();
+        server.route("/right", MockRoute::ok(good.clone()));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+        let expected_sha256 = sha256_hex(&good);
+
+        let result = downloader
+            .download(
+                DownloadRequest::new(&dest, [server.url("/wrong"), server.url("/right")])
+                    .with_sha256(expected_sha256),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.source, server.url("/right"));
+        assert_eq!(std::fs::read(&dest).unwrap(), good);
+        assert!(!part_path(&dest).exists());
+    }
+
+    #[tokio::test]
+    async fn checksum_mismatch_removes_partial_file() {
+        let server = MockServer::start().await;
+        server.route("/wrong", MockRoute::ok(b"tampered payload".to_vec()));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+        let expected_sha1 = sha1_hex(b"the real payload");
+
+        let err = downloader
+            .download(
+                DownloadRequest::new(&dest, [server.url("/wrong")])
+                    .with_sha1(expected_sha1.clone()),
+            )
+            .await
+            .unwrap_err();
+
+        match err {
+            DownloadError::AllSourcesFailed { failures } => match &failures[0].kind {
+                SourceFailureKind::ChecksumMismatch { expected, actual } => {
+                    assert_eq!(expected, &expected_sha1);
+                    assert_ne!(actual, &expected_sha1);
+                }
+                other => panic!("unexpected failure: {other:?}"),
+            },
+            other => panic!("unexpected error: {other}"),
+        }
+        assert!(!part_path(&dest).exists());
+    }
+
+    #[tokio::test]
+    async fn resumes_partial_download_with_range() {
+        let server = MockServer::start().await;
+        let body: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
+        server.route(
+            "/resume",
+            MockRoute::ok(body.clone()).drop_first_after(40_000),
+        );
+        let dir = TestDir::new();
+        let dest = dir.path("resume.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+        let request = || {
+            DownloadRequest::new(&dest, [server.url("/resume")])
+                .with_sha256(sha256_hex(&body))
+                .with_expected_size(body.len() as u64)
+        };
+
+        let err = downloader.download(request()).await.unwrap_err();
+        assert!(matches!(err, DownloadError::AllSourcesFailed { .. }));
+        let part = part_path(&dest);
+        let partial_len = std::fs::metadata(&part).unwrap().len();
+        assert!(
+            partial_len > 0 && partial_len < body.len() as u64,
+            "partial_len={partial_len}"
+        );
+
+        let result = downloader.download(request()).await.unwrap();
+        assert_eq!(result.resumed_from, partial_len);
+        assert_eq!(result.bytes, body.len() as u64);
+        assert_eq!(std::fs::read(&dest).unwrap(), body);
+        assert!(server
+            .range_headers()
+            .iter()
+            .any(|header| header == &format!("bytes={partial_len}-")));
+        assert!(!part.exists());
+    }
+
+    #[tokio::test]
+    async fn restarts_cleanly_when_server_ignores_range() {
+        let server = MockServer::start().await;
+        let body = b"complete fresh body".to_vec();
+        server.route("/ignore", MockRoute::ok(body.clone()).ignoring_range());
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let part = part_path(&dest);
+        std::fs::write(&part, b"stale partial").unwrap();
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let result = downloader
+            .download(
+                DownloadRequest::new(&dest, [server.url("/ignore")]).with_sha1(sha1_hex(&body)),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.resumed_from, 0);
+        assert_eq!(result.bytes, body.len() as u64);
+        assert_eq!(std::fs::read(&dest).unwrap(), body);
+        assert!(!part.exists());
+    }
+
+    #[tokio::test]
+    async fn restarts_from_scratch_on_range_not_satisfiable() {
+        let server = MockServer::start().await;
+        let body = b"small body".to_vec();
+        server.route("/416", MockRoute::ok(body.clone()));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let part = part_path(&dest);
+        std::fs::write(&part, vec![b'x'; 64]).unwrap();
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let result = downloader
+            .download(
+                DownloadRequest::new(&dest, [server.url("/416")]).with_sha256(sha256_hex(&body)),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.resumed_from, 0);
+        assert_eq!(std::fs::read(&dest).unwrap(), body);
+        assert_eq!(server.range_headers(), vec!["bytes=64-".to_string()]);
+        assert!(!part.exists());
+    }
+
+    #[tokio::test]
+    async fn overwrites_existing_readonly_destination() {
+        let server = MockServer::start().await;
+        let first = b"first version".to_vec();
+        let second = b"second version".to_vec();
+        server.route("/v1", MockRoute::ok(first));
+        server.route("/v2", MockRoute::ok(second.clone()));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+
+        downloader
+            .download(DownloadRequest::new(&dest, [server.url("/v1")]))
+            .await
+            .unwrap();
+        assert!(is_readonly(&dest));
+
+        downloader
+            .download(DownloadRequest::new(&dest, [server.url("/v2")]))
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(&dest).unwrap(), second);
+        assert!(is_readonly(&dest));
+    }
+
+    #[tokio::test]
+    async fn download_many_runs_concurrently_and_preserves_order() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let mut requests = Vec::new();
+        for index in 0..3 {
+            let path = format!("/many/{index}");
+            let body = format!("payload-{index}").into_bytes();
+            server.route(&path, MockRoute::ok(body.clone()).delayed(120));
+            let dest = dir.path(&format!("many-{index}.bin"));
+            requests
+                .push(DownloadRequest::new(dest, [server.url(&path)]).with_sha1(sha1_hex(&body)));
+        }
+        let downloader = Downloader::new(DownloaderConfig {
+            max_concurrency: 3,
+            ..DownloaderConfig::default()
+        })
+        .unwrap();
+
+        let results = downloader.download_many(requests).await;
+        assert_eq!(results.len(), 3);
+        for (index, result) in results.into_iter().enumerate() {
+            let result = result.unwrap();
+            assert_eq!(
+                result.path.file_name().and_then(|name| name.to_str()),
+                Some(format!("many-{index}.bin").as_str())
+            );
+            assert_eq!(
+                std::fs::read(&result.path).unwrap(),
+                format!("payload-{index}").into_bytes()
+            );
+        }
+        assert!(
+            server.max_active() >= 2,
+            "expected concurrent requests, max_active={}",
+            server.max_active()
+        );
+    }
+
+    #[tokio::test]
+    async fn rejects_request_without_sources() {
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+        let err = downloader
+            .download(DownloadRequest::new(&dest, Vec::<String>::new()))
+            .await
+            .unwrap_err();
+        assert!(matches!(err, DownloadError::NoSources));
+    }
+
+    #[tokio::test]
+    async fn fetches_text_documents_through_shared_client() {
+        let server = MockServer::start().await;
+        server.route("/manifest.json", MockRoute::ok(br#"{"ok":true}"#.to_vec()));
+        let downloader = Downloader::with_default_config().unwrap();
+        assert_eq!(
+            downloader
+                .fetch_text(&server.url("/manifest.json"))
+                .await
+                .unwrap(),
+            r#"{"ok":true}"#
+        );
+        let err = downloader
+            .fetch_text(&server.url("/missing"))
+            .await
+            .unwrap_err();
+        assert!(matches!(err, DownloadError::AllSourcesFailed { .. }));
+    }
+}

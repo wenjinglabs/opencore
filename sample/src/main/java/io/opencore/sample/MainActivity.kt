@@ -1,0 +1,199 @@
+package io.opencore.sample
+
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.opencore.compose.MinecraftSurface
+import io.opencore.compose.enableCutoutFullscreen
+import io.opencore.core.InstallEvent
+import io.opencore.core.InstallRequest
+import io.opencore.core.LaunchConfig
+import io.opencore.core.LaunchHandle
+import io.opencore.core.ModLoader
+import io.opencore.core.OpenCore
+import io.opencore.core.Renderer
+import io.opencore.core.RuntimePacks
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableCutoutFullscreen(this)
+        val core = OpenCore.create(applicationContext)
+        val manifestUrl = intent.getStringExtra("manifestUrl")?.takeIf { it.isNotBlank() }
+            ?: BuildConfig.RUNTIME_MANIFEST_URL.takeIf { it.isNotBlank() }
+        if (manifestUrl != null) {
+            core.runtimePacks.configureSources(manifestUrl)
+        }
+        val status = mutableStateOf("opencore $core")
+        fun report(message: String) {
+            Log.i("OpenCoreSample", message)
+            status.value = message
+        }
+        setContent {
+            val scope = rememberCoroutineScope()
+            var handle by remember { mutableStateOf<LaunchHandle?>(null) }
+            var gameRunning by remember { mutableStateOf(false) }
+
+            suspend fun prefetchCorePacks(renderer: Renderer): Boolean {
+                val rendererPack = when (renderer) {
+                    Renderer.MobileGlues -> RuntimePacks.PackId.RENDERER_MOBILEGLUES
+                    Renderer.Angle -> RuntimePacks.PackId.RENDERER_ANGLE
+                    Renderer.Zink -> RuntimePacks.PackId.RENDERER_ZINK
+                    Renderer.Turnip -> RuntimePacks.PackId.RENDERER_TURNIP
+                    else -> RuntimePacks.PackId.RENDERER_GL4ES
+                }
+                val packs = listOf(
+                    RuntimePacks.PackId.JRE_17,
+                    RuntimePacks.PackId.LWJGL_3_3,
+                    rendererPack,
+                    RuntimePacks.PackId.OPENAL,
+                    RuntimePacks.PackId.JNA,
+                    RuntimePacks.PackId.LIBJSOUND,
+                )
+                for (pack in packs) {
+                    report("prefetching $pack...")
+                    core.runtimePacks.prefetch(pack)
+                    val state = core.runtimePacks.status.value[pack]
+                    report("pack $pack: $state")
+                    if (state !is RuntimePacks.PackState.Ready) {
+                        return false
+                    }
+                }
+                return true
+            }
+
+            suspend fun installFabricSync(): String? {
+                val existing = core.installer.listInstalled()
+                    .firstOrNull { it.mcVersion == "1.20.1" && it.loader == ModLoader.Fabric }
+                if (existing != null) {
+                    report("reusing installed: ${existing.id}")
+                    return existing.id
+                }
+                var installedId: String? = null
+                core.installer.install(InstallRequest(mcVersion = "1.20.1", loader = ModLoader.Fabric))
+                    .collect { event ->
+                        report("install: $event")
+                        if (event is InstallEvent.Completed) {
+                            installedId = event.versionId
+                            report("installed: ${event.versionId}")
+                        }
+                    }
+                return installedId
+            }
+
+            fun selectedRenderer(): Renderer = when (intent.getStringExtra("renderer")?.lowercase()) {
+                "mobileglues", "mg" -> Renderer.MobileGlues
+                "angle" -> Renderer.Angle
+                "zink" -> Renderer.Zink
+                "turnip" -> Renderer.Turnip
+                else -> Renderer.Gl4es
+            }
+
+            fun launchVersion(versionId: String) {
+                val extraJvm = intent.getStringExtra("jvmArgs")
+                    ?.split(' ')
+                    ?.filter { it.isNotBlank() }
+                    ?: emptyList()
+                val created = core.launch(
+                    LaunchConfig(
+                        account = core.auth.offline("Steve"),
+                        versionId = versionId,
+                        renderer = selectedRenderer(),
+                        jvmArgs = extraJvm,
+                    )
+                )
+                handle = created
+                scope.launch {
+                    created.state.collect { state ->
+                        if (state is io.opencore.core.LaunchState.GameRunning) gameRunning = true
+                        report("launch state: $state")
+                    }
+                }
+                scope.launch { created.logs.collect { Log.i("OpenCoreSample", "log: $it") } }
+            }
+
+            fun runEndToEnd() {
+                scope.launch {
+                    if (!prefetchCorePacks(selectedRenderer())) {
+                        report("e2e aborted: runtime pack prefetch failed")
+                        return@launch
+                    }
+                    val versionId = installFabricSync()
+                    if (versionId == null) {
+                        report("e2e aborted: Fabric 1.20.1 install failed")
+                        return@launch
+                    }
+                    launchVersion(versionId)
+                }
+            }
+
+            fun installFabric() {
+                scope.launch { installFabricSync() }
+            }
+
+            fun prefetchJre() {
+                scope.launch {
+                    core.runtimePacks.prefetch(RuntimePacks.PackId.JRE_17)
+                    report("runtime pack: ${core.runtimePacks.status.value[RuntimePacks.PackId.JRE_17]}")
+                }
+            }
+
+            fun installTestMrpack() {
+                scope.launch {
+                    core.installer.installModpack(java.io.File(filesDir, "test.mrpack"))
+                        .collect { event ->
+                            report("mrpack: $event")
+                            if (event is InstallEvent.Completed) report("mrpack installed: ${event.versionId}")
+                        }
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                when (intent.getStringExtra("auto")) {
+                    "e2e" -> runEndToEnd()
+                    "install" -> installFabric()
+                    "prefetch" -> prefetchJre()
+                    "mrpack" -> installTestMrpack()
+                    "launch" -> launchVersion(intent.getStringExtra("versionId") ?: "1.20.1")
+                }
+            }
+
+            Box(Modifier.fillMaxSize()) {
+                handle?.let { MinecraftSurface(handle = it) }
+                if (!gameRunning) {
+                    Column(
+                        modifier = Modifier.align(Alignment.TopStart).padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(status.value)
+                        if (handle == null) {
+                            Button(onClick = { runEndToEnd() }) { Text("Run E2E (1.20.1 Fabric)") }
+                            Button(onClick = { installFabric() }) { Text("Install Fabric 1.20.1") }
+                            Button(onClick = { prefetchJre() }) { Text("Prefetch JRE 17") }
+                            Button(onClick = { installTestMrpack() }) { Text("Install test.mrpack") }
+                            Button(onClick = { launchVersion("1.20.1") }) { Text("Launch 1.20.1") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

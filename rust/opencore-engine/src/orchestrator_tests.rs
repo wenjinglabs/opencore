@@ -1,0 +1,810 @@
+use super::*;
+use crate::extract::ExtractOptions;
+use crate::loaders::LoaderDistribution;
+use crate::mojang::PlatformTarget;
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
+
+static TEST_DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+struct TestDir(PathBuf);
+
+impl TestDir {
+    fn new() -> Self {
+        let id = TEST_DIR_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let root =
+            std::env::temp_dir().join(format!("opencore-orch-test-{}-{id}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        Self(root)
+    }
+}
+
+impl Drop for TestDir {
+    fn drop(&mut self) {
+        make_tree_writable(&self.0);
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn make_tree_writable(path: &Path) {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return;
+    };
+    if meta.is_dir() {
+        if let Ok(entries) = fs::read_dir(path) {
+            for entry in entries.flatten() {
+                make_tree_writable(&entry.path());
+            }
+        }
+    } else {
+        make_writable(path);
+    }
+}
+
+#[cfg(unix)]
+fn make_writable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o644));
+}
+
+#[cfg(not(unix))]
+#[allow(clippy::permissions_set_readonly_false)]
+fn make_writable(path: &Path) {
+    if let Ok(meta) = fs::metadata(path) {
+        let mut perms = meta.permissions();
+        perms.set_readonly(false);
+        let _ = fs::set_permissions(path, perms);
+    }
+}
+
+type Routes = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+
+struct MockServer {
+    addr: std::net::SocketAddr,
+    routes: Routes,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl MockServer {
+    async fn start() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let routes: Routes = Arc::new(Mutex::new(Vec::new()));
+        let server_routes = Arc::clone(&routes);
+        let task = tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let routes = Arc::clone(&server_routes);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut tmp = [0u8; 1024];
+                    while !buf.windows(4).any(|window| window == b"\r\n\r\n") {
+                        match socket.read(&mut tmp).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&tmp[..n]),
+                        }
+                    }
+                    let text = String::from_utf8_lossy(&buf);
+                    let path = text
+                        .lines()
+                        .next()
+                        .and_then(|line| line.split_whitespace().nth(1))
+                        .unwrap_or("/");
+                    let body = routes
+                        .lock()
+                        .unwrap()
+                        .iter()
+                        .find(|(route, _)| route == path)
+                        .map(|(_, body)| body.clone());
+                    let response = match body {
+                        Some(body) => {
+                            let mut head = format!(
+                                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                                body.len()
+                            )
+                            .into_bytes();
+                            head.extend_from_slice(&body);
+                            head
+                        }
+                        None => b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec(),
+                    };
+                    let _ = socket.write_all(&response).await;
+                    let _ = socket.flush().await;
+                });
+            }
+        });
+        Self { addr, routes, task }
+    }
+
+    fn url(&self, path: &str) -> String {
+        format!("http://{}{path}", self.addr)
+    }
+
+    fn add_route(&self, path: &str, body: impl Into<Vec<u8>>) {
+        let body = body.into();
+        let mut routes = self.routes.lock().unwrap();
+        routes.retain(|(route, _)| route != path);
+        routes.push((path.to_string(), body));
+    }
+}
+
+impl Drop for MockServer {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+fn hex_lower(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push(HEX[(byte >> 4) as usize] as char);
+        out.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    out
+}
+
+fn sha1_hex(data: &[u8]) -> String {
+    use sha1::{Digest as _, Sha1};
+    let mut hasher = Sha1::new();
+    hasher.update(data);
+    hex_lower(&hasher.finalize())
+}
+
+fn sha256_hex(data: &[u8]) -> String {
+    use sha2::{Digest as _, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(data);
+    hex_lower(&hasher.finalize())
+}
+
+fn build_version_fixture(server: &MockServer) -> (String, String) {
+    let asset_bytes = b"asset-bytes".to_vec();
+    let asset_hash = sha1_hex(&asset_bytes);
+    let asset_path = format!("/{}/{}", &asset_hash[..2], asset_hash);
+    let asset_index_json = format!(
+        r#"{{"objects":{{"icons/a.png":{{"hash":"{asset_hash}","size":{}}}}}}}"#,
+        asset_bytes.len()
+    );
+    let client_bytes = b"client-jar-bytes".to_vec();
+    let asm_bytes = b"asm-jar-bytes".to_vec();
+    let client_url = server.url("/client.jar");
+    let asm_url = server.url("/libraries/asm.jar");
+    let asset_index_url = server.url("/asset-index.json");
+    let version_url = server.url("/1.20.1.json");
+    let version_json = format!(
+        r#"{{
+          "id":"1.20.1","type":"release","mainClass":"net.minecraft.client.main.Main","assets":"5",
+          "assetIndex":{{"id":"5","sha1":"{index_sha1}","size":{index_size},"totalSize":{index_size},"url":"{asset_index_url}"}},
+          "downloads":{{"client":{{"sha1":"{client_sha1}","size":{client_size},"url":"{client_url}"}}}},
+          "libraries":[{{"name":"org.ow2.asm:asm:9.3","downloads":{{"artifact":{{"path":"org/ow2/asm/asm/9.3/asm-9.3.jar","sha1":"{asm_sha1}","size":{asm_size},"url":"{asm_url}"}}}}}}],
+          "arguments":{{
+            "jvm":["-Djava.library.path=${{natives_directory}}","-cp","${{classpath}}"],
+            "game":["--username","${{auth_player_name}}","--version","${{version_name}}","--gameDir","${{game_directory}}","--assetsDir","${{assets_root}}","--assetIndex","${{assets_index_name}}","--uuid","${{auth_uuid}}","--accessToken","${{auth_access_token}}","--userType","${{user_type}}","--versionType","${{version_type}}"]
+          }},
+          "javaVersion":{{"component":"java-runtime-gamma","majorVersion":17}}
+        }}"#,
+        index_sha1 = sha1_hex(asset_index_json.as_bytes()),
+        index_size = asset_index_json.len(),
+        client_sha1 = sha1_hex(&client_bytes),
+        client_size = client_bytes.len(),
+        asm_sha1 = sha1_hex(&asm_bytes),
+        asm_size = asm_bytes.len(),
+    );
+    let manifest_json = format!(
+        r#"{{"latest":{{"release":"1.20.1","snapshot":"23w31a"}},"versions":[{{"id":"1.20.1","type":"release","url":"{version_url}"}}]}}"#
+    );
+    server.add_route("/asset-index.json", asset_index_json.clone());
+    server.add_route("/1.20.1.json", version_json.clone());
+    server.add_route("/manifest.json", manifest_json);
+    server.add_route("/client.jar", client_bytes);
+    server.add_route("/libraries/asm.jar", asm_bytes);
+    server.add_route(&asset_path, asset_bytes);
+    (version_json, asset_index_json)
+}
+
+fn prepare_request(root: &Path) -> LaunchPrepareRequest {
+    LaunchPrepareRequest {
+        root: root.to_string_lossy().into_owned(),
+        version_id: "1.20.1".to_string(),
+        account: AccountInfo::offline("Steve", "uuid-1"),
+        native_library_dir: "/data/app/lib/arm64".to_string(),
+        java_binary: Some("/data/runtime/jre-21/bin/java".to_string()),
+        renderer: None,
+        runtime_root: None,
+        extra_jvm_args: vec!["-Xss1m".to_string()],
+        extra_game_args: vec![],
+        extra_env: BTreeMap::new(),
+        memory_mb: Some(1024),
+        resolution: None,
+    }
+}
+
+fn remote_install_request(
+    root: &Path,
+    server: &MockServer,
+    loader: Option<&str>,
+) -> RemoteInstallRequest {
+    RemoteInstallRequest {
+        root: root.to_string_lossy().into_owned(),
+        mc_version: "1.20.1".to_string(),
+        loader: loader.map(str::to_string),
+        loader_version: None,
+        manifest_url: server.url("/manifest.json"),
+        fabric_meta_url: server.url("/fabric/{mc_version}"),
+        asset_base_url: server.url(""),
+        forge_promotions_url: server.url("/forge/promotions_slim.json"),
+        neoforge_versions_url: server.url("/neoforge/versions.json"),
+        forge_installer_url: None,
+        java_binary: None,
+    }
+}
+
+#[tokio::test]
+async fn installs_vanilla_from_manifest_and_prepares_launch() {
+    let server = MockServer::start().await;
+    build_version_fixture(&server);
+    let dir = TestDir::new();
+    let downloader = Downloader::with_default_config().unwrap();
+    let request = remote_install_request(&dir.0, &server, None);
+    let report = resolve_and_install(&request, &downloader).await.unwrap();
+    assert_eq!(report.id, "1.20.1");
+    assert_eq!(report.files, 4);
+
+    let instance_dir = dir.0.join("instances/1.20.1");
+    assert!(instance_dir
+        .join(".minecraft/versions/1.20.1/1.20.1.jar")
+        .exists());
+    assert!(instance_dir
+        .join(".minecraft/libraries/org/ow2/asm/asm/9.3/asm-9.3.jar")
+        .exists());
+    let metadata: InstanceMetadata =
+        serde_json::from_str(&fs::read_to_string(instance_dir.join("instance.json")).unwrap())
+            .unwrap();
+    assert_eq!(metadata.mc_version, "1.20.1");
+    assert!(metadata.loader.is_none());
+
+    let plan = prepare_launch(&prepare_request(&dir.0)).unwrap();
+    assert_eq!(plan.main_class, "net.minecraft.client.main.Main");
+    assert_eq!(plan.classpath.len(), 2);
+    assert!(plan.classpath[0].ends_with("1.20.1.jar"));
+    assert!(plan.jvm_args.iter().any(|arg| arg == "-Xmx1024m"));
+    assert!(plan
+        .jvm_args
+        .iter()
+        .any(|arg| arg == "-Djna.library.path=/data/app/lib/arm64"));
+    assert!(plan.game_args.contains(&"Steve".to_string()));
+    assert!(plan.game_args.contains(&"5".to_string()));
+    assert!(plan.env["LD_LIBRARY_PATH"].contains("/data/app/lib/arm64"));
+}
+
+#[tokio::test]
+async fn installs_fabric_with_meta_and_selects_knot_client() {
+    let server = MockServer::start().await;
+    let (version_json, asset_index_json) = build_version_fixture(&server);
+    let loader_bytes = b"fabric-loader-bytes".to_vec();
+    let loader_sha1 = sha1_hex(&loader_bytes);
+    let loader_size = loader_bytes.len();
+    let meta_json = format!(
+        r#"[{{"loader":{{"version":"0.16.10","stable":true}},"intermediary":{{"version":"1.20.1"}},"launcherMeta":{{"mainClass":{{"client":"net.fabricmc.loader.impl.launch.knot.KnotClient"}},"libraries":{{"common":[{{"name":"net.fabricmc:fabric-loader:0.16.10","url":"{base}/maven","sha1":"{loader_sha1}","size":{loader_size}}}],"client":[]}}}}}}]"#,
+        base = server.url("")
+    );
+    server.add_route("/fabric/1.20.1", meta_json);
+    server.add_route(
+        "/maven/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar",
+        loader_bytes,
+    );
+    let _ = (version_json, asset_index_json);
+
+    let dir = TestDir::new();
+    let downloader = Downloader::with_default_config().unwrap();
+    let request = remote_install_request(&dir.0, &server, Some("fabric"));
+    let report = resolve_and_install(&request, &downloader).await.unwrap();
+    assert_eq!(report.id, "fabric-loader-0.16.10-1.20.1");
+    let instance_dir = dir.0.join("instances").join(&report.id);
+    let metadata: InstanceMetadata =
+        serde_json::from_str(&fs::read_to_string(instance_dir.join("instance.json")).unwrap())
+            .unwrap();
+    assert_eq!(metadata.loader.as_deref(), Some("fabric"));
+    assert_eq!(metadata.loader_version.as_deref(), Some("0.16.10"));
+    assert!(instance_dir
+        .join(".minecraft/libraries/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar")
+        .exists());
+
+    let mut prepare = prepare_request(&dir.0);
+    prepare.version_id = report.id.clone();
+    let plan = prepare_launch(&prepare).unwrap();
+    assert_eq!(
+        plan.main_class,
+        "net.fabricmc.loader.impl.launch.knot.KnotClient"
+    );
+    assert!(plan
+        .classpath
+        .iter()
+        .any(|entry| entry.ends_with("fabric-loader-0.16.10.jar")));
+    assert_eq!(plan.classpath.len(), 3);
+}
+
+#[tokio::test]
+async fn installs_mrpack_files_and_overrides() {
+    let server = MockServer::start().await;
+    let mod_bytes = b"mod-jar-bytes".to_vec();
+    server.add_route("/mods/example.jar", mod_bytes.clone());
+    let index_json = format!(
+        r#"{{
+          "formatVersion":1,"game":"minecraft","versionId":"pack-1.0","name":"Example Pack",
+          "files":[{{"path":"mods/example.jar","hashes":{{"sha1":"{sha1}"}},"env":{{"client":"required"}},"downloads":["{url}"],"fileSize":{size}}}],
+          "dependencies":{{"minecraft":"1.20.1","fabric-loader":"0.16.10"}}
+        }}"#,
+        sha1 = sha1_hex(&mod_bytes),
+        url = server.url("/mods/example.jar"),
+        size = mod_bytes.len()
+    );
+    let dir = TestDir::new();
+    let archive = dir.0.join("pack.mrpack");
+    let file = File::create(&archive).unwrap();
+    let mut writer = ZipWriter::new(file);
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    writer.start_file("modrinth.index.json", options).unwrap();
+    writer.write_all(index_json.as_bytes()).unwrap();
+    writer
+        .start_file("overrides/config/test.cfg", options)
+        .unwrap();
+    writer.write_all(b"enabled=true").unwrap();
+    writer.finish().unwrap();
+
+    let downloader = Downloader::with_default_config().unwrap();
+    let report = install_mrpack(&archive, &dir.0, &downloader, &ExtractOptions::default())
+        .await
+        .unwrap();
+    assert_eq!(report.id, "pack-1.0");
+    assert_eq!(report.files, 2);
+    let instance_dir = dir.0.join("instances/pack-1.0");
+    assert_eq!(
+        fs::read(instance_dir.join(".minecraft/mods/example.jar")).unwrap(),
+        mod_bytes
+    );
+    assert_eq!(
+        fs::read(instance_dir.join(".minecraft/config/test.cfg")).unwrap(),
+        b"enabled=true"
+    );
+    let metadata: InstanceMetadata =
+        serde_json::from_str(&fs::read_to_string(instance_dir.join("instance.json")).unwrap())
+            .unwrap();
+    assert_eq!(metadata.mc_version, "1.20.1");
+    assert_eq!(metadata.loader.as_deref(), Some("fabric"));
+    assert_eq!(metadata.loader_version.as_deref(), Some("0.16.10"));
+}
+
+#[test]
+fn builds_forge_plan_with_profile_and_processor_libraries() {
+    // Pure fixture data with absolute URLs (no network is touched here).
+    let asset_index_json = r#"{"objects":{}}"#;
+    let base_version_json = r#"{
+      "id":"1.20.1","mainClass":"net.minecraft.client.main.Main","assets":"5",
+      "assetIndex":{"id":"5","url":"https://example.invalid/index.json"},
+      "downloads":{"client":{"sha1":"aa","size":10,"url":"https://example.invalid/client.jar"}},
+      "libraries":[{"name":"org.ow2.asm:asm:9.3","downloads":{"artifact":{"path":"org/ow2/asm/asm/9.3/asm-9.3.jar","sha1":"bb","size":10,"url":"https://libraries.minecraft.net/asm-9.3.jar"}}}],
+      "arguments":{"jvm":["-Djava.library.path=${natives_directory}"],"game":["--username","${auth_player_name}"]}
+    }"#;
+    let forge_version_json = r#"{
+      "id":"1.20.1-forge-47.3.0","inheritsFrom":"1.20.1",
+      "mainClass":"cpw.mods.bootstraplauncher.BootstrapLauncher",
+      "arguments":{"jvm":["-Dforge.launch=1"],"game":[]},
+      "libraries":[{"name":"net.minecraftforge:fmlloader:1.20.1-47.3.0","downloads":{"artifact":{"path":"net/minecraftforge/fmlloader/1.20.1-47.3.0/fmlloader-1.20.1-47.3.0.jar","sha1":"cc","size":10,"url":"https://maven.minecraftforge.net/fmlloader.jar"}}}]
+    }"#;
+    let install_profile_json = r#"{
+      "spec":1,"version":"47.3.0","minecraft":"1.20.1","json":"/version.json",
+      "libraries":[{"name":"net.minecraftforge:installertools:1.3.2","downloads":{"artifact":{"path":"net/minecraftforge/installertools/1.3.2/installertools-1.3.2.jar","sha1":"dd","size":10,"url":"https://maven.minecraftforge.net/installertools.jar"}}}],
+      "processors":[{"jar":"net.minecraftforge:jarsplitter:1.1.4","classpath":[],"args":[]}]
+    }"#;
+    let plan = build_forge_install_plan(
+        base_version_json,
+        forge_version_json,
+        install_profile_json,
+        asset_index_json,
+        &PlatformTarget::android_arm64(),
+        LoaderDistribution::MinecraftForge,
+        "https://resources.download.minecraft.net",
+    )
+    .unwrap();
+    assert_eq!(plan.id, "1.20.1-forge-47.3.0");
+    assert_eq!(plan.loader.as_deref(), Some("forge"));
+    assert_eq!(
+        plan.launch_profile.main_class,
+        "cpw.mods.bootstraplauncher.BootstrapLauncher"
+    );
+    let paths: Vec<&str> = plan.files.iter().map(|file| file.path.as_str()).collect();
+    assert!(paths.contains(&".minecraft/libraries/org/ow2/asm/asm/9.3/asm-9.3.jar"));
+    assert!(paths.contains(
+        &".minecraft/libraries/net/minecraftforge/fmlloader/1.20.1-47.3.0/fmlloader-1.20.1-47.3.0.jar"
+    ));
+    assert!(paths.contains(
+        &".minecraft/libraries/net/minecraftforge/installertools/1.3.2/installertools-1.3.2.jar"
+    ));
+    assert!(paths.contains(
+        &".minecraft/libraries/net/minecraftforge/jarsplitter/1.1.4/jarsplitter-1.1.4.jar"
+    ));
+    assert!(plan
+        .launch_profile
+        .jvm_args
+        .contains(&"-Dforge.launch=1".to_string()));
+
+    let old = build_forge_install_plan(
+        base_version_json,
+        forge_version_json,
+        &install_profile_json.replace("\"minecraft\":\"1.20.1\"", "\"minecraft\":\"1.19.4\""),
+        asset_index_json,
+        &PlatformTarget::android_arm64(),
+        LoaderDistribution::MinecraftForge,
+        "https://resources.download.minecraft.net",
+    );
+    assert!(old.is_err());
+}
+
+#[tokio::test]
+async fn ensures_runtime_pack_from_manifest_file() {
+    let server = MockServer::start().await;
+    let payload = b"jvm-bytes".to_vec();
+    let hash = sha256_hex(&payload);
+    server.add_route("/jvm.bin", payload.clone());
+    let dir = TestDir::new();
+    let manifest_path = dir.0.join("packs.json");
+    let manifest = format!(
+        r#"{{"packs":[{{"id":"jre-21","version":"21","files":[{{"path":"lib/server/libjvm.so","sha256":"{hash}","size":{size},"urls":["{url}"]}}]}}]}}"#,
+        size = payload.len(),
+        url = server.url("/jvm.bin")
+    );
+    fs::write(&manifest_path, manifest).unwrap();
+    let runtime_root = dir.0.join("runtime");
+    let downloader = Downloader::with_default_config().unwrap();
+    let report = ensure_runtime_pack(&runtime_root, &manifest_path, "jre-21", &downloader)
+        .await
+        .unwrap();
+    assert_eq!(report.downloaded, 1);
+    assert_eq!(report.bytes_downloaded, payload.len() as u64);
+    let blob = runtime_root.join("blobs").join(&hash);
+    assert_eq!(fs::read(&blob).unwrap(), payload);
+    let err = ensure_runtime_pack(&runtime_root, &manifest_path, "jre-8", &downloader)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, OrchestratorError::Invalid(_)));
+}
+
+#[test]
+fn prepare_launch_rejects_missing_instance() {
+    let dir = TestDir::new();
+    let err = prepare_launch(&prepare_request(&dir.0)).unwrap_err();
+    assert!(matches!(err, OrchestratorError::Invalid(_)));
+}
+
+#[tokio::test]
+async fn ensures_and_extracts_flat_runtime_manifest_from_remote_source() {
+    let server = MockServer::start().await;
+    // Build a minimal ZIP archive representing `lwjgl/3.3.3` (no .zip extension).
+    let mut lwjgl_zip = Vec::new();
+    {
+        let cursor = std::io::Cursor::new(&mut lwjgl_zip);
+        let mut writer = zip::ZipWriter::new(cursor);
+        let opts = zip::write::SimpleFileOptions::default();
+        writer.start_file("lwjgl.jar", opts).unwrap();
+        std::io::Write::write_all(&mut writer, b"android-lwjgl-jar").unwrap();
+        writer
+            .start_file("natives/arm64-v8a/liblwjgl.so", opts)
+            .unwrap();
+        std::io::Write::write_all(&mut writer, b"elf-lwjgl").unwrap();
+        writer.finish().unwrap();
+    }
+    let lwjgl_sha = sha256_hex(&lwjgl_zip);
+    let gl4es_bytes = b"elf-gl4es".to_vec();
+    let gl4es_sha = sha256_hex(&gl4es_bytes);
+
+    let flat_manifest = format!(
+        r#"{{
+          "lwjgl/3.3.3": {{"path":"lwjgl/3.3.3","size":{},"sha256":"{lwjgl_sha}"}},
+          "gl4es/libgl4es_114.so": {{"path":"blobs/{gl4es_sha}","size":{},"sha256":"{gl4es_sha}"}}
+        }}"#,
+        lwjgl_zip.len(),
+        gl4es_bytes.len()
+    );
+    server.add_route("/runtime/manifest.json", flat_manifest);
+    server.add_route("/runtime/lwjgl/3.3.3", lwjgl_zip);
+    server.add_route(&format!("/runtime/blobs/{gl4es_sha}"), gl4es_bytes.clone());
+
+    let dir = TestDir::new();
+    let runtime_root = dir.0.join("runtime");
+    let downloader = Downloader::with_default_config().unwrap();
+    let sources = vec![server.url("/runtime/manifest.json")];
+
+    let lwjgl =
+        ensure_runtime_pack_from_sources(&runtime_root, "lwjgl-3.3", &sources, None, &downloader)
+            .await
+            .unwrap();
+    assert_eq!(lwjgl.report.downloaded, 1);
+    assert!(lwjgl.extracted_dir.join("lwjgl.jar").is_file());
+    assert!(lwjgl
+        .extracted_dir
+        .join("natives/arm64-v8a/liblwjgl.so")
+        .is_file());
+
+    // Second call reuses CAS blob and extraction stamp.
+    let lwjgl_again =
+        ensure_runtime_pack_from_sources(&runtime_root, "lwjgl-3.3", &sources, None, &downloader)
+            .await
+            .unwrap();
+    assert_eq!(lwjgl_again.report.downloaded, 0);
+    assert_eq!(lwjgl_again.report.reused, 1);
+
+    let gl4es = ensure_runtime_pack_from_sources(
+        &runtime_root,
+        "renderer-gl4es",
+        &sources,
+        None,
+        &downloader,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        fs::read(gl4es.extracted_dir.join("libgl4es_114.so")).unwrap(),
+        gl4es_bytes
+    );
+}
+
+#[test]
+fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
+    let dir = TestDir::new();
+    let instance_dir = dir.0.join("instances/1.20.1-fabric");
+    fs::create_dir_all(instance_dir.join(".minecraft")).unwrap();
+    fs::create_dir_all(instance_dir.join("natives")).unwrap();
+    let meta = InstanceMetadata {
+        id: "1.20.1-fabric".to_string(),
+        name: "1.20.1-fabric".to_string(),
+        mc_version: "1.20.1".to_string(),
+        loader: Some("fabric".to_string()),
+        loader_version: Some("0.16.10".to_string()),
+    };
+    fs::write(
+        instance_dir.join("instance.json"),
+        serde_json::to_string_pretty(&meta).unwrap(),
+    )
+    .unwrap();
+    let profile = LaunchProfileFile {
+        main_class: "net.fabricmc.loader.impl.launch.knot.KnotClient".to_string(),
+        jvm_args: vec![
+            "-Djava.library.path=${natives_directory}".to_string(),
+            "-cp".to_string(),
+            "${classpath}".to_string(),
+        ],
+        game_args: vec!["--username".to_string(), "${auth_player_name}".to_string()],
+        assets_index_name: "5".to_string(),
+        classpath: vec![
+            ".minecraft/libraries/org/lwjgl/lwjgl/3.3.1/lwjgl-3.3.1.jar".to_string(),
+            ".minecraft/libraries/org/lwjgl/lwjgl-glfw/3.3.1/lwjgl-glfw-3.3.1.jar".to_string(),
+            ".minecraft/libraries/org/ow2/asm/asm/9.7/asm-9.7.jar".to_string(),
+            ".minecraft/versions/1.20.1/1.20.1.jar".to_string(),
+        ],
+        java_major: Some(17),
+    };
+    fs::write(
+        instance_dir.join("launch-profile.json"),
+        serde_json::to_string_pretty(&profile).unwrap(),
+    )
+    .unwrap();
+
+    // Populate extracted Android runtime packs.
+    let extracted = dir.0.join("runtime/extracted");
+    fs::create_dir_all(extracted.join("jre-17/bin")).unwrap();
+    fs::create_dir_all(extracted.join("jre-17/lib/server")).unwrap();
+    fs::write(extracted.join("jre-17/bin/java"), b"elf").unwrap();
+    fs::create_dir_all(extracted.join("lwjgl-3.3/natives/arm64-v8a")).unwrap();
+    fs::write(extracted.join("lwjgl-3.3/lwjgl.jar"), b"jar").unwrap();
+    fs::write(extracted.join("lwjgl-3.3/lwjgl-lwjglx.jar"), b"jar").unwrap();
+    fs::create_dir_all(extracted.join("renderer-gl4es")).unwrap();
+    fs::write(extracted.join("renderer-gl4es/libgl4es_114.so"), b"so").unwrap();
+    fs::create_dir_all(extracted.join("openal")).unwrap();
+    fs::create_dir_all(extracted.join("jna")).unwrap();
+
+    let request = LaunchPrepareRequest {
+        root: dir.0.to_string_lossy().into_owned(),
+        version_id: "1.20.1-fabric".to_string(),
+        account: AccountInfo::offline("Steve", "uuid-1"),
+        native_library_dir: "/data/app/lib/arm64".to_string(),
+        java_binary: None,
+        renderer: Some("gl4es".to_string()),
+        runtime_root: None,
+        extra_jvm_args: vec![],
+        extra_game_args: vec![],
+        extra_env: BTreeMap::new(),
+        memory_mb: Some(1536),
+        resolution: Some((1280, 720)),
+    };
+    let plan = prepare_launch(&request).unwrap();
+    assert!(Path::new(&plan.java_binary).ends_with(Path::new("jre-17").join("bin").join("java")));
+    // Desktop LWJGL jars replaced by Android LWJGL jars.
+    assert!(!plan.classpath.iter().any(|p| p.contains("lwjgl-3.3.1")));
+    assert!(!plan
+        .classpath
+        .iter()
+        .any(|p| p.contains("lwjgl-glfw-3.3.1")));
+    assert!(plan
+        .classpath
+        .iter()
+        .any(|p| p.ends_with("lwjgl-lwjglx.jar")));
+    assert!(plan.classpath.iter().any(|p| p.ends_with("asm-9.7.jar")));
+    assert!(plan.classpath.iter().any(|p| p.ends_with("1.20.1.jar")));
+    // Native library paths + renderer env vars wired.
+    assert_eq!(
+        plan.env.get("LIBGL_NAME").map(String::as_str),
+        Some("libgl4es_114.so")
+    );
+    assert_eq!(plan.env.get("LIBGL_ES").map(String::as_str), Some("2"));
+    assert!(plan.ld_library_path.contains("renderer-gl4es"));
+    assert!(plan.ld_library_path.contains("openal"));
+    assert!(
+        plan.ld_library_path.contains("natives/arm64-v8a")
+            || plan.ld_library_path.contains("natives\\arm64-v8a")
+    );
+    assert!(plan
+        .jvm_args
+        .iter()
+        .any(|a| a.starts_with("-Dorg.lwjgl.librarypath=") && a.contains("renderer-gl4es")));
+    assert!(plan
+        .jvm_args
+        .iter()
+        .any(|a| a == "-Dorg.lwjgl.opengl.libname=libgl4es_114.so"));
+    assert!(plan
+        .jvm_args
+        .iter()
+        .any(|a| a.starts_with("-Djna.library.path=")
+            && a.contains("/data/app/lib/arm64")
+            && a.contains("jna")));
+}
+
+#[tokio::test]
+async fn installs_forge_installer_jar_and_executes_client_processors() {
+    struct MockProcessorRunner {
+        seen_main_classes: std::sync::Mutex<Vec<String>>,
+        seen_args: std::sync::Mutex<Vec<Vec<String>>>,
+        output_payload: Vec<u8>,
+    }
+
+    impl ProcessorRunner for MockProcessorRunner {
+        fn run(&self, processor: &ResolvedProcessor) -> Result<(), OrchestratorError> {
+            self.seen_main_classes
+                .lock()
+                .unwrap()
+                .push(processor.main_class.clone());
+            self.seen_args.lock().unwrap().push(processor.args.clone());
+            for out_path in processor.outputs.keys() {
+                if let Some(parent) = out_path.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                fs::write(out_path, &self.output_payload)?;
+            }
+            Ok(())
+        }
+    }
+
+    let server = MockServer::start().await;
+    build_version_fixture(&server);
+
+    // Build mock processor jar with META-INF/MANIFEST.MF Main-Class.
+    let mut proc_jar_bytes = Vec::new();
+    {
+        let cursor = std::io::Cursor::new(&mut proc_jar_bytes);
+        let mut writer = zip::ZipWriter::new(cursor);
+        let opts = zip::write::SimpleFileOptions::default();
+        writer.start_file("META-INF/MANIFEST.MF", opts).unwrap();
+        std::io::Write::write_all(
+            &mut writer,
+            b"Manifest-Version: 1.0\r\nMain-Class: net.minecraftforge.installertools.ConsoleTool\r\n",
+        )
+        .unwrap();
+        writer.finish().unwrap();
+    }
+    let proc_sha1 = sha1_hex(&proc_jar_bytes);
+    let fml_bytes = b"fmlloader-jar".to_vec();
+    let fml_sha1 = sha1_hex(&fml_bytes);
+    let patched_bytes = b"patched-srg-client-jar".to_vec();
+    let patched_sha1 = sha1_hex(&patched_bytes);
+
+    server.add_route("/forge/fmlloader.jar", fml_bytes.clone());
+    server.add_route("/forge/installertools.jar", proc_jar_bytes.clone());
+
+    let forge_version_json = format!(
+        r#"{{
+          "id":"1.20.1-forge-47.3.0",
+          "inheritsFrom":"1.20.1",
+          "mainClass":"cpw.mods.bootstraplauncher.BootstrapLauncher",
+          "javaVersion":{{"majorVersion":17}},
+          "arguments":{{"jvm":["-Dforge.test=1"],"game":["--fml.forgeVersion","47.3.0"]}},
+          "libraries":[{{"name":"net.minecraftforge:fmlloader:1.20.1-47.3.0","downloads":{{"artifact":{{"path":"net/minecraftforge/fmlloader/1.20.1-47.3.0/fmlloader-1.20.1-47.3.0.jar","sha1":"{fml_sha1}","size":{},"url":"{}"}}}}}}]
+        }}"#,
+        fml_bytes.len(),
+        server.url("/forge/fmlloader.jar")
+    );
+    let install_profile_json = format!(
+        r#"{{
+          "spec":1,
+          "profile":"forge",
+          "version":"1.20.1-forge-47.3.0",
+          "minecraft":"1.20.1",
+          "json":"/version.json",
+          "libraries":[{{"name":"net.minecraftforge:installertools:1.3.2","downloads":{{"artifact":{{"path":"net/minecraftforge/installertools/1.3.2/installertools-1.3.2.jar","sha1":"{proc_sha1}","size":{},"url":"{}"}}}}}}],
+          "data":{{
+            "PATCHED":{{"client":"[net.minecraft:client:1.20.1-20230612.114412:srg]","server":""}},
+            "PATCHED_SHA":{{"client":"'{patched_sha1}'","server":""}},
+            "BINPATCH":{{"client":"/data/client.lzma","server":""}}
+          }},
+          "processors":[
+            {{
+              "sides":["client"],
+              "jar":"net.minecraftforge:installertools:1.3.2",
+              "classpath":[],
+              "args":["--task","PATCH","--input","{{MINECRAFT_JAR}}","--patch","{{BINPATCH}}","--output","{{PATCHED}}"],
+              "outputs":{{"{{PATCHED}}":"{{PATCHED_SHA}}"}}
+            }},
+            {{
+              "sides":["server"],
+              "jar":"net.minecraftforge:installertools:1.3.2",
+              "classpath":[],
+              "args":["--server-only"]
+            }}
+          ]
+        }}"#,
+        proc_jar_bytes.len(),
+        server.url("/forge/installertools.jar")
+    );
+
+    let mut installer_bytes = Vec::new();
+    {
+        let cursor = std::io::Cursor::new(&mut installer_bytes);
+        let mut writer = zip::ZipWriter::new(cursor);
+        let opts = zip::write::SimpleFileOptions::default();
+        writer.start_file("install_profile.json", opts).unwrap();
+        std::io::Write::write_all(&mut writer, install_profile_json.as_bytes()).unwrap();
+        writer.start_file("version.json", opts).unwrap();
+        std::io::Write::write_all(&mut writer, forge_version_json.as_bytes()).unwrap();
+        writer.start_file("data/client.lzma", opts).unwrap();
+        std::io::Write::write_all(&mut writer, b"lzma-patch-data").unwrap();
+        writer.finish().unwrap();
+    }
+    server.add_route("/forge/installer.jar", installer_bytes);
+
+    let dir = TestDir::new();
+    let downloader = Downloader::with_default_config().unwrap();
+    let mut request = remote_install_request(&dir.0, &server, Some("forge"));
+    request.forge_installer_url = Some(server.url("/forge/installer.jar"));
+
+    let runner = MockProcessorRunner {
+        seen_main_classes: std::sync::Mutex::new(Vec::new()),
+        seen_args: std::sync::Mutex::new(Vec::new()),
+        output_payload: patched_bytes.clone(),
+    };
+    let report = resolve_and_install_with_runner(&request, &downloader, &runner)
+        .await
+        .unwrap();
+    assert_eq!(report.id, "1.20.1-forge-1.20.1-forge-47.3.0");
+    assert_eq!(
+        *runner.seen_main_classes.lock().unwrap(),
+        vec!["net.minecraftforge.installertools.ConsoleTool".to_string()]
+    );
+    let args = runner.seen_args.lock().unwrap()[0].clone();
+    assert!(args.iter().any(|a| a.ends_with("1.20.1.jar")));
+    assert!(args.iter().any(|a| a.ends_with("client.lzma")));
+    assert!(args
+        .iter()
+        .any(|a| a.ends_with("client-1.20.1-20230612.114412-srg.jar")));
+    let patched_path = dir
+        .0
+        .join("instances")
+        .join(&report.id)
+        .join(".minecraft/libraries/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-srg.jar");
+    assert_eq!(fs::read(&patched_path).unwrap(), patched_bytes);
+}

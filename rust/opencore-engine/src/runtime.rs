@@ -1,0 +1,1151 @@
+//! CAS runtime pack management: content-addressed read-only blobs (`runtime/blobs/<sha256>`),
+//! manifest catalog and on-demand download/repair.
+
+use std::collections::BTreeMap;
+use std::fs::{self, File};
+use std::io::{self, Read};
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+use sha2::{Digest as _, Sha256};
+use thiserror::Error;
+
+use crate::download::{
+    remove_file_force, set_readonly_0444, DownloadError, DownloadRequest, Downloader,
+};
+use crate::extract::{
+    extract_tar_xz, extract_zip, validate_entry_path, ExtractError, ExtractOptions,
+};
+
+#[derive(Debug, Error)]
+pub enum RuntimeError {
+    #[error("JSON error: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("I/O error: {0}")]
+    Io(#[from] io::Error),
+    #[error("download error: {0}")]
+    Download(#[from] DownloadError),
+    #[error("extract error: {0}")]
+    Extract(#[from] ExtractError),
+    #[error("invalid runtime manifest: {0}")]
+    InvalidManifest(String),
+    #[error("invalid sha256: {0}")]
+    InvalidSha256(String),
+    #[error("runtime pack not in catalog: {0:?}")]
+    PackNotInCatalog(RuntimePackId),
+}
+
+/// All supported runtime pack identifiers (JREs, LWJGL, renderers and native libs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RuntimePackId {
+    Jre17,
+    Jre21,
+    Jre25,
+    Lwjgl33,
+    Lwjgl34,
+    RendererMobileGlues,
+    RendererZink,
+    RendererAngle,
+    RendererTurnip,
+    RendererGl4es,
+    Openal,
+    Sdl3,
+    Jna,
+    Libjsound,
+}
+
+impl RuntimePackId {
+    pub const ALL: [RuntimePackId; 14] = [
+        Self::Jre17,
+        Self::Jre21,
+        Self::Jre25,
+        Self::Lwjgl33,
+        Self::Lwjgl34,
+        Self::RendererMobileGlues,
+        Self::RendererZink,
+        Self::RendererAngle,
+        Self::RendererTurnip,
+        Self::RendererGl4es,
+        Self::Openal,
+        Self::Sdl3,
+        Self::Jna,
+        Self::Libjsound,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Jre17 => "jre-17",
+            Self::Jre21 => "jre-21",
+            Self::Jre25 => "jre-25",
+            Self::Lwjgl33 => "lwjgl-3.3",
+            Self::Lwjgl34 => "lwjgl-3.4",
+            Self::RendererMobileGlues => "renderer-mobileglues",
+            Self::RendererZink => "renderer-zink",
+            Self::RendererAngle => "renderer-angle",
+            Self::RendererTurnip => "renderer-turnip",
+            Self::RendererGl4es => "renderer-gl4es",
+            Self::Openal => "openal",
+            Self::Sdl3 => "sdl3",
+            Self::Jna => "jna",
+            Self::Libjsound => "libjsound",
+        }
+    }
+
+    pub fn parse_key(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|id| id.key() == value)
+    }
+}
+
+impl<'de> Deserialize<'de> for RuntimePackId {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        Self::parse_key(&value)
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown runtime pack id: {value}")))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimePackFile {
+    pub path: String,
+    pub sha256: String,
+    pub size: u64,
+    pub urls: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimePackSpec {
+    pub id: RuntimePackId,
+    pub version: Option<String>,
+    pub files: Vec<RuntimePackFile>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct RuntimePackCatalog {
+    packs: BTreeMap<RuntimePackId, RuntimePackSpec>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawRuntimePackManifest {
+    #[serde(default)]
+    packs: Vec<RawRuntimePackSpec>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawRuntimePackSpec {
+    id: RuntimePackId,
+    #[serde(default)]
+    version: Option<String>,
+    #[serde(default)]
+    files: Vec<RawRuntimePackFile>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawRuntimePackFile {
+    path: String,
+    sha256: String,
+    size: u64,
+    #[serde(default)]
+    urls: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct FlatRuntimeManifestEntry {
+    path: String,
+    size: u64,
+    sha256: String,
+}
+
+impl RuntimePackCatalog {
+    /// Parses a runtime pack manifest JSON document (standard `packs.json` format).
+    pub fn parse(json: &str) -> Result<Self, RuntimeError> {
+        Self::parse_with_base(json, None)
+    }
+
+    /// Parses either standard `packs.json` or a flat key-value runtime manifest
+    /// (e.g. `https://mirror.example.com/runtime/manifest.json`), resolving
+    /// relative URLs against `base_url` when supplied.
+    pub fn parse_with_base(json: &str, base_url: Option<&str>) -> Result<Self, RuntimeError> {
+        let value: serde_json::Value = serde_json::from_str(json)?;
+        let Some(object) = value.as_object() else {
+            return Err(RuntimeError::InvalidManifest(
+                "manifest root must be a JSON object".to_string(),
+            ));
+        };
+        if object.contains_key("packs") {
+            let raw: RawRuntimePackManifest = serde_json::from_value(value)?;
+            return Self::from_raw_packs(raw, base_url);
+        }
+        let flat: BTreeMap<String, FlatRuntimeManifestEntry> = serde_json::from_value(value)?;
+        Self::from_flat_manifest(&flat, base_url)
+    }
+
+    fn from_raw_packs(
+        raw: RawRuntimePackManifest,
+        base_url: Option<&str>,
+    ) -> Result<Self, RuntimeError> {
+        let mut packs = BTreeMap::new();
+        for raw_pack in raw.packs {
+            let mut files = Vec::with_capacity(raw_pack.files.len());
+            for raw_file in raw_pack.files {
+                let sha256 = normalize_sha256(&raw_file.sha256)?;
+                if validate_entry_path(&raw_file.path)
+                    .map_err(|err| {
+                        RuntimeError::InvalidManifest(format!(
+                            "unsafe path {}: {err}",
+                            raw_file.path
+                        ))
+                    })?
+                    .is_none()
+                {
+                    return Err(RuntimeError::InvalidManifest(format!(
+                        "empty path in pack {}",
+                        raw_pack.id.key()
+                    )));
+                }
+                if raw_file.urls.is_empty() {
+                    return Err(RuntimeError::InvalidManifest(format!(
+                        "pack {} file {} has no URLs",
+                        raw_pack.id.key(),
+                        raw_file.path
+                    )));
+                }
+                let mut resolved_urls = Vec::with_capacity(raw_file.urls.len());
+                for url in &raw_file.urls {
+                    let resolved = resolve_manifest_url(url, base_url).ok_or_else(|| {
+                        RuntimeError::InvalidManifest(format!(
+                            "invalid URL for {}: {url}",
+                            raw_file.path
+                        ))
+                    })?;
+                    resolved_urls.push(resolved);
+                }
+                files.push(RuntimePackFile {
+                    path: raw_file.path,
+                    sha256,
+                    size: raw_file.size,
+                    urls: resolved_urls,
+                });
+            }
+            if packs.contains_key(&raw_pack.id) {
+                return Err(RuntimeError::InvalidManifest(format!(
+                    "duplicate runtime pack id: {}",
+                    raw_pack.id.key()
+                )));
+            }
+            packs.insert(
+                raw_pack.id,
+                RuntimePackSpec {
+                    id: raw_pack.id,
+                    version: raw_pack.version,
+                    files,
+                },
+            );
+        }
+        Ok(Self { packs })
+    }
+
+    fn from_flat_manifest(
+        flat: &BTreeMap<String, FlatRuntimeManifestEntry>,
+        base_url: Option<&str>,
+    ) -> Result<Self, RuntimeError> {
+        let mut packs = BTreeMap::new();
+        let mut register = |id: RuntimePackId,
+                            keys: &[&str],
+                            optional_keys: &[&str]|
+         -> Result<(), RuntimeError> {
+            let mut files = Vec::new();
+            for key in keys {
+                let Some(entry) = flat.get(*key) else {
+                    return Ok(());
+                };
+                files.push(flat_entry_to_pack_file(key, entry, base_url)?);
+            }
+            for key in optional_keys {
+                if let Some(entry) = flat.get(*key) {
+                    files.push(flat_entry_to_pack_file(key, entry, base_url)?);
+                }
+            }
+            if !files.is_empty() {
+                packs.insert(
+                    id,
+                    RuntimePackSpec {
+                        id,
+                        version: None,
+                        files,
+                    },
+                );
+            }
+            Ok(())
+        };
+
+        register(
+            RuntimePackId::Jre17,
+            &["java/jre17/universal.tar.xz", "java/jre17/bin-arm64.tar.xz"],
+            &[],
+        )?;
+        register(
+            RuntimePackId::Jre21,
+            &["java/jre21/universal.tar.xz", "java/jre21/bin-arm64.tar.xz"],
+            &[],
+        )?;
+        register(
+            RuntimePackId::Jre25,
+            &["java/jre25/universal.tar.xz", "java/jre25/bin-arm64.tar.xz"],
+            &[],
+        )?;
+        register(RuntimePackId::Lwjgl33, &["lwjgl/3.3.3"], &[])?;
+        register(RuntimePackId::Lwjgl34, &["lwjgl/3.4.1"], &[])?;
+        register(
+            RuntimePackId::RendererMobileGlues,
+            &["mobile/libmobileglues.so"],
+            &["cpp/libc++_shared.so"],
+        )?;
+        register(
+            RuntimePackId::RendererGl4es,
+            &["gl4es/libgl4es_114.so"],
+            &["cpp/libc++_shared.so"],
+        )?;
+        register(
+            RuntimePackId::RendererAngle,
+            &["angle/libEGL_angle.so", "angle/libGLESv2_angle.so"],
+            &["cpp/libc++_shared.so"],
+        )?;
+        register(
+            RuntimePackId::RendererZink,
+            &[
+                "zink/libEGL_mesa.so",
+                "zink/libglapi.so",
+                "zink/libzink_dri.so",
+            ],
+            &["cpp/libc++_shared.so"],
+        )?;
+        register(
+            RuntimePackId::RendererTurnip,
+            &["turnip/libvulkan_freedreno.so"],
+            &[],
+        )?;
+        register(RuntimePackId::Openal, &["game/libopenal.so"], &[])?;
+        register(RuntimePackId::Sdl3, &["game/libSDL3.so"], &[])?;
+        if flat.contains_key("jna/5.13.0/libjnidispatch.so") {
+            register(RuntimePackId::Jna, &["jna/5.13.0/libjnidispatch.so"], &[])?;
+        } else {
+            register(RuntimePackId::Jna, &["jna/5.14.0/libjnidispatch.so"], &[])?;
+        }
+        register(
+            RuntimePackId::Libjsound,
+            &["jsound/libjsound.so"],
+            &["cpp/libc++_shared.so"],
+        )?;
+
+        Ok(Self { packs })
+    }
+
+    pub fn get(&self, id: RuntimePackId) -> Option<&RuntimePackSpec> {
+        self.packs.get(&id)
+    }
+
+    pub fn ids(&self) -> impl Iterator<Item = RuntimePackId> + '_ {
+        self.packs.keys().copied()
+    }
+
+    pub fn len(&self) -> usize {
+        self.packs.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.packs.is_empty()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BlobIssue {
+    SizeMismatch { expected: u64, actual: u64 },
+    HashMismatch { expected: String, actual: String },
+    NotReadOnly,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BlobState {
+    Valid { size: u64 },
+    Missing,
+    Corrupted(BlobIssue),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackVerification {
+    pub pack: RuntimePackId,
+    pub valid: bool,
+    pub files: Vec<(String, BlobState)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackInstallReport {
+    pub pack: RuntimePackId,
+    pub downloaded: usize,
+    pub reused: usize,
+    pub repaired_permissions: usize,
+    pub bytes_downloaded: u64,
+}
+
+/// Content-addressed read-only blob store rooted at `<root>/blobs/<sha256>`.
+#[derive(Debug, Clone)]
+pub struct CasStore {
+    root: PathBuf,
+}
+
+impl CasStore {
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into() }
+    }
+
+    pub fn runtime_root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn blobs_dir(&self) -> PathBuf {
+        self.root.join("blobs")
+    }
+
+    pub fn extracted_dir(&self) -> PathBuf {
+        self.root.join("extracted")
+    }
+
+    pub fn extracted_pack_dir(&self, pack: RuntimePackId) -> PathBuf {
+        self.extracted_dir().join(pack.key())
+    }
+
+    pub fn blob_path(&self, sha256: &str) -> Result<PathBuf, RuntimeError> {
+        let normalized = normalize_sha256(sha256)?;
+        Ok(self.blobs_dir().join(normalized))
+    }
+
+    /// Verifies a blob's size, SHA-256 content hash and read-only permission.
+    pub fn verify_blob(
+        &self,
+        sha256: &str,
+        expected_size: Option<u64>,
+    ) -> Result<BlobState, RuntimeError> {
+        let normalized = normalize_sha256(sha256)?;
+        let path = self.blobs_dir().join(&normalized);
+        let meta = match fs::symlink_metadata(&path) {
+            Ok(meta) => meta,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(BlobState::Missing),
+            Err(err) => return Err(err.into()),
+        };
+        if meta.file_type().is_symlink() || !meta.is_file() {
+            return Ok(BlobState::Corrupted(BlobIssue::HashMismatch {
+                expected: normalized,
+                actual: "not a regular file".to_string(),
+            }));
+        }
+        let actual_size = meta.len();
+        if let Some(expected) = expected_size {
+            if actual_size != expected {
+                return Ok(BlobState::Corrupted(BlobIssue::SizeMismatch {
+                    expected,
+                    actual: actual_size,
+                }));
+            }
+        }
+        let actual_hash = sha256_file_hex(&path)?;
+        if !actual_hash.eq_ignore_ascii_case(&normalized) {
+            return Ok(BlobState::Corrupted(BlobIssue::HashMismatch {
+                expected: normalized,
+                actual: actual_hash,
+            }));
+        }
+        if !is_readonly(&meta) {
+            return Ok(BlobState::Corrupted(BlobIssue::NotReadOnly));
+        }
+        Ok(BlobState::Valid { size: actual_size })
+    }
+
+    pub fn verify_pack(&self, spec: &RuntimePackSpec) -> Result<PackVerification, RuntimeError> {
+        let mut valid = true;
+        let mut files = Vec::with_capacity(spec.files.len());
+        for file in &spec.files {
+            let state = self.verify_blob(&file.sha256, Some(file.size))?;
+            if !matches!(state, BlobState::Valid { .. }) {
+                valid = false;
+            }
+            files.push((file.path.clone(), state));
+        }
+        Ok(PackVerification {
+            pack: spec.id,
+            valid,
+            files,
+        })
+    }
+
+    /// Ensures every file of `pack` is present and valid, downloading only
+    /// missing/corrupted blobs. Unused packs are never touched.
+    pub async fn ensure_pack(
+        &self,
+        catalog: &RuntimePackCatalog,
+        pack: RuntimePackId,
+        downloader: &Downloader,
+    ) -> Result<PackInstallReport, RuntimeError> {
+        let spec = catalog
+            .get(pack)
+            .ok_or(RuntimeError::PackNotInCatalog(pack))?;
+        fs::create_dir_all(self.blobs_dir())?;
+        let mut report = PackInstallReport {
+            pack,
+            downloaded: 0,
+            reused: 0,
+            repaired_permissions: 0,
+            bytes_downloaded: 0,
+        };
+        for file in &spec.files {
+            let normalized = normalize_sha256(&file.sha256)?;
+            let path = self.blobs_dir().join(&normalized);
+            match self.verify_blob(&file.sha256, Some(file.size))? {
+                BlobState::Valid { .. } => {
+                    report.reused += 1;
+                }
+                BlobState::Corrupted(BlobIssue::NotReadOnly) => {
+                    set_readonly_0444(&path)?;
+                    report.repaired_permissions += 1;
+                }
+                BlobState::Corrupted(_) | BlobState::Missing => {
+                    remove_file_force(&path).await?;
+                    let request = DownloadRequest::new(path, file.urls.clone())
+                        .with_sha256(normalized)
+                        .with_expected_size(file.size);
+                    downloader.download(request).await?;
+                    report.downloaded += 1;
+                    report.bytes_downloaded += file.size;
+                }
+            }
+        }
+        Ok(report)
+    }
+
+    /// Unpacks a verified CAS pack into `<runtime_root>/extracted/<pack-key>/`,
+    /// sniffing `.tar.xz` and `.zip` magic bytes and caching via a stamp file.
+    pub fn extract_pack(
+        &self,
+        spec: &RuntimePackSpec,
+        options: &ExtractOptions,
+    ) -> Result<PathBuf, RuntimeError> {
+        let dest = self.extracted_pack_dir(spec.id);
+        let stamp_path = dest.join(".opencore-pack-stamp");
+        let expected_stamp = pack_stamp(spec);
+        if dest.is_dir() && fs::read_to_string(&stamp_path).ok().as_deref() == Some(&expected_stamp)
+        {
+            return Ok(dest);
+        }
+
+        fs::create_dir_all(self.extracted_dir())?;
+        let staging =
+            self.extracted_dir()
+                .join(format!(".{}.staging-{}", spec.id.key(), std::process::id()));
+        if staging.exists() {
+            remove_tree_force(&staging)?;
+        }
+        fs::create_dir_all(&staging)?;
+
+        let jre_options = options.clone().with_safe_symlinks(true);
+        let result = (|| -> Result<(), RuntimeError> {
+            for file in &spec.files {
+                let blob = self.blob_path(&file.sha256)?;
+                match detect_blob_format(&blob, &file.path)? {
+                    BlobFormat::TarXz => {
+                        extract_tar_xz(&blob, &staging, &jre_options)?;
+                    }
+                    BlobFormat::Zip => {
+                        extract_zip(&blob, &staging, options)?;
+                    }
+                    BlobFormat::RawFile => {
+                        let name = Path::new(&file.path).file_name().ok_or_else(|| {
+                            RuntimeError::InvalidManifest(format!(
+                                "missing filename in pack file {}",
+                                file.path
+                            ))
+                        })?;
+                        let out_path = staging.join(name);
+                        fs::copy(&blob, &out_path)?;
+                        set_runtime_file_mode(&out_path)?;
+                    }
+                }
+            }
+            fs::write(staging.join(".opencore-pack-stamp"), &expected_stamp)?;
+            Ok(())
+        })();
+
+        if let Err(err) = result {
+            let _ = remove_tree_force(&staging);
+            return Err(err);
+        }
+        if dest.exists() {
+            remove_tree_force(&dest)?;
+        }
+        fs::rename(&staging, &dest)?;
+        Ok(dest)
+    }
+
+    /// Ensures CAS blobs are downloaded/verified and extracts the pack into
+    /// `<runtime_root>/extracted/<pack-key>/`.
+    pub async fn ensure_and_extract_pack(
+        &self,
+        catalog: &RuntimePackCatalog,
+        pack: RuntimePackId,
+        downloader: &Downloader,
+        options: &ExtractOptions,
+    ) -> Result<(PackInstallReport, PathBuf), RuntimeError> {
+        let report = self.ensure_pack(catalog, pack, downloader).await?;
+        let spec = catalog
+            .get(pack)
+            .ok_or(RuntimeError::PackNotInCatalog(pack))?;
+        let extracted = self.extract_pack(spec, options)?;
+        Ok((report, extracted))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BlobFormat {
+    TarXz,
+    Zip,
+    RawFile,
+}
+
+fn detect_blob_format(blob: &Path, logical_path: &str) -> Result<BlobFormat, RuntimeError> {
+    let mut header = [0u8; 6];
+    let mut file = File::open(blob)?;
+    let read = file.read(&mut header)?;
+    if read >= 6 && header == [0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00] {
+        return Ok(BlobFormat::TarXz);
+    }
+    if read >= 4 && header[..4] == [0x50, 0x4B, 0x03, 0x04] {
+        return Ok(BlobFormat::Zip);
+    }
+    let lower = logical_path.to_ascii_lowercase();
+    if lower.ends_with(".tar.xz") || lower.ends_with(".txz") {
+        return Ok(BlobFormat::TarXz);
+    }
+    if lower.ends_with(".zip") {
+        return Ok(BlobFormat::Zip);
+    }
+    Ok(BlobFormat::RawFile)
+}
+
+fn pack_stamp(spec: &RuntimePackSpec) -> String {
+    let mut lines: Vec<String> = spec
+        .files
+        .iter()
+        .map(|file| format!("{}={}", file.path, file.sha256))
+        .collect();
+    lines.sort();
+    lines.join("\n")
+}
+
+fn resolve_manifest_url(url: &str, base_url: Option<&str>) -> Option<String> {
+    if url.starts_with("https://") || url.starts_with("http://") {
+        return Some(url.to_string());
+    }
+    let base = base_url?;
+    if !(base.starts_with("https://") || base.starts_with("http://")) {
+        return None;
+    }
+    let trimmed_base = base.trim_end_matches('/');
+    let trimmed_rel = url.trim_start_matches('/');
+    if trimmed_rel.is_empty() {
+        return None;
+    }
+    Some(format!("{trimmed_base}/{trimmed_rel}"))
+}
+
+fn flat_entry_to_pack_file(
+    key: &str,
+    entry: &FlatRuntimeManifestEntry,
+    base_url: Option<&str>,
+) -> Result<RuntimePackFile, RuntimeError> {
+    let sha256 = normalize_sha256(&entry.sha256)?;
+    if validate_entry_path(key)
+        .map_err(|err| RuntimeError::InvalidManifest(format!("unsafe key {key}: {err}")))?
+        .is_none()
+    {
+        return Err(RuntimeError::InvalidManifest(format!(
+            "empty manifest key: {key}"
+        )));
+    }
+    let url = resolve_manifest_url(&entry.path, base_url).ok_or_else(|| {
+        RuntimeError::InvalidManifest(format!(
+            "cannot resolve flat manifest entry {key} -> {} without base URL",
+            entry.path
+        ))
+    })?;
+    Ok(RuntimePackFile {
+        path: key.to_string(),
+        sha256,
+        size: entry.size,
+        urls: vec![url],
+    })
+}
+
+fn remove_tree_force(path: &Path) -> io::Result<()> {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return Ok(());
+    };
+    if meta.file_type().is_symlink() || !meta.is_dir() {
+        make_path_writable(path);
+        return fs::remove_file(path);
+    }
+    make_path_writable(path);
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        remove_tree_force(&entry.path())?;
+    }
+    fs::remove_dir(path)
+}
+
+#[cfg(unix)]
+fn make_path_writable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(meta) = fs::symlink_metadata(path) {
+        if !meta.file_type().is_symlink() {
+            let mode = meta.permissions().mode();
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o200));
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn make_path_writable(path: &Path) {
+    if let Ok(meta) = fs::symlink_metadata(path) {
+        if !meta.file_type().is_symlink() {
+            let mut perms = meta.permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            perms.set_readonly(false);
+            let _ = fs::set_permissions(path, perms);
+        }
+    }
+}
+
+#[cfg(unix)]
+fn set_runtime_file_mode(path: &Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+}
+
+#[cfg(not(unix))]
+fn set_runtime_file_mode(path: &Path) -> io::Result<()> {
+    make_path_writable(path);
+    Ok(())
+}
+
+fn normalize_sha256(value: &str) -> Result<String, RuntimeError> {
+    let normalized = value.trim().to_ascii_lowercase();
+    if normalized.len() != 64 || !normalized.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(RuntimeError::InvalidSha256(value.to_string()));
+    }
+    Ok(normalized)
+}
+
+fn sha256_file_hex(path: &Path) -> Result<String, RuntimeError> {
+    let mut file = File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let digest = hasher.finalize();
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push(HEX[(byte >> 4) as usize] as char);
+        out.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    Ok(out)
+}
+
+#[cfg(unix)]
+fn is_readonly(meta: &fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    meta.permissions().mode() & 0o222 == 0
+}
+
+#[cfg(not(unix))]
+fn is_readonly(meta: &fs::Metadata) -> bool {
+    meta.permissions().readonly()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::{Arc, Mutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    static TEST_DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    struct TestDir {
+        root: PathBuf,
+    }
+
+    impl TestDir {
+        fn new() -> Self {
+            let id = TEST_DIR_COUNTER.fetch_add(1, Ordering::SeqCst);
+            let root = std::env::temp_dir()
+                .join(format!("opencore-runtime-test-{}-{id}", std::process::id()));
+            fs::create_dir_all(&root).unwrap();
+            Self { root }
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            make_tree_writable(&self.root);
+            let _ = fs::remove_dir_all(&self.root);
+        }
+    }
+
+    fn make_tree_writable(path: &Path) {
+        let Ok(meta) = fs::symlink_metadata(path) else {
+            return;
+        };
+        if meta.is_dir() {
+            if let Ok(entries) = fs::read_dir(path) {
+                for entry in entries.flatten() {
+                    make_tree_writable(&entry.path());
+                }
+            }
+        } else if !meta.is_dir() {
+            make_writable(path);
+        }
+    }
+
+    #[cfg(unix)]
+    fn make_writable(path: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o644));
+    }
+
+    #[cfg(not(unix))]
+    #[allow(clippy::permissions_set_readonly_false)]
+    fn make_writable(path: &Path) {
+        if let Ok(meta) = fs::metadata(path) {
+            let mut permissions = meta.permissions();
+            permissions.set_readonly(false);
+            let _ = fs::set_permissions(path, permissions);
+        }
+    }
+
+    fn sha256_hex(data: &[u8]) -> String {
+        let mut hasher = Sha256::new();
+        hasher.update(data);
+        let digest = hasher.finalize();
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        let mut out = String::with_capacity(64);
+        for byte in digest {
+            out.push(HEX[(byte >> 4) as usize] as char);
+            out.push(HEX[(byte & 0x0f) as usize] as char);
+        }
+        out
+    }
+
+    fn manifest_json() -> String {
+        let mut packs = Vec::new();
+        for id in RuntimePackId::ALL {
+            packs.push(format!(
+                r#"{{"id":"{}","version":"1.0","files":[{{"path":"file.bin","sha256":"{}","size":1,"urls":["https://mirror.example.com/opencore/{}/file.bin"]}}]}}"#,
+                id.key(),
+                "a".repeat(64),
+                id.key()
+            ));
+        }
+        format!(r#"{{"packs":[{}]}}"#, packs.join(","))
+    }
+
+    #[test]
+    fn catalog_parses_all_supported_pack_ids_and_rejects_bad_manifests() {
+        let catalog = RuntimePackCatalog::parse(&manifest_json()).unwrap();
+        assert_eq!(catalog.len(), RuntimePackId::ALL.len());
+        for id in RuntimePackId::ALL {
+            assert_eq!(catalog.get(id).unwrap().id, id);
+            assert_eq!(RuntimePackId::parse_key(id.key()), Some(id));
+        }
+        assert!(RuntimePackCatalog::parse(r#"{"packs":[{"id":"jre-8","files":[]}]}"#).is_err());
+        assert!(RuntimePackCatalog::parse(
+            r#"{"packs":[{"id":"jre-21","files":[{"path":"a","sha256":"xyz","size":1,"urls":["https://x/a"]}]}]}"#
+        )
+        .is_err());
+        assert!(RuntimePackCatalog::parse(
+            r#"{"packs":[{"id":"jre-21","files":[{"path":"../a","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1,"urls":["https://x/a"]}]}]}"#
+        )
+        .is_err());
+        assert!(RuntimePackCatalog::parse(
+            r#"{"packs":[{"id":"jre-21","files":[{"path":"a","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1,"urls":[]}]}]}"#
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn cas_verifies_corruption_and_fixes_readonly_permissions() {
+        let dir = TestDir::new();
+        let store = CasStore::new(dir.root.join("runtime"));
+        let payload = b"runtime blob payload";
+        let hash = sha256_hex(payload);
+        assert_eq!(
+            store.blob_path(&hash).unwrap(),
+            dir.root.join("runtime/blobs").join(&hash)
+        );
+        assert!(store.blob_path("not-a-sha").is_err());
+
+        let spec = RuntimePackSpec {
+            id: RuntimePackId::Jre21,
+            version: Some("21.0.1".to_string()),
+            files: vec![RuntimePackFile {
+                path: "lib/server/libjvm.so".to_string(),
+                sha256: hash.clone(),
+                size: payload.len() as u64,
+                urls: vec!["https://example.invalid/libjvm.so".to_string()],
+            }],
+        };
+        assert_eq!(
+            store
+                .verify_blob(&hash, Some(payload.len() as u64))
+                .unwrap(),
+            BlobState::Missing
+        );
+        fs::create_dir_all(store.blobs_dir()).unwrap();
+        let blob = store.blob_path(&hash).unwrap();
+        fs::write(&blob, payload).unwrap();
+        // Writable blob is flagged as corrupted so Android DCL won't reject it.
+        assert_eq!(
+            store
+                .verify_blob(&hash, Some(payload.len() as u64))
+                .unwrap(),
+            BlobState::Corrupted(BlobIssue::NotReadOnly)
+        );
+        set_readonly_0444(&blob).unwrap();
+        assert_eq!(
+            store
+                .verify_blob(&hash, Some(payload.len() as u64))
+                .unwrap(),
+            BlobState::Valid {
+                size: payload.len() as u64
+            }
+        );
+        assert!(store.verify_pack(&spec).unwrap().valid);
+
+        // Tampered content of the same length is a hash mismatch.
+        make_writable(&blob);
+        fs::write(&blob, vec![b'X'; payload.len()]).unwrap();
+        set_readonly_0444(&blob).unwrap();
+        match store
+            .verify_blob(&hash, Some(payload.len() as u64))
+            .unwrap()
+        {
+            BlobState::Corrupted(BlobIssue::HashMismatch { expected, actual }) => {
+                assert_eq!(expected, hash);
+                assert_ne!(actual, hash);
+            }
+            other => panic!("unexpected state: {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn ensure_pack_repairs_missing_corrupted_and_never_touches_unused() {
+        let dir = TestDir::new();
+        let jre_good = b"already cached jre blob".to_vec();
+        let jre_missing = b"downloaded jre blob".to_vec();
+        let lwjgl_payload = b"lwjgl native library".to_vec();
+        let jre_good_hash = sha256_hex(&jre_good);
+        let jre_missing_hash = sha256_hex(&jre_missing);
+        let lwjgl_hash = sha256_hex(&lwjgl_payload);
+
+        let server = MockServer::start(vec![
+            ("/jre-missing".to_string(), jre_missing.clone()),
+            ("/lwjgl".to_string(), lwjgl_payload.clone()),
+        ])
+        .await;
+        let catalog = RuntimePackCatalog::parse(&format!(
+            r#"{{"packs":[
+              {{"id":"jre-21","files":[
+                {{"path":"lib/libjvm.so","sha256":"{jre_good_hash}","size":{},"urls":["{base}/jre-good"]}},
+                {{"path":"lib/libjava.so","sha256":"{jre_missing_hash}","size":{},"urls":["{base}/jre-missing"]}}
+              ]}},
+              {{"id":"lwjgl-3.3","files":[
+                {{"path":"liblwjgl.so","sha256":"{lwjgl_hash}","size":{},"urls":["{base}/lwjgl"]}}
+              ]}}
+            ]}}"#,
+            jre_good.len(),
+            jre_missing.len(),
+            lwjgl_payload.len(),
+            base = server.base_url()
+        ))
+        .unwrap();
+        let store = CasStore::new(dir.root.join("runtime"));
+        fs::create_dir_all(store.blobs_dir()).unwrap();
+        let good_blob = store.blob_path(&jre_good_hash).unwrap();
+        fs::write(&good_blob, &jre_good).unwrap();
+        set_readonly_0444(&good_blob).unwrap();
+
+        let downloader = Downloader::with_default_config().unwrap();
+        let report = store
+            .ensure_pack(&catalog, RuntimePackId::Jre21, &downloader)
+            .await
+            .unwrap();
+        assert_eq!(report.reused, 1);
+        assert_eq!(report.downloaded, 1);
+        assert_eq!(report.bytes_downloaded, jre_missing.len() as u64);
+        assert_eq!(server.requested_paths(), vec!["/jre-missing".to_string()]);
+        assert_eq!(
+            fs::read(store.blob_path(&jre_missing_hash).unwrap()).unwrap(),
+            jre_missing
+        );
+        // Unused pack was never downloaded.
+        assert_eq!(
+            store.verify_blob(&lwjgl_hash, None).unwrap(),
+            BlobState::Missing
+        );
+
+        // Corrupt the downloaded JRE blob; the next ensure re-downloads only it.
+        let damaged_blob = store.blob_path(&jre_missing_hash).unwrap();
+        make_writable(&damaged_blob);
+        fs::write(&damaged_blob, vec![b'x'; jre_missing.len()]).unwrap();
+        set_readonly_0444(&damaged_blob).unwrap();
+        let verification = store
+            .verify_pack(catalog.get(RuntimePackId::Jre21).unwrap())
+            .unwrap();
+        assert!(!verification.valid);
+        let report = store
+            .ensure_pack(&catalog, RuntimePackId::Jre21, &downloader)
+            .await
+            .unwrap();
+        assert_eq!(report.reused, 1);
+        assert_eq!(report.downloaded, 1);
+        assert_eq!(
+            server.requested_paths(),
+            vec!["/jre-missing".to_string(), "/jre-missing".to_string()]
+        );
+        assert!(
+            store
+                .verify_pack(catalog.get(RuntimePackId::Jre21).unwrap())
+                .unwrap()
+                .valid
+        );
+
+        // A writable-but-valid blob is repaired by permissions without downloading.
+        make_writable(&good_blob);
+        let report = store
+            .ensure_pack(&catalog, RuntimePackId::Jre21, &downloader)
+            .await
+            .unwrap();
+        assert_eq!(report.repaired_permissions, 1);
+        assert_eq!(report.downloaded, 0);
+        assert_eq!(server.requested_paths().len(), 2);
+
+        let report = store
+            .ensure_pack(&catalog, RuntimePackId::Lwjgl33, &downloader)
+            .await
+            .unwrap();
+        assert_eq!(report.downloaded, 1);
+        assert_eq!(server.requested_paths().len(), 3);
+    }
+
+    #[tokio::test]
+    async fn ensure_pack_missing_from_catalog_errors() {
+        let dir = TestDir::new();
+        let store = CasStore::new(dir.root.join("runtime"));
+        let catalog = RuntimePackCatalog::default();
+        let downloader = Downloader::with_default_config().unwrap();
+        let err = store
+            .ensure_pack(&catalog, RuntimePackId::Sdl3, &downloader)
+            .await
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            RuntimeError::PackNotInCatalog(RuntimePackId::Sdl3)
+        ));
+    }
+
+    struct MockServer {
+        addr: std::net::SocketAddr,
+        requested: Arc<Mutex<Vec<String>>>,
+        task: tokio::task::JoinHandle<()>,
+    }
+
+    impl MockServer {
+        async fn start(routes: Vec<(String, Vec<u8>)>) -> Self {
+            type MockRoutes = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let addr = listener.local_addr().unwrap();
+            let routes: MockRoutes = Arc::new(Mutex::new(routes));
+            let requested = Arc::new(Mutex::new(Vec::new()));
+            let server_requested = Arc::clone(&requested);
+            let task = tokio::spawn(async move {
+                while let Ok((mut socket, _)) = listener.accept().await {
+                    let routes = Arc::clone(&routes);
+                    let requested = Arc::clone(&server_requested);
+                    tokio::spawn(async move {
+                        let mut buf = Vec::new();
+                        let mut tmp = [0u8; 1024];
+                        while !buf.windows(4).any(|window| window == b"\r\n\r\n") {
+                            match socket.read(&mut tmp).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&tmp[..n]),
+                            }
+                        }
+                        let text = String::from_utf8_lossy(&buf);
+                        let path = text
+                            .lines()
+                            .next()
+                            .and_then(|line| line.split_whitespace().nth(1))
+                            .unwrap_or("/")
+                            .to_string();
+                        requested.lock().unwrap().push(path.clone());
+                        let body = routes
+                            .lock()
+                            .unwrap()
+                            .iter()
+                            .find(|(route, _)| route == &path)
+                            .map(|(_, body)| body.clone());
+                        let response = match body {
+                            Some(body) => {
+                                let mut head = format!(
+                                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                                    body.len()
+                                )
+                                .into_bytes();
+                                head.extend_from_slice(&body);
+                                head
+                            }
+                            None => b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec(),
+                        };
+                        let _ = socket.write_all(&response).await;
+                        let _ = socket.flush().await;
+                    });
+                }
+            });
+            Self {
+                addr,
+                requested,
+                task,
+            }
+        }
+
+        fn base_url(&self) -> String {
+            format!("http://{}", self.addr)
+        }
+
+        fn requested_paths(&self) -> Vec<String> {
+            self.requested.lock().unwrap().clone()
+        }
+    }
+
+    impl Drop for MockServer {
+        fn drop(&mut self) {
+            self.task.abort();
+        }
+    }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "opencore-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "FFI boundary for opencore; builds libopencore.so."
+
+[lib]
+name = "opencore"
+crate-type = ["cdylib"]
+
+[dependencies]
+opencore-engine = { workspace = true }
+jni = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }

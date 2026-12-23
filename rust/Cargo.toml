@@ -1,0 +1,86 @@
+[workspace]
+resolver = "2"
+members = ["opencore-engine", "opencore-ffi"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/wenjinglabs/opencore"
+
+[workspace.dependencies]
+opencore-engine = { path = "opencore-engine" }
+tokio = { version = "1.55.0", features = [
+    "rt-multi-thread",
+    "macros",
+    "fs",
+    "io-util",
+    "net",
+    "time",
+    "sync",
+] }
+reqwest = { version = "0.12.28", default-features = false, features = [
+    "rustls-tls",
+    "http2",
+    "stream",
+] }
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+futures-util = "0.3.34"
+thiserror = "2.0.24"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+jni = "0.21.1"
+zip = { version = "9.10.1", default-features = false, features = [
+    "deflate-flate2-zlib-rs",
+] }
+tar = { version = "0.4.47", default-features = false }
+lzma-rust2 = { version = "0.27.0", default-features = false, features = [
+    "std",
+    "xz",
+    "encoder",
+] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+# R1: crypto/download hot paths stay speed-first; AAR stays far below 5 MB.
+[profile.release.package.opencore-engine]
+opt-level = 3
+
+[profile.release.package.sha1]
+opt-level = 3
+
+[profile.release.package.sha2]
+opt-level = 3
+
+# R1b: decompression hot paths keep speed-first compilation.
+[profile.release.package.zip]
+opt-level = 3
+
+[profile.release.package.tar]
+opt-level = 3
+
+[profile.release.package.lzma-rust2]
+opt-level = 3
+
+[profile.release.package.flate2]
+opt-level = 3
+
+[profile.release.package.zlib-rs]
+opt-level = 3
+
+# R1c: manifest JSON parsing hot paths stay speed-first.
+[profile.release.package.serde_json]
+opt-level = 3
+
+# R1d: keep cargo test benchmarks fast without building all deps optimized.
+[profile.test.package.opencore-engine]
+opt-level = 2
+
+[profile.test.package.sha2]
+opt-level = 3

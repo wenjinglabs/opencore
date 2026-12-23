@@ -1,0 +1,489 @@
+/*
+ * opencore clean-room EGL & GLFW input bridge (Apache-2.0).
+ *
+ * Implements standard Khronos EGL 1.4/1.5 context/surface lifecycle on the
+ * game render thread backed by ANativeWindow from surface_bridge.c, plus a
+ * lightweight GLFW callback/input dispatcher fed by input_bridge.c.
+ */
+#include "opencore_bridge.h"
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <android/log.h>
+#include <android/native_window.h>
+#include <dlfcn.h>
+#include <pthread.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#define TAG "opencore-egl"
+
+typedef struct {
+    EGLContext context;
+    EGLSurface surface;
+    ANativeWindow *bound_window;
+    unsigned long long bound_gen;
+    int is_pbuffer;
+    int is_main;
+} OcEglContext;
+
+typedef void (*GlfwCharCb)(long long window, unsigned int codepoint);
+typedef void (*GlfwCharModsCb)(long long window, unsigned int codepoint, int mods);
+typedef void (*GlfwCursorEnterCb)(long long window, int entered);
+typedef void (*GlfwCursorPosCb)(long long window, double x, double y);
+typedef void (*GlfwKeyCb)(long long window, int key, int scancode, int action, int mods);
+typedef void (*GlfwMouseBtnCb)(long long window, int button, int action, int mods);
+typedef void (*GlfwScrollCb)(long long window, double xoff, double yoff);
+
+static pthread_mutex_t g_egl_lock = PTHREAD_MUTEX_INITIALIZER;
+static EGLDisplay g_display = EGL_NO_DISPLAY;
+static EGLConfig g_config = NULL;
+static int g_egl_initialized = 0;
+static int g_gl4es_wired = 0;
+static __thread OcEglContext *t_current_ctx = NULL;
+
+static pthread_mutex_t g_input_cb_lock = PTHREAD_MUTEX_INITIALIZER;
+static long long g_showing_window = 0;
+static int g_input_ready = 0;
+static int g_grabbing = 0;
+static double g_cursor_x = 0.0;
+static double g_cursor_y = 0.0;
+static GlfwCharCb g_char_cb = NULL;
+static GlfwCharModsCb g_char_mods_cb = NULL;
+static GlfwCursorEnterCb g_cursor_enter_cb = NULL;
+static GlfwCursorPosCb g_cursor_pos_cb = NULL;
+static GlfwKeyCb g_key_cb = NULL;
+static GlfwMouseBtnCb g_mouse_btn_cb = NULL;
+static GlfwScrollCb g_scroll_cb = NULL;
+
+static void oc_get_main_fb_size(int *width, int *height) {
+    int w = opencore_surface_width();
+    int h = opencore_surface_height();
+    if (width != NULL) *width = w > 0 ? w : 1280;
+    if (height != NULL) *height = h > 0 ? h : 720;
+}
+
+static void *oc_egl_get_proc_address(const char *name) {
+    void *sym = (void *)(uintptr_t)eglGetProcAddress(name);
+    if (sym != NULL) {
+        return sym;
+    }
+    return dlsym(RTLD_DEFAULT, name);
+}
+
+void opencore_egl_init_gl4es(void *set_getprocaddress_fn, void *set_getmainfbsize_fn) {
+    typedef void (*SetGetProcAddrFn)(void *(*fn)(const char *));
+    typedef void (*SetMainFbSizeFn)(void (*fn)(int *, int *));
+
+    SetGetProcAddrFn set_gpa = (SetGetProcAddrFn)set_getprocaddress_fn;
+    SetMainFbSizeFn set_fb = (SetMainFbSizeFn)set_getmainfbsize_fn;
+    if (set_gpa == NULL) {
+        set_gpa = (SetGetProcAddrFn)dlsym(RTLD_DEFAULT, "set_getprocaddress");
+    }
+    if (set_fb == NULL) {
+        set_fb = (SetMainFbSizeFn)dlsym(RTLD_DEFAULT, "set_getmainfbsize");
+    }
+    if (set_gpa == NULL && set_fb == NULL) {
+        return;
+    }
+    if (g_gl4es_wired) {
+        return;
+    }
+    if (set_gpa != NULL) {
+        set_gpa(oc_egl_get_proc_address);
+        __android_log_print(ANDROID_LOG_INFO, TAG, "wired gl4es set_getprocaddress");
+    }
+    if (set_fb != NULL) {
+        set_fb(oc_get_main_fb_size);
+        __android_log_print(ANDROID_LOG_INFO, TAG, "wired gl4es set_getmainfbsize");
+    }
+    g_gl4es_wired = 1;
+}
+
+static int choose_egl_config(EGLDisplay dpy, EGLConfig *out_cfg) {
+    static const EGLint attrs_24[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8,
+        EGL_GREEN_SIZE, 8,
+        EGL_BLUE_SIZE, 8,
+        EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 24,
+        EGL_STENCIL_SIZE, 8,
+        EGL_NONE,
+    };
+    static const EGLint attrs_16[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8,
+        EGL_GREEN_SIZE, 8,
+        EGL_BLUE_SIZE, 8,
+        EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 16,
+        EGL_NONE,
+    };
+    static const EGLint attrs_min[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8,
+        EGL_GREEN_SIZE, 8,
+        EGL_BLUE_SIZE, 8,
+        EGL_NONE,
+    };
+    const EGLint *candidates[] = {attrs_24, attrs_16, attrs_min};
+    for (size_t i = 0; i < 3; i++) {
+        EGLint count = 0;
+        if (eglChooseConfig(dpy, candidates[i], out_cfg, 1, &count) && count > 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static EGLSurface create_pbuffer_surface(EGLDisplay dpy, EGLConfig cfg, int w, int h) {
+    EGLint pbuf_attrs[] = {
+        EGL_WIDTH, w > 0 ? w : 1,
+        EGL_HEIGHT, h > 0 ? h : 1,
+        EGL_NONE,
+    };
+    return eglCreatePbufferSurface(dpy, cfg, pbuf_attrs);
+}
+
+int opencore_egl_init(void) {
+    pthread_mutex_lock(&g_egl_lock);
+    if (g_egl_initialized && g_display != EGL_NO_DISPLAY && g_config != NULL) {
+        pthread_mutex_unlock(&g_egl_lock);
+        return 1;
+    }
+
+    EGLDisplay dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (dpy == EGL_NO_DISPLAY) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "eglGetDisplay failed");
+        pthread_mutex_unlock(&g_egl_lock);
+        return 0;
+    }
+    EGLint major = 0;
+    EGLint minor = 0;
+    if (!eglInitialize(dpy, &major, &minor)) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "eglInitialize failed: 0x%x", eglGetError());
+        pthread_mutex_unlock(&g_egl_lock);
+        return 0;
+    }
+    EGLConfig cfg = NULL;
+    if (!choose_egl_config(dpy, &cfg)) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "eglChooseConfig failed: 0x%x", eglGetError());
+        pthread_mutex_unlock(&g_egl_lock);
+        return 0;
+    }
+    g_display = dpy;
+    g_config = cfg;
+    g_egl_initialized = 1;
+    __android_log_print(ANDROID_LOG_INFO, TAG, "EGL %d.%d initialized", major, minor);
+    pthread_mutex_unlock(&g_egl_lock);
+
+    opencore_egl_init_gl4es(NULL, NULL);
+    return 1;
+}
+
+static void bind_window_surface(OcEglContext *ctx) {
+    if (ctx == NULL || !ctx->is_main || g_display == EGL_NO_DISPLAY || g_config == NULL) {
+        return;
+    }
+    unsigned long long gen = 0;
+    int w = 0;
+    int h = 0;
+    ANativeWindow *win = (ANativeWindow *)opencore_surface_acquire(&gen, &w, &h);
+    if (win == NULL) {
+        if (ctx->surface == EGL_NO_SURFACE) {
+            ctx->surface = create_pbuffer_surface(g_display, g_config, 1280, 720);
+            ctx->is_pbuffer = 1;
+            ctx->bound_gen = gen;
+        }
+        return;
+    }
+    if (ctx->surface != EGL_NO_SURFACE && !ctx->is_pbuffer && ctx->bound_gen == gen) {
+        opencore_surface_release(win);
+        return;
+    }
+
+    if (ctx->surface != EGL_NO_SURFACE) {
+        if (t_current_ctx == ctx) {
+            eglMakeCurrent(g_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        }
+        eglDestroySurface(g_display, ctx->surface);
+        ctx->surface = EGL_NO_SURFACE;
+    }
+    if (ctx->bound_window != NULL) {
+        opencore_surface_release(ctx->bound_window);
+        ctx->bound_window = NULL;
+    }
+
+    EGLint format = 0;
+    if (eglGetConfigAttrib(g_display, g_config, EGL_NATIVE_VISUAL_ID, &format) && format != 0) {
+        ANativeWindow_setBuffersGeometry(win, 0, 0, format);
+    }
+    EGLSurface surf = eglCreateWindowSurface(g_display, g_config, win, NULL);
+    if (surf == EGL_NO_SURFACE) {
+        __android_log_print(
+            ANDROID_LOG_WARN, TAG, "eglCreateWindowSurface failed (0x%x), falling back to pbuffer",
+            eglGetError());
+        opencore_surface_release(win);
+        ctx->surface = create_pbuffer_surface(g_display, g_config, w > 0 ? w : 1280, h > 0 ? h : 720);
+        ctx->is_pbuffer = 1;
+        ctx->bound_gen = gen;
+        return;
+    }
+    ctx->surface = surf;
+    ctx->bound_window = win;
+    ctx->bound_gen = gen;
+    ctx->is_pbuffer = 0;
+    __android_log_print(ANDROID_LOG_INFO, TAG, "bound EGLWindowSurface (%dx%d)", w, h);
+}
+
+void *opencore_egl_create_context(void *share_ctx) {
+    if (!opencore_egl_init()) {
+        return NULL;
+    }
+
+    /* Wait briefly for Compose SurfaceView to attach on cold launch. */
+    if (share_ctx == NULL) {
+        for (int tries = 0; tries < 150 && opencore_surface_window() == NULL; tries++) {
+            usleep(20000);
+        }
+    }
+
+    EGLContext share = share_ctx != NULL ? ((OcEglContext *)share_ctx)->context : EGL_NO_CONTEXT;
+    /* Always prefer GLES 3 (backwards-compatible with GLES 2 and required for
+     * GLSL 300/310 es shaders & glBlitFramebuffer in MC 1.20.1+). */
+    int versions[2] = {3, 2};
+
+    EGLContext egl_ctx = EGL_NO_CONTEXT;
+    for (int i = 0; i < 2 && egl_ctx == EGL_NO_CONTEXT; i++) {
+        EGLint ctx_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, versions[i], EGL_NONE};
+        egl_ctx = eglCreateContext(g_display, g_config, share, ctx_attrs);
+        if (egl_ctx != EGL_NO_CONTEXT) {
+            __android_log_print(ANDROID_LOG_INFO, TAG, "created EGLContext (GLES %d)", versions[i]);
+        }
+    }
+    if (egl_ctx == EGL_NO_CONTEXT) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "eglCreateContext failed: 0x%x", eglGetError());
+        return NULL;
+    }
+
+    OcEglContext *ctx = (OcEglContext *)calloc(1, sizeof(OcEglContext));
+    if (ctx == NULL) {
+        eglDestroyContext(g_display, egl_ctx);
+        return NULL;
+    }
+    ctx->context = egl_ctx;
+    ctx->surface = EGL_NO_SURFACE;
+    ctx->is_main = (share_ctx == NULL) ? 1 : 0;
+
+    if (ctx->is_main) {
+        bind_window_surface(ctx);
+    } else {
+        ctx->surface = create_pbuffer_surface(g_display, g_config, 1, 1);
+        ctx->is_pbuffer = 1;
+    }
+    return ctx;
+}
+
+void *opencore_egl_get_current_context(void) { return t_current_ctx; }
+
+void opencore_egl_make_current(void *handle) {
+    if (g_display == EGL_NO_DISPLAY) {
+        return;
+    }
+    if (handle == NULL) {
+        eglMakeCurrent(g_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        t_current_ctx = NULL;
+        return;
+    }
+    OcEglContext *ctx = (OcEglContext *)handle;
+    if (ctx->is_main) {
+        bind_window_surface(ctx);
+    }
+    if (!eglMakeCurrent(g_display, ctx->surface, ctx->surface, ctx->context)) {
+        __android_log_print(ANDROID_LOG_WARN, TAG, "eglMakeCurrent failed: 0x%x", eglGetError());
+        return;
+    }
+    t_current_ctx = ctx;
+}
+
+static unsigned long g_swap_count = 0;
+
+void opencore_egl_swap_buffers(void *handle) {
+    if (g_display == EGL_NO_DISPLAY || handle == NULL) {
+        return;
+    }
+    OcEglContext *ctx = (OcEglContext *)handle;
+    if (ctx->is_main) {
+        unsigned long long prev_gen = ctx->bound_gen;
+        bind_window_surface(ctx);
+        if (ctx->bound_gen != prev_gen && t_current_ctx == ctx) {
+            eglMakeCurrent(g_display, ctx->surface, ctx->surface, ctx->context);
+        }
+    }
+    if (ctx->surface != EGL_NO_SURFACE) {
+        g_swap_count++;
+        if (g_swap_count == 1 || g_swap_count == 60) {
+            EGLint sw = 0, sh = 0;
+            eglQuerySurface(g_display, ctx->surface, EGL_WIDTH, &sw);
+            eglQuerySurface(g_display, ctx->surface, EGL_HEIGHT, &sh);
+            GLint vp[4] = {0, 0, 0, 0};
+            glGetIntegerv(GL_VIEWPORT, vp);
+            const char *vend = (const char *)glGetString(GL_VENDOR);
+            const char *rend = (const char *)glGetString(GL_RENDERER);
+            const char *ver = (const char *)glGetString(GL_VERSION);
+            __android_log_print(
+                ANDROID_LOG_INFO, TAG,
+                "swap#%lu surf=%dx%d vp=(%d,%d,%d,%d) gl=[%s|%s|%s]",
+                g_swap_count, sw, sh, vp[0], vp[1], vp[2], vp[3],
+                vend ? vend : "?", rend ? rend : "?", ver ? ver : "?");
+        }
+        if (!eglSwapBuffers(g_display, ctx->surface)) {
+            EGLint err = eglGetError();
+            if (err == EGL_BAD_SURFACE || err == EGL_BAD_NATIVE_WINDOW) {
+                ctx->bound_gen = 0;
+            }
+        }
+    }
+}
+
+void opencore_egl_swap_interval(int interval) {
+    if (g_display != EGL_NO_DISPLAY) {
+        eglSwapInterval(g_display, interval);
+    }
+}
+
+void opencore_egl_set_window_hint(int hint, int value) {
+    (void)hint;
+    (void)value;
+}
+
+void opencore_egl_terminate(void) {
+    pthread_mutex_lock(&g_egl_lock);
+    if (g_display != EGL_NO_DISPLAY) {
+        eglMakeCurrent(g_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        eglTerminate(g_display);
+        g_display = EGL_NO_DISPLAY;
+    }
+    g_config = NULL;
+    g_egl_initialized = 0;
+    t_current_ctx = NULL;
+    pthread_mutex_unlock(&g_egl_lock);
+}
+
+void opencore_glfw_start_pumping(void) {}
+
+void opencore_glfw_stop_pumping(void) {}
+
+void opencore_glfw_set_showing_window(long long window) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    g_showing_window = window;
+    pthread_mutex_unlock(&g_input_cb_lock);
+}
+
+long long opencore_glfw_set_callback(int kind, long long fn_ptr) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    switch (kind) {
+        case OC_CB_CHAR:
+            g_char_cb = (GlfwCharCb)(uintptr_t)fn_ptr;
+            break;
+        case OC_CB_CHAR_MODS:
+            g_char_mods_cb = (GlfwCharModsCb)(uintptr_t)fn_ptr;
+            break;
+        case OC_CB_CURSOR_ENTER:
+            g_cursor_enter_cb = (GlfwCursorEnterCb)(uintptr_t)fn_ptr;
+            break;
+        case OC_CB_CURSOR_POS:
+            g_cursor_pos_cb = (GlfwCursorPosCb)(uintptr_t)fn_ptr;
+            break;
+        case OC_CB_KEY:
+            g_key_cb = (GlfwKeyCb)(uintptr_t)fn_ptr;
+            break;
+        case OC_CB_MOUSE_BUTTON:
+            g_mouse_btn_cb = (GlfwMouseBtnCb)(uintptr_t)fn_ptr;
+            break;
+        case OC_CB_SCROLL:
+            g_scroll_cb = (GlfwScrollCb)(uintptr_t)fn_ptr;
+            break;
+        default:
+            break;
+    }
+    pthread_mutex_unlock(&g_input_cb_lock);
+    /* Android LWJGL GLFW stores the returned address in mGLFW*Callback to keep
+     * the libffi callback closure strongly referenced across GC cycles. */
+    return fn_ptr;
+}
+
+void opencore_glfw_get_cursor(double *x, double *y) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    if (x != NULL) *x = g_cursor_x;
+    if (y != NULL) *y = g_cursor_y;
+    pthread_mutex_unlock(&g_input_cb_lock);
+}
+
+void opencore_glfw_set_cursor(double x, double y) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    g_cursor_x = x;
+    g_cursor_y = y;
+    pthread_mutex_unlock(&g_input_cb_lock);
+}
+
+int opencore_glfw_set_input_ready(int ready) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    g_input_ready = ready ? 1 : 0;
+    int result = g_input_ready;
+    pthread_mutex_unlock(&g_input_cb_lock);
+    return result;
+}
+
+void opencore_glfw_set_grabbing(int grabbing) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    g_grabbing = grabbing ? 1 : 0;
+    pthread_mutex_unlock(&g_input_cb_lock);
+    __android_log_print(ANDROID_LOG_DEBUG, TAG, "pointer grab=%d", g_grabbing);
+}
+
+void opencore_glfw_pump_events(long long window) {
+    OcInputEvent batch[64];
+    int n = opencore_input_drain(batch, 64);
+    if (n <= 0) {
+        return;
+    }
+
+    pthread_mutex_lock(&g_input_cb_lock);
+    long long target = window != 0 ? window : g_showing_window;
+    GlfwCursorPosCb pos_cb = g_cursor_pos_cb;
+    GlfwMouseBtnCb btn_cb = g_mouse_btn_cb;
+    GlfwKeyCb key_cb = g_key_cb;
+    int ready = g_input_ready;
+    pthread_mutex_unlock(&g_input_cb_lock);
+
+    if (!ready || target == 0) {
+        return;
+    }
+
+    for (int i = 0; i < n; i++) {
+        const OcInputEvent *ev = &batch[i];
+        if (ev->kind == 2) {
+            opencore_glfw_set_cursor((double)ev->x, (double)ev->y);
+            if (pos_cb != NULL) {
+                pos_cb(target, (double)ev->x, (double)ev->y);
+            }
+            if (btn_cb != NULL) {
+                /* Android MotionEvent: 0=ACTION_DOWN -> GLFW_PRESS(1), 1/3=UP/CANCEL -> RELEASE(0) */
+                if (ev->action == 0) {
+                    btn_cb(target, 0, 1, 0);
+                } else if (ev->action == 1 || ev->action == 3) {
+                    btn_cb(target, 0, 0, 0);
+                }
+            }
+        } else if (ev->kind == 1 && key_cb != NULL) {
+            /* Android KeyEvent: 0=ACTION_DOWN -> GLFW_PRESS(1), 1=ACTION_UP -> GLFW_RELEASE(0) */
+            int glfw_action = (ev->action == 0) ? 1 : 0;
+            key_cb(target, ev->code, ev->code, glfw_action, 0);
+        }
+    }
+}

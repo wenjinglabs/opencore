@@ -1,0 +1,56 @@
+package io.opencore.core
+
+import android.view.Surface
+
+/**
+ * Low-level JNI bridge. Loaded once per process; engine work stays in Rust
+ * (`libopencore.so`) and the clean-room native launch/surface/input bridge
+ * (`libopencore_bridge.so`).
+ */
+@UnstableApi
+object Native {
+    @Volatile
+    var logSink: ((String) -> Unit)? = null
+
+    init {
+        System.loadLibrary("opencore")
+        System.loadLibrary("opencore_bridge")
+        // Load the clean-room TTS shim up front so JNI_OnLoad can cache FliteTts.
+        runCatching { System.loadLibrary("flite") }
+        runCatching { System.loadLibrary("fliteWrapper") }
+    }
+
+    @JvmStatic
+    fun onNativeLog(line: String) {
+        logSink?.invoke(line)
+    }
+
+    external fun nativeVersion(): String
+    external fun nativeCompileLaunchPlan(inputJson: String): Array<String>
+    external fun nativeScanInstances(root: String): Array<String>
+    external fun nativeInstanceJars(instanceDir: String): Array<String>
+    external fun nativeInstall(requestJson: String): String
+    external fun nativeInstallMrpack(archivePath: String, root: String): String
+    external fun nativePrepareLaunch(requestJson: String): Array<String>
+    external fun nativeEnsureRuntimePack(
+        runtimeRoot: String,
+        packKey: String,
+        manifestPath: String,
+        sourcesLines: String,
+    ): String
+    external fun nativeLaunchJvm(
+        javaBinary: String,
+        jvmArgs: Array<String>,
+        mainClass: String,
+        gameArgs: Array<String>,
+        env: Array<String>,
+        workingDir: String,
+    ): Int
+    external fun nativeAttachSurface(surface: Surface?, width: Int, height: Int): Boolean
+    external fun nativeDetachSurface()
+    external fun nativeSwapBuffers(): Boolean
+    external fun nativeInputKey(keycode: Int, action: Int): Int
+    external fun nativeInputPointer(x: Float, y: Float, action: Int): Int
+    external fun nativePendingInputCount(): Int
+    external fun nativePollInput(out: IntArray): Int
+}

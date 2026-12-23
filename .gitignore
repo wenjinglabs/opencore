@@ -1,0 +1,25 @@
+*.iml
+.gradle
+.idea
+.kotlin
+.DS_Store
+.vscode/
+/local.properties
+local.properties
+/build
+/captures
+.externalNativeBuild
+.cxx
+build/
+
+# Local credentials & signing secrets
+.oauth_client_id.txt
+.store_password.txt
+.key_password.txt
+.curseforge_api.txt
+
+# Rust build outputs
+/rust/target/
+
+# Generated native libraries (built via cargo-ndk)
+/opencore/src/main/jniLibs/

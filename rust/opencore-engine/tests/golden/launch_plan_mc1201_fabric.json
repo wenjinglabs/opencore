@@ -1,0 +1,51 @@
+{
+  "javaBinary": "/data/opencore/runtime/jre-21/bin/java",
+  "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+  "classpath": [
+    "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/org/ow2/asm/asm/9.7/asm-9.7.jar",
+    "/data/opencore/instances/1.20.1-fabric/.minecraft/versions/1.20.1/1.20.1.jar",
+    "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar"
+  ],
+  "classpathArg": "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/org/ow2/asm/asm/9.7/asm-9.7.jar:/data/opencore/instances/1.20.1-fabric/.minecraft/versions/1.20.1/1.20.1.jar:/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar",
+  "gameDirectory": "/data/opencore/instances/1.20.1-fabric/.minecraft",
+  "jvmArgs": [
+    "-Xmx2048m",
+    "-Djava.library.path=/data/opencore/instances/1.20.1-fabric/natives",
+    "-Dminecraft.launcher.brand=opencore",
+    "-Dminecraft.launcher.version=0.1.0",
+    "-cp",
+    "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/org/ow2/asm/asm/9.7/asm-9.7.jar:/data/opencore/instances/1.20.1-fabric/.minecraft/versions/1.20.1/1.20.1.jar:/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar",
+    "-Dfabric.addMods=",
+    "-Djna.library.path=/data/user/0/io.opencore.sample/lib/arm64"
+  ],
+  "gameArgs": [
+    "--username",
+    "Steve",
+    "--version",
+    "1.20.1",
+    "--gameDir",
+    "/data/opencore/instances/1.20.1-fabric/.minecraft",
+    "--assetsDir",
+    "/data/opencore/shared/assets",
+    "--assetIndex",
+    "5",
+    "--uuid",
+    "b50ad385-829d-3141-a216-7e7d7539ba7f",
+    "--accessToken",
+    "0",
+    "--userType",
+    "legacy",
+    "--versionType",
+    "release",
+    "--width",
+    "1280",
+    "--height",
+    "720",
+    "--demo"
+  ],
+  "env": {
+    "LD_LIBRARY_PATH": "/data/user/0/io.opencore.sample/lib/arm64:/data/opencore/instances/1.20.1-fabric/natives:/data/opencore/runtime/jre-21/lib",
+    "TMPDIR": "/data/opencore/instances/1.20.1-fabric/tmp"
+  },
+  "ldLibraryPath": "/data/user/0/io.opencore.sample/lib/arm64:/data/opencore/instances/1.20.1-fabric/natives:/data/opencore/runtime/jre-21/lib"
+}

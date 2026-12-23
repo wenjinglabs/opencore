@@ -1,0 +1,63 @@
+/*
+ * Shared declarations for the opencore clean-room native bridge (Apache-2.0).
+ */
+#ifndef OPENCORE_BRIDGE_H
+#define OPENCORE_BRIDGE_H
+
+#include <jni.h>
+
+typedef struct {
+    int kind; /* 1 = key, 2 = pointer */
+    int code;
+    int action;
+    float x;
+    float y;
+} OcInputEvent;
+
+enum {
+    OC_CB_CHAR = 1,
+    OC_CB_CHAR_MODS = 2,
+    OC_CB_CURSOR_ENTER = 3,
+    OC_CB_CURSOR_POS = 4,
+    OC_CB_KEY = 5,
+    OC_CB_MOUSE_BUTTON = 6,
+    OC_CB_SCROLL = 7,
+};
+
+/* Forwards one log line to Kotlin `io.opencore.core.Native.onNativeLog`. */
+void opencore_emit_log(const char *line);
+
+/* Thread-safe surface handoff helpers for the render thread / EGL bridge. */
+void *opencore_surface_window(void);
+void *opencore_surface_acquire(unsigned long long *gen_out, int *width_out, int *height_out);
+void opencore_surface_release(void *window);
+int opencore_surface_width(void);
+int opencore_surface_height(void);
+
+/* Native input queue helpers (pop returns 1 when an event was copied). */
+int opencore_input_pop(OcInputEvent *out);
+int opencore_input_drain(OcInputEvent *out, int max_events);
+
+/* Clean-room EGL context & surface lifecycle (owned by game render thread). */
+int opencore_egl_init(void);
+void *opencore_egl_create_context(void *share_ctx);
+void *opencore_egl_get_current_context(void);
+void opencore_egl_make_current(void *ctx);
+void opencore_egl_terminate(void);
+void opencore_egl_set_window_hint(int hint, int value);
+void opencore_egl_swap_buffers(void *ctx);
+void opencore_egl_swap_interval(int interval);
+void opencore_egl_init_gl4es(void *set_getprocaddress_fn, void *set_getmainfbsize_fn);
+
+/* Clean-room GLFW callback & input pump bridge. */
+void opencore_glfw_start_pumping(void);
+void opencore_glfw_pump_events(long long window);
+void opencore_glfw_stop_pumping(void);
+void opencore_glfw_set_showing_window(long long window);
+long long opencore_glfw_set_callback(int kind, long long fn_ptr);
+void opencore_glfw_get_cursor(double *x, double *y);
+void opencore_glfw_set_cursor(double x, double y);
+int opencore_glfw_set_input_ready(int ready);
+void opencore_glfw_set_grabbing(int grabbing);
+
+#endif

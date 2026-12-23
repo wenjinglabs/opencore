@@ -1,0 +1,629 @@
+//! Pure deterministic LaunchPlan compiler for modern Minecraft (1.20.1+).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum LaunchPlanError {
+    #[error("missing required field: {0}")]
+    MissingField(&'static str),
+    #[error("unresolved placeholder: {0}")]
+    UnresolvedPlaceholder(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountInfo {
+    pub username: String,
+    pub uuid: String,
+    pub access_token: String,
+    /// Mojang `--userType` value, e.g. `legacy` (offline) or `msa`.
+    pub account_type: String,
+}
+
+impl AccountInfo {
+    pub fn offline(username: &str, uuid: &str) -> Self {
+        Self {
+            username: username.to_string(),
+            uuid: uuid.to_string(),
+            access_token: "0".to_string(),
+            account_type: "legacy".to_string(),
+        }
+    }
+}
+
+/// All inputs required to compile a launch plan. This struct is plain data:
+/// compilation performs no filesystem or network access.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchInputs {
+    pub java_binary: String,
+    pub main_class: String,
+    pub classpath: Vec<String>,
+    /// JVM argument templates (e.g. from `version.json` `arguments.jvm`).
+    pub jvm_args: Vec<String>,
+    /// Game argument templates (e.g. from `version.json` `arguments.game`).
+    pub game_args: Vec<String>,
+    pub game_directory: String,
+    pub assets_root: String,
+    pub assets_index_name: String,
+    pub libraries_directory: String,
+    pub natives_directory: String,
+    /// Android app native library directory (contains `libopencore.so` and TTS shim).
+    pub native_library_dir: String,
+    pub version_name: String,
+    pub version_type: String,
+    pub account: AccountInfo,
+    pub launcher_name: String,
+    pub launcher_version: String,
+    pub memory_mb: Option<u32>,
+    pub resolution: Option<(u32, u32)>,
+    pub extra_jvm_args: Vec<String>,
+    pub extra_game_args: Vec<String>,
+    pub extra_env: BTreeMap<String, String>,
+}
+
+/// Fully expanded, deterministic launch plan ready to spawn a JVM.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchPlan {
+    pub java_binary: String,
+    pub main_class: String,
+    pub classpath: Vec<String>,
+    pub classpath_arg: String,
+    pub game_directory: String,
+    pub jvm_args: Vec<String>,
+    pub game_args: Vec<String>,
+    pub env: BTreeMap<String, String>,
+    pub ld_library_path: String,
+}
+
+/// Compiles [`LaunchInputs`] into a [`LaunchPlan`] (pure function).
+///
+/// Guarantees:
+/// - all `${placeholder}` tokens are expanded or rejected;
+/// - `-Djna.library.path` contains `native_library_dir`;
+/// - `env["LD_LIBRARY_PATH"]` contains both `native_library_dir` and `natives_directory`.
+pub fn compile_launch_plan(inputs: &LaunchInputs) -> Result<LaunchPlan, LaunchPlanError> {
+    if inputs.java_binary.trim().is_empty() {
+        return Err(LaunchPlanError::MissingField("java_binary"));
+    }
+    if inputs.main_class.trim().is_empty() {
+        return Err(LaunchPlanError::MissingField("main_class"));
+    }
+    if inputs.classpath.is_empty() || inputs.classpath.iter().any(|entry| entry.trim().is_empty()) {
+        return Err(LaunchPlanError::MissingField("classpath"));
+    }
+
+    let classpath_arg = inputs.classpath.join(":");
+    let mut vars: BTreeMap<&str, String> = BTreeMap::new();
+    vars.insert("auth_player_name", inputs.account.username.clone());
+    vars.insert("auth_uuid", inputs.account.uuid.clone());
+    vars.insert("auth_access_token", inputs.account.access_token.clone());
+    vars.insert("auth_session", inputs.account.access_token.clone());
+    vars.insert("user_type", inputs.account.account_type.clone());
+    vars.insert("user_properties", "{}".to_string());
+    vars.insert("clientid", String::new());
+    vars.insert("auth_xuid", String::new());
+    vars.insert("version_name", inputs.version_name.clone());
+    vars.insert("version_type", inputs.version_type.clone());
+    vars.insert("game_directory", inputs.game_directory.clone());
+    vars.insert("assets_root", inputs.assets_root.clone());
+    vars.insert("assets_index_name", inputs.assets_index_name.clone());
+    vars.insert("natives_directory", inputs.natives_directory.clone());
+    vars.insert("launcher_name", inputs.launcher_name.clone());
+    vars.insert("launcher_version", inputs.launcher_version.clone());
+    vars.insert("classpath", classpath_arg.clone());
+    vars.insert("classpath_separator", ":".to_string());
+    vars.insert("library_directory", inputs.libraries_directory.clone());
+    let (width, height) = inputs
+        .resolution
+        .map(|(width, height)| (width.to_string(), height.to_string()))
+        .unwrap_or_default();
+    vars.insert("resolution_width", width);
+    vars.insert("resolution_height", height);
+
+    let mut jvm_args = Vec::new();
+    if let Some(memory_mb) = inputs.memory_mb {
+        jvm_args.push(format!("-Xmx{memory_mb}m"));
+    }
+    for template in &inputs.jvm_args {
+        jvm_args.push(expand_placeholders(template, &vars)?);
+    }
+    for template in &inputs.extra_jvm_args {
+        jvm_args.push(expand_placeholders(template, &vars)?);
+    }
+    consolidate_colon_property(&mut jvm_args, "-Djava.library.path=");
+    consolidate_colon_property(&mut jvm_args, "-Djna.library.path=");
+    consolidate_colon_property(&mut jvm_args, "-Dorg.lwjgl.librarypath=");
+    ensure_jna_library_path(&mut jvm_args, &inputs.native_library_dir);
+
+    let mut game_args = Vec::with_capacity(inputs.game_args.len() + inputs.extra_game_args.len());
+    for template in &inputs.game_args {
+        game_args.push(expand_placeholders(template, &vars)?);
+    }
+    for template in &inputs.extra_game_args {
+        game_args.push(expand_placeholders(template, &vars)?);
+    }
+
+    let mut env = inputs.extra_env.clone();
+    let existing_ld = env.remove("LD_LIBRARY_PATH").unwrap_or_default();
+    let mut seen = BTreeSet::new();
+    let mut ld_entries = Vec::new();
+    for entry in std::iter::once(inputs.native_library_dir.as_str())
+        .chain(std::iter::once(inputs.natives_directory.as_str()))
+        .chain(existing_ld.split(':'))
+    {
+        if !entry.is_empty() && seen.insert(entry.to_string()) {
+            ld_entries.push(entry.to_string());
+        }
+    }
+    let ld_library_path = ld_entries.join(":");
+    env.insert("LD_LIBRARY_PATH".to_string(), ld_library_path.clone());
+
+    Ok(LaunchPlan {
+        java_binary: inputs.java_binary.clone(),
+        main_class: inputs.main_class.clone(),
+        classpath: inputs.classpath.clone(),
+        classpath_arg,
+        game_directory: inputs.game_directory.clone(),
+        jvm_args,
+        game_args,
+        env,
+        ld_library_path,
+    })
+}
+
+fn expand_placeholders(
+    template: &str,
+    vars: &BTreeMap<&str, String>,
+) -> Result<String, LaunchPlanError> {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(start) = rest.find("${") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        let Some(end) = after.find('}') else {
+            return Err(LaunchPlanError::UnresolvedPlaceholder(template.to_string()));
+        };
+        let key = &after[..end];
+        let Some(value) = vars.get(key) else {
+            return Err(LaunchPlanError::UnresolvedPlaceholder(format!(
+                "${{{key}}}"
+            )));
+        };
+        out.push_str(value);
+        rest = &after[end + 1..];
+    }
+    out.push_str(rest);
+    Ok(out)
+}
+
+fn ensure_jna_library_path(jvm_args: &mut Vec<String>, native_library_dir: &str) {
+    merge_colon_property(jvm_args, "-Djna.library.path=", &[native_library_dir]);
+}
+
+/// Android runtime overlay applied to [`LaunchInputs`] before compilation.
+///
+/// Replaces desktop Linux LWJGL jars/natives with ADR-2 extracted Android
+/// runtime packs and injects renderer + native library paths.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AndroidRuntimeOverlay {
+    /// Sorted Android LWJGL jars (e.g. from `<runtime>/extracted/lwjgl-3.3/*.jar`).
+    pub lwjgl_jars: Vec<String>,
+    /// Extracted native library directories (LWJGL arm64, renderer, OpenAL, JNA, libjsound, JRE lib).
+    pub native_dirs: Vec<String>,
+    /// Selected renderer id: `"gl4es"`, `"mobileglues"`, `"angle"`, `"zink"`, `"turnip"`, or custom.
+    pub renderer: Option<String>,
+    /// Explicit OpenGL library filename override (defaults based on `renderer`).
+    pub renderer_lib: Option<String>,
+}
+
+/// Returns `true` when a classpath entry points to a desktop `org.lwjgl` jar
+/// that must be replaced by Android LWJGL runtime jars.
+pub fn is_desktop_lwjgl_jar(path: &str) -> bool {
+    let normalized = path.replace('\\', "/").to_ascii_lowercase();
+    normalized.contains("/org/lwjgl/lwjgl")
+        || normalized
+            .rsplit('/')
+            .next()
+            .is_some_and(|name| name.starts_with("lwjgl") && name.ends_with(".jar"))
+}
+
+/// Applies Android LWJGL, native runtime directories and renderer environment
+/// variables onto [`LaunchInputs`] (pure function).
+pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &AndroidRuntimeOverlay) {
+    if !overlay.lwjgl_jars.is_empty() {
+        let mut merged = Vec::with_capacity(overlay.lwjgl_jars.len() + inputs.classpath.len());
+        let mut seen = BTreeSet::new();
+        for jar in &overlay.lwjgl_jars {
+            if !jar.is_empty() && seen.insert(jar.clone()) {
+                merged.push(jar.clone());
+            }
+        }
+        for jar in &inputs.classpath {
+            if !is_desktop_lwjgl_jar(jar) && seen.insert(jar.clone()) {
+                merged.push(jar.clone());
+            }
+        }
+        inputs.classpath = merged;
+    }
+
+    let mut native_paths: Vec<String> = Vec::new();
+    let mut seen_dirs = BTreeSet::new();
+    for dir in std::iter::once(inputs.native_library_dir.as_str())
+        .chain(overlay.native_dirs.iter().map(String::as_str))
+        .chain(std::iter::once(inputs.natives_directory.as_str()))
+    {
+        if !dir.is_empty() && seen_dirs.insert(dir.to_string()) {
+            native_paths.push(dir.to_string());
+        }
+    }
+
+    if !overlay.native_dirs.is_empty() {
+        let dir_refs: Vec<&str> = native_paths.iter().map(String::as_str).collect();
+        merge_colon_property(
+            &mut inputs.extra_jvm_args,
+            "-Dorg.lwjgl.librarypath=",
+            &dir_refs,
+        );
+        merge_colon_property(&mut inputs.extra_jvm_args, "-Djna.library.path=", &dir_refs);
+        merge_colon_property(
+            &mut inputs.extra_jvm_args,
+            "-Djna.boot.library.path=",
+            &dir_refs,
+        );
+        if !inputs
+            .jvm_args
+            .iter()
+            .chain(inputs.extra_jvm_args.iter())
+            .any(|arg| arg.starts_with("-Djna.nounpack="))
+        {
+            inputs
+                .extra_jvm_args
+                .push("-Djna.nounpack=true".to_string());
+        }
+        merge_colon_property(
+            &mut inputs.extra_jvm_args,
+            "-Djava.library.path=",
+            &dir_refs,
+        );
+        let existing_ld = inputs
+            .extra_env
+            .get("LD_LIBRARY_PATH")
+            .cloned()
+            .unwrap_or_default();
+        let mut ld_list = native_paths.clone();
+        for item in existing_ld.split(':') {
+            if !item.is_empty() && seen_dirs.insert(item.to_string()) {
+                ld_list.push(item.to_string());
+            }
+        }
+        inputs
+            .extra_env
+            .insert("LD_LIBRARY_PATH".to_string(), ld_list.join(":"));
+    }
+
+    if !inputs
+        .jvm_args
+        .iter()
+        .chain(inputs.extra_jvm_args.iter())
+        .any(|arg| arg.starts_with("-Djava.awt.headless="))
+    {
+        inputs
+            .extra_jvm_args
+            .push("-Djava.awt.headless=true".to_string());
+    }
+
+    if let Some(renderer) = overlay.renderer.as_deref() {
+        let key = renderer.trim().to_ascii_lowercase();
+        let (default_lib, lwjgl_renderer_tag) = match key.as_str() {
+            "gl4es" => {
+                inputs
+                    .extra_env
+                    .entry("LIBGL_ES".to_string())
+                    .or_insert_with(|| "2".to_string());
+                inputs
+                    .extra_env
+                    .entry("LIBGL_MIPMAP".to_string())
+                    .or_insert_with(|| "3".to_string());
+                inputs
+                    .extra_env
+                    .entry("LIBGL_NORMALIZE".to_string())
+                    .or_insert_with(|| "1".to_string());
+                (Some("libgl4es_114.so"), "opengles2")
+            }
+            "mobileglues" => (Some("libmobileglues.so"), "opengles3"),
+            "angle" => {
+                inputs
+                    .extra_env
+                    .entry("EGL_NAME".to_string())
+                    .or_insert_with(|| "libEGL_angle.so".to_string());
+                (Some("libGLESv2_angle.so"), "opengles3")
+            }
+            "zink" => {
+                inputs
+                    .extra_env
+                    .entry("GALLIUM_DRIVER".to_string())
+                    .or_insert_with(|| "zink".to_string());
+                inputs
+                    .extra_env
+                    .entry("MESA_GL_VERSION_OVERRIDE".to_string())
+                    .or_insert_with(|| "4.6".to_string());
+                (Some("libEGL_mesa.so"), "vulkan_zink")
+            }
+            "turnip" => {
+                inputs
+                    .extra_env
+                    .entry("MESA_LOADER_DRIVER_OVERRIDE".to_string())
+                    .or_insert_with(|| "zink".to_string());
+                (Some("libvulkan_freedreno.so"), "vulkan_zink")
+            }
+            _ => (None, "opengles2"),
+        };
+        inputs
+            .extra_env
+            .entry("POJAV_RENDERER".to_string())
+            .or_insert_with(|| lwjgl_renderer_tag.to_string());
+        if let Some(lib_name) = overlay.renderer_lib.as_deref().or(default_lib) {
+            inputs
+                .extra_env
+                .entry("LIBGL_NAME".to_string())
+                .or_insert_with(|| lib_name.to_string());
+            if !inputs
+                .jvm_args
+                .iter()
+                .chain(inputs.extra_jvm_args.iter())
+                .any(|arg| arg.starts_with("-Dorg.lwjgl.opengl.libname="))
+            {
+                inputs
+                    .extra_jvm_args
+                    .push(format!("-Dorg.lwjgl.opengl.libname={lib_name}"));
+            }
+        }
+    }
+}
+
+fn consolidate_colon_property(jvm_args: &mut Vec<String>, prefix: &str) {
+    let matching: Vec<usize> = jvm_args
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, arg)| arg.starts_with(prefix).then_some(idx))
+        .collect();
+    if matching.len() <= 1 {
+        return;
+    }
+    let mut merged: Vec<String> = Vec::new();
+    let mut seen = BTreeSet::new();
+    for &idx in &matching {
+        for item in jvm_args[idx][prefix.len()..].split(':') {
+            if !item.is_empty() && seen.insert(item.to_string()) {
+                merged.push(item.to_string());
+            }
+        }
+    }
+    let first = matching[0];
+    jvm_args[first] = format!("{prefix}{}", merged.join(":"));
+    for &idx in matching[1..].iter().rev() {
+        jvm_args.remove(idx);
+    }
+}
+
+fn merge_colon_property(jvm_args: &mut Vec<String>, prefix: &str, entries: &[&str]) {
+    let mut merged: Vec<String> = Vec::new();
+    let mut seen = BTreeSet::new();
+    if let Some(arg) = jvm_args.iter().find(|arg| arg.starts_with(prefix)) {
+        for item in arg[prefix.len()..].split(':') {
+            if !item.is_empty() && seen.insert(item.to_string()) {
+                merged.push(item.to_string());
+            }
+        }
+    }
+    for entry in entries {
+        if !entry.is_empty() && seen.insert((*entry).to_string()) {
+            merged.push((*entry).to_string());
+        }
+    }
+    if merged.is_empty() {
+        return;
+    }
+    let formatted = format!("{prefix}{}", merged.join(":"));
+    if let Some(arg) = jvm_args.iter_mut().find(|arg| arg.starts_with(prefix)) {
+        *arg = formatted;
+    } else {
+        jvm_args.push(formatted);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_inputs() -> LaunchInputs {
+        LaunchInputs {
+            java_binary: "/data/opencore/runtime/jre-21/bin/java".to_string(),
+            main_class: "net.fabricmc.loader.impl.launch.knot.KnotClient".to_string(),
+            classpath: vec![
+                "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/org/ow2/asm/asm/9.7/asm-9.7.jar".to_string(),
+                "/data/opencore/instances/1.20.1-fabric/.minecraft/versions/1.20.1/1.20.1.jar".to_string(),
+                "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar".to_string(),
+            ],
+            jvm_args: vec![
+                "-Djava.library.path=${natives_directory}".to_string(),
+                "-Dminecraft.launcher.brand=${launcher_name}".to_string(),
+                "-Dminecraft.launcher.version=${launcher_version}".to_string(),
+                "-cp".to_string(),
+                "${classpath}".to_string(),
+            ],
+            game_args: vec![
+                "--username".to_string(),
+                "${auth_player_name}".to_string(),
+                "--version".to_string(),
+                "${version_name}".to_string(),
+                "--gameDir".to_string(),
+                "${game_directory}".to_string(),
+                "--assetsDir".to_string(),
+                "${assets_root}".to_string(),
+                "--assetIndex".to_string(),
+                "${assets_index_name}".to_string(),
+                "--uuid".to_string(),
+                "${auth_uuid}".to_string(),
+                "--accessToken".to_string(),
+                "${auth_access_token}".to_string(),
+                "--userType".to_string(),
+                "${user_type}".to_string(),
+                "--versionType".to_string(),
+                "${version_type}".to_string(),
+                "--width".to_string(),
+                "${resolution_width}".to_string(),
+                "--height".to_string(),
+                "${resolution_height}".to_string(),
+            ],
+            game_directory: "/data/opencore/instances/1.20.1-fabric/.minecraft".to_string(),
+            assets_root: "/data/opencore/shared/assets".to_string(),
+            assets_index_name: "5".to_string(),
+            libraries_directory: "/data/opencore/instances/1.20.1-fabric/.minecraft/libraries"
+                .to_string(),
+            natives_directory: "/data/opencore/instances/1.20.1-fabric/natives".to_string(),
+            native_library_dir: "/data/user/0/io.opencore.sample/lib/arm64".to_string(),
+            version_name: "1.20.1".to_string(),
+            version_type: "release".to_string(),
+            account: AccountInfo::offline(
+                "Steve",
+                "b50ad385-829d-3141-a216-7e7d7539ba7f",
+            ),
+            launcher_name: "opencore".to_string(),
+            launcher_version: "0.1.0".to_string(),
+            memory_mb: Some(2048),
+            resolution: Some((1280, 720)),
+            extra_jvm_args: vec!["-Dfabric.addMods=".to_string()],
+            extra_game_args: vec!["--demo".to_string()],
+            extra_env: BTreeMap::from([
+                ("TMPDIR".to_string(), "/data/opencore/instances/1.20.1-fabric/tmp".to_string()),
+                ("LD_LIBRARY_PATH".to_string(), "/data/opencore/runtime/jre-21/lib".to_string()),
+            ]),
+        }
+    }
+
+    #[test]
+    fn compile_expands_placeholders_and_injects_native_paths() {
+        let plan = compile_launch_plan(&sample_inputs()).unwrap();
+        assert_eq!(plan.java_binary, "/data/opencore/runtime/jre-21/bin/java");
+        assert_eq!(plan.classpath_arg.split(':').count(), 3);
+        assert_eq!(plan.jvm_args[0], "-Xmx2048m");
+        assert_eq!(
+            plan.jvm_args[1],
+            "-Djava.library.path=/data/opencore/instances/1.20.1-fabric/natives"
+        );
+        assert!(plan
+            .jvm_args
+            .contains(&"-Djna.library.path=/data/user/0/io.opencore.sample/lib/arm64".to_string()));
+        assert!(plan.jvm_args.iter().any(|arg| arg == "-cp"));
+        assert!(plan
+            .jvm_args
+            .iter()
+            .any(|arg| arg.contains("asm-9.7.jar:") && arg.ends_with("fabric-loader-0.16.10.jar")));
+        assert!(plan.game_args.contains(&"Steve".to_string()));
+        assert!(plan.game_args.contains(&"1280".to_string()));
+        assert!(plan.game_args.contains(&"720".to_string()));
+        assert!(plan.game_args.contains(&"--demo".to_string()));
+        assert_eq!(
+            plan.ld_library_path,
+            "/data/user/0/io.opencore.sample/lib/arm64:/data/opencore/instances/1.20.1-fabric/natives:/data/opencore/runtime/jre-21/lib"
+        );
+        assert_eq!(
+            plan.env.get("LD_LIBRARY_PATH").map(String::as_str),
+            Some(plan.ld_library_path.as_str())
+        );
+        assert_eq!(
+            plan.env.get("TMPDIR").map(String::as_str),
+            Some("/data/opencore/instances/1.20.1-fabric/tmp")
+        );
+    }
+
+    #[test]
+    fn jna_library_path_merges_with_existing_argument() {
+        let mut inputs = sample_inputs();
+        inputs
+            .jvm_args
+            .push("-Djna.library.path=/opt/native".to_string());
+        let plan = compile_launch_plan(&inputs).unwrap();
+        let jna = plan
+            .jvm_args
+            .iter()
+            .find(|arg| arg.starts_with("-Djna.library.path="))
+            .unwrap();
+        assert_eq!(
+            jna,
+            "-Djna.library.path=/opt/native:/data/user/0/io.opencore.sample/lib/arm64"
+        );
+        assert_eq!(
+            plan.jvm_args
+                .iter()
+                .filter(|arg| arg.starts_with("-Djna.library.path="))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn compile_is_deterministic() {
+        let inputs = sample_inputs();
+        let first = compile_launch_plan(&inputs).unwrap();
+        let second = compile_launch_plan(&inputs).unwrap();
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn rejects_missing_fields_and_unknown_placeholders() {
+        let mut inputs = sample_inputs();
+        inputs.java_binary.clear();
+        assert_eq!(
+            compile_launch_plan(&inputs).unwrap_err(),
+            LaunchPlanError::MissingField("java_binary")
+        );
+
+        let mut inputs = sample_inputs();
+        inputs.classpath.clear();
+        assert_eq!(
+            compile_launch_plan(&inputs).unwrap_err(),
+            LaunchPlanError::MissingField("classpath")
+        );
+
+        let mut inputs = sample_inputs();
+        inputs.game_args.push("${unknown_placeholder}".to_string());
+        assert!(matches!(
+            compile_launch_plan(&inputs),
+            Err(LaunchPlanError::UnresolvedPlaceholder(_))
+        ));
+    }
+
+    #[test]
+    fn launch_inputs_json_roundtrip() {
+        let inputs = sample_inputs();
+        let json = serde_json::to_string(&inputs).unwrap();
+        let decoded: LaunchInputs = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded, inputs);
+    }
+
+    #[test]
+    fn matches_golden_launch_plan() {
+        const GOLDEN_PATH: &str = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/golden/launch_plan_mc1201_fabric.json"
+        );
+        let plan = compile_launch_plan(&sample_inputs()).unwrap();
+        let actual = format!("{}\n", serde_json::to_string_pretty(&plan).unwrap());
+        if std::env::var_os("UPDATE_GOLDEN").is_some() {
+            std::fs::write(GOLDEN_PATH, &actual).unwrap();
+            return;
+        }
+        let expected = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/golden/launch_plan_mc1201_fabric.json"
+        ));
+        assert_eq!(actual, expected);
+    }
+}
