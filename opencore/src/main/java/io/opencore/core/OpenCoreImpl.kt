@@ -91,8 +91,28 @@ private class InstallerImpl(private val context: Context) : Installer {
                 )
             )
             emit(InstallEvent.Progress(InstallEvent.Phase.LIBRARIES, null, 0, null))
-            val versionId = withContext(Dispatchers.IO) { Native.nativeInstall(payload) }
-            emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
+            val prepared = withContext(Dispatchers.IO) { Native.nativePrepareInstall(payload) }
+            var idx = 0
+            fun next(): String = prepared.getOrElse(idx++) { error("truncated prepared install") }
+            val versionId = next()
+            val instanceDir = next()
+            val javaBinary = next()
+            val workingDir = next()
+            val processorCount = next().toInt()
+            if (processorCount > 0) {
+                val processors = List(processorCount) {
+                    val mainClass = next()
+                    val cp = Array(next().toInt()) { next() }
+                    val args = Array(next().toInt()) { next() }
+                    ProcessorService.ProcessorSpec(mainClass, cp, args)
+                }
+                emit(InstallEvent.Progress(InstallEvent.Phase.MOD_LOADER, "processors ($processorCount)", 0, null))
+                ProcessorService.runInIsolatedProcess(context, javaBinary, workingDir, processors)
+                emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
+                withContext(Dispatchers.IO) { Native.nativeFinalizeInstall(instanceDir) }
+            } else {
+                emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
+            }
             emit(InstallEvent.Completed(versionId))
         } catch (error: Throwable) {
             if (error is CancellationException) throw error

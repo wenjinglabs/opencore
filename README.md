@@ -22,21 +22,22 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 - **Rust Core Engine (`rust/opencore-engine`)**: `tokio` + `reqwest`/`rustls` HTTP/2 async multi-source downloads, streaming single-pass SHA-1/SHA-256 verification, HTTP Range resume, atomic `0444` writes, native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards.
 - **Modern Hard Cut**: Targets **Minecraft 1.20.1+** (Java 17/21/25, LWJGL 3.3/3.4, Fabric / Forge 1.20.1+ / NeoForge) and **Android 10+ `arm64-v8a`** only — zero legacy baggage.
-- **Tiny AAR (`1.62 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store.
-- **Ultra-Thin Pure Kotlin Shell (`855` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
-- **Clean-Room Native Runtime Bridge (`native/`)**: In-process HotSpot launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`, Android 10+ SELinux compliant), Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL ES3/GLFW bridge, input ring buffer, and clean-room `NarratorLinux` → Android `TextToSpeech` shim.
+- **Tiny AAR (`1.65 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store.
+- **Ultra-Thin Pure Kotlin Shell (`1,031` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
+- **Clean-Room Native Runtime Bridge (`native/`)**: In-process HotSpot launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`, Android 10+ SELinux compliant), isolated `:opencore_processor` process for Forge/NeoForge installer processors (zero `execv()`), Java 17+ JPMS module option forwarding, Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL ES3/GLFW bridge, input ring buffer, and clean-room `NarratorLinux` → Android `TextToSpeech` shim.
 - **Apache-2.0 Clean-Room**: 100% original implementation with zero GPL / AGPL / LGPL source code or dependencies — friendly to both open-source and commercial hosts.
 
 ## Measured Baselines
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.62 MiB`** (`1,693,559` bytes) |
-| `:opencore` Kotlin shell size | `< 1,500` LOC | **`855`** LOC |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,727,600` bytes) |
+| `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,031`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
-| Core Rust test suite (`cargo test`) | `< 3 s` | **`72` tests passing in `~0.2 s`** |
+| Core Rust test suite (`cargo test`) | `< 3 s` | **`73` tests passing in `~0.2 s`** |
 | Live MC 1.20.1 + Fabric 0.20.1 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues & GL4ES (`1920x1080`, `60 FPS`, `>108s` zero FATAL)** |
+| Live MC 1.20.1 + Forge 47.4.32 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues (`1920x1080`, in-process `:opencore_processor` zero `execv()`, `>118s` zero FATAL)** |
 
 ## Modules
 
@@ -57,8 +58,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture decisions, mod
 |---|---|---|
 | **R0** | Minimal `:opencore` shell, `rust/` workspace, `cargo-ndk`, purity & Apache-2.0 license gate | Done |
 | **R1** | Rust engine: async downloader, parallel extractor, 1.20.1+ Mojang/Fabric/Forge/NeoForge/`.mrpack` resolution, CAS runtime packs, `LaunchPlan` compiler & benchmarks | Done |
-| **R2** | JNI FFI orchestration, clean-room `JNI_CreateJavaVM` / EGL ES3 / input / TTS bridge, `:opencore-compose` `MinecraftSurface`, live MC 1.20.1 Fabric E2E verified on MobileGlues & GL4ES (remaining: Forge 1.20.1 Android in-process processor E2E) | In Progress |
-| **R3** | Multi-renderer fallback matrix, Forge/NeoForge in-process Android processor runner, 1.0 API stabilization | Planned |
+| **R2** | JNI FFI orchestration, clean-room `JNI_CreateJavaVM` / EGL ES3 / input / TTS bridge, isolated `:opencore_processor` Forge/NeoForge processor runner (zero `execv()`), `:opencore-compose` `MinecraftSurface`, live MC 1.20.1 Fabric (MobileGlues & GL4ES) & Forge 47.4.32 E2E verified (`1080p`, `>90s` zero FATAL) | Done |
+| **R3** | Multi-renderer fallback matrix (ANGLE / Zink / Turnip), touch/gamepad input polish, downstream launcher integration, 1.0 API stabilization | Planned |
 
 ## Running the Sample App
 
@@ -80,6 +81,7 @@ You can also pass a manifest URL and renderer at launch via `adb`:
 ```bash
 adb shell am start -n io.opencore.sample/.MainActivity \
   --es auto e2e \
+  --es loader forge \
   --es renderer mobileglues \
   --es manifestUrl https://your-mirror.example.com/runtime/manifest.json
 ```

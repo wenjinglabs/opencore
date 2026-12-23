@@ -604,6 +604,11 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
     fs::write(extracted.join("jre-17/bin/java"), b"elf").unwrap();
     fs::create_dir_all(extracted.join("lwjgl-3.3/natives/arm64-v8a")).unwrap();
     fs::write(extracted.join("lwjgl-3.3/lwjgl.jar"), b"jar").unwrap();
+    fs::write(
+        extracted.join("lwjgl-3.3/lwjgl-3.3.3-merged-modules.jar"),
+        b"jar",
+    )
+    .unwrap();
     fs::write(extracted.join("lwjgl-3.3/lwjgl-lwjglx.jar"), b"jar").unwrap();
     fs::create_dir_all(extracted.join("renderer-gl4es")).unwrap();
     fs::write(extracted.join("renderer-gl4es/libgl4es_114.so"), b"so").unwrap();
@@ -633,6 +638,11 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         .iter()
         .any(|p| p.contains("lwjgl-glfw-3.3.1")));
     assert!(plan
+        .classpath
+        .iter()
+        .any(|p| p.ends_with("lwjgl-3.3.3-merged-modules.jar")));
+    assert!(plan.classpath.iter().any(|p| p.ends_with("lwjgl.jar")));
+    assert!(!plan
         .classpath
         .iter()
         .any(|p| p.ends_with("lwjgl-lwjglx.jar")));
@@ -790,7 +800,7 @@ async fn installs_forge_installer_jar_and_executes_client_processors() {
     let report = resolve_and_install_with_runner(&request, &downloader, &runner)
         .await
         .unwrap();
-    assert_eq!(report.id, "1.20.1-forge-1.20.1-forge-47.3.0");
+    assert_eq!(report.id, "1.20.1-forge-47.3.0");
     assert_eq!(
         *runner.seen_main_classes.lock().unwrap(),
         vec!["net.minecraftforge.installertools.ConsoleTool".to_string()]
@@ -807,4 +817,23 @@ async fn installs_forge_installer_jar_and_executes_client_processors() {
         .join(&report.id)
         .join(".minecraft/libraries/net/minecraft/client/1.20.1-20230612.114412/client-1.20.1-20230612.114412-srg.jar");
     assert_eq!(fs::read(&patched_path).unwrap(), patched_bytes);
+    // Processor tools and vanilla obfuscated client jar must NOT pollute Forge runtime classpath.
+    let profile: LaunchProfileFile = serde_json::from_str(
+        &fs::read_to_string(
+            dir.0
+                .join("instances")
+                .join(&report.id)
+                .join("launch-profile.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(!profile
+        .classpath
+        .iter()
+        .any(|c| c.contains("installertools") || c.ends_with("versions/1.20.1/1.20.1.jar")));
+    assert!(profile.classpath.iter().any(|c| c.contains("fmlloader")));
+    let instance_dir = dir.0.join("instances").join(&report.id);
+    assert!(instance_dir.join("instance.json").is_file());
+    assert!(!instance_dir.join(".installer").exists());
 }

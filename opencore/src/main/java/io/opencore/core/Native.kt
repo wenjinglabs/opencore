@@ -18,6 +18,7 @@ object Native {
         // Load the clean-room TTS shim up front so JNI_OnLoad can cache FliteTts.
         runCatching { System.loadLibrary("flite") }
         runCatching { System.loadLibrary("fliteWrapper") }
+        runCatching { System.loadLibrary("flite_cmu_us_kal16") }
     }
 
     @JvmStatic
@@ -30,6 +31,8 @@ object Native {
     external fun nativeScanInstances(root: String): Array<String>
     external fun nativeInstanceJars(instanceDir: String): Array<String>
     external fun nativeInstall(requestJson: String): String
+    external fun nativePrepareInstall(requestJson: String): Array<String>
+    external fun nativeFinalizeInstall(instanceDir: String)
     external fun nativeInstallMrpack(archivePath: String, root: String): String
     external fun nativePrepareLaunch(requestJson: String): Array<String>
     external fun nativeEnsureRuntimePack(
@@ -44,6 +47,13 @@ object Native {
         mainClass: String,
         gameArgs: Array<String>,
         env: Array<String>,
+        workingDir: String,
+    ): Int
+    external fun nativeRunProcessors(
+        javaBinary: String,
+        mainClasses: Array<String>,
+        classpaths: Array<Array<String>>,
+        argLists: Array<Array<String>>,
         workingDir: String,
     ): Int
     external fun nativeAttachSurface(surface: Surface?, width: Int, height: Int): Boolean

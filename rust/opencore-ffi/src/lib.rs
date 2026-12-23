@@ -10,9 +10,10 @@ use jni::objects::{JObject, JObjectArray, JString};
 use jni::sys::{jobjectArray, jstring};
 use jni::JNIEnv;
 use opencore_engine::{
-    compile_launch_plan, ensure_runtime_pack_from_sources, install_mrpack, prepare_launch,
-    resolve_and_install, Downloader, ExtractOptions, InstanceScanner, InstanceSummary,
-    LaunchInputs, LaunchPlan, LaunchPrepareRequest, RemoteInstallRequest,
+    compile_launch_plan, ensure_runtime_pack_from_sources, finalize_forge_processors,
+    install_mrpack, prepare_launch, resolve_and_install, resolve_and_install_prepare, Downloader,
+    ExtractOptions, InstanceScanner, InstanceSummary, LaunchInputs, LaunchPlan,
+    LaunchPrepareRequest, PreparedInstall, RemoteInstallRequest,
 };
 
 const VERSION_NUL: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
@@ -45,6 +46,27 @@ pub fn encode_plan(plan: &LaunchPlan) -> Vec<String> {
     out.push(plan.env.len().to_string());
     for (key, value) in &plan.env {
         out.push(format!("{key}={value}"));
+    }
+    out
+}
+
+/// Encodes a [`PreparedInstall`] as a flat string array decoded by the Kotlin shell.
+pub fn encode_prepared_install(prepared: &PreparedInstall) -> Vec<String> {
+    let mut out = vec![
+        prepared.version_id.clone(),
+        prepared.instance_dir.clone(),
+        prepared.java_binary.clone(),
+        prepared.working_dir.clone(),
+        prepared.pending_processors.len().to_string(),
+    ];
+    for proc in &prepared.pending_processors {
+        out.push(proc.main_class.clone());
+        out.push(proc.classpath.len().to_string());
+        for cp in &proc.classpath {
+            out.push(cp.to_string_lossy().into_owned());
+        }
+        out.push(proc.args.len().to_string());
+        out.extend(proc.args.iter().cloned());
     }
     out
 }
@@ -212,6 +234,54 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeInstall<'local>(
             let _ = env.throw_new("java/lang/RuntimeException", message);
             std::ptr::null_mut()
         }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativePrepareInstall<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    request_json: JString<'local>,
+) -> jobjectArray {
+    let input = match jstring_arg(&mut env, &request_json) {
+        Ok(value) => value,
+        Err(message) => {
+            let _ = env.throw_new("java/lang/IllegalArgumentException", message);
+            return std::ptr::null_mut();
+        }
+    };
+    let result = (|| -> Result<Vec<String>, String> {
+        let request: RemoteInstallRequest =
+            serde_json::from_str(&input).map_err(|err| err.to_string())?;
+        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let prepared = run_async(resolve_and_install_prepare(&request, &downloader))?
+            .map_err(|err| err.to_string())?;
+        Ok(encode_prepared_install(&prepared))
+    })();
+    match result {
+        Ok(values) => to_string_array(&mut env, &values),
+        Err(message) => {
+            let _ = env.throw_new("java/lang/RuntimeException", message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativeFinalizeInstall<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    instance_dir: JString<'local>,
+) {
+    let dir = match jstring_arg(&mut env, &instance_dir) {
+        Ok(value) => value,
+        Err(message) => {
+            let _ = env.throw_new("java/lang/IllegalArgumentException", message);
+            return;
+        }
+    };
+    if let Err(err) = finalize_forge_processors(Path::new(&dir)) {
+        let _ = env.throw_new("java/lang/RuntimeException", err.to_string());
     }
 }
 
@@ -442,5 +512,36 @@ mod tests {
         assert_eq!(fields[3], "fabric");
         assert_eq!(fields[4], "");
         assert_eq!(fields[5], "/data/instances/1.20.1-fabric");
+    }
+
+    #[test]
+    fn encodes_prepared_install_flat_array_with_processors() {
+        let prepared = PreparedInstall {
+            version_id: "1.20.1-forge-47.4.32".to_string(),
+            instance_dir: "/data/instances/1.20.1-forge-47.4.32".to_string(),
+            java_binary: "/data/runtime/extracted/jre-17/bin/java".to_string(),
+            working_dir: "/data/instances/1.20.1-forge-47.4.32/.minecraft".to_string(),
+            pending_processors: vec![opencore_engine::ResolvedProcessor {
+                jar: std::path::PathBuf::from("/libs/jarsplitter.jar"),
+                main_class: "net.minecraftforge.jarsplitter.ConsoleTool".to_string(),
+                classpath: vec![
+                    std::path::PathBuf::from("/libs/jarsplitter.jar"),
+                    std::path::PathBuf::from("/libs/srgutils.jar"),
+                ],
+                args: vec!["--input".to_string(), "client.jar".to_string()],
+                outputs: std::collections::BTreeMap::new(),
+            }],
+        };
+        let encoded = encode_prepared_install(&prepared);
+        assert_eq!(encoded[0], "1.20.1-forge-47.4.32");
+        assert_eq!(encoded[4], "1");
+        assert_eq!(encoded[5], "net.minecraftforge.jarsplitter.ConsoleTool");
+        assert_eq!(encoded[6], "2");
+        assert_eq!(encoded[7], "/libs/jarsplitter.jar");
+        assert_eq!(encoded[8], "/libs/srgutils.jar");
+        assert_eq!(encoded[9], "2");
+        assert_eq!(encoded[10], "--input");
+        assert_eq!(encoded[11], "client.jar");
+        assert_eq!(encoded.len(), 12);
     }
 }

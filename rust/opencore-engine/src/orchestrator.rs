@@ -179,6 +179,21 @@ pub struct RuntimePackEnsureResult {
     pub extracted_dir: PathBuf,
 }
 
+/// Output of the download/extraction phase of an installation.
+///
+/// For vanilla and Fabric installs `pending_processors` is empty. For Forge and
+/// NeoForge installs on Android (where `execv` on app-writable JRE binaries is
+/// denied by SELinux), the host runs `pending_processors` in an isolated process
+/// via `JNI_CreateJavaVM` and then calls [`finalize_forge_processors`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreparedInstall {
+    pub version_id: String,
+    pub instance_dir: String,
+    pub java_binary: String,
+    pub working_dir: String,
+    pub pending_processors: Vec<ResolvedProcessor>,
+}
+
 /// Executes a resolved Forge/NeoForge installer processor.
 pub trait ProcessorRunner {
     fn run(&self, processor: &ResolvedProcessor) -> Result<(), OrchestratorError>;
@@ -259,6 +274,64 @@ fn classpath_from_files(files: &[PlannedFile]) -> Vec<String> {
         .filter(|file| file.path.ends_with(".jar"))
         .map(|file| file.path.clone())
         .collect()
+}
+
+fn library_identity_key(path: &str) -> Option<(String, String)> {
+    // `.minecraft/libraries/<group...>/<artifact>/<version>/<artifact>-<version>(-<classifier>)?.jar`
+    let rel = path.strip_prefix(".minecraft/libraries/")?;
+    let parts: Vec<&str> = rel.split('/').collect();
+    if parts.len() < 4 {
+        return None;
+    }
+    let filename = *parts.last()?;
+    let version = parts[parts.len() - 2];
+    let artifact = parts[parts.len() - 3];
+    let group_artifact = parts[..parts.len() - 2].join("/");
+    let stem = filename.strip_suffix(".jar").unwrap_or(filename);
+    let prefix = format!("{artifact}-{version}");
+    let classifier = stem
+        .strip_prefix(&prefix)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .unwrap_or("")
+        .to_string();
+    Some((group_artifact, classifier))
+}
+
+fn build_forge_runtime_classpath(
+    forge_files: &[PlannedFile],
+    base_files: &[PlannedFile],
+    mc_version: &str,
+) -> Vec<String> {
+    let vanilla_client_jar = format!(".minecraft/versions/{mc_version}/{mc_version}.jar");
+    let mut seen_keys = HashSet::new();
+    let mut seen_paths = HashSet::new();
+    let mut out = Vec::new();
+    for file in forge_files {
+        if !file.path.ends_with(".jar") {
+            continue;
+        }
+        if let Some(key) = library_identity_key(&file.path) {
+            seen_keys.insert(key);
+        }
+        if seen_paths.insert(file.path.clone()) {
+            out.push(file.path.clone());
+        }
+    }
+    for file in base_files {
+        if !file.path.ends_with(".jar") || file.path == vanilla_client_jar {
+            continue;
+        }
+        if let Some(key) = library_identity_key(&file.path) {
+            if seen_keys.contains(&key) {
+                continue;
+            }
+            seen_keys.insert(key);
+        }
+        if seen_paths.insert(file.path.clone()) {
+            out.push(file.path.clone());
+        }
+    }
+    out
 }
 
 fn dedupe_files(files: Vec<PlannedFile>) -> Vec<PlannedFile> {
@@ -381,15 +454,20 @@ pub fn build_forge_install_plan(
         LoaderDistribution::NeoForge => "neoforge",
     };
 
-    let mut files = base.files;
+    let mut forge_runtime_files = Vec::new();
     for library in forge_version.resolve_libraries(target, repository)? {
-        files.push(PlannedFile {
+        forge_runtime_files.push(PlannedFile {
             path: format!(".minecraft/libraries/{}", library.path),
             url: library.url,
             sha1: library.sha1,
             size: library.size,
         });
     }
+    let classpath =
+        build_forge_runtime_classpath(&forge_runtime_files, &base.files, &base_version.id);
+
+    let mut files = base.files;
+    files.extend(forge_runtime_files);
     for file in profile.plan(distribution, target)?.files {
         files.push(PlannedFile {
             path: format!(".minecraft/{}", file.path),
@@ -399,7 +477,6 @@ pub fn build_forge_install_plan(
         });
     }
     let files = dedupe_files(files);
-    let classpath = classpath_from_files(&files);
 
     let mut jvm_args = forge_version.resolve_jvm_args(target);
     jvm_args.extend(base.launch_profile.jvm_args);
@@ -409,9 +486,19 @@ pub fn build_forge_install_plan(
     let forge_java_major = forge_version
         .java_major_version()
         .or(base.launch_profile.java_major);
+    let instance_id = if !forge_version.id.trim().is_empty() {
+        forge_version.id.clone()
+    } else if profile
+        .version
+        .starts_with(&format!("{}-{}-", base_version.id, loader_name))
+    {
+        profile.version.clone()
+    } else {
+        format!("{}-{}-{}", base_version.id, loader_name, profile.version)
+    };
 
     Ok(InstanceInstallPlan {
-        id: format!("{}-{}-{}", base_version.id, loader_name, profile.version),
+        id: instance_id,
         mc_version: base_version.id,
         loader: Some(loader_name.to_string()),
         loader_version: Some(profile.version),
@@ -446,6 +533,11 @@ pub async fn execute_install_plan(
         let destination = instance_dir.join(&file.path);
         if destination.is_file() {
             if let Ok(meta) = fs::metadata(&destination) {
+                if file.url.is_empty() {
+                    skipped_files += 1;
+                    skipped_bytes += meta.len();
+                    continue;
+                }
                 let size_ok = file.size.is_none_or(|expected| meta.len() == expected);
                 let sha_ok = match &file.sha1 {
                     Some(expected) => sha1_file_hex(&destination)
@@ -459,6 +551,9 @@ pub async fn execute_install_plan(
                     continue;
                 }
             }
+        }
+        if file.url.is_empty() {
+            continue;
         }
         let mut request = DownloadRequest::new(destination, [file.url.clone()]);
         if let Some(sha1) = &file.sha1 {
@@ -664,12 +759,36 @@ fn read_zip_entry_string(archive: &Path, name: &str) -> Result<String, Orchestra
     Ok(text)
 }
 
-/// Installs Forge 1.20.1+ or NeoForge from a downloaded installer jar:
-/// extracts `install_profile.json`, `version.json` and `data/` entries,
-/// downloads all libraries/assets, executes client processors and writes
-/// `instance.json` + `launch-profile.json`.
+fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), OrchestratorError> {
+    if !src.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        if from.is_dir() {
+            copy_dir_recursive(&from, &to)?;
+        } else if from.is_file() {
+            if let Some(parent) = to.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            if to.is_file() {
+                let _ = fs::remove_file(&to);
+            }
+            fs::copy(&from, &to)?;
+        }
+    }
+    Ok(())
+}
+
+/// Prepares a Forge/NeoForge install from an installer jar: extracts `maven/`
+/// libraries and `data/` entries, downloads all dependencies/assets, writes
+/// `instance.json` + `launch-profile.json`, and returns any pending client
+/// processors whose outputs do not yet match their expected SHA-1.
 #[allow(clippy::too_many_arguments)]
-pub async fn install_forge_from_installer_jar(
+pub async fn prepare_forge_install_from_installer_jar(
     installer_jar: &Path,
     base_version_json: &str,
     asset_index_json: &str,
@@ -677,8 +796,8 @@ pub async fn install_forge_from_installer_jar(
     distribution: LoaderDistribution,
     asset_base_url: &str,
     downloader: &Downloader,
-    runner: &dyn ProcessorRunner,
-) -> Result<InstallReport, OrchestratorError> {
+    java_binary: &Path,
+) -> Result<(InstallReport, PreparedInstall), OrchestratorError> {
     let install_profile_json = read_zip_entry_string(installer_jar, "install_profile.json")?;
     let profile = ForgeInstallProfile::parse(&install_profile_json)?;
     profile.validate()?;
@@ -695,16 +814,18 @@ pub async fn install_forge_from_installer_jar(
         asset_base_url,
     )?;
 
-    let report = execute_install_plan(&plan, root, downloader).await?;
     let instance_dir = root.join("instances").join(&plan.id);
     let installer_extract_dir = instance_dir.join(".installer");
+    let libraries_dir = instance_dir.join(".minecraft").join("libraries");
     extract_zip(
         installer_jar,
         &installer_extract_dir,
         &ExtractOptions::default(),
     )?;
+    // Copy bundled `maven/**` jars (e.g. universal/fmlcore/fmlloader) before downloading.
+    copy_dir_recursive(&installer_extract_dir.join("maven"), &libraries_dir)?;
 
-    let libraries_dir = instance_dir.join(".minecraft").join("libraries");
+    let report = execute_install_plan(&plan, root, downloader).await?;
     let minecraft_jar = instance_dir
         .join(".minecraft")
         .join("versions")
@@ -718,9 +839,286 @@ pub async fn install_forge_from_installer_jar(
         &minecraft_jar,
         "client",
     )?;
-    run_forge_processors(&processors, runner)?;
-    let _ = fs::remove_dir_all(&installer_extract_dir);
+
+    let mut pending = Vec::new();
+    let mut expected_outputs: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
+    for processor in processors {
+        if !processor.outputs.is_empty() && all_outputs_match(&processor.outputs)? {
+            continue;
+        }
+        for (output_path, sha1) in &processor.outputs {
+            if let Some(parent) = output_path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            expected_outputs.insert(output_path.to_string_lossy().into_owned(), sha1.clone());
+        }
+        // Ensure parent dirs exist for `--output <path>` / `--slim` / `--extra` args too.
+        for window in processor.args.windows(2) {
+            if matches!(
+                window[0].as_str(),
+                "--output" | "--slim" | "--extra" | "--to"
+            ) {
+                if let Some(parent) = Path::new(&window[1]).parent() {
+                    if !parent.as_os_str().is_empty() {
+                        let _ = fs::create_dir_all(parent);
+                    }
+                }
+            }
+        }
+        pending.push(processor);
+    }
+
+    if pending.is_empty() {
+        let _ = fs::remove_dir_all(&installer_extract_dir);
+    } else {
+        let instance_json = instance_dir.join("instance.json");
+        if instance_json.is_file() {
+            fs::rename(
+                &instance_json,
+                installer_extract_dir.join("pending-instance.json"),
+            )?;
+        }
+        fs::write(
+            installer_extract_dir.join("expected-outputs.json"),
+            serde_json::to_string_pretty(&expected_outputs)?,
+        )?;
+    }
+
+    let prepared = PreparedInstall {
+        version_id: plan.id.clone(),
+        instance_dir: instance_dir.to_string_lossy().into_owned(),
+        java_binary: java_binary.to_string_lossy().into_owned(),
+        working_dir: instance_dir
+            .join(".minecraft")
+            .to_string_lossy()
+            .into_owned(),
+        pending_processors: pending,
+    };
+    Ok((report, prepared))
+}
+
+/// Verifies all expected processor outputs recorded in `<instance>/.installer/expected-outputs.json`
+/// and cleans up the temporary `.installer/` directory.
+pub fn finalize_forge_processors(instance_dir: &Path) -> Result<(), OrchestratorError> {
+    let installer_dir = instance_dir.join(".installer");
+    let expected_file = installer_dir.join("expected-outputs.json");
+    if expected_file.is_file() {
+        let json = fs::read_to_string(&expected_file)?;
+        let expected: std::collections::BTreeMap<String, String> = serde_json::from_str(&json)?;
+        for (path_str, expected_sha1) in expected {
+            let path = Path::new(&path_str);
+            if !path.is_file() {
+                return Err(OrchestratorError::Processor(format!(
+                    "Forge processor did not produce expected output {}",
+                    path.display()
+                )));
+            }
+            if !expected_sha1.is_empty() {
+                let actual = sha1_file_hex(path)?;
+                if !actual.eq_ignore_ascii_case(&expected_sha1) {
+                    return Err(OrchestratorError::Processor(format!(
+                        "Forge processor output {} sha1 mismatch: expected {expected_sha1}, got {actual}",
+                        path.display()
+                    )));
+                }
+            }
+        }
+    }
+    let pending_instance = installer_dir.join("pending-instance.json");
+    if pending_instance.is_file() {
+        fs::rename(&pending_instance, instance_dir.join("instance.json"))?;
+    }
+    let _ = fs::remove_dir_all(&installer_dir);
+    Ok(())
+}
+
+/// Installs Forge 1.20.1+ or NeoForge from a downloaded installer jar:
+/// extracts `install_profile.json`, `version.json`, `maven/` and `data/` entries,
+/// downloads all libraries/assets, executes client processors and writes
+/// `instance.json` + `launch-profile.json`.
+#[allow(clippy::too_many_arguments)]
+pub async fn install_forge_from_installer_jar(
+    installer_jar: &Path,
+    base_version_json: &str,
+    asset_index_json: &str,
+    root: &Path,
+    distribution: LoaderDistribution,
+    asset_base_url: &str,
+    downloader: &Downloader,
+    runner: &dyn ProcessorRunner,
+) -> Result<InstallReport, OrchestratorError> {
+    let java_binary = discover_extracted_java(&root.join("runtime"), Some(17))
+        .unwrap_or_else(|| PathBuf::from("java"));
+    let (report, prepared) = prepare_forge_install_from_installer_jar(
+        installer_jar,
+        base_version_json,
+        asset_index_json,
+        root,
+        distribution,
+        asset_base_url,
+        downloader,
+        &java_binary,
+    )
+    .await?;
+    if !prepared.pending_processors.is_empty() {
+        run_forge_processors(&prepared.pending_processors, runner)?;
+        finalize_forge_processors(Path::new(&prepared.instance_dir))?;
+    }
     Ok(report)
+}
+
+/// Resolves remote manifests and prepares an installation (returning pending
+/// Forge/NeoForge processors for host-side isolated execution on Android).
+pub async fn resolve_and_install_prepare(
+    request: &RemoteInstallRequest,
+    downloader: &Downloader,
+) -> Result<PreparedInstall, OrchestratorError> {
+    let manifest_json = downloader.fetch_text(&request.manifest_url).await?;
+    let manifest = crate::mojang::MojangVersionManifest::parse(&manifest_json)?;
+    let entry = manifest.find(&request.mc_version).ok_or_else(|| {
+        OrchestratorError::Invalid(format!(
+            "version not found in manifest: {}",
+            request.mc_version
+        ))
+    })?;
+    let version_json = downloader.fetch_text(&entry.url).await?;
+    let version = MojangVersionJson::parse(&version_json)?;
+    version.validate_supported()?;
+    let asset_index_ref = version
+        .asset_index
+        .clone()
+        .ok_or_else(|| OrchestratorError::Invalid("version has no assetIndex".to_string()))?;
+    let asset_index_json = downloader.fetch_text(&asset_index_ref.url).await?;
+    let target = PlatformTarget::android_arm64();
+    let root = Path::new(&request.root);
+    let preferred_java = version
+        .java_major_version()
+        .or_else(|| default_java_major(&request.mc_version));
+    let java_binary = request
+        .java_binary
+        .as_deref()
+        .map(PathBuf::from)
+        .or_else(|| discover_extracted_java(&root.join("runtime"), preferred_java))
+        .unwrap_or_else(|| PathBuf::from("java"));
+    let loader = request
+        .loader
+        .as_deref()
+        .unwrap_or("vanilla")
+        .to_ascii_lowercase();
+
+    match loader.as_str() {
+        "" | "vanilla" | "none" => {
+            let plan = build_mojang_install_plan(
+                &version_json,
+                &asset_index_json,
+                &target,
+                &request.asset_base_url,
+            )?;
+            let report = execute_install_plan(&plan, root, downloader).await?;
+            Ok(PreparedInstall {
+                version_id: report.id,
+                working_dir: Path::new(&report.instance_dir)
+                    .join(".minecraft")
+                    .to_string_lossy()
+                    .into_owned(),
+                instance_dir: report.instance_dir,
+                java_binary: java_binary.to_string_lossy().into_owned(),
+                pending_processors: Vec::new(),
+            })
+        }
+        "fabric" => {
+            let meta_url = request
+                .fabric_meta_url
+                .replace("{mc_version}", &request.mc_version);
+            let meta_json = downloader.fetch_text(&meta_url).await?;
+            let resolved = match &request.loader_version {
+                Some(version) => Some(version.clone()),
+                None => Some(pick_fabric_loader_version(&meta_json, true)?.version),
+            };
+            let plan = build_fabric_install_plan(
+                &request.mc_version,
+                resolved.as_deref(),
+                &meta_json,
+                &version_json,
+                &asset_index_json,
+                &target,
+                &request.asset_base_url,
+            )?;
+            let report = execute_install_plan(&plan, root, downloader).await?;
+            Ok(PreparedInstall {
+                version_id: report.id,
+                working_dir: Path::new(&report.instance_dir)
+                    .join(".minecraft")
+                    .to_string_lossy()
+                    .into_owned(),
+                instance_dir: report.instance_dir,
+                java_binary: java_binary.to_string_lossy().into_owned(),
+                pending_processors: Vec::new(),
+            })
+        }
+        "forge" | "neoforge" => {
+            let distribution = if loader == "forge" {
+                LoaderDistribution::MinecraftForge
+            } else {
+                LoaderDistribution::NeoForge
+            };
+            let installer_url = if let Some(explicit) = &request.forge_installer_url {
+                explicit.clone()
+            } else {
+                let resolved_version = match &request.loader_version {
+                    Some(version) => version.clone(),
+                    None => match distribution {
+                        LoaderDistribution::MinecraftForge => {
+                            let promos =
+                                downloader.fetch_text(&request.forge_promotions_url).await?;
+                            parse_forge_promotions(&promos, &request.mc_version)?.ok_or_else(
+                                || {
+                                    OrchestratorError::Invalid(format!(
+                                        "no Forge build found for {}",
+                                        request.mc_version
+                                    ))
+                                },
+                            )?
+                        }
+                        LoaderDistribution::NeoForge => {
+                            let listing = downloader
+                                .fetch_text(&request.neoforge_versions_url)
+                                .await?;
+                            pick_latest_neoforge_version(&listing)?.ok_or_else(|| {
+                                OrchestratorError::Invalid(
+                                    "no NeoForge build found in version listing".to_string(),
+                                )
+                            })?
+                        }
+                    },
+                };
+                distribution.installer_url(&request.mc_version, &resolved_version)
+            };
+            let cache_dir = root.join("cache");
+            fs::create_dir_all(&cache_dir)?;
+            let installer_jar =
+                cache_dir.join(format!("{}-{}-installer.jar", loader, request.mc_version));
+            downloader
+                .download(DownloadRequest::new(&installer_jar, [installer_url]))
+                .await?;
+            let (_, prepared) = prepare_forge_install_from_installer_jar(
+                &installer_jar,
+                &version_json,
+                &asset_index_json,
+                root,
+                distribution,
+                &request.asset_base_url,
+                downloader,
+                &java_binary,
+            )
+            .await?;
+            Ok(prepared)
+        }
+        other => Err(OrchestratorError::Invalid(format!(
+            "unknown loader: {other}"
+        ))),
+    }
 }
 
 /// Resolves remote manifests and installs a vanilla, Fabric, Forge or NeoForge instance.
@@ -962,6 +1360,18 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         if inputs.memory_mb.is_none() {
             inputs.memory_mb = Some(1024);
         }
+        let main_lower = inputs.main_class.to_ascii_lowercase();
+        if (main_lower.contains("bootstraplauncher") || main_lower.contains("modlauncher"))
+            && !inputs
+                .jvm_args
+                .iter()
+                .chain(inputs.extra_jvm_args.iter())
+                .any(|arg| arg.contains("fml.earlyprogresswindow"))
+        {
+            inputs
+                .extra_jvm_args
+                .push("-Dfml.earlyprogresswindow=false".to_string());
+        }
         apply_android_runtime_overlay(&mut inputs, &overlay);
     }
 
@@ -1034,11 +1444,22 @@ fn discover_android_runtime_overlay(
                 .flatten()
                 .map(|entry| entry.path())
                 .filter(|path| {
-                    path.is_file()
-                        && path
+                    if !path.is_file()
+                        || !path
                             .extension()
                             .and_then(|ext| ext.to_str())
                             .is_some_and(|ext| ext.eq_ignore_ascii_case("jar"))
+                    {
+                        return false;
+                    }
+                    // Exclude legacy LWJGL2 compatibility jar (`lwjgl-lwjglx.jar`) which
+                    // causes JPMS split-package conflicts under Forge/NeoForge ModuleLayer.
+                    let name = path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or_default()
+                        .to_ascii_lowercase();
+                    !name.contains("lwjglx")
                 })
                 .map(|path| path.to_string_lossy().into_owned())
                 .collect();

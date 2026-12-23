@@ -80,15 +80,21 @@ class MainActivity : ComponentActivity() {
                 return true
             }
 
-            suspend fun installFabricSync(): String? {
+            fun selectedLoader(): ModLoader = when (intent.getStringExtra("loader")?.lowercase()) {
+                "forge" -> ModLoader.Forge
+                "neoforge" -> ModLoader.NeoForge
+                else -> ModLoader.Fabric
+            }
+
+            suspend fun installLoaderSync(loader: ModLoader): String? {
                 val existing = core.installer.listInstalled()
-                    .firstOrNull { it.mcVersion == "1.20.1" && it.loader == ModLoader.Fabric }
+                    .firstOrNull { it.mcVersion == "1.20.1" && it.loader == loader }
                 if (existing != null) {
                     report("reusing installed: ${existing.id}")
                     return existing.id
                 }
                 var installedId: String? = null
-                core.installer.install(InstallRequest(mcVersion = "1.20.1", loader = ModLoader.Fabric))
+                core.installer.install(InstallRequest(mcVersion = "1.20.1", loader = loader))
                     .collect { event ->
                         report("install: $event")
                         if (event is InstallEvent.Completed) {
@@ -130,15 +136,15 @@ class MainActivity : ComponentActivity() {
                 scope.launch { created.logs.collect { Log.i("OpenCoreSample", "log: $it") } }
             }
 
-            fun runEndToEnd() {
+            fun runEndToEnd(loader: ModLoader = selectedLoader()) {
                 scope.launch {
                     if (!prefetchCorePacks(selectedRenderer())) {
                         report("e2e aborted: runtime pack prefetch failed")
                         return@launch
                     }
-                    val versionId = installFabricSync()
+                    val versionId = installLoaderSync(loader)
                     if (versionId == null) {
-                        report("e2e aborted: Fabric 1.20.1 install failed")
+                        report("e2e aborted: $loader 1.20.1 install failed")
                         return@launch
                     }
                     launchVersion(versionId)
@@ -146,7 +152,7 @@ class MainActivity : ComponentActivity() {
             }
 
             fun installFabric() {
-                scope.launch { installFabricSync() }
+                scope.launch { installLoaderSync(ModLoader.Fabric) }
             }
 
             fun prefetchJre() {
@@ -185,7 +191,8 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Text(status.value)
                         if (handle == null) {
-                            Button(onClick = { runEndToEnd() }) { Text("Run E2E (1.20.1 Fabric)") }
+                            Button(onClick = { runEndToEnd(ModLoader.Fabric) }) { Text("Run E2E (1.20.1 Fabric)") }
+                            Button(onClick = { runEndToEnd(ModLoader.Forge) }) { Text("Run E2E (1.20.1 Forge)") }
                             Button(onClick = { installFabric() }) { Text("Install Fabric 1.20.1") }
                             Button(onClick = { prefetchJre() }) { Text("Prefetch JRE 17") }
                             Button(onClick = { installTestMrpack() }) { Text("Install test.mrpack") }
