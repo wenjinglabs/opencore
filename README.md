@@ -22,8 +22,8 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 - **Rust Core Engine (`rust/opencore-engine`)**: `tokio` + `reqwest`/`rustls` HTTP/2 async multi-source downloads, streaming single-pass SHA-1/SHA-256 verification, HTTP Range resume, atomic `0444` writes, native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards.
 - **Modern Hard Cut**: Targets **Minecraft 1.20.1+** (Java 17/21/25, LWJGL 3.3/3.4, Fabric / Forge 1.20.1+ / NeoForge) and **Android 10+ `arm64-v8a`** only — zero legacy baggage.
-- **Tiny AAR (`1.65 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store.
-- **Ultra-Thin Pure Kotlin Shell (`1,031` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
+- **Tiny AAR (`1.65 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store. Requested renderers are switched on demand and fall back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`) when a pack is unavailable.
+- **Ultra-Thin Pure Kotlin Shell (`1,072` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
 - **Clean-Room Native Runtime Bridge (`native/`)**: In-process HotSpot launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`, Android 10+ SELinux compliant), isolated `:opencore_processor` process for Forge/NeoForge installer processors (zero `execv()`), Java 17+ JPMS module option forwarding, Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL ES3/GLFW bridge, input ring buffer, and clean-room `NarratorLinux` → Android `TextToSpeech` shim.
 - **Apache-2.0 Clean-Room**: 100% original implementation with zero GPL / AGPL / LGPL source code or dependencies — friendly to both open-source and commercial hosts.
 
@@ -31,11 +31,11 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,727,600` bytes) |
-| `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,031`** LOC |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,730,009` bytes) |
+| `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,072`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
-| Core Rust test suite (`cargo test`) | `< 3 s` | **`73` tests passing in `~0.2 s`** |
+| Core Rust test suite (`cargo test`) | `< 3 s` | **`75` tests passing in `~0.2 s`** |
 | Live MC 1.20.1 + Fabric 0.20.1 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues & GL4ES (`1920x1080`, `60 FPS`, `>108s` zero FATAL)** |
 | Live MC 1.20.1 + Forge 47.4.32 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues (`1920x1080`, in-process `:opencore_processor` zero `execv()`, `>118s` zero FATAL)** |
 

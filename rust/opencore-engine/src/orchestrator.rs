@@ -158,6 +158,8 @@ pub struct LaunchPrepareRequest {
     pub java_binary: Option<String>,
     #[serde(default)]
     pub renderer: Option<String>,
+    #[serde(default = "default_true")]
+    pub allow_renderer_fallback: bool,
     #[serde(default)]
     pub runtime_root: Option<String>,
     #[serde(default)]
@@ -240,6 +242,10 @@ impl ProcessorRunner for CommandProcessorRunner {
         }
         Ok(())
     }
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn validate_instance_id(id: &str) -> Result<(), OrchestratorError> {
@@ -1335,6 +1341,7 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         &runtime_root,
         Path::new(&java_binary),
         request.renderer.as_deref(),
+        request.allow_renderer_fallback,
     ) {
         if let Some(bin_dir) = Path::new(&java_binary).parent() {
             let jre_home = if bin_dir.file_name().and_then(|n| n.to_str()) == Some("bin") {
@@ -1411,10 +1418,35 @@ fn discover_extracted_java(runtime_root: &Path, preferred_major: Option<u32>) ->
     None
 }
 
+/// Built-in Android renderer matrix: `(renderer_id, extracted_pack_dir)`.
+/// Order is the automatic fallback priority when the requested renderer is unavailable.
+const RENDERER_PACKS: [(&str, &str); 5] = [
+    ("mobileglues", "renderer-mobileglues"),
+    ("gl4es", "renderer-gl4es"),
+    ("angle", "renderer-angle"),
+    ("zink", "renderer-zink"),
+    ("turnip", "renderer-turnip"),
+];
+
+fn renderer_pack_usable(dir: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let path = entry.path();
+        path.is_file()
+            && path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("so"))
+    })
+}
+
 fn discover_android_runtime_overlay(
     runtime_root: &Path,
     java_binary: &Path,
     requested_renderer: Option<&str>,
+    allow_renderer_fallback: bool,
 ) -> Option<AndroidRuntimeOverlay> {
     let extracted = runtime_root.join("extracted");
     if !extracted.is_dir() {
@@ -1471,36 +1503,38 @@ fn discover_android_runtime_overlay(
         break;
     }
 
-    // Add selected renderer directory (or auto-detect first available).
-    let renderer_candidates: Vec<(&str, &str)> = match requested_renderer {
-        Some(name) => match name.trim().to_ascii_lowercase().as_str() {
-            "gl4es" => vec![("gl4es", "renderer-gl4es")],
-            "mobileglues" => vec![("mobileglues", "renderer-mobileglues")],
-            "angle" => vec![("angle", "renderer-angle")],
-            "zink" => vec![("zink", "renderer-zink")],
-            "turnip" => vec![("turnip", "renderer-turnip")],
-            _ => vec![
-                ("gl4es", "renderer-gl4es"),
-                ("mobileglues", "renderer-mobileglues"),
-                ("angle", "renderer-angle"),
-                ("zink", "renderer-zink"),
-                ("turnip", "renderer-turnip"),
-            ],
-        },
-        None => vec![
-            ("gl4es", "renderer-gl4es"),
-            ("mobileglues", "renderer-mobileglues"),
-            ("angle", "renderer-angle"),
-            ("zink", "renderer-zink"),
-            ("turnip", "renderer-turnip"),
-        ],
-    };
-    let mut resolved_renderer = requested_renderer.map(|r| r.to_ascii_lowercase());
-    for (name, pack_dir) in renderer_candidates {
-        let dir = extracted.join(pack_dir);
-        if dir.is_dir() {
+    // Renderer matrix selection: requested renderer wins when its extracted pack is
+    // usable; otherwise fall back through the built-in matrix when allowed.
+    let requested = requested_renderer
+        .map(|name| name.trim().to_ascii_lowercase())
+        .filter(|name| !name.is_empty());
+    let mut renderer_candidates: Vec<(String, PathBuf)> = Vec::new();
+    if let Some(req) = requested.as_deref() {
+        if let Some((name, pack_dir)) = RENDERER_PACKS.iter().find(|(name, _)| *name == req) {
+            renderer_candidates.push(((*name).to_string(), extracted.join(pack_dir)));
+        } else {
+            // Custom renderer id: accept `<extracted>/<id>` and
+            // `<extracted>/renderer-<id>`.
+            renderer_candidates.push((req.to_string(), extracted.join(req)));
+            renderer_candidates.push((req.to_string(), extracted.join(format!("renderer-{req}"))));
+        }
+    }
+    if requested.is_none() || allow_renderer_fallback {
+        for (name, pack_dir) in RENDERER_PACKS {
+            let dir = extracted.join(pack_dir);
+            if !renderer_candidates
+                .iter()
+                .any(|(_, existing)| existing == &dir)
+            {
+                renderer_candidates.push((name.to_string(), dir));
+            }
+        }
+    }
+    let mut resolved_renderer: Option<String> = None;
+    for (name, dir) in renderer_candidates {
+        if renderer_pack_usable(&dir) {
             push_dir(dir);
-            resolved_renderer = Some(name.to_string());
+            resolved_renderer = Some(name);
             break;
         }
     }

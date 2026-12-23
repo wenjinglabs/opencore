@@ -194,6 +194,33 @@ private class RuntimePacksImpl(
         }
     }
 
+    override suspend fun prefetchRenderer(preferred: Renderer): Renderer? {
+        val candidates = listOf(
+            preferred,
+            Renderer.MobileGlues,
+            Renderer.Gl4es,
+            Renderer.Angle,
+            Renderer.Zink,
+            Renderer.Turnip,
+        ).distinct()
+        for (renderer in candidates) {
+            val pack = rendererPack(renderer) ?: continue
+            if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
+            prefetch(pack)
+            if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
+        }
+        return null
+    }
+
+    private fun rendererPack(renderer: Renderer): RuntimePacks.PackId? = when (renderer) {
+        Renderer.MobileGlues -> RuntimePacks.PackId.RENDERER_MOBILEGLUES
+        Renderer.Gl4es -> RuntimePacks.PackId.RENDERER_GL4ES
+        Renderer.Angle -> RuntimePacks.PackId.RENDERER_ANGLE
+        Renderer.Zink -> RuntimePacks.PackId.RENDERER_ZINK
+        Renderer.Turnip -> RuntimePacks.PackId.RENDERER_TURNIP
+        is Renderer.Custom -> null
+    }
+
     private fun packKey(pack: RuntimePacks.PackId): String = when (pack) {
         RuntimePacks.PackId.JRE_17 -> "jre-17"
         RuntimePacks.PackId.JRE_21 -> "jre-21"
@@ -278,6 +305,7 @@ private class LaunchHandleImpl(
                     ),
                     "nativeLibraryDir" to Json.str(context.applicationInfo.nativeLibraryDir),
                     "renderer" to Json.str(rendererKey),
+                    "allowRendererFallback" to (if (config.allowRendererFallback) "true" else "false"),
                     "extraJvmArgs" to Json.array(config.jvmArgs),
                     "extraGameArgs" to "[]",
                     "extraEnv" to Json.obj(config.extraEnv.map { (key, value) -> key to Json.str(value) }),

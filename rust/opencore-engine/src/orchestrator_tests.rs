@@ -217,6 +217,7 @@ fn prepare_request(root: &Path) -> LaunchPrepareRequest {
         native_library_dir: "/data/app/lib/arm64".to_string(),
         java_binary: Some("/data/runtime/jre-21/bin/java".to_string()),
         renderer: None,
+        allow_renderer_fallback: true,
         runtime_root: None,
         extra_jvm_args: vec!["-Xss1m".to_string()],
         extra_game_args: vec![],
@@ -622,6 +623,7 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         native_library_dir: "/data/app/lib/arm64".to_string(),
         java_binary: None,
         renderer: Some("gl4es".to_string()),
+        allow_renderer_fallback: true,
         runtime_root: None,
         extra_jvm_args: vec![],
         extra_game_args: vec![],
@@ -674,6 +676,94 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         .any(|a| a.starts_with("-Djna.library.path=")
             && a.contains("/data/app/lib/arm64")
             && a.contains("jna")));
+
+    // Missing requested renderer falls back to the extracted gl4es pack.
+    let mut fallback_request = request.clone();
+    fallback_request.renderer = Some("angle".to_string());
+    let fallback_plan = prepare_launch(&fallback_request).unwrap();
+    assert_eq!(
+        fallback_plan
+            .env
+            .get("OPENCORE_RENDERER")
+            .map(String::as_str),
+        Some("gl4es")
+    );
+    assert_eq!(
+        fallback_plan.env.get("LIBGL_NAME").map(String::as_str),
+        Some("libgl4es_114.so")
+    );
+    // Strict mode keeps the requested renderer and does not substitute gl4es.
+    fallback_request.allow_renderer_fallback = false;
+    let strict_plan = prepare_launch(&fallback_request).unwrap();
+    assert!(!strict_plan.env.contains_key("OPENCORE_RENDERER"));
+    assert!(!strict_plan.env.contains_key("LIBGL_NAME"));
+    assert!(!strict_plan.ld_library_path.contains("renderer-gl4es"));
+}
+
+#[test]
+fn renderer_matrix_selects_requested_pack_and_falls_back() {
+    let dir = TestDir::new();
+    let root = dir.0.join("runtime");
+    let extracted = root.join("extracted");
+    fs::create_dir_all(extracted.join("renderer-gl4es")).unwrap();
+    fs::write(extracted.join("renderer-gl4es/libgl4es_114.so"), b"so").unwrap();
+    fs::create_dir_all(extracted.join("renderer-mobileglues")).unwrap();
+    fs::write(
+        extracted.join("renderer-mobileglues/libmobileglues.so"),
+        b"so",
+    )
+    .unwrap();
+    fs::create_dir_all(extracted.join("renderer-angle")).unwrap();
+    fs::write(extracted.join("renderer-angle/libGLESv2_angle.so"), b"so").unwrap();
+    // An empty pack directory (no `.so` files) must not be considered usable.
+    fs::create_dir_all(extracted.join("renderer-zink")).unwrap();
+    let java = dir.0.join("missing/bin/java");
+
+    let requested = discover_android_runtime_overlay(&root, &java, Some("gl4es"), true).unwrap();
+    assert_eq!(requested.renderer.as_deref(), Some("gl4es"));
+    assert!(requested
+        .native_dirs
+        .iter()
+        .any(|p| p.ends_with("renderer-gl4es")));
+
+    let auto = discover_android_runtime_overlay(&root, &java, None, false).unwrap();
+    assert_eq!(auto.renderer.as_deref(), Some("mobileglues"));
+
+    // Missing requested pack falls back through the matrix by priority.
+    let fallback = discover_android_runtime_overlay(&root, &java, Some("turnip"), true).unwrap();
+    assert_eq!(fallback.renderer.as_deref(), Some("mobileglues"));
+    assert!(fallback
+        .native_dirs
+        .iter()
+        .any(|p| p.ends_with("renderer-mobileglues")));
+
+    // Empty directory is skipped in favor of the next usable pack.
+    let empty_pack = discover_android_runtime_overlay(&root, &java, Some("zink"), true).unwrap();
+    assert_eq!(empty_pack.renderer.as_deref(), Some("mobileglues"));
+
+    // Explicit requested pack wins when usable, even with fallback enabled.
+    let angle = discover_android_runtime_overlay(&root, &java, Some("angle"), true).unwrap();
+    assert_eq!(angle.renderer.as_deref(), Some("angle"));
+
+    // Fallback disabled: no substitution when the requested pack is missing.
+    assert!(discover_android_runtime_overlay(&root, &java, Some("turnip"), false).is_none());
+    assert!(discover_android_runtime_overlay(&root, &java, Some("zink"), false).is_none());
+    let strict_angle =
+        discover_android_runtime_overlay(&root, &java, Some("angle"), false).unwrap();
+    assert_eq!(strict_angle.renderer.as_deref(), Some("angle"));
+
+    // Custom renderer ids resolve from `<id>` or `renderer-<id>` before fallback.
+    fs::create_dir_all(extracted.join("renderer-custom")).unwrap();
+    fs::write(extracted.join("renderer-custom/libcustom.so"), b"so").unwrap();
+    let custom = discover_android_runtime_overlay(&root, &java, Some("custom"), true).unwrap();
+    assert_eq!(custom.renderer.as_deref(), Some("custom"));
+    assert!(custom
+        .native_dirs
+        .iter()
+        .any(|p| p.ends_with("renderer-custom")));
+    let missing_custom =
+        discover_android_runtime_overlay(&root, &java, Some("unknown"), true).unwrap();
+    assert_eq!(missing_custom.renderer.as_deref(), Some("mobileglues"));
 }
 
 #[tokio::test]

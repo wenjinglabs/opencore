@@ -37,4 +37,11 @@ interface RuntimePacks {
 
     /** Downloads a pack ahead of time (no-op when already [PackState.Ready]). */
     suspend fun prefetch(pack: PackId)
+
+    /**
+     * Prepares [preferred] for launch. If its pack cannot be prepared the
+     * built-in renderer matrix is tried in fallback order; returns the
+     * renderer that is ready, or `null` when none could be prepared.
+     */
+    suspend fun prefetchRenderer(preferred: Renderer): Renderer?
 }

@@ -12,6 +12,12 @@ data class LaunchConfig(
     /** Id of an [InstalledVersion] (see [Installer.listInstalled]). */
     val versionId: String,
     val renderer: Renderer = Renderer.Angle,
+    /**
+     * When `true` (default) a missing/unusable renderer pack falls back through
+     * the built-in matrix (MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip).
+     * Set to `false` to fail strictly on the requested renderer.
+     */
+    val allowRendererFallback: Boolean = true,
     /** Appended to the JVM command line, e.g. "-Xmx2G". */
     val jvmArgs: List<String> = emptyList(),
     /** Overrides the per-version default game directory when set. */

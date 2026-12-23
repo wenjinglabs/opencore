@@ -365,6 +365,9 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
         };
         inputs
             .extra_env
+            .insert("OPENCORE_RENDERER".to_string(), key.clone());
+        inputs
+            .extra_env
             .entry("POJAV_RENDERER".to_string())
             .or_insert_with(|| lwjgl_renderer_tag.to_string());
         if let Some(lib_name) = overlay.renderer_lib.as_deref().or(default_lib) {
@@ -606,6 +609,55 @@ mod tests {
         let json = serde_json::to_string(&inputs).unwrap();
         let decoded: LaunchInputs = serde_json::from_str(&json).unwrap();
         assert_eq!(decoded, inputs);
+    }
+
+    #[test]
+    fn android_overlay_wires_renderer_matrix_env() {
+        let cases = [
+            ("gl4es", Some("libgl4es_114.so"), "opengles2"),
+            ("mobileglues", Some("libmobileglues.so"), "opengles3"),
+            ("angle", Some("libGLESv2_angle.so"), "opengles3"),
+            ("zink", Some("libEGL_mesa.so"), "vulkan_zink"),
+            ("turnip", Some("libvulkan_freedreno.so"), "vulkan_zink"),
+        ];
+        for (renderer, expected_lib, expected_tag) in cases {
+            let mut inputs = sample_inputs();
+            apply_android_runtime_overlay(
+                &mut inputs,
+                &AndroidRuntimeOverlay {
+                    renderer: Some(renderer.to_string()),
+                    ..AndroidRuntimeOverlay::default()
+                },
+            );
+            let plan = compile_launch_plan(&inputs).unwrap();
+            assert_eq!(
+                plan.env.get("OPENCORE_RENDERER").map(String::as_str),
+                Some(renderer)
+            );
+            assert_eq!(
+                plan.env.get("POJAV_RENDERER").map(String::as_str),
+                Some(expected_tag)
+            );
+            assert_eq!(plan.env.get("LIBGL_NAME").map(String::as_str), expected_lib);
+            if let Some(lib) = expected_lib {
+                let flag = format!("-Dorg.lwjgl.opengl.libname={lib}");
+                assert!(plan.jvm_args.iter().any(|arg| arg == &flag));
+            }
+        }
+        let mut inputs = sample_inputs();
+        apply_android_runtime_overlay(
+            &mut inputs,
+            &AndroidRuntimeOverlay {
+                renderer: Some("custom".to_string()),
+                ..AndroidRuntimeOverlay::default()
+            },
+        );
+        let plan = compile_launch_plan(&inputs).unwrap();
+        assert_eq!(
+            plan.env.get("OPENCORE_RENDERER").map(String::as_str),
+            Some("custom")
+        );
+        assert!(!plan.env.contains_key("LIBGL_NAME"));
     }
 
     #[test]

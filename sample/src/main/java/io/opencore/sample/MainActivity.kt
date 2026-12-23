@@ -52,18 +52,17 @@ class MainActivity : ComponentActivity() {
             var handle by remember { mutableStateOf<LaunchHandle?>(null) }
             var gameRunning by remember { mutableStateOf(false) }
 
-            suspend fun prefetchCorePacks(renderer: Renderer): Boolean {
-                val rendererPack = when (renderer) {
-                    Renderer.MobileGlues -> RuntimePacks.PackId.RENDERER_MOBILEGLUES
-                    Renderer.Angle -> RuntimePacks.PackId.RENDERER_ANGLE
-                    Renderer.Zink -> RuntimePacks.PackId.RENDERER_ZINK
-                    Renderer.Turnip -> RuntimePacks.PackId.RENDERER_TURNIP
-                    else -> RuntimePacks.PackId.RENDERER_GL4ES
+            suspend fun prefetchCorePacks(renderer: Renderer): Renderer? {
+                report("selecting renderer $renderer...")
+                val resolved = core.runtimePacks.prefetchRenderer(renderer)
+                if (resolved == null) {
+                    report("no renderer pack available (requested $renderer)")
+                    return null
                 }
+                report("renderer ready: $resolved")
                 val packs = listOf(
                     RuntimePacks.PackId.JRE_17,
                     RuntimePacks.PackId.LWJGL_3_3,
-                    rendererPack,
                     RuntimePacks.PackId.OPENAL,
                     RuntimePacks.PackId.JNA,
                     RuntimePacks.PackId.LIBJSOUND,
@@ -74,10 +73,10 @@ class MainActivity : ComponentActivity() {
                     val state = core.runtimePacks.status.value[pack]
                     report("pack $pack: $state")
                     if (state !is RuntimePacks.PackState.Ready) {
-                        return false
+                        return null
                     }
                 }
-                return true
+                return resolved
             }
 
             fun selectedLoader(): ModLoader = when (intent.getStringExtra("loader")?.lowercase()) {
@@ -113,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 else -> Renderer.Gl4es
             }
 
-            fun launchVersion(versionId: String) {
+            fun launchVersion(versionId: String, renderer: Renderer = selectedRenderer()) {
                 val extraJvm = intent.getStringExtra("jvmArgs")
                     ?.split(' ')
                     ?.filter { it.isNotBlank() }
@@ -122,7 +121,7 @@ class MainActivity : ComponentActivity() {
                     LaunchConfig(
                         account = core.auth.offline("Steve"),
                         versionId = versionId,
-                        renderer = selectedRenderer(),
+                        renderer = renderer,
                         jvmArgs = extraJvm,
                     )
                 )
@@ -138,7 +137,8 @@ class MainActivity : ComponentActivity() {
 
             fun runEndToEnd(loader: ModLoader = selectedLoader()) {
                 scope.launch {
-                    if (!prefetchCorePacks(selectedRenderer())) {
+                    val renderer = prefetchCorePacks(selectedRenderer())
+                    if (renderer == null) {
                         report("e2e aborted: runtime pack prefetch failed")
                         return@launch
                     }
@@ -147,7 +147,7 @@ class MainActivity : ComponentActivity() {
                         report("e2e aborted: $loader 1.20.1 install failed")
                         return@launch
                     }
-                    launchVersion(versionId)
+                    launchVersion(versionId, renderer)
                 }
             }
 
