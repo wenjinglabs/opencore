@@ -44,10 +44,10 @@ pub use orchestrator::{
     default_runtime_manifest_urls, ensure_runtime_pack, ensure_runtime_pack_from_sources,
     execute_install_plan, finalize_forge_processors, install_forge_from_installer_jar,
     install_mrpack, prepare_forge_install_from_installer_jar, prepare_launch, resolve_and_install,
-    resolve_and_install_prepare, resolve_and_install_with_runner, run_forge_processors,
-    CommandProcessorRunner, InstallReport, InstanceInstallPlan, LaunchPrepareRequest,
-    LaunchProfileFile, OrchestratorError, PreparedInstall, ProcessorRunner, RemoteInstallRequest,
-    RuntimePackEnsureResult,
+    resolve_and_install_mrpack_prepare, resolve_and_install_prepare,
+    resolve_and_install_with_runner, run_forge_processors, CommandProcessorRunner, InstallReport,
+    InstanceInstallPlan, LaunchPrepareRequest, LaunchProfileFile, OrchestratorError,
+    PreparedInstall, ProcessorRunner, RemoteInstallRequest, RuntimePackEnsureResult,
 };
 pub use runtime::{
     BlobIssue, BlobState, CasStore, PackInstallReport, PackVerification, RuntimeError,

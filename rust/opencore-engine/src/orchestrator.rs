@@ -649,6 +649,39 @@ fn read_mrpack_index(archive: &Path) -> Result<MrpackIndex, OrchestratorError> {
 
 /// Installs a Modrinth `.mrpack`: downloads SHA-1 verified files, applies overrides
 /// and writes instance metadata.
+async fn apply_mrpack_contents(
+    index: &MrpackIndex,
+    archive: &Path,
+    game_dir: &Path,
+    downloader: &Downloader,
+    extract_options: &ExtractOptions,
+) -> Result<(usize, u64, ExtractReport), OrchestratorError> {
+    fs::create_dir_all(game_dir)?;
+    let requests = index.download_requests(game_dir);
+    let download_count = requests.len();
+    let mut bytes = 0u64;
+    for result in downloader.download_many(requests).await {
+        bytes += result?.bytes;
+    }
+    let overrides = apply_mrpack_overrides(archive, game_dir, extract_options)?;
+    Ok((download_count, bytes, overrides))
+}
+
+fn mrpack_instance_metadata(index: &MrpackIndex) -> InstanceMetadata {
+    let (loader, loader_version) = match &index.loader {
+        crate::mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
+        crate::mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
+        crate::mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
+    };
+    InstanceMetadata {
+        id: index.version_id.clone(),
+        name: index.name.clone(),
+        mc_version: index.mc_version.clone(),
+        loader: Some(loader.to_string()),
+        loader_version: Some(loader_version),
+    }
+}
+
 pub async fn install_mrpack(
     archive: &Path,
     root: &Path,
@@ -659,28 +692,9 @@ pub async fn install_mrpack(
     validate_instance_id(&index.version_id)?;
     let instance_dir = root.join("instances").join(&index.version_id);
     let game_dir = instance_dir.join(".minecraft");
-    fs::create_dir_all(&game_dir)?;
-
-    let requests = index.download_requests(&game_dir);
-    let download_count = requests.len();
-    let mut bytes = 0u64;
-    for result in downloader.download_many(requests).await {
-        bytes += result?.bytes;
-    }
-
-    let overrides: ExtractReport = apply_mrpack_overrides(archive, &game_dir, extract_options)?;
-    let (loader, loader_version) = match &index.loader {
-        crate::mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
-        crate::mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
-        crate::mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
-    };
-    let metadata = InstanceMetadata {
-        id: index.version_id.clone(),
-        name: index.name.clone(),
-        mc_version: index.mc_version.clone(),
-        loader: Some(loader.to_string()),
-        loader_version: Some(loader_version),
-    };
+    let (download_count, bytes, overrides) =
+        apply_mrpack_contents(&index, archive, &game_dir, downloader, extract_options).await?;
+    let metadata = mrpack_instance_metadata(&index);
     fs::write(
         instance_dir.join("instance.json"),
         serde_json::to_string_pretty(&metadata)?,
@@ -804,13 +818,39 @@ pub async fn prepare_forge_install_from_installer_jar(
     downloader: &Downloader,
     java_binary: &Path,
 ) -> Result<(InstallReport, PreparedInstall), OrchestratorError> {
+    prepare_forge_install_from_installer_jar_with_id(
+        installer_jar,
+        base_version_json,
+        asset_index_json,
+        root,
+        distribution,
+        asset_base_url,
+        downloader,
+        java_binary,
+        None,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn prepare_forge_install_from_installer_jar_with_id(
+    installer_jar: &Path,
+    base_version_json: &str,
+    asset_index_json: &str,
+    root: &Path,
+    distribution: LoaderDistribution,
+    asset_base_url: &str,
+    downloader: &Downloader,
+    java_binary: &Path,
+    instance_id: Option<&str>,
+) -> Result<(InstallReport, PreparedInstall), OrchestratorError> {
     let install_profile_json = read_zip_entry_string(installer_jar, "install_profile.json")?;
     let profile = ForgeInstallProfile::parse(&install_profile_json)?;
     profile.validate()?;
     let version_entry = profile.json.as_deref().unwrap_or("/version.json");
     let forge_version_json = read_zip_entry_string(installer_jar, version_entry)?;
     let target = PlatformTarget::android_arm64();
-    let plan = build_forge_install_plan(
+    let mut plan = build_forge_install_plan(
         base_version_json,
         &forge_version_json,
         &install_profile_json,
@@ -819,6 +859,9 @@ pub async fn prepare_forge_install_from_installer_jar(
         distribution,
         asset_base_url,
     )?;
+    if let Some(id) = instance_id {
+        plan.id = id.to_string();
+    }
 
     let instance_dir = root.join("instances").join(&plan.id);
     let installer_extract_dir = instance_dir.join(".installer");
@@ -980,6 +1023,14 @@ pub async fn resolve_and_install_prepare(
     request: &RemoteInstallRequest,
     downloader: &Downloader,
 ) -> Result<PreparedInstall, OrchestratorError> {
+    resolve_and_install_prepare_with_instance_id(request, downloader, None).await
+}
+
+async fn resolve_and_install_prepare_with_instance_id(
+    request: &RemoteInstallRequest,
+    downloader: &Downloader,
+    instance_id: Option<&str>,
+) -> Result<PreparedInstall, OrchestratorError> {
     let manifest_json = downloader.fetch_text(&request.manifest_url).await?;
     let manifest = crate::mojang::MojangVersionManifest::parse(&manifest_json)?;
     let entry = manifest.find(&request.mc_version).ok_or_else(|| {
@@ -1015,12 +1066,15 @@ pub async fn resolve_and_install_prepare(
 
     match loader.as_str() {
         "" | "vanilla" | "none" => {
-            let plan = build_mojang_install_plan(
+            let mut plan = build_mojang_install_plan(
                 &version_json,
                 &asset_index_json,
                 &target,
                 &request.asset_base_url,
             )?;
+            if let Some(id) = instance_id {
+                plan.id = id.to_string();
+            }
             let report = execute_install_plan(&plan, root, downloader).await?;
             Ok(PreparedInstall {
                 version_id: report.id,
@@ -1042,7 +1096,7 @@ pub async fn resolve_and_install_prepare(
                 Some(version) => Some(version.clone()),
                 None => Some(pick_fabric_loader_version(&meta_json, true)?.version),
             };
-            let plan = build_fabric_install_plan(
+            let mut plan = build_fabric_install_plan(
                 &request.mc_version,
                 resolved.as_deref(),
                 &meta_json,
@@ -1051,6 +1105,9 @@ pub async fn resolve_and_install_prepare(
                 &target,
                 &request.asset_base_url,
             )?;
+            if let Some(id) = instance_id {
+                plan.id = id.to_string();
+            }
             let report = execute_install_plan(&plan, root, downloader).await?;
             Ok(PreparedInstall {
                 version_id: report.id,
@@ -1110,7 +1167,7 @@ pub async fn resolve_and_install_prepare(
             downloader
                 .download(DownloadRequest::new(&installer_jar, [installer_url]))
                 .await?;
-            let (_, prepared) = prepare_forge_install_from_installer_jar(
+            let (_, prepared) = prepare_forge_install_from_installer_jar_with_id(
                 &installer_jar,
                 &version_json,
                 &asset_index_json,
@@ -1119,6 +1176,7 @@ pub async fn resolve_and_install_prepare(
                 &request.asset_base_url,
                 downloader,
                 &java_binary,
+                instance_id,
             )
             .await?;
             Ok(prepared)
@@ -1127,6 +1185,74 @@ pub async fn resolve_and_install_prepare(
             "unknown loader: {other}"
         ))),
     }
+}
+
+/// Installs a `.mrpack` completely (base game + loader + mod files + overrides)
+/// under the pack's `versionId` instance and returns any pending loader processors.
+pub async fn resolve_and_install_mrpack_prepare(
+    archive: &Path,
+    root: &Path,
+    downloader: &Downloader,
+) -> Result<PreparedInstall, OrchestratorError> {
+    let template = RemoteInstallRequest {
+        root: root.to_string_lossy().into_owned(),
+        mc_version: String::new(),
+        loader: None,
+        loader_version: None,
+        manifest_url: default_manifest_url(),
+        fabric_meta_url: default_fabric_meta_url(),
+        asset_base_url: default_asset_base_url(),
+        forge_promotions_url: default_forge_promotions_url(),
+        neoforge_versions_url: default_neoforge_versions_url(),
+        forge_installer_url: None,
+        java_binary: None,
+    };
+    resolve_and_install_mrpack_prepare_with_template(archive, root, downloader, template).await
+}
+
+async fn resolve_and_install_mrpack_prepare_with_template(
+    archive: &Path,
+    root: &Path,
+    downloader: &Downloader,
+    mut request: RemoteInstallRequest,
+) -> Result<PreparedInstall, OrchestratorError> {
+    let index = read_mrpack_index(archive)?;
+    validate_instance_id(&index.version_id)?;
+    let (loader, loader_version) = match &index.loader {
+        crate::mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
+        crate::mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
+        crate::mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
+    };
+    request.root = root.to_string_lossy().into_owned();
+    request.mc_version = index.mc_version.clone();
+    request.loader = Some(loader.to_string());
+    request.loader_version = Some(loader_version);
+    let prepared =
+        resolve_and_install_prepare_with_instance_id(&request, downloader, Some(&index.version_id))
+            .await?;
+    let instance_dir = PathBuf::from(&prepared.instance_dir);
+    let game_dir = instance_dir.join(".minecraft");
+    apply_mrpack_contents(
+        &index,
+        archive,
+        &game_dir,
+        downloader,
+        &ExtractOptions::default(),
+    )
+    .await?;
+    let metadata = mrpack_instance_metadata(&index);
+    let metadata_json = serde_json::to_string_pretty(&metadata)?;
+    if prepared.pending_processors.is_empty() {
+        fs::write(instance_dir.join("instance.json"), metadata_json)?;
+    } else {
+        fs::write(
+            instance_dir
+                .join(".installer")
+                .join("pending-instance.json"),
+            metadata_json,
+        )?;
+    }
+    Ok(prepared)
 }
 
 /// Resolves remote manifests and installs a vanilla, Fabric, Forge or NeoForge instance.
@@ -1452,6 +1578,56 @@ const RENDERER_PACKS: [(&str, &str); 5] = [
     ("turnip", "renderer-turnip"),
 ];
 
+fn jna_version_key(version: &str) -> Vec<u64> {
+    version
+        .split('.')
+        .map(|part| {
+            part.split(|ch: char| !ch.is_ascii_digit())
+                .next()
+                .and_then(|digits| digits.parse().ok())
+                .unwrap_or(0)
+        })
+        .collect()
+}
+
+/// Picks the extracted JNA directory matching the instance's `jna-*.jar`
+/// version. When the exact version is not in the manifest, use the nearest
+/// available native version (e.g. JNA 5.12.1 uses the compatible 5.13 native 6.x).
+fn select_jna_dir(jna_root: &Path, requested: Option<&str>) -> Option<PathBuf> {
+    if !jna_root.is_dir() {
+        return None;
+    }
+    let mut versions: Vec<(Vec<u64>, String, PathBuf)> = fs::read_dir(jna_root)
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !path.is_dir() || !renderer_pack_usable(&path) {
+                return None;
+            }
+            let name = entry.file_name().to_str()?.to_string();
+            Some((jna_version_key(&name), name, path))
+        })
+        .collect();
+    versions.sort_by(|left, right| left.0.cmp(&right.0));
+    if let Some(requested) = requested {
+        if let Some((_, _, path)) = versions.iter().find(|(_, name, _)| name == requested) {
+            return Some(path.clone());
+        }
+        let key = jna_version_key(requested);
+        if let Some((_, _, path)) = versions.iter().find(|(version, _, _)| version >= &key) {
+            return Some(path.clone());
+        }
+        if let Some((_, _, path)) = versions.last() {
+            return Some(path.clone());
+        }
+    }
+    if renderer_pack_usable(jna_root) {
+        return Some(jna_root.to_path_buf());
+    }
+    versions.last().map(|(_, _, path)| path.clone())
+}
+
 fn renderer_pack_usable(dir: &Path) -> bool {
     let Ok(entries) = fs::read_dir(dir) else {
         return false;
@@ -1568,14 +1744,8 @@ fn discover_android_runtime_overlay(
     for pack_dir in ["openal", "sdl3", "libjsound"] {
         push_dir(extracted.join(pack_dir));
     }
-    let jna_root = extracted.join("jna");
-    let versioned_jna = jna_version
-        .map(|version| jna_root.join(version))
-        .filter(|dir| renderer_pack_usable(dir));
-    if let Some(dir) = versioned_jna {
+    if let Some(dir) = select_jna_dir(&extracted.join("jna"), jna_version) {
         push_dir(dir);
-    } else {
-        push_dir(jna_root);
     }
 
     // Add JRE native lib dirs if java_binary sits under extracted JRE.

@@ -383,6 +383,97 @@ async fn installs_mrpack_files_and_overrides() {
     assert_eq!(metadata.loader_version.as_deref(), Some("0.16.10"));
 }
 
+#[tokio::test]
+async fn installs_mrpack_with_base_game_loader_and_mods() {
+    let server = MockServer::start().await;
+    build_version_fixture(&server);
+    let loader_bytes = b"fabric-loader-bytes".to_vec();
+    let loader_sha1 = sha1_hex(&loader_bytes);
+    let loader_size = loader_bytes.len();
+    let meta_json = format!(
+        r#"[{{"loader":{{"version":"0.16.10","stable":true}},"intermediary":{{"version":"1.20.1"}},"launcherMeta":{{"mainClass":{{"client":"net.fabricmc.loader.impl.launch.knot.KnotClient"}},"libraries":{{"common":[{{"name":"net.fabricmc:fabric-loader:0.16.10","url":"{base}/maven","sha1":"{loader_sha1}","size":{loader_size}}}],"client":[]}}}}}}]"#,
+        base = server.url("")
+    );
+    server.add_route("/fabric/1.20.1", meta_json);
+    server.add_route(
+        "/maven/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar",
+        loader_bytes.clone(),
+    );
+    let mod_bytes = b"mod-jar-bytes".to_vec();
+    server.add_route("/mods/example.jar", mod_bytes.clone());
+    let index_json = format!(
+        r#"{{
+          "formatVersion":1,"game":"minecraft","versionId":"pack-1.0","name":"Example Pack",
+          "files":[{{"path":"mods/example.jar","hashes":{{"sha1":"{sha1}"}},"env":{{"client":"required"}},"downloads":["{url}"],"fileSize":{size}}}],
+          "dependencies":{{"minecraft":"1.20.1","fabric-loader":"0.16.10"}}
+        }}"#,
+        sha1 = sha1_hex(&mod_bytes),
+        url = server.url("/mods/example.jar"),
+        size = mod_bytes.len()
+    );
+    let dir = TestDir::new();
+    let archive = dir.0.join("pack.mrpack");
+    let file = File::create(&archive).unwrap();
+    let mut writer = ZipWriter::new(file);
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    writer.start_file("modrinth.index.json", options).unwrap();
+    writer.write_all(index_json.as_bytes()).unwrap();
+    writer
+        .start_file("overrides/config/test.cfg", options)
+        .unwrap();
+    writer.write_all(b"enabled=true").unwrap();
+    writer.finish().unwrap();
+
+    let downloader = Downloader::with_default_config().unwrap();
+    let template = remote_install_request(&dir.0, &server, Some("fabric"));
+    let prepared =
+        resolve_and_install_mrpack_prepare_with_template(&archive, &dir.0, &downloader, template)
+            .await
+            .unwrap();
+    assert_eq!(prepared.version_id, "pack-1.0");
+    assert!(prepared.pending_processors.is_empty());
+    let instance_dir = dir.0.join("instances/pack-1.0");
+    assert_eq!(
+        fs::read(instance_dir.join(".minecraft/mods/example.jar")).unwrap(),
+        mod_bytes
+    );
+    assert_eq!(
+        fs::read(instance_dir.join(".minecraft/config/test.cfg")).unwrap(),
+        b"enabled=true"
+    );
+    assert!(instance_dir
+        .join(".minecraft/libraries/net/fabricmc/fabric-loader/0.16.10/fabric-loader-0.16.10.jar")
+        .is_file());
+    let profile: LaunchProfileFile = serde_json::from_str(
+        &fs::read_to_string(instance_dir.join("launch-profile.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        profile.main_class,
+        "net.fabricmc.loader.impl.launch.knot.KnotClient"
+    );
+    let metadata: InstanceMetadata =
+        serde_json::from_str(&fs::read_to_string(instance_dir.join("instance.json")).unwrap())
+            .unwrap();
+    assert_eq!(metadata.id, "pack-1.0");
+    assert_eq!(metadata.name, "Example Pack");
+    assert_eq!(metadata.mc_version, "1.20.1");
+    assert_eq!(metadata.loader.as_deref(), Some("fabric"));
+    assert_eq!(metadata.loader_version.as_deref(), Some("0.16.10"));
+
+    let mut launch = prepare_request(&dir.0);
+    launch.version_id = "pack-1.0".to_string();
+    let plan = prepare_launch(&launch).unwrap();
+    assert_eq!(
+        plan.main_class,
+        "net.fabricmc.loader.impl.launch.knot.KnotClient"
+    );
+    assert!(plan
+        .classpath
+        .iter()
+        .any(|entry| entry.ends_with("fabric-loader-0.16.10.jar")));
+}
+
 #[test]
 fn builds_forge_plan_with_profile_and_processor_libraries() {
     // Pure fixture data with absolute URLs (no network is touched here).
@@ -804,11 +895,17 @@ fn renderer_matrix_selects_jna_version_directory() {
         .native_dirs
         .iter()
         .any(|path| path.ends_with("jna/5.13.0") || path.ends_with("jna\\5.13.0")));
-    let legacy = discover_android_runtime_overlay(&root, &java, None, true, None).unwrap();
-    assert!(legacy
+    let fallback_old =
+        discover_android_runtime_overlay(&root, &java, None, true, Some("5.12.1")).unwrap();
+    assert!(fallback_old
         .native_dirs
         .iter()
-        .any(|path| path.ends_with("extracted/jna") || path.ends_with("extracted\\jna")));
+        .any(|path| path.ends_with("jna/5.13.0") || path.ends_with("jna\\5.13.0")));
+    let auto = discover_android_runtime_overlay(&root, &java, None, true, None).unwrap();
+    assert!(auto
+        .native_dirs
+        .iter()
+        .any(|path| path.ends_with("jna/5.14.0") || path.ends_with("jna\\5.14.0")));
 }
 
 #[tokio::test]

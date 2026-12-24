@@ -12,10 +12,10 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 
 | Layer | Location | Responsibilities | Explicitly Forbidden |
 |---|---|---|---|
-| **Core Engine** | `rust/opencore-engine` | Multi-source async downloader (`tokio` + `reqwest`/`rustls` + HTTP/2 + Range resume + streaming SHA-1/SHA-256 + atomic `0444`), native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, Mojang 1.20.1+ / Fabric / Forge 1.20.1+ / NeoForge / `.mrpack` resolution, CAS runtime pack manager (`packs.json` + flat `manifest.json`), pure deterministic `LaunchPlan` compiler & Android runtime overlay | Android SDK dependencies (must compile and pass `cargo test` natively on desktop hosts) |
+| **Core Engine** | `rust/opencore-engine` | Multi-source async downloader (`tokio` + `reqwest`/`rustls` + HTTP/2 + Range resume + streaming SHA-1/SHA-256 + atomic `0444`), native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, Mojang 1.20.1+ / Fabric / Forge 1.20.1+ / NeoForge / full `.mrpack` resolution (base game + loader + pack files), CAS runtime pack manager (`packs.json` + flat `manifest.json`), pure deterministic `LaunchPlan` compiler & Android runtime overlay | Android SDK dependencies (must compile and pass `cargo test` natively on desktop hosts) |
 | **FFI Layer** | `rust/opencore-ffi` | Thin JNI boundary exporting `libopencore.so` (`arm64-v8a`) | Business logic duplication |
 | **Native Runtime Bridge** | `native/` | Clean-room C11 glue compiled via CMake (`-Wall -Wextra -Werror`): in-process JVM launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`) with Java 17+ JPMS flag translation, sequential `URLClassLoader`-isolated Forge/NeoForge processor batch runner (`nativeRunProcessors`), Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL 1.4/1.5 ES3 context/surface bridge, input ring buffer, clean-room 4-symbol `NarratorLinux` → Android `TextToSpeech` shim, and external Android LWJGL3 ABI compatibility entry | Any GPL/AGPL/LGPL source code; bundling external JRE/LWJGL/renderer binaries |
-| **Android Kotlin Shell** | `:opencore` (`1,029` LOC, target `< 1,500`) | Public `io.opencore.core` API (`Flow` / `suspend`), JNI forwarding, internal `:opencore_processor` Binder service, `Context` / `Surface` / `TextToSpeech` handoff | Any UI (`Activity`, `Toast`, `Compose` including `compose.runtime`), OkHttp, Ktor, Room, KSP, Gson, Apache Commons |
+| **Android Kotlin Shell** | `:opencore` (`1,049` LOC, target `< 1,500`) | Public `io.opencore.core` API (`Flow` / `suspend`), JNI forwarding, internal `:opencore_processor` Binder service, `Context` / `Surface` / `TextToSpeech` handoff | Any UI (`Activity`, `Toast`, `Compose` including `compose.runtime`), OkHttp, Ktor, Room, KSP, Gson, Apache Commons |
 | **Optional Compose UI** | `:opencore-compose` | `MinecraftSurface` (`SurfaceView` + touch/key/gamepad input forwarding + edge-to-edge cutout fullscreen + navigation bar safe area) | Reverse coupling into `:opencore` |
 
 ---
@@ -28,7 +28,7 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | Peak heap during concurrent downloads | **< 32 MB** | **`~7.1 MB`** (36 MB benchmark in `r1d_bench.rs`) |
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
 | Core unit test suite (`cargo test`) | **< 3 s** | **`73` tests in `~0.2 s`** |
-| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,029` lines** |
+| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,049` lines** |
 
 ---
 

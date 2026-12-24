@@ -37,7 +37,9 @@ be logged by hosts.
   - `ModLoader`: `Fabric`, `Forge`, `NeoForge`; `loader = null` installs vanilla.
   - `mcVersion` supports Minecraft 1.20.1+; Java 17/21/25 is selected from the
     version metadata or MC version.
-- `Installer.installModpack(mrpack): Flow<InstallEvent>`
+- `Installer.installModpack(mrpack): Flow<InstallEvent>` — installs the pack's
+  base Minecraft version and loader (Fabric/Forge/NeoForge), then verifies and
+  applies the `.mrpack` files/overrides under the pack's `versionId` instance.
 - `Installer.listInstalled(): List<InstalledVersion>`
 - `Installer.remove(versionId)`
 - `InstallEvent`: `Progress(phase, currentFile, downloadedBytes, totalBytes)`,

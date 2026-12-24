@@ -2,8 +2,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
+    `maven-publish`
     // 注意：本模块是极薄 Kotlin 壳，禁止 UI 与重型 JVM 依赖，见 scripts/gate_core_purity.sh
 }
+
+group = "io.opencore"
+version = "1.0.0"
 
 android {
     namespace = "io.opencore.core"
@@ -36,6 +40,24 @@ android {
         cmake {
             path = file("../native/CMakeLists.txt")
             version = "3.22.1"
+        }
+    }
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+        }
+    }
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("release") {
+                from(components["release"])
+                groupId = "io.opencore"
+                artifactId = "opencore"
+                version = "1.0.0"
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ object Native {
     external fun nativePrepareInstall(requestJson: String): Array<String>
     external fun nativeFinalizeInstall(instanceDir: String)
     external fun nativeInstallMrpack(archivePath: String, root: String): String
+    external fun nativePrepareMrpackInstall(archivePath: String, root: String): Array<String>
     external fun nativePrepareLaunch(requestJson: String): Array<String>
     external fun nativeEnsureRuntimePack(
         runtimeRoot: String,

@@ -120,8 +120,27 @@ private class InstallerImpl(private val context: Context) : Installer {
     override fun installModpack(mrpack: File): Flow<InstallEvent> = flow {
         emit(InstallEvent.Progress(InstallEvent.Phase.MODPACK, mrpack.name, 0, null))
         try {
-            val versionId = withContext(Dispatchers.IO) {
-                Native.nativeInstallMrpack(mrpack.absolutePath, root)
+            val prepared = withContext(Dispatchers.IO) {
+                Native.nativePrepareMrpackInstall(mrpack.absolutePath, root)
+            }
+            var index = 0
+            fun next(): String = prepared.getOrElse(index++) { error("truncated prepared mrpack install") }
+            val versionId = next()
+            val instanceDir = next()
+            val javaBinary = next()
+            val workingDir = next()
+            val processorCount = next().toInt()
+            if (processorCount > 0) {
+                val processors = List(processorCount) {
+                    val mainClass = next()
+                    val cp = Array(next().toInt()) { next() }
+                    val args = Array(next().toInt()) { next() }
+                    ProcessorService.ProcessorSpec(mainClass, cp, args)
+                }
+                emit(InstallEvent.Progress(InstallEvent.Phase.MOD_LOADER, "processors ($processorCount)", 0, null))
+                ProcessorService.runInIsolatedProcess(context, javaBinary, workingDir, processors)
+                emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
+                withContext(Dispatchers.IO) { Native.nativeFinalizeInstall(instanceDir) }
             }
             emit(InstallEvent.Completed(versionId))
         } catch (error: Throwable) {

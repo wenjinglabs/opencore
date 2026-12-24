@@ -11,9 +11,9 @@ use jni::sys::{jobjectArray, jstring};
 use jni::JNIEnv;
 use opencore_engine::{
     compile_launch_plan, ensure_runtime_pack_from_sources, finalize_forge_processors,
-    install_mrpack, prepare_launch, resolve_and_install, resolve_and_install_prepare, Downloader,
-    ExtractOptions, InstanceScanner, InstanceSummary, LaunchInputs, LaunchPlan,
-    LaunchPrepareRequest, PreparedInstall, RemoteInstallRequest,
+    install_mrpack, prepare_launch, resolve_and_install, resolve_and_install_mrpack_prepare,
+    resolve_and_install_prepare, Downloader, ExtractOptions, InstanceScanner, InstanceSummary,
+    LaunchInputs, LaunchPlan, LaunchPrepareRequest, PreparedInstall, RemoteInstallRequest,
 };
 
 const VERSION_NUL: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
@@ -323,6 +323,46 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeInstallMrpack<'local>(
             .new_string(id)
             .map(|value| value.into_raw())
             .unwrap_or(std::ptr::null_mut()),
+        Err(message) => {
+            let _ = env.throw_new("java/lang/RuntimeException", message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativePrepareMrpackInstall<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    archive_path: JString<'local>,
+    root: JString<'local>,
+) -> jobjectArray {
+    let archive_path = match jstring_arg(&mut env, &archive_path) {
+        Ok(value) => value,
+        Err(message) => {
+            let _ = env.throw_new("java/lang/IllegalArgumentException", message);
+            return std::ptr::null_mut();
+        }
+    };
+    let root = match jstring_arg(&mut env, &root) {
+        Ok(value) => value,
+        Err(message) => {
+            let _ = env.throw_new("java/lang/IllegalArgumentException", message);
+            return std::ptr::null_mut();
+        }
+    };
+    let result = (|| -> Result<Vec<String>, String> {
+        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let prepared = run_async(resolve_and_install_mrpack_prepare(
+            Path::new(&archive_path),
+            Path::new(&root),
+            &downloader,
+        ))?
+        .map_err(|err| err.to_string())?;
+        Ok(encode_prepared_install(&prepared))
+    })();
+    match result {
+        Ok(values) => to_string_array(&mut env, &values),
         Err(message) => {
             let _ = env.throw_new("java/lang/RuntimeException", message);
             std::ptr::null_mut()
