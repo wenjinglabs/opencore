@@ -451,6 +451,7 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
     int has_block_zeroing = 0;
     int has_unlock_diag = 0;
     int has_implicit_null = 0;
+    int has_xint = 0;
     int has_win_width = 0;
     int has_win_height = 0;
     for (jsize i = 0; i < raw_jvm_count; i++) {
@@ -470,6 +471,7 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
         if (strstr(raw_jvm[i], "UseBlockZeroing") != NULL) has_block_zeroing = 1;
         if (strstr(raw_jvm[i], "UnlockDiagnosticVMOptions") != NULL) has_unlock_diag = 1;
         if (strstr(raw_jvm[i], "ImplicitNullChecks") != NULL) has_implicit_null = 1;
+        if (strcmp(raw_jvm[i], "-Xint") == 0) has_xint = 1;
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowWidth=", 23) == 0) has_win_width = 1;
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowHeight=", 24) == 0) has_win_height = 1;
         owned_opts[opt_count] = strdup(raw_jvm[i]);
@@ -522,6 +524,14 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
         }
         if (!has_block_zeroing) {
             owned_opts[opt_count] = strdup("-XX:-UseBlockZeroing");
+            options[opt_count].optionString = owned_opts[opt_count];
+            opt_count++;
+        }
+        if (!has_xint) {
+            /* Houdini's translated C1 code can corrupt Fabric/MixinExtras
+             * string operations during class remapping; run the game JVM
+             * interpreted under binary translation only. */
+            owned_opts[opt_count] = strdup("-Xint");
             options[opt_count].optionString = owned_opts[opt_count];
             opt_count++;
         }

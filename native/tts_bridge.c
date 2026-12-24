@@ -94,4 +94,28 @@ EXPORT void flite_text_to_speech(const char *text, void *voice, const char *type
     notify_java(text);
 }
 
+/* text2speech 1.18.11+ (Minecraft 1.21.8) switched to the libflite synth ABI. */
+static int g_dummy_utterance = 1;
+static int g_dummy_wave = 1;
+
+EXPORT void *flite_synth_text(const char *text, void *voice) {
+    (void)voice;
+    notify_java(text);
+    return &g_dummy_utterance;
+}
+
+EXPORT void *utt_wave(void *utterance) {
+    (void)utterance;
+    return &g_dummy_wave;
+}
+
+EXPORT void play_wave(void *wave) { (void)wave; }
+
+EXPORT void cst_wave_rescale(void *wave, int factor) {
+    (void)wave;
+    (void)factor;
+}
+
+EXPORT void delete_utterance(void *utterance) { (void)utterance; }
+
 EXPORT void delete_wave(void *wave) { (void)wave; }

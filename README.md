@@ -32,14 +32,15 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,744,949` bytes) |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.67 MiB`** (`1,747,473` bytes) |
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,049`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
-| Core Rust test suite (`cargo test`) | `< 3 s` | **`78` tests passing in `~0.2 s`** |
+| Core Rust test suite (`cargo test`) | `< 3 s` | **`79` tests passing in `~0.2 s`** |
 | Live MC 1.20.1 + Fabric 0.20.1 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues & GL4ES (`1920x1080`, `60 FPS`, `>108s` zero FATAL)** |
 | Live MC 1.20.1 + Forge 47.4.32 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues (`1920x1080`, in-process `:opencore_processor` zero `execv()`, `>118s` zero FATAL)** |
 | Live MC 1.21.1 + NeoForge 21.1.268 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues + JRE 21 + JNA 5.14 (`1920x1080`, 6/6 processors, Narrator load OK, `>2min` zero FATAL)** |
+| OpenLauncher arm64 store launch (`Fabric 0.20.1`, MC 1.21.8) | 1080p title, touch OK | **Verified on Houdini emulator (`1920x1080` title screen, options opened by touch, ASM dedupe, `-Xint`, Narrator new ABI OK)** |
 
 ## Modules
 

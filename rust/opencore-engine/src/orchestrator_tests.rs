@@ -332,6 +332,50 @@ async fn installs_fabric_with_meta_and_selects_knot_client() {
     assert_eq!(plan.classpath.len(), 3);
 }
 
+#[test]
+fn fabric_plan_dedupes_maven_library_versions() {
+    let version_json = r#"{
+      "id":"1.21.8","type":"release","mainClass":"net.minecraft.client.main.Main","assets":"19",
+      "downloads":{"client":{"sha1":"0000000000000000000000000000000000000000","size":1,"url":"https://example.invalid/client.jar"}},
+      "libraries":[{"name":"org.ow2.asm:asm:9.6","downloads":{"artifact":{"path":"org/ow2/asm/asm/9.6/asm-9.6.jar","sha1":"0000000000000000000000000000000000000000","size":1,"url":"https://example.invalid/asm-9.6.jar"}}}],
+      "arguments":{"jvm":[],"game":[]},
+      "javaVersion":{"majorVersion":21}
+    }"#;
+    let meta_json = r#"[{
+      "loader":{"version":"0.20.1","stable":true},"intermediary":{"version":"1.21.8"},
+      "launcherMeta":{"mainClass":{"client":"net.fabricmc.loader.impl.launch.knot.KnotClient"},
+        "libraries":{"common":[{"name":"org.ow2.asm:asm:9.10.1","url":"https://maven.fabricmc.net/","sha1":"0000000000000000000000000000000000000000","size":1}],"client":[]}}
+    }]"#;
+    let plan = build_fabric_install_plan(
+        "1.21.8",
+        Some("0.20.1"),
+        meta_json,
+        version_json,
+        r#"{"objects":{}}"#,
+        &PlatformTarget::android_arm64(),
+        "https://resources.download.minecraft.net",
+    )
+    .unwrap();
+    assert!(plan
+        .launch_profile
+        .classpath
+        .iter()
+        .any(|entry| entry.ends_with("asm-9.10.1.jar")));
+    assert!(!plan
+        .launch_profile
+        .classpath
+        .iter()
+        .any(|entry| entry.ends_with("asm-9.6.jar")));
+    assert!(plan
+        .files
+        .iter()
+        .any(|file| file.path.ends_with("asm-9.10.1.jar")));
+    assert!(!plan
+        .files
+        .iter()
+        .any(|file| file.path.ends_with("asm-9.6.jar")));
+}
+
 #[tokio::test]
 async fn installs_mrpack_files_and_overrides() {
     let server = MockServer::start().await;

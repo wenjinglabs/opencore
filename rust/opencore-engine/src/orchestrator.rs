@@ -1,6 +1,6 @@
 //! Installation and launch orchestration built on top of the pure engine modules.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -351,6 +351,36 @@ fn dedupe_files(files: Vec<PlannedFile>) -> Vec<PlannedFile> {
     out
 }
 
+/// Fabric Loader rejects a classpath containing two versions of the same Maven
+/// artifact (e.g. vanilla ASM 9.6 plus Fabric's ASM 9.10.1). Keep the later
+/// entry per `(group/artifact, classifier)` while preserving first-seen order.
+fn dedupe_fabric_libraries(files: Vec<PlannedFile>) -> Vec<PlannedFile> {
+    let mut out: Vec<PlannedFile> = Vec::with_capacity(files.len());
+    let mut seen_paths = HashSet::new();
+    let mut by_identity: HashMap<(String, String), usize> = HashMap::new();
+    for file in files {
+        let Some(key) = library_identity_key(&file.path) else {
+            if seen_paths.insert(file.path.clone()) {
+                out.push(file);
+            }
+            continue;
+        };
+        if let Some(&index) = by_identity.get(&key) {
+            if out[index].path != file.path {
+                seen_paths.remove(&out[index].path);
+                seen_paths.insert(file.path.clone());
+                out[index] = file;
+            }
+            continue;
+        }
+        if seen_paths.insert(file.path.clone()) {
+            by_identity.insert(key, out.len());
+            out.push(file);
+        }
+    }
+    out
+}
+
 /// Builds an install plan for a vanilla Minecraft version plus its asset index.
 pub fn build_mojang_install_plan(
     version_json: &str,
@@ -413,7 +443,7 @@ pub fn build_fabric_install_plan(
             size: file.size,
         });
     }
-    plan.files = dedupe_files(plan.files.into_iter().chain(extra).collect());
+    plan.files = dedupe_fabric_libraries(plan.files.into_iter().chain(extra).collect());
     plan.launch_profile.classpath = classpath_from_files(&plan.files);
     plan.launch_profile.main_class = profile.main_class;
     plan.launch_profile.jvm_args.extend(profile.jvm_args);
