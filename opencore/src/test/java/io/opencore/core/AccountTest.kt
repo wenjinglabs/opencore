@@ -3,7 +3,6 @@ package io.opencore.core
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-@OptIn(UnstableApi::class)
 class AccountTest {
     @Test
     fun `offline uuid matches vanilla derivation`() {

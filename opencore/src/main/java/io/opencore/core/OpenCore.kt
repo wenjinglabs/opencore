@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.SharedFlow
  * UI glue (surface + input) lives in the optional `:opencore-compose`
  * artifact; everything else is here.
  */
-@UnstableApi
 interface OpenCore {
     val installer: Installer
     val auth: Auth

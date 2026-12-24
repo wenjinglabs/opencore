@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 
 /** Everything needed to start one game session. */
-@UnstableApi
 data class LaunchConfig(
     val account: Account,
     /** Id of an [InstalledVersion] (see [Installer.listInstalled]). */
@@ -27,7 +26,6 @@ data class LaunchConfig(
 )
 
 /** Lifecycle of a game session, observed via [LaunchHandle.state]. */
-@UnstableApi
 sealed interface LaunchState {
     /** Runtime packs / JVM image being prepared before the JVM starts. */
     data object PreparingRuntime : LaunchState
@@ -51,7 +49,6 @@ sealed interface LaunchState {
  * The game renders into a [Surface] that the host provides — see the optional
  * `:opencore-compose` artifact for a ready-made `MinecraftSurface`.
  */
-@UnstableApi
 interface LaunchHandle {
     val state: StateFlow<LaunchState>
 

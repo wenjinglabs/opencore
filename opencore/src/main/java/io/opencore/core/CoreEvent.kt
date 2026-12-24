@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.SharedFlow
  * Non-fatal occurrences the host UI may want to surface (toasts, banners, log
  * panels...). The core never shows UI itself; it only publishes here.
  */
-@UnstableApi
 sealed interface CoreEvent {
     enum class Severity { INFO, WARNING, ERROR }
 

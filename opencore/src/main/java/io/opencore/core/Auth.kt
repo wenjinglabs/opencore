@@ -6,7 +6,6 @@ import android.content.Context
  * Account management. The Microsoft flow is owned by the core (WebView /
  * custom-tab based); hosts only trigger it and receive an [Account].
  */
-@UnstableApi
 interface Auth {
     fun offline(name: String): Account.Offline
 

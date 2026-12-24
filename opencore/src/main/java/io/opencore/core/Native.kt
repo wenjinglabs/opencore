@@ -7,7 +7,6 @@ import android.view.Surface
  * (`libopencore.so`) and the clean-room native launch/surface/input bridge
  * (`libopencore_bridge.so`).
  */
-@UnstableApi
 object Native {
     @Volatile
     var logSink: ((String) -> Unit)? = null

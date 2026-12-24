@@ -679,7 +679,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "opencore-engine"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "futures-util",
  "lzma-rust2",
@@ -696,7 +696,7 @@ dependencies = [
 
 [[package]]
 name = "opencore-ffi"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "jni",
  "opencore-engine",

@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@UnstableApi
 internal class OpenCoreImpl(
     private val context: Context,
     config: OpenCoreConfig,
@@ -40,7 +39,6 @@ internal class OpenCoreImpl(
     internal fun close() = scope.cancel()
 }
 
-@UnstableApi
 private class AuthImpl(private val config: OpenCoreConfig) : Auth {
     private var saved: List<Account> = emptyList()
 
@@ -69,7 +67,6 @@ private class AuthImpl(private val config: OpenCoreConfig) : Auth {
     }
 }
 
-@UnstableApi
 private class InstallerImpl(private val context: Context) : Installer {
     private val root: String get() = context.filesDir.absolutePath
 
@@ -152,7 +149,6 @@ private class InstallerImpl(private val context: Context) : Installer {
     }
 }
 
-@UnstableApi
 private class RuntimePacksImpl(
     private val context: Context,
     private val events: MutableSharedFlow<CoreEvent>,
@@ -172,6 +168,7 @@ private class RuntimePacksImpl(
     }
 
     override suspend fun prefetch(pack: RuntimePacks.PackId) {
+        if (state.value[pack] is RuntimePacks.PackState.Ready) return
         val runtimeRoot = File(context.filesDir, "runtime")
         state.value = state.value + (pack to RuntimePacks.PackState.Downloading(0, null))
         try {
@@ -239,7 +236,6 @@ private class RuntimePacksImpl(
     }
 }
 
-@UnstableApi
 private data class DecodedPlan(
     val javaBinary: String,
     val mainClass: String,
@@ -249,7 +245,6 @@ private data class DecodedPlan(
     val env: List<String>,
 )
 
-@UnstableApi
 private class LaunchHandleImpl(
     private val context: Context,
     scope: CoroutineScope,

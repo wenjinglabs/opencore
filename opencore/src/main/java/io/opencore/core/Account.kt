@@ -8,7 +8,6 @@ import java.util.UUID
  * The core never surfaces credentials to the UI layer; host apps only pass
  * [Account] values around (persist, select, launch).
  */
-@UnstableApi
 sealed interface Account {
     /** Stable player id (offline: derived UUID; Microsoft: Mojang UUID). */
     val id: String

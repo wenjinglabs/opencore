@@ -7,11 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
  * bundled in the AAR; they are downloaded on demand as versioned packs with
  * sha256 verification and resumable downloads.
  *
- * Sources are tried in order; hosts may prepend their own mirrors (server
- * owners pointing at their own CDN). The built-in defaults are
- * GitHub Releases (authoritative) plus a China mirror.
+ * Hosts configure their own manifest mirrors in priority order via
+ * [configureSources]; the core does not hardcode private CDN URLs.
  */
-@UnstableApi
 interface RuntimePacks {
     enum class PackId {
         JRE_17, JRE_21, JRE_25,

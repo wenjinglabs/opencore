@@ -21,7 +21,6 @@ import kotlin.concurrent.thread
  * app-writable JRE binaries (blocked by SELinux on Android 10+) and without
  * consuming the main app process's single HotSpot JVM slot.
  */
-@UnstableApi
 internal class ProcessorService : Service() {
     private val incoming = Messenger(
         Handler(Looper.getMainLooper()) { msg ->

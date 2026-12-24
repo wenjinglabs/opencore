@@ -7,7 +7,6 @@ import java.io.File
  * Installs game versions (and their runtime packs) into the core-managed
  * game directory.
  */
-@UnstableApi
 interface Installer {
     /**
      * Cold flow: collecting it starts the install; cancelling the collector

@@ -6,7 +6,6 @@ package io.opencore.core
  * Each renderer ships as a runtime pack (downloaded on demand, see
  * [RuntimePacks]); the AAR itself bundles none of them.
  */
-@UnstableApi
 sealed interface Renderer {
 
     /** MobileGlues (GLES/Vulkan translation). */

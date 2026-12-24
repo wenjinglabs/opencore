@@ -3,7 +3,6 @@ package io.opencore.core
 import java.io.File
 
 /** Mod loaders supported by the installer (Minecraft 1.20.1+ only). */
-@UnstableApi
 sealed interface ModLoader {
     val id: String
 
@@ -21,7 +20,6 @@ sealed interface ModLoader {
 }
 
 /** What to download and install: a modern Minecraft version, optionally with a mod loader. */
-@UnstableApi
 data class InstallRequest(
     /** Minecraft version id, e.g. "1.20.1". Only 1.20.1+ is supported. */
     val mcVersion: String,
@@ -31,7 +29,6 @@ data class InstallRequest(
 )
 
 /** A version present in the managed game directory. */
-@UnstableApi
 data class InstalledVersion(
     /** Unique id of the installed profile (may differ from [mcVersion] for loader installs). */
     val id: String,
@@ -41,7 +38,6 @@ data class InstalledVersion(
 )
 
 /** Streamed progress of [Installer.install] / [Installer.installModpack]. */
-@UnstableApi
 sealed interface InstallEvent {
     enum class Phase { MANIFEST, RUNTIME_PACK, LIBRARIES, ASSETS, MOD_LOADER, MODPACK, VERIFY }
 

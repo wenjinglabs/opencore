@@ -9,7 +9,6 @@ import java.util.Locale
  * `libfliteWrapper.so` libraries forward Minecraft's NarratorLinux JNA calls to
  * [onNativeSpeak], which speaks through the Android system TextToSpeech engine.
  */
-@UnstableApi
 class FliteTts(context: Context) : TextToSpeech.OnInitListener {
     private val tts = TextToSpeech(context.applicationContext, this)
     private val pending = ArrayDeque<String>()
