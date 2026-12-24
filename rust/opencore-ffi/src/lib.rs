@@ -5,6 +5,7 @@
 
 use std::ffi::c_char;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use jni::objects::{JObject, JObjectArray, JString};
 use jni::sys::{jobjectArray, jstring};
@@ -197,11 +198,29 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeInstanceJars<'local>(
 }
 
 fn run_async<F: std::future::Future>(future: F) -> Result<F::Output, String> {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|err| err.to_string())?;
-    Ok(runtime.block_on(future))
+    static RUNTIME: OnceLock<Result<tokio::runtime::Runtime, String>> = OnceLock::new();
+    let runtime = RUNTIME.get_or_init(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .thread_name("opencore-rt")
+            .enable_all()
+            .build()
+            .map_err(|err| err.to_string())
+    });
+    match runtime.as_ref() {
+        Ok(runtime) => Ok(runtime.block_on(future)),
+        Err(err) => Err(err.clone()),
+    }
+}
+
+/// Reuse one TLS/HTTP connection pool across JNI calls (prefetching several
+/// runtime packs or installer phases no longer rebuilds the client each time).
+fn shared_downloader() -> Result<&'static Downloader, String> {
+    static DOWNLOADER: OnceLock<Result<Downloader, String>> = OnceLock::new();
+    DOWNLOADER
+        .get_or_init(|| Downloader::with_default_config().map_err(|err| err.to_string()))
+        .as_ref()
+        .map_err(Clone::clone)
 }
 
 #[no_mangle]
@@ -220,7 +239,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeInstall<'local>(
     let result = (|| -> Result<String, String> {
         let request: RemoteInstallRequest =
             serde_json::from_str(&input).map_err(|err| err.to_string())?;
-        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let downloader = shared_downloader()?.clone();
         let report = run_async(resolve_and_install(&request, &downloader))?
             .map_err(|err| err.to_string())?;
         Ok(report.id)
@@ -253,7 +272,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareInstall<'local>
     let result = (|| -> Result<Vec<String>, String> {
         let request: RemoteInstallRequest =
             serde_json::from_str(&input).map_err(|err| err.to_string())?;
-        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let downloader = shared_downloader()?.clone();
         let prepared = run_async(resolve_and_install_prepare(&request, &downloader))?
             .map_err(|err| err.to_string())?;
         Ok(encode_prepared_install(&prepared))
@@ -307,7 +326,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeInstallMrpack<'local>(
         }
     };
     let result = (|| -> Result<String, String> {
-        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let downloader = shared_downloader()?.clone();
         let options = ExtractOptions::default();
         let report = run_async(install_mrpack(
             Path::new(&archive_path),
@@ -352,7 +371,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareMrpackInstall<'
         }
     };
     let result = (|| -> Result<Vec<String>, String> {
-        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let downloader = shared_downloader()?.clone();
         let prepared = run_async(resolve_and_install_mrpack_prepare(
             Path::new(&archive_path),
             Path::new(&root),
@@ -447,7 +466,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeEnsureRuntimePack<'loc
         Some(Path::new(&manifest_path))
     };
     let result = (|| -> Result<String, String> {
-        let downloader = Downloader::with_default_config().map_err(|err| err.to_string())?;
+        let downloader = shared_downloader()?.clone();
         let ensured = run_async(ensure_runtime_pack_from_sources(
             Path::new(&runtime_root),
             &pack_key,

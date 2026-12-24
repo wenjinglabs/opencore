@@ -5,6 +5,7 @@ use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -1874,33 +1875,45 @@ async fn load_runtime_catalog(
 
     let cache_json = runtime_root.join("manifest-cache.json");
     let cache_base = runtime_root.join("manifest-cache.base");
-    let mut last_err: Option<OrchestratorError> = None;
+    let cache_url = runtime_root.join("manifest-cache.url");
+    let candidates: Vec<String> = urls
+        .iter()
+        .flat_map(|raw_url| expand_manifest_url_candidates(raw_url))
+        .collect();
 
-    for raw_url in &urls {
-        let candidates = expand_manifest_url_candidates(raw_url);
-        for url in candidates {
-            match downloader.fetch_text(&url).await {
-                Ok(text) => {
-                    let base = manifest_base_url(&url);
-                    match RuntimePackCatalog::parse_with_base(&text, Some(&base)) {
-                        Ok(catalog) => {
-                            let _ = fs::create_dir_all(runtime_root);
-                            let _ = fs::write(&cache_json, &text);
-                            let _ = fs::write(&cache_base, &base);
-                            return Ok(catalog);
-                        }
-                        Err(err) => last_err = Some(err.into()),
+    // Warm-start fast path: reuse a fresh cache without any network round-trip.
+    // Launch preparation calls this once per runtime pack, so staleness is
+    // bounded by RUNTIME_MANIFEST_CACHE_TTL.
+    if let Some(catalog) =
+        load_fresh_manifest_cache(&cache_json, &cache_base, &cache_url, &candidates)
+    {
+        return Ok(catalog);
+    }
+
+    let mut last_err: Option<OrchestratorError> = None;
+    for url in &candidates {
+        match downloader.fetch_text(url).await {
+            Ok(text) => {
+                let base = manifest_base_url(url);
+                match RuntimePackCatalog::parse_with_base(&text, Some(&base)) {
+                    Ok(catalog) => {
+                        let _ = fs::create_dir_all(runtime_root);
+                        write_manifest_cache(runtime_root, &text, &base, url);
+                        return Ok(catalog);
                     }
+                    Err(err) => last_err = Some(err.into()),
                 }
-                Err(err) => last_err = Some(err.into()),
             }
+            Err(err) => last_err = Some(err.into()),
         }
     }
 
     if cache_json.is_file() {
         let text = fs::read_to_string(&cache_json)?;
         let base = fs::read_to_string(&cache_base).ok();
-        return Ok(RuntimePackCatalog::parse_with_base(&text, base.as_deref())?);
+        if let Ok(catalog) = RuntimePackCatalog::parse_with_base(&text, base.as_deref()) {
+            return Ok(catalog);
+        }
     }
 
     Err(last_err.unwrap_or_else(|| {
@@ -1908,6 +1921,63 @@ async fn load_runtime_catalog(
             "no runtime manifest sources configured (call RuntimePacks.configureSources or provide local packs.json)".to_string(),
         )
     }))
+}
+
+/// How long a cached runtime manifest is trusted before checking the network.
+const RUNTIME_MANIFEST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+
+fn load_fresh_manifest_cache(
+    cache_json: &Path,
+    cache_base: &Path,
+    cache_url: &Path,
+    candidates: &[String],
+) -> Option<RuntimePackCatalog> {
+    let meta = fs::metadata(cache_json).ok()?;
+    let modified = meta.modified().ok()?;
+    let age = SystemTime::now().duration_since(modified).ok()?;
+    if age >= RUNTIME_MANIFEST_CACHE_TTL {
+        return None;
+    }
+    let cached_url = fs::read_to_string(cache_url).ok()?;
+    let cached_url = cached_url.trim();
+    if !candidates.iter().any(|candidate| candidate == cached_url) {
+        return None;
+    }
+    let text = fs::read_to_string(cache_json).ok()?;
+    let base = fs::read_to_string(cache_base).ok();
+    RuntimePackCatalog::parse_with_base(&text, base.as_deref()).ok()
+}
+
+fn write_manifest_cache(runtime_root: &Path, text: &str, base: &str, url: &str) {
+    let temp_json = runtime_root.join("manifest-cache.json.tmp");
+    let temp_base = runtime_root.join("manifest-cache.base.tmp");
+    let temp_url = runtime_root.join("manifest-cache.url.tmp");
+    let ok = fs::write(&temp_json, text).is_ok()
+        && fs::write(&temp_base, base).is_ok()
+        && fs::write(&temp_url, url).is_ok();
+    if !ok {
+        let _ = fs::remove_file(&temp_json);
+        let _ = fs::remove_file(&temp_base);
+        let _ = fs::remove_file(&temp_url);
+        return;
+    }
+    let _ = replace_file(&temp_json, &runtime_root.join("manifest-cache.json"));
+    let _ = replace_file(&temp_base, &runtime_root.join("manifest-cache.base"));
+    let _ = replace_file(&temp_url, &runtime_root.join("manifest-cache.url"));
+}
+
+fn replace_file(temp: &Path, destination: &Path) -> io::Result<()> {
+    match fs::rename(temp, destination) {
+        Ok(()) => Ok(()),
+        Err(first) => {
+            // Windows cannot rename over an existing file; retry after removing it.
+            if fs::remove_file(destination).is_ok() {
+                fs::rename(temp, destination)
+            } else {
+                Err(first)
+            }
+        }
+    }
 }
 
 fn expand_manifest_url_candidates(raw: &str) -> Vec<String> {

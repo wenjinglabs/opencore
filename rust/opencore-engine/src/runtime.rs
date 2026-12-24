@@ -447,14 +447,23 @@ impl CasStore {
         let actual_size = meta.len();
         if let Some(expected) = expected_size {
             if actual_size != expected {
+                self.invalidate_verify_cache(&normalized);
                 return Ok(BlobState::Corrupted(BlobIssue::SizeMismatch {
                     expected,
                     actual: actual_size,
                 }));
             }
         }
+        // Warm-launch fast path: read-only blobs are immutable in normal
+        // operation, so a matching (size, mtime) cache entry lets us skip
+        // re-hashing tens of megabytes on every launch. Any modification
+        // updates mtime and falls through to a full SHA-256 verification.
+        if is_readonly(&meta) && self.verify_cache_matches(&normalized, actual_size, &meta) {
+            return Ok(BlobState::Valid { size: actual_size });
+        }
         let actual_hash = sha256_file_hex(&path)?;
         if !actual_hash.eq_ignore_ascii_case(&normalized) {
+            self.invalidate_verify_cache(&normalized);
             return Ok(BlobState::Corrupted(BlobIssue::HashMismatch {
                 expected: normalized,
                 actual: actual_hash,
@@ -463,7 +472,42 @@ impl CasStore {
         if !is_readonly(&meta) {
             return Ok(BlobState::Corrupted(BlobIssue::NotReadOnly));
         }
+        self.record_verify_cache(&normalized, actual_size, &meta);
         Ok(BlobState::Valid { size: actual_size })
+    }
+
+    fn verify_cache_path(&self, sha256: &str) -> PathBuf {
+        self.root.join("verify-cache").join(sha256)
+    }
+
+    fn verify_cache_matches(&self, sha256: &str, size: u64, meta: &fs::Metadata) -> bool {
+        let Some(stamp) = blob_mtime_stamp(size, meta) else {
+            return false;
+        };
+        fs::read_to_string(self.verify_cache_path(sha256))
+            .ok()
+            .is_some_and(|cached| cached.trim() == stamp)
+    }
+
+    fn record_verify_cache(&self, sha256: &str, size: u64, meta: &fs::Metadata) {
+        let Some(stamp) = blob_mtime_stamp(size, meta) else {
+            return;
+        };
+        let path = self.verify_cache_path(sha256);
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let temp = path.with_extension("tmp");
+        if fs::write(&temp, stamp).is_ok() {
+            let _ = fs::remove_file(&path);
+            let _ = fs::rename(&temp, &path);
+        } else {
+            let _ = fs::remove_file(&temp);
+        }
+    }
+
+    fn invalidate_verify_cache(&self, sha256: &str) {
+        let _ = fs::remove_file(self.verify_cache_path(sha256));
     }
 
     pub fn verify_pack(&self, spec: &RuntimePackSpec) -> Result<PackVerification, RuntimeError> {
@@ -764,6 +808,16 @@ fn normalize_sha256(value: &str) -> Result<String, RuntimeError> {
     Ok(normalized)
 }
 
+fn blob_mtime_stamp(size: u64, meta: &fs::Metadata) -> Option<String> {
+    let modified = meta.modified().ok()?;
+    let since_epoch = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(format!(
+        "{size} {} {}",
+        since_epoch.as_secs(),
+        since_epoch.subsec_nanos()
+    ))
+}
+
 fn sha256_file_hex(path: &Path) -> Result<String, RuntimeError> {
     let mut file = File::open(path)?;
     let mut hasher = Sha256::new();
@@ -1008,6 +1062,11 @@ mod tests {
             }
         );
         assert!(store.verify_pack(&spec).unwrap().valid);
+        assert!(store
+            .runtime_root()
+            .join("verify-cache")
+            .join(&hash)
+            .is_file());
 
         // Tampered content of the same length is a hash mismatch.
         make_writable(&blob);
@@ -1023,6 +1082,11 @@ mod tests {
             }
             other => panic!("unexpected state: {other:?}"),
         }
+        assert!(!store
+            .runtime_root()
+            .join("verify-cache")
+            .join(&hash)
+            .is_file());
     }
 
     #[tokio::test]

@@ -7,6 +7,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use zip::write::SimpleFileOptions;
@@ -65,10 +66,12 @@ fn make_writable(path: &Path) {
 }
 
 type Routes = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+type Hits = Arc<Mutex<Vec<String>>>;
 
 struct MockServer {
     addr: std::net::SocketAddr,
     routes: Routes,
+    hits: Hits,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -78,9 +81,12 @@ impl MockServer {
         let addr = listener.local_addr().unwrap();
         let routes: Routes = Arc::new(Mutex::new(Vec::new()));
         let server_routes = Arc::clone(&routes);
+        let hits: Hits = Arc::new(Mutex::new(Vec::new()));
+        let server_hits = Arc::clone(&hits);
         let task = tokio::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
                 let routes = Arc::clone(&server_routes);
+                let hits = Arc::clone(&server_hits);
                 tokio::spawn(async move {
                     let mut buf = Vec::new();
                     let mut tmp = [0u8; 1024];
@@ -96,6 +102,7 @@ impl MockServer {
                         .next()
                         .and_then(|line| line.split_whitespace().nth(1))
                         .unwrap_or("/");
+                    hits.lock().unwrap().push(path.to_string());
                     let body = routes
                         .lock()
                         .unwrap()
@@ -119,11 +126,25 @@ impl MockServer {
                 });
             }
         });
-        Self { addr, routes, task }
+        Self {
+            addr,
+            routes,
+            hits,
+            task,
+        }
     }
 
     fn url(&self, path: &str) -> String {
         format!("http://{}{path}", self.addr)
+    }
+
+    fn request_count(&self, path: &str) -> usize {
+        self.hits
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|requested| requested.as_str() == path)
+            .count()
     }
 
     fn add_route(&self, path: &str, body: impl Into<Vec<u8>>) {
@@ -690,6 +711,84 @@ async fn ensures_and_extracts_flat_runtime_manifest_from_remote_source() {
         fs::read(gl4es.extracted_dir.join("libgl4es_114.so")).unwrap(),
         gl4es_bytes
     );
+}
+
+#[tokio::test]
+async fn runtime_manifest_cache_skips_network_when_fresh_and_refreshes_when_stale() {
+    let server = MockServer::start().await;
+    let manifest_path = "/runtime/manifest.json";
+    let payload_v1 = b"jna-v1".to_vec();
+    let hash_v1 = sha256_hex(&payload_v1);
+    server.add_route(
+        manifest_path,
+        format!(
+            r#"{{"jna/5.13.0/libjnidispatch.so":{{"path":"blobs/{hash_v1}","size":{},"sha256":"{hash_v1}"}}}}"#,
+            payload_v1.len()
+        ),
+    );
+    server.add_route(&format!("/runtime/blobs/{hash_v1}"), payload_v1.clone());
+
+    let dir = TestDir::new();
+    let runtime_root = dir.0.join("runtime");
+    let downloader = Downloader::with_default_config().unwrap();
+    let sources = vec![server.url(manifest_path)];
+
+    let first = ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+        .await
+        .unwrap();
+    assert_eq!(first.report.downloaded, 1);
+    assert_eq!(server.request_count(manifest_path), 1);
+
+    // A warm launch reuses the fresh manifest cache and never hits the network.
+    let second =
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+            .await
+            .unwrap();
+    assert_eq!(second.report.downloaded, 0);
+    assert_eq!(server.request_count(manifest_path), 1);
+
+    // Expire the cache; the next call refreshes the manifest and updates the pack.
+    let cache_json = runtime_root.join("manifest-cache.json");
+    let cache_file = fs::OpenOptions::new()
+        .write(true)
+        .open(&cache_json)
+        .unwrap();
+    cache_file
+        .set_times(
+            fs::FileTimes::new()
+                .set_modified(SystemTime::now() - Duration::from_secs(48 * 60 * 60)),
+        )
+        .unwrap();
+    drop(cache_file);
+
+    let payload_v2 = b"jna-v2".to_vec();
+    let hash_v2 = sha256_hex(&payload_v2);
+    server.add_route(
+        manifest_path,
+        format!(
+            r#"{{"jna/5.13.0/libjnidispatch.so":{{"path":"blobs/{hash_v2}","size":{},"sha256":"{hash_v2}"}}}}"#,
+            payload_v2.len()
+        ),
+    );
+    server.add_route(&format!("/runtime/blobs/{hash_v2}"), payload_v2.clone());
+
+    let third = ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+        .await
+        .unwrap();
+    assert_eq!(third.report.downloaded, 1);
+    assert_eq!(server.request_count(manifest_path), 2);
+    assert_eq!(
+        fs::read(runtime_root.join("extracted/jna/5.13.0/libjnidispatch.so")).unwrap(),
+        payload_v2
+    );
+
+    // The refreshed manifest cache is now fresh again and stays offline.
+    let fourth =
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+            .await
+            .unwrap();
+    assert_eq!(fourth.report.downloaded, 0);
+    assert_eq!(server.request_count(manifest_path), 2);
 }
 
 #[test]
