@@ -489,6 +489,10 @@ void opencore_glfw_pump_events(long long window) {
             if (glfw_key >= 0) {
                 key_cb(target, glfw_key, 0, glfw_action, 0);
             }
+        } else if (ev->kind == 4 && btn_cb != NULL) {
+            /* Direct mouse button (0=left, 1=right, ...): 0=down, 1=up. */
+            int glfw_action = (ev->action == 0) ? 1 : 0;
+            btn_cb(target, ev->code, glfw_action, 0);
         } else if (ev->kind == 3) {
             if (char_mods_cb != NULL) {
                 char_mods_cb(target, (unsigned int)ev->code, 0);

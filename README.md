@@ -32,7 +32,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.67 MiB`** (`1,748,170` bytes) |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.67 MiB`** (`1,748,298` bytes) |
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,049`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |

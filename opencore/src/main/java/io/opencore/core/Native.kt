@@ -63,6 +63,7 @@ object Native {
     external fun nativeSwapBuffers(): Boolean
     external fun nativeInputKey(keycode: Int, action: Int): Int
     external fun nativeInputPointer(x: Float, y: Float, action: Int): Int
+    external fun nativeInputMouseButton(button: Int, action: Int): Int
     external fun nativeInputChar(codePoint: Int): Int
     external fun nativePendingInputCount(): Int
     external fun nativePollInput(out: IntArray): Int

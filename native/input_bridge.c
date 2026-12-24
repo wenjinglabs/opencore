@@ -74,6 +74,14 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputPointer(
     return push_event(event);
 }
 
+JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputMouseButton(
+    JNIEnv *env, jobject thiz, jint button, jint action) {
+    (void)env;
+    (void)thiz;
+    OcInputEvent event = {4, (int)button, (int)action, 0.0f, 0.0f};
+    return push_event(event);
+}
+
 int opencore_android_key_to_glfw(int keycode) {
     if (keycode >= 29 && keycode <= 54) {
         return 65 + (keycode - 29); /* KEYCODE_A..Z -> GLFW_KEY_A..Z */

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.opencore.compose.GameControlsOverlay
 import io.opencore.compose.MinecraftSurface
 import io.opencore.compose.enableCutoutFullscreen
 import io.opencore.core.InstallEvent
@@ -187,6 +188,9 @@ class MainActivity : ComponentActivity() {
 
             Box(Modifier.fillMaxSize()) {
                 handle?.let { MinecraftSurface(handle = it) }
+                if (gameRunning) {
+                    GameControlsOverlay(Modifier.fillMaxSize())
+                }
                 if (!gameRunning) {
                     Column(
                         modifier = Modifier.align(Alignment.TopStart).padding(24.dp),
