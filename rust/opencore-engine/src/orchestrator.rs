@@ -21,7 +21,7 @@ use crate::launch::{
 };
 use crate::loaders::{
     fabric_profile_from_meta, parse_forge_promotions, pick_fabric_loader_version,
-    pick_latest_neoforge_version, resolve_forge_processors, ForgeInstallProfile,
+    pick_neoforge_version_for_mc, resolve_forge_processors, ForgeInstallProfile,
     LoaderDistribution, LoaderError, ResolvedProcessor,
 };
 use crate::mojang::{AssetIndex, ManifestError, MojangVersionJson, PlannedFile, PlatformTarget};
@@ -1091,11 +1091,13 @@ pub async fn resolve_and_install_prepare(
                             let listing = downloader
                                 .fetch_text(&request.neoforge_versions_url)
                                 .await?;
-                            pick_latest_neoforge_version(&listing)?.ok_or_else(|| {
-                                OrchestratorError::Invalid(
-                                    "no NeoForge build found in version listing".to_string(),
-                                )
-                            })?
+                            pick_neoforge_version_for_mc(&listing, &request.mc_version)?
+                                .ok_or_else(|| {
+                                    OrchestratorError::Invalid(format!(
+                                        "no NeoForge build found for {}",
+                                        request.mc_version
+                                    ))
+                                })?
                         }
                     },
                 };
@@ -1230,11 +1232,13 @@ pub async fn resolve_and_install_with_runner(
                             let listing = downloader
                                 .fetch_text(&request.neoforge_versions_url)
                                 .await?;
-                            pick_latest_neoforge_version(&listing)?.ok_or_else(|| {
-                                OrchestratorError::Invalid(
-                                    "no NeoForge build found in version listing".to_string(),
-                                )
-                            })?
+                            pick_neoforge_version_for_mc(&listing, &request.mc_version)?
+                                .ok_or_else(|| {
+                                    OrchestratorError::Invalid(format!(
+                                        "no NeoForge build found for {}",
+                                        request.mc_version
+                                    ))
+                                })?
                         }
                     },
                 };
@@ -1337,11 +1341,20 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         extra_env: request.extra_env.clone(),
     };
 
+    let jna_version = profile.classpath.iter().find_map(|entry| {
+        let file_name = Path::new(entry).file_name()?.to_str()?;
+        let version = file_name.strip_prefix("jna-")?.strip_suffix(".jar")?;
+        if !version.starts_with(|ch: char| ch.is_ascii_digit()) {
+            return None;
+        }
+        Some(version.to_string())
+    });
     if let Some(overlay) = discover_android_runtime_overlay(
         &runtime_root,
         Path::new(&java_binary),
         request.renderer.as_deref(),
         request.allow_renderer_fallback,
+        jna_version.as_deref(),
     ) {
         if let Some(bin_dir) = Path::new(&java_binary).parent() {
             let jre_home = if bin_dir.file_name().and_then(|n| n.to_str()) == Some("bin") {
@@ -1360,10 +1373,21 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
             .or_insert_with(|| game_directory.to_string_lossy().into_owned());
         let tmp_dir = instance_dir.join("tmp");
         let _ = fs::create_dir_all(&tmp_dir);
+        let tmp_dir_str = tmp_dir.to_string_lossy().into_owned();
         inputs
             .extra_env
             .entry("TMPDIR".to_string())
-            .or_insert_with(|| tmp_dir.to_string_lossy().into_owned());
+            .or_insert_with(|| tmp_dir_str.clone());
+        if !inputs
+            .jvm_args
+            .iter()
+            .chain(inputs.extra_jvm_args.iter())
+            .any(|arg| arg.starts_with("-Djava.io.tmpdir="))
+        {
+            inputs
+                .extra_jvm_args
+                .push(format!("-Djava.io.tmpdir={tmp_dir_str}"));
+        }
         if inputs.memory_mb.is_none() {
             inputs.memory_mb = Some(1024);
         }
@@ -1447,6 +1471,7 @@ fn discover_android_runtime_overlay(
     java_binary: &Path,
     requested_renderer: Option<&str>,
     allow_renderer_fallback: bool,
+    jna_version: Option<&str>,
 ) -> Option<AndroidRuntimeOverlay> {
     let extracted = runtime_root.join("extracted");
     if !extracted.is_dir() {
@@ -1540,8 +1565,17 @@ fn discover_android_runtime_overlay(
     }
 
     // Add companion native runtime packs.
-    for pack_dir in ["openal", "sdl3", "jna", "libjsound"] {
+    for pack_dir in ["openal", "sdl3", "libjsound"] {
         push_dir(extracted.join(pack_dir));
+    }
+    let jna_root = extracted.join("jna");
+    let versioned_jna = jna_version
+        .map(|version| jna_root.join(version))
+        .filter(|dir| renderer_pack_usable(dir));
+    if let Some(dir) = versioned_jna {
+        push_dir(dir);
+    } else {
+        push_dir(jna_root);
     }
 
     // Add JRE native lib dirs if java_binary sits under extracted JRE.

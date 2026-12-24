@@ -31,13 +31,14 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,731,048` bytes) |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,734,774` bytes) |
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,073`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
-| Core Rust test suite (`cargo test`) | `< 3 s` | **`75` tests passing in `~0.2 s`** |
+| Core Rust test suite (`cargo test`) | `< 3 s` | **`77` tests passing in `~0.2 s`** |
 | Live MC 1.20.1 + Fabric 0.20.1 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues & GL4ES (`1920x1080`, `60 FPS`, `>108s` zero FATAL)** |
 | Live MC 1.20.1 + Forge 47.4.32 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues (`1920x1080`, in-process `:opencore_processor` zero `execv()`, `>118s` zero FATAL)** |
+| Live MC 1.21.1 + NeoForge 21.1.268 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues + JRE 21 + JNA 5.14 (`1920x1080`, 6/6 processors, Narrator load OK, `>2min` zero FATAL)** |
 
 ## Modules
 
@@ -59,7 +60,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture decisions, mod
 | **R0** | Minimal `:opencore` shell, `rust/` workspace, `cargo-ndk`, purity & Apache-2.0 license gate | Done |
 | **R1** | Rust engine: async downloader, parallel extractor, 1.20.1+ Mojang/Fabric/Forge/NeoForge/`.mrpack` resolution, CAS runtime packs, `LaunchPlan` compiler & benchmarks | Done |
 | **R2** | JNI FFI orchestration, clean-room `JNI_CreateJavaVM` / EGL ES3 / input / TTS bridge, isolated `:opencore_processor` Forge/NeoForge processor runner (zero `execv()`), `:opencore-compose` `MinecraftSurface`, live MC 1.20.1 Fabric (MobileGlues & GL4ES) & Forge 47.4.32 E2E verified (`1080p`, `>90s` zero FATAL) | Done |
-| **R3** | Multi-renderer fallback matrix (MobileGlues / GL4ES / ANGLE / Zink / Turnip) and touch/keyboard input polish done; remaining: downstream launcher integration and 1.0 API stabilization | In Progress |
+| **R3** | Multi-renderer fallback matrix, touch/keyboard polish and MC 1.21.1 + NeoForge 21.1.268 E2E done; remaining: downstream launcher integration and 1.0 API stabilization | In Progress |
 
 ## Running the Sample App
 

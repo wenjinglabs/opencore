@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
             core.runtimePacks.configureSources(manifestUrl)
         }
         val status = mutableStateOf("opencore $core")
+        val mcVersion = intent.getStringExtra("mcVersion")?.takeIf { it.isNotBlank() } ?: "1.20.1"
         fun report(message: String) {
             Log.i("OpenCoreSample", message)
             status.value = message
@@ -60,9 +61,11 @@ class MainActivity : ComponentActivity() {
                     return null
                 }
                 report("renderer ready: $resolved")
+                val needsJava21 = mcVersion.startsWith("1.21") || mcVersion >= "1.20.5"
+                val needsLwjgl34 = mcVersion >= "1.21.5"
                 val packs = listOf(
-                    RuntimePacks.PackId.JRE_17,
-                    RuntimePacks.PackId.LWJGL_3_3,
+                    if (needsJava21) RuntimePacks.PackId.JRE_21 else RuntimePacks.PackId.JRE_17,
+                    if (needsLwjgl34) RuntimePacks.PackId.LWJGL_3_4 else RuntimePacks.PackId.LWJGL_3_3,
                     RuntimePacks.PackId.OPENAL,
                     RuntimePacks.PackId.JNA,
                     RuntimePacks.PackId.LIBJSOUND,
@@ -87,13 +90,13 @@ class MainActivity : ComponentActivity() {
 
             suspend fun installLoaderSync(loader: ModLoader): String? {
                 val existing = core.installer.listInstalled()
-                    .firstOrNull { it.mcVersion == "1.20.1" && it.loader == loader }
+                    .firstOrNull { it.mcVersion == mcVersion && it.loader == loader }
                 if (existing != null) {
                     report("reusing installed: ${existing.id}")
                     return existing.id
                 }
                 var installedId: String? = null
-                core.installer.install(InstallRequest(mcVersion = "1.20.1", loader = loader))
+                core.installer.install(InstallRequest(mcVersion = mcVersion, loader = loader))
                     .collect { event ->
                         report("install: $event")
                         if (event is InstallEvent.Completed) {
@@ -144,7 +147,7 @@ class MainActivity : ComponentActivity() {
                     }
                     val versionId = installLoaderSync(loader)
                     if (versionId == null) {
-                        report("e2e aborted: $loader 1.20.1 install failed")
+                        report("e2e aborted: $loader $mcVersion install failed")
                         return@launch
                     }
                     launchVersion(versionId, renderer)

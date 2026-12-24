@@ -682,20 +682,67 @@ pub fn parse_neoforge_versions(json: &str) -> Result<Vec<String>, LoaderError> {
     Ok(out)
 }
 
-/// Picks the highest NeoForge version from the listing JSON.
+fn neoforge_version_key(version: &str) -> Vec<u64> {
+    version
+        .split('.')
+        .map(|part| {
+            part.split(|ch: char| !ch.is_ascii_digit())
+                .next()
+                .and_then(|digits| digits.parse().ok())
+                .unwrap_or(0)
+        })
+        .collect()
+}
+
+/// Returns the NeoForge version prefix for an MC version (e.g. `21.1.` for 1.21.1,
+/// `21.0.` for 1.21, `47.1.` for 1.20.1 legacy).
+fn neoforge_version_prefix(mc_version: &str) -> Option<String> {
+    if mc_version == "1.20.1" {
+        return Some("47.1.".to_string());
+    }
+    let stripped = mc_version.strip_prefix("1.")?;
+    let mut parts = stripped.split('.');
+    let minor: u32 = parts.next()?.parse().ok()?;
+    let patch: u32 = parts.next().and_then(|part| part.parse().ok()).unwrap_or(0);
+    if minor < 20 {
+        return None;
+    }
+    Some(format!("{minor}.{patch}."))
+}
+
+fn pick_highest_neoforge_version(versions: Vec<String>) -> Option<String> {
+    let stable: Vec<String> = versions
+        .iter()
+        .filter(|version| !version.contains('-'))
+        .cloned()
+        .collect();
+    let pool = if stable.is_empty() { versions } else { stable };
+    pool.into_iter()
+        .max_by(|left, right| neoforge_version_key(left).cmp(&neoforge_version_key(right)))
+}
+
+/// Picks the highest NeoForge version from the listing JSON (unfiltered,
+/// preferring stable releases over pre-release suffixes).
 pub fn pick_latest_neoforge_version(json: &str) -> Result<Option<String>, LoaderError> {
     let versions = parse_neoforge_versions(json)?;
-    Ok(versions.into_iter().max_by(|left, right| {
-        let left_key: Vec<u64> = left
-            .split('.')
-            .map(|part| part.parse().unwrap_or(0))
-            .collect();
-        let right_key: Vec<u64> = right
-            .split('.')
-            .map(|part| part.parse().unwrap_or(0))
-            .collect();
-        left_key.cmp(&right_key)
-    }))
+    Ok(pick_highest_neoforge_version(versions))
+}
+
+/// Picks the highest NeoForge version compatible with `mc_version`.
+pub fn pick_neoforge_version_for_mc(
+    json: &str,
+    mc_version: &str,
+) -> Result<Option<String>, LoaderError> {
+    let Some(prefix) = neoforge_version_prefix(mc_version) else {
+        return Ok(None);
+    };
+    let versions = parse_neoforge_versions(json)?;
+    Ok(pick_highest_neoforge_version(
+        versions
+            .into_iter()
+            .filter(|version| version.starts_with(&prefix))
+            .collect(),
+    ))
 }
 
 #[cfg(test)]
@@ -904,6 +951,39 @@ mod tests {
                 .unwrap()
                 .as_deref(),
             Some("21.1.66")
+        );
+        let listing = r#"["21.1.260", "21.1.268", "21.11.48", "21.0.167", "20.4.237", "21.1.269-beta", "47.1.106"]"#;
+        assert_eq!(
+            pick_neoforge_version_for_mc(listing, "1.21.1")
+                .unwrap()
+                .as_deref(),
+            Some("21.1.268")
+        );
+        assert_eq!(
+            pick_neoforge_version_for_mc(listing, "1.21")
+                .unwrap()
+                .as_deref(),
+            Some("21.0.167")
+        );
+        assert_eq!(
+            pick_neoforge_version_for_mc(listing, "1.20.1")
+                .unwrap()
+                .as_deref(),
+            Some("47.1.106")
+        );
+        assert_eq!(
+            pick_neoforge_version_for_mc(listing, "1.20.4")
+                .unwrap()
+                .as_deref(),
+            Some("20.4.237")
+        );
+        assert_eq!(
+            pick_neoforge_version_for_mc(listing, "1.21.4").unwrap(),
+            None
+        );
+        assert_eq!(
+            pick_neoforge_version_for_mc(listing, "1.19.4").unwrap(),
+            None
         );
     }
 

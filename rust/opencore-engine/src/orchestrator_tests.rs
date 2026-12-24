@@ -588,6 +588,9 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
             ".minecraft/libraries/org/lwjgl/lwjgl/3.3.1/lwjgl-3.3.1.jar".to_string(),
             ".minecraft/libraries/org/lwjgl/lwjgl-glfw/3.3.1/lwjgl-glfw-3.3.1.jar".to_string(),
             ".minecraft/libraries/org/ow2/asm/asm/9.7/asm-9.7.jar".to_string(),
+            ".minecraft/libraries/net/java/dev/jna/jna-platform/5.14.0/jna-platform-5.14.0.jar"
+                .to_string(),
+            ".minecraft/libraries/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar".to_string(),
             ".minecraft/versions/1.20.1/1.20.1.jar".to_string(),
         ],
         java_major: Some(17),
@@ -614,7 +617,10 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
     fs::create_dir_all(extracted.join("renderer-gl4es")).unwrap();
     fs::write(extracted.join("renderer-gl4es/libgl4es_114.so"), b"so").unwrap();
     fs::create_dir_all(extracted.join("openal")).unwrap();
-    fs::create_dir_all(extracted.join("jna")).unwrap();
+    fs::create_dir_all(extracted.join("jna/5.14.0")).unwrap();
+    fs::write(extracted.join("jna/5.14.0/libjnidispatch.so"), b"jna-5.14").unwrap();
+    fs::create_dir_all(extracted.join("jna/5.13.0")).unwrap();
+    fs::write(extracted.join("jna/5.13.0/libjnidispatch.so"), b"jna-5.13").unwrap();
 
     let request = LaunchPrepareRequest {
         root: dir.0.to_string_lossy().into_owned(),
@@ -670,12 +676,20 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         .jvm_args
         .iter()
         .any(|a| a == "-Dorg.lwjgl.opengl.libname=libgl4es_114.so"));
+    assert!(plan.jvm_args.iter().any(|a| {
+        let normalized = a.replace('\\', "/");
+        normalized.starts_with("-Djna.library.path=")
+            && normalized.contains("/data/app/lib/arm64")
+            && normalized.contains("jna/5.14.0")
+    }));
+    assert!(!plan.jvm_args.iter().any(|a| {
+        let normalized = a.replace('\\', "/");
+        normalized.contains("jna/5.13.0") || normalized.contains("jna/platform-")
+    }));
     assert!(plan
         .jvm_args
         .iter()
-        .any(|a| a.starts_with("-Djna.library.path=")
-            && a.contains("/data/app/lib/arm64")
-            && a.contains("jna")));
+        .any(|arg| arg.starts_with("-Djava.io.tmpdir=")));
 
     // Missing requested renderer falls back to the extracted gl4es pack.
     let mut fallback_request = request.clone();
@@ -719,18 +733,20 @@ fn renderer_matrix_selects_requested_pack_and_falls_back() {
     fs::create_dir_all(extracted.join("renderer-zink")).unwrap();
     let java = dir.0.join("missing/bin/java");
 
-    let requested = discover_android_runtime_overlay(&root, &java, Some("gl4es"), true).unwrap();
+    let requested =
+        discover_android_runtime_overlay(&root, &java, Some("gl4es"), true, None).unwrap();
     assert_eq!(requested.renderer.as_deref(), Some("gl4es"));
     assert!(requested
         .native_dirs
         .iter()
         .any(|p| p.ends_with("renderer-gl4es")));
 
-    let auto = discover_android_runtime_overlay(&root, &java, None, false).unwrap();
+    let auto = discover_android_runtime_overlay(&root, &java, None, false, None).unwrap();
     assert_eq!(auto.renderer.as_deref(), Some("mobileglues"));
 
     // Missing requested pack falls back through the matrix by priority.
-    let fallback = discover_android_runtime_overlay(&root, &java, Some("turnip"), true).unwrap();
+    let fallback =
+        discover_android_runtime_overlay(&root, &java, Some("turnip"), true, None).unwrap();
     assert_eq!(fallback.renderer.as_deref(), Some("mobileglues"));
     assert!(fallback
         .native_dirs
@@ -738,32 +754,61 @@ fn renderer_matrix_selects_requested_pack_and_falls_back() {
         .any(|p| p.ends_with("renderer-mobileglues")));
 
     // Empty directory is skipped in favor of the next usable pack.
-    let empty_pack = discover_android_runtime_overlay(&root, &java, Some("zink"), true).unwrap();
+    let empty_pack =
+        discover_android_runtime_overlay(&root, &java, Some("zink"), true, None).unwrap();
     assert_eq!(empty_pack.renderer.as_deref(), Some("mobileglues"));
 
     // Explicit requested pack wins when usable, even with fallback enabled.
-    let angle = discover_android_runtime_overlay(&root, &java, Some("angle"), true).unwrap();
+    let angle = discover_android_runtime_overlay(&root, &java, Some("angle"), true, None).unwrap();
     assert_eq!(angle.renderer.as_deref(), Some("angle"));
 
     // Fallback disabled: no substitution when the requested pack is missing.
-    assert!(discover_android_runtime_overlay(&root, &java, Some("turnip"), false).is_none());
-    assert!(discover_android_runtime_overlay(&root, &java, Some("zink"), false).is_none());
+    assert!(discover_android_runtime_overlay(&root, &java, Some("turnip"), false, None).is_none());
+    assert!(discover_android_runtime_overlay(&root, &java, Some("zink"), false, None).is_none());
     let strict_angle =
-        discover_android_runtime_overlay(&root, &java, Some("angle"), false).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("angle"), false, None).unwrap();
     assert_eq!(strict_angle.renderer.as_deref(), Some("angle"));
 
     // Custom renderer ids resolve from `<id>` or `renderer-<id>` before fallback.
     fs::create_dir_all(extracted.join("renderer-custom")).unwrap();
     fs::write(extracted.join("renderer-custom/libcustom.so"), b"so").unwrap();
-    let custom = discover_android_runtime_overlay(&root, &java, Some("custom"), true).unwrap();
+    let custom =
+        discover_android_runtime_overlay(&root, &java, Some("custom"), true, None).unwrap();
     assert_eq!(custom.renderer.as_deref(), Some("custom"));
     assert!(custom
         .native_dirs
         .iter()
         .any(|p| p.ends_with("renderer-custom")));
     let missing_custom =
-        discover_android_runtime_overlay(&root, &java, Some("unknown"), true).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("unknown"), true, None).unwrap();
     assert_eq!(missing_custom.renderer.as_deref(), Some("mobileglues"));
+}
+
+#[test]
+fn renderer_matrix_selects_jna_version_directory() {
+    let dir = TestDir::new();
+    let root = dir.0.join("runtime");
+    let extracted = root.join("extracted");
+    fs::create_dir_all(extracted.join("jna/5.13.0")).unwrap();
+    fs::write(extracted.join("jna/5.13.0/libjnidispatch.so"), b"jna-5.13").unwrap();
+    fs::create_dir_all(extracted.join("jna/5.14.0")).unwrap();
+    fs::write(extracted.join("jna/5.14.0/libjnidispatch.so"), b"jna-5.14").unwrap();
+    let java = dir.0.join("missing/bin/java");
+    let overlay =
+        discover_android_runtime_overlay(&root, &java, None, true, Some("5.14.0")).unwrap();
+    assert!(overlay
+        .native_dirs
+        .iter()
+        .any(|path| path.ends_with("jna/5.14.0") || path.ends_with("jna\\5.14.0")));
+    assert!(!overlay
+        .native_dirs
+        .iter()
+        .any(|path| path.ends_with("jna/5.13.0") || path.ends_with("jna\\5.13.0")));
+    let legacy = discover_android_runtime_overlay(&root, &java, None, true, None).unwrap();
+    assert!(legacy
+        .native_dirs
+        .iter()
+        .any(|path| path.ends_with("extracted/jna") || path.ends_with("extracted\\jna")));
 }
 
 #[tokio::test]

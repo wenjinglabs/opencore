@@ -329,10 +329,13 @@ impl RuntimePackCatalog {
         )?;
         register(RuntimePackId::Openal, &["game/libopenal.so"], &[])?;
         register(RuntimePackId::Sdl3, &["game/libSDL3.so"], &[])?;
-        if flat.contains_key("jna/5.13.0/libjnidispatch.so") {
-            register(RuntimePackId::Jna, &["jna/5.13.0/libjnidispatch.so"], &[])?;
-        } else {
-            register(RuntimePackId::Jna, &["jna/5.14.0/libjnidispatch.so"], &[])?;
+        let jna_keys: Vec<&str> = flat
+            .keys()
+            .map(String::as_str)
+            .filter(|key| key.starts_with("jna/") && key.ends_with("/libjnidispatch.so"))
+            .collect();
+        if !jna_keys.is_empty() {
+            register(RuntimePackId::Jna, &jna_keys, &[])?;
         }
         register(
             RuntimePackId::Libjsound,
@@ -560,13 +563,29 @@ impl CasStore {
                         extract_zip(&blob, &staging, options)?;
                     }
                     BlobFormat::RawFile => {
-                        let name = Path::new(&file.path).file_name().ok_or_else(|| {
+                        let logical = Path::new(&file.path);
+                        let name = logical.file_name().ok_or_else(|| {
                             RuntimeError::InvalidManifest(format!(
                                 "missing filename in pack file {}",
                                 file.path
                             ))
                         })?;
-                        let out_path = staging.join(name);
+                        let out_path = if spec.id == RuntimePackId::Jna {
+                            let version_dir = logical
+                                .parent()
+                                .and_then(|parent| parent.file_name())
+                                .and_then(|name| name.to_str())
+                                .filter(|name| !name.is_empty() && *name != "jna");
+                            if let Some(version) = version_dir {
+                                let dir = staging.join(version);
+                                fs::create_dir_all(&dir)?;
+                                dir.join(name)
+                            } else {
+                                staging.join(name)
+                            }
+                        } else {
+                            staging.join(name)
+                        };
                         fs::copy(&blob, &out_path)?;
                         set_runtime_file_mode(&out_path)?;
                     }
@@ -886,6 +905,59 @@ mod tests {
             r#"{"packs":[{"id":"jre-21","files":[{"path":"a","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1,"urls":[]}]}]}"#
         )
         .is_err());
+    }
+
+    #[test]
+    fn flat_manifest_registers_all_jna_versions_and_extracts_by_version() {
+        let hash = "a".repeat(64);
+        let flat = format!(
+            r#"{{
+              "jna/5.14.0/libjnidispatch.so": {{"path":"blobs/{hash}","size":1,"sha256":"{hash}"}},
+              "jna/5.13.0/libjnidispatch.so": {{"path":"blobs/{hash}","size":1,"sha256":"{hash}"}}
+            }}"#
+        );
+        let catalog =
+            RuntimePackCatalog::parse_with_base(&flat, Some("https://mirror.example.com")).unwrap();
+        let spec = catalog.get(RuntimePackId::Jna).unwrap();
+        assert_eq!(spec.files.len(), 2);
+        assert_eq!(spec.files[0].path, "jna/5.13.0/libjnidispatch.so");
+        assert_eq!(spec.files[1].path, "jna/5.14.0/libjnidispatch.so");
+
+        let dir = TestDir::new();
+        let store = CasStore::new(dir.root.join("runtime"));
+        let payload = b"libjnidispatch";
+        let real_hash = sha256_hex(payload);
+        let spec = RuntimePackSpec {
+            id: RuntimePackId::Jna,
+            version: None,
+            files: vec![
+                RuntimePackFile {
+                    path: "jna/5.13.0/libjnidispatch.so".to_string(),
+                    sha256: real_hash.clone(),
+                    size: payload.len() as u64,
+                    urls: vec!["https://example.invalid/a".to_string()],
+                },
+                RuntimePackFile {
+                    path: "jna/5.14.0/libjnidispatch.so".to_string(),
+                    sha256: real_hash.clone(),
+                    size: payload.len() as u64,
+                    urls: vec!["https://example.invalid/b".to_string()],
+                },
+            ],
+        };
+        fs::create_dir_all(store.blobs_dir()).unwrap();
+        fs::write(store.blob_path(&real_hash).unwrap(), payload).unwrap();
+        let extracted = store
+            .extract_pack(&spec, &ExtractOptions::default())
+            .unwrap();
+        assert_eq!(
+            fs::read(extracted.join("5.13.0/libjnidispatch.so")).unwrap(),
+            payload
+        );
+        assert_eq!(
+            fs::read(extracted.join("5.14.0/libjnidispatch.so")).unwrap(),
+            payload
+        );
     }
 
     #[test]
