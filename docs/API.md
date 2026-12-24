@@ -74,7 +74,10 @@ manifest URLs at runtime.
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
 - `LaunchHandle`: `state: StateFlow<LaunchState>`, `logs: SharedFlow<String>`,
-  `attachSurface(surface?)`, `requestExit()`, `kill()`
+  `attachSurface(surface?)`, `requestExit()`, `kill()`. The game JVM is embedded
+  in the hosting process; `requestExit()`/`kill()` end that process, so hosts
+  that must survive the game should run its activity in a dedicated Android
+  process (e.g. `android:process=":game"`).
 - `LaunchState`: `PreparingRuntime`, `Launching`, `GameRunning`,
   `Crashed(logTail)`, `Exited(exitCode)`
 

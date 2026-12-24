@@ -285,12 +285,17 @@ private class LaunchHandleImpl(
     }
 
     override fun requestExit() {
-        logFlow.tryEmit("exit requested")
+        if (closed.compareAndSet(false, true)) {
+            logFlow.tryEmit("exit requested")
+            Native.nativeRequestExitJvm()
+        }
     }
 
     override fun kill() {
         if (closed.compareAndSet(false, true)) {
+            logFlow.tryEmit("kill requested")
             stateFlow.value = LaunchState.Crashed("killed by host")
+            Native.nativeKillJvm()
         }
     }
 
@@ -336,6 +341,10 @@ private class LaunchHandleImpl(
                 ) {
                     stateFlow.value = LaunchState.GameRunning
                 }
+            }
+            if (closed.get()) {
+                stateFlow.value = LaunchState.Exited(0)
+                return
             }
             stateFlow.value = LaunchState.Launching
             val exitCode = withContext(Dispatchers.IO) {

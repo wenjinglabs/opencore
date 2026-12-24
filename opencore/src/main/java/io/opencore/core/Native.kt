@@ -49,6 +49,8 @@ object Native {
         env: Array<String>,
         workingDir: String,
     ): Int
+    external fun nativeRequestExitJvm()
+    external fun nativeKillJvm()
     external fun nativeRunProcessors(
         javaBinary: String,
         mainClasses: Array<String>,

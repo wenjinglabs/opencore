@@ -36,6 +36,51 @@ typedef struct {
     int exit_code;
 } JvmThreadArgs;
 
+/* Embedded HotSpot VM for the active game session. The Android ART VM is
+ * cached separately in jni_bridge.c; never confuse the two. */
+static JavaVM *volatile g_game_vm = NULL;
+static volatile int g_exit_requested = 0;
+static pthread_mutex_t g_game_vm_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void *exit_jvm_thread(void *arg) {
+    int code = (int)(intptr_t)arg;
+    JavaVM *vm = g_game_vm;
+    if (vm != NULL) {
+        JNIEnv *jvm_env = NULL;
+        if ((*vm)->AttachCurrentThread(vm, &jvm_env, NULL) == JNI_OK && jvm_env != NULL) {
+            jclass sys_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/System");
+            if (sys_cls != NULL) {
+                jmethodID exit_mid =
+                    (*jvm_env)->GetStaticMethodID(jvm_env, sys_cls, "exit", "(I)V");
+                if (exit_mid != NULL) {
+                    (*jvm_env)->CallStaticVoidMethod(jvm_env, sys_cls, exit_mid, code);
+                }
+            }
+        }
+    }
+    _exit(code);
+    return NULL;
+}
+
+static void request_game_jvm_exit(int code) {
+    JavaVM *vm;
+    pthread_mutex_lock(&g_game_vm_lock);
+    g_exit_requested = 1;
+    vm = g_game_vm;
+    pthread_mutex_unlock(&g_game_vm_lock);
+    if (vm == NULL) {
+        /* Requested before the VM finished starting; jvm_main_thread will
+         * notice g_exit_requested right after JNI_CreateJavaVM. */
+        return;
+    }
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, exit_jvm_thread, (void *)(intptr_t)code) == 0) {
+        pthread_detach(thread);
+    } else {
+        _exit(code);
+    }
+}
+
 static char *dup_jstring(JNIEnv *env, jstring value) {
     if (value == NULL) {
         return NULL;
@@ -258,6 +303,13 @@ static void *jvm_main_thread(void *arg) {
     }
 
     emit_both("HotSpot JVM created via JNI_CreateJavaVM");
+    pthread_mutex_lock(&g_game_vm_lock);
+    g_game_vm = jvm;
+    int exit_after_start = g_exit_requested;
+    pthread_mutex_unlock(&g_game_vm_lock);
+    if (exit_after_start) {
+        exit_jvm_thread(NULL);
+    }
     bind_system_class_loader(jvm_env);
 
     char *slash_class = strdup(ctx->main_class);
@@ -300,6 +352,9 @@ static void *jvm_main_thread(void *arg) {
         emit_both(msg);
         describe_java_exception(jvm_env);
         free(slash_class);
+        pthread_mutex_lock(&g_game_vm_lock);
+        if (g_game_vm == jvm) g_game_vm = NULL;
+        pthread_mutex_unlock(&g_game_vm_lock);
         (*jvm)->DestroyJavaVM(jvm);
         ctx->exit_code = 1;
         return NULL;
@@ -311,6 +366,9 @@ static void *jvm_main_thread(void *arg) {
     if (main_mid == NULL) {
         emit_both("GetStaticMethodID main([Ljava/lang/String;)V failed");
         describe_java_exception(jvm_env);
+        pthread_mutex_lock(&g_game_vm_lock);
+        if (g_game_vm == jvm) g_game_vm = NULL;
+        pthread_mutex_unlock(&g_game_vm_lock);
         (*jvm)->DestroyJavaVM(jvm);
         ctx->exit_code = 1;
         return NULL;
@@ -334,6 +392,11 @@ static void *jvm_main_thread(void *arg) {
 
     fflush(stdout);
     fflush(stderr);
+    pthread_mutex_lock(&g_game_vm_lock);
+    if (g_game_vm == jvm) {
+        g_game_vm = NULL;
+    }
+    pthread_mutex_unlock(&g_game_vm_lock);
     (*jvm)->DestroyJavaVM(jvm);
     return NULL;
 }
@@ -608,6 +671,20 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
     free(main_cls_str);
     free(workdir);
     return ctx.exit_code;
+}
+
+JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeRequestExitJvm(
+    JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    request_game_jvm_exit(0);
+}
+
+JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeKillJvm(
+    JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    request_game_jvm_exit(0);
 }
 
 typedef struct {

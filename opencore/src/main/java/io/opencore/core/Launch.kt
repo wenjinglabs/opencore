@@ -61,9 +61,16 @@ interface LaunchHandle {
      */
     fun attachSurface(surface: Surface?)
 
-    /** Asks the game to shut down gracefully. */
+    /**
+     * Asks the game to shut down gracefully. On Android the JVM runs in-process;
+     * hosts that must outlive the game should host the game activity in its own
+     * process (for example `android:process=":game"`).
+     */
     fun requestExit()
 
-    /** Forces the JVM down; use after [requestExit] when the host needs a hard stop. */
+    /**
+     * Forces the JVM down; use after [requestExit] when the host needs a hard
+     * stop. On Android this terminates the hosting process.
+     */
     fun kill()
 }
