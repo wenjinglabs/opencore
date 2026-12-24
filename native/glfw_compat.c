@@ -11,6 +11,69 @@
 #include <stddef.h>
 #include <stdint.h>
 
+static JavaVM *g_jvm = NULL;
+static long long g_last_window = 0;
+static int g_synced_width = 0;
+static int g_synced_height = 0;
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
+    (void)reserved;
+    g_jvm = vm;
+    return JNI_VERSION_1_6;
+}
+
+/*
+ * Patched Android LWJGL's glfwCreateWindow seeds WindowProperties from the
+ * static mGLFWWindowWidth/Height (surface pixels) while Minecraft's Window
+ * keeps the requested 854x480 logical size. Mouse coordinates are normalized
+ * by Window.getWidth()/getHeight(), so sync Minecraft's window callbacks with
+ * the real surface size (and re-sync after rotations/resizes).
+ */
+static void sync_glfw_window_size(void) {
+    if (g_jvm == NULL || g_last_window == 0) {
+        return;
+    }
+    int w = opencore_surface_width();
+    int h = opencore_surface_height();
+    if (w <= 0 || h <= 0 || (w == g_synced_width && h == g_synced_height)) {
+        return;
+    }
+    JNIEnv *env = NULL;
+    int attached = 0;
+    jint rc = (*g_jvm)->GetEnv(g_jvm, (void **)&env, JNI_VERSION_1_6);
+    if (rc == JNI_EDETACHED) {
+        if ((*g_jvm)->AttachCurrentThreadAsDaemon(g_jvm, &env, NULL) != JNI_OK || env == NULL) {
+            return;
+        }
+        attached = 1;
+    } else if (rc != JNI_OK || env == NULL) {
+        return;
+    }
+    jclass cls = (*env)->FindClass(env, "org/lwjgl/glfw/GLFW");
+    if (cls != NULL) {
+        jfieldID fid_w = (*env)->GetStaticFieldID(env, cls, "mGLFWWindowWidth", "I");
+        jfieldID fid_h = (*env)->GetStaticFieldID(env, cls, "mGLFWWindowHeight", "I");
+        if (fid_w != NULL && fid_h != NULL) {
+            (*env)->SetStaticIntField(env, cls, fid_w, (jint)w);
+            (*env)->SetStaticIntField(env, cls, fid_h, (jint)h);
+            jmethodID mid = (*env)->GetStaticMethodID(
+                env, cls, "internalWindowSizeChanged", "(J)V");
+            if (mid != NULL) {
+                (*env)->CallStaticVoidMethod(env, cls, mid, (jlong)g_last_window);
+                g_synced_width = w;
+                g_synced_height = h;
+            }
+        }
+        (*env)->DeleteLocalRef(env, cls);
+    }
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+    }
+    if (attached) {
+        (*g_jvm)->DetachCurrentThread(g_jvm);
+    }
+}
+
 #define EXPORT __attribute__((visibility("default")))
 
 EXPORT int pojavInit(void) { return opencore_egl_init(); }
@@ -29,7 +92,10 @@ EXPORT void pojavSwapBuffers(void *ctx) { opencore_egl_swap_buffers(ctx); }
 
 EXPORT void pojavSwapInterval(int interval) { opencore_egl_swap_interval(interval); }
 
-EXPORT void pojavStartPumping(void) { opencore_glfw_start_pumping(); }
+EXPORT void pojavStartPumping(void) {
+    sync_glfw_window_size();
+    opencore_glfw_start_pumping();
+}
 
 EXPORT void pojavPumpEvents(long long window) { opencore_glfw_pump_events(window); }
 
@@ -80,7 +146,7 @@ EXPORT JNIEXPORT jlong JNICALL Java_org_lwjgl_glfw_GLFW_nglfwSetCursorPosCallbac
     JNIEnv *env, jclass cls, jlong window, jlong cb) {
     (void)env;
     (void)cls;
-    (void)window;
+    g_last_window = (long long)window;
     return (jlong)opencore_glfw_set_callback(OC_CB_CURSOR_POS, (long long)cb);
 }
 
@@ -112,6 +178,7 @@ EXPORT JNIEXPORT void JNICALL Java_org_lwjgl_glfw_GLFW_nglfwSetShowingWindow(
     JNIEnv *env, jclass cls, jlong window) {
     (void)env;
     (void)cls;
+    g_last_window = (long long)window;
     opencore_glfw_set_showing_window((long long)window);
 }
 

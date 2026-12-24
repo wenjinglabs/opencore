@@ -458,6 +458,8 @@ void opencore_glfw_pump_events(long long window) {
     GlfwCursorPosCb pos_cb = g_cursor_pos_cb;
     GlfwMouseBtnCb btn_cb = g_mouse_btn_cb;
     GlfwKeyCb key_cb = g_key_cb;
+    GlfwCharCb char_cb = g_char_cb;
+    GlfwCharModsCb char_mods_cb = g_char_mods_cb;
     int ready = g_input_ready;
     pthread_mutex_unlock(&g_input_cb_lock);
 
@@ -481,9 +483,18 @@ void opencore_glfw_pump_events(long long window) {
                 }
             }
         } else if (ev->kind == 1 && key_cb != NULL) {
-            /* Android KeyEvent: 0=ACTION_DOWN -> GLFW_PRESS(1), 1=ACTION_UP -> GLFW_RELEASE(0) */
-            int glfw_action = (ev->action == 0) ? 1 : 0;
-            key_cb(target, ev->code, ev->code, glfw_action, 0);
+            /* Android KeyEvent: 0=DOWN -> GLFW_PRESS(1), 1=UP -> RELEASE(0), 2=REPEAT(2) */
+            int glfw_key = opencore_android_key_to_glfw(ev->code);
+            int glfw_action = (ev->action == 0) ? 1 : ((ev->action == 2) ? 2 : 0);
+            if (glfw_key >= 0) {
+                key_cb(target, glfw_key, 0, glfw_action, 0);
+            }
+        } else if (ev->kind == 3) {
+            if (char_mods_cb != NULL) {
+                char_mods_cb(target, (unsigned int)ev->code, 0);
+            } else if (char_cb != NULL) {
+                char_cb(target, (unsigned int)ev->code);
+            }
         }
     }
 }

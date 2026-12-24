@@ -68,6 +68,8 @@ private class MinecraftSurfaceView(
     context: Context,
     private val handle: LaunchHandle,
 ) : SurfaceView(context), SurfaceHolder.Callback {
+    private var primaryPointerId = MotionEvent.INVALID_POINTER_ID
+
     init {
         holder.addCallback(this)
         isFocusable = true
@@ -91,8 +93,24 @@ private class MinecraftSurfaceView(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        for (index in 0 until event.pointerCount) {
-            Native.nativeInputPointer(event.getX(index), event.getY(index), event.actionMasked)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                primaryPointerId = event.getPointerId(0)
+                Native.nativeInputPointer(event.x, event.y, MotionEvent.ACTION_DOWN)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val index = event.findPointerIndex(primaryPointerId)
+                if (index >= 0) {
+                    Native.nativeInputPointer(event.getX(index), event.getY(index), MotionEvent.ACTION_MOVE)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val index = event.findPointerIndex(primaryPointerId)
+                if (index >= 0) {
+                    Native.nativeInputPointer(event.getX(index), event.getY(index), event.actionMasked)
+                }
+                primaryPointerId = MotionEvent.INVALID_POINTER_ID
+            }
         }
         return true
     }
@@ -101,13 +119,23 @@ private class MinecraftSurfaceView(
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event)
         }
-        Native.nativeInputKey(event.keyCode, event.action)
+        val action = if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) {
+            2
+        } else {
+            event.action
+        }
+        Native.nativeInputKey(event.keyCode, action)
+        if (event.action == KeyEvent.ACTION_DOWN && event.unicodeChar >= 32) {
+            Native.nativeInputChar(event.unicodeChar)
+        }
         return true
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        // Gamepad/joystick axes and buttons share the native input bridge.
-        Native.nativeInputPointer(event.getX(0), event.getY(0), event.actionMasked)
-        return true
+        if (event.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER)) {
+            Native.nativeInputPointer(event.getX(0), event.getY(0), event.actionMasked)
+            return true
+        }
+        return super.onGenericMotionEvent(event)
     }
 }

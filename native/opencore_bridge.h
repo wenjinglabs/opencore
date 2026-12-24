@@ -7,7 +7,7 @@
 #include <jni.h>
 
 typedef struct {
-    int kind; /* 1 = key, 2 = pointer */
+    int kind; /* 1 = key, 2 = pointer, 3 = char */
     int code;
     int action;
     float x;
@@ -37,6 +37,8 @@ int opencore_surface_height(void);
 /* Native input queue helpers (pop returns 1 when an event was copied). */
 int opencore_input_pop(OcInputEvent *out);
 int opencore_input_drain(OcInputEvent *out, int max_events);
+/* Translates an Android KeyEvent keycode to a GLFW key constant (-1 unknown). */
+int opencore_android_key_to_glfw(int keycode);
 
 /* Clean-room EGL context & surface lifecycle (owned by game render thread). */
 int opencore_egl_init(void);

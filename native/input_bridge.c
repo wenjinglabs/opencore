@@ -74,6 +74,79 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputPointer(
     return push_event(event);
 }
 
+int opencore_android_key_to_glfw(int keycode) {
+    if (keycode >= 29 && keycode <= 54) {
+        return 65 + (keycode - 29); /* KEYCODE_A..Z -> GLFW_KEY_A..Z */
+    }
+    if (keycode >= 7 && keycode <= 16) {
+        return 48 + (keycode - 7); /* KEYCODE_0..9 -> GLFW_KEY_0..9 */
+    }
+    if (keycode >= 131 && keycode <= 142) {
+        return 290 + (keycode - 131); /* KEYCODE_F1..F12 -> GLFW_KEY_F1..F12 */
+    }
+    if (keycode >= 144 && keycode <= 153) {
+        return 320 + (keycode - 144); /* KEYCODE_NUMPAD_0..9 -> GLFW_KEY_KP_0..9 */
+    }
+    switch (keycode) {
+        case 4: return 256;   /* BACK -> ESCAPE */
+        case 19: return 265;  /* DPAD_UP */
+        case 20: return 264;  /* DPAD_DOWN */
+        case 21: return 263;  /* DPAD_LEFT */
+        case 22: return 262;  /* DPAD_RIGHT */
+        case 23: return 257;  /* DPAD_CENTER -> ENTER */
+        case 55: return 44;   /* COMMA */
+        case 56: return 46;   /* PERIOD */
+        case 57: return 342;  /* ALT_LEFT */
+        case 58: return 346;  /* ALT_RIGHT */
+        case 59: return 340;  /* SHIFT_LEFT */
+        case 60: return 344;  /* SHIFT_RIGHT */
+        case 61: return 258;  /* TAB */
+        case 62: return 32;   /* SPACE */
+        case 66: return 257;  /* ENTER */
+        case 67: return 259;  /* DEL -> BACKSPACE */
+        case 68: return 96;   /* GRAVE */
+        case 69: return 45;   /* MINUS */
+        case 70: return 61;   /* EQUALS */
+        case 71: return 91;   /* LEFT_BRACKET */
+        case 72: return 93;   /* RIGHT_BRACKET */
+        case 73: return 92;   /* BACKSLASH */
+        case 74: return 59;   /* SEMICOLON */
+        case 75: return 39;   /* APOSTROPHE */
+        case 76: return 47;   /* SLASH */
+        case 82: return 348;  /* MENU */
+        case 92: return 266;  /* PAGE_UP */
+        case 93: return 267;  /* PAGE_DOWN */
+        case 111: return 256; /* ESCAPE */
+        case 112: return 261; /* FORWARD_DEL -> DELETE */
+        case 113: return 341; /* CTRL_LEFT */
+        case 114: return 345; /* CTRL_RIGHT */
+        case 115: return 280; /* CAPS_LOCK */
+        case 116: return 281; /* SCROLL_LOCK */
+        case 117: return 343; /* META_LEFT */
+        case 118: return 347; /* META_RIGHT */
+        case 122: return 268; /* MOVE_HOME */
+        case 123: return 269; /* MOVE_END */
+        case 124: return 260; /* INSERT */
+        case 143: return 282; /* NUM_LOCK */
+        case 154: return 331; /* NUMPAD_DIVIDE */
+        case 155: return 332; /* NUMPAD_MULTIPLY */
+        case 156: return 333; /* NUMPAD_SUBTRACT */
+        case 157: return 334; /* NUMPAD_ADD */
+        case 158: return 330; /* NUMPAD_DOT */
+        case 160: return 335; /* NUMPAD_ENTER */
+        case 161: return 336; /* NUMPAD_EQUALS */
+        default: return -1;
+    }
+}
+
+JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputChar(
+    JNIEnv *env, jobject thiz, jint codepoint) {
+    (void)env;
+    (void)thiz;
+    OcInputEvent event = {3, (int)codepoint, 0, 0.0f, 0.0f};
+    return push_event(event);
+}
+
 JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativePendingInputCount(
     JNIEnv *env, jobject thiz) {
     (void)env;
