@@ -24,7 +24,7 @@ pub use opencore_extract::{
 pub use opencore_instance::{InstanceError, InstanceMetadata, InstanceScanner, InstanceSummary};
 pub use opencore_launch::{
     apply_android_runtime_overlay, compile_launch_plan, is_desktop_lwjgl_jar, AccountInfo,
-    AndroidRuntimeOverlay, LaunchInputs, LaunchPlan, LaunchPlanError,
+    AndroidRuntimeOverlay, LaunchInputs, LaunchPlan, LaunchPlanError, RendererMetadata,
 };
 pub use opencore_loaders::{
     fabric_profile_from_meta, parse_fabric_loader_versions, parse_forge_promotions,

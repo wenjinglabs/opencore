@@ -858,6 +858,7 @@ name = "opencore-overlay"
 version = "1.0.0"
 dependencies = [
  "opencore-launch",
+ "serde_json",
 ]
 
 [[package]]
@@ -876,6 +877,7 @@ version = "1.0.0"
 dependencies = [
  "opencore-download",
  "opencore-extract",
+ "opencore-launch",
  "serde",
  "serde_json",
  "sha2",

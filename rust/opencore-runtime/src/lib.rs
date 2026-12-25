@@ -10,6 +10,8 @@ use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
+use opencore_launch::RendererMetadata;
+
 use opencore_download::{
     remove_file_force, set_readonly_0444, DownloadError, DownloadRequest, Downloader,
 };
@@ -36,13 +38,17 @@ pub enum RuntimeError {
 }
 
 /// All supported runtime pack identifiers (JREs, LWJGL, renderers and native libs).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+///
+/// Besides the built-in packs, `RendererCustom("<id>")` reserves the key
+/// `renderer-<id>` for third-party renderer packs declared in runtime manifests.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RuntimePackId {
     Jre17,
     Jre21,
     Jre25,
     Lwjgl33,
     Lwjgl34,
+    Lwjgl343,
     RendererMobileGlues,
     RendererZink,
     RendererAngle,
@@ -52,15 +58,29 @@ pub enum RuntimePackId {
     Sdl3,
     Jna,
     Libjsound,
+    RendererCustom(String),
+}
+
+/// Custom renderer ids become part of directory names, so restrict them to a
+/// safe portable character set.
+pub fn is_valid_custom_renderer_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 48
+        && id != "."
+        && id != ".."
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
 }
 
 impl RuntimePackId {
-    pub const ALL: [RuntimePackId; 14] = [
+    pub const ALL: [RuntimePackId; 15] = [
         Self::Jre17,
         Self::Jre21,
         Self::Jre25,
         Self::Lwjgl33,
         Self::Lwjgl34,
+        Self::Lwjgl343,
         Self::RendererMobileGlues,
         Self::RendererZink,
         Self::RendererAngle,
@@ -72,27 +92,61 @@ impl RuntimePackId {
         Self::Libjsound,
     ];
 
-    pub fn key(self) -> &'static str {
+    pub fn key(&self) -> String {
         match self {
-            Self::Jre17 => "jre-17",
-            Self::Jre21 => "jre-21",
-            Self::Jre25 => "jre-25",
-            Self::Lwjgl33 => "lwjgl-3.3",
-            Self::Lwjgl34 => "lwjgl-3.4",
-            Self::RendererMobileGlues => "renderer-mobileglues",
-            Self::RendererZink => "renderer-zink",
-            Self::RendererAngle => "renderer-angle",
-            Self::RendererTurnip => "renderer-turnip",
-            Self::RendererGl4es => "renderer-gl4es",
-            Self::Openal => "openal",
-            Self::Sdl3 => "sdl3",
-            Self::Jna => "jna",
-            Self::Libjsound => "libjsound",
+            Self::Jre17 => "jre-17".to_string(),
+            Self::Jre21 => "jre-21".to_string(),
+            Self::Jre25 => "jre-25".to_string(),
+            Self::Lwjgl33 => "lwjgl-3.3".to_string(),
+            Self::Lwjgl34 => "lwjgl-3.4".to_string(),
+            Self::Lwjgl343 => "lwjgl-3.4.3".to_string(),
+            Self::RendererMobileGlues => "renderer-mobileglues".to_string(),
+            Self::RendererZink => "renderer-zink".to_string(),
+            Self::RendererAngle => "renderer-angle".to_string(),
+            Self::RendererTurnip => "renderer-turnip".to_string(),
+            Self::RendererGl4es => "renderer-gl4es".to_string(),
+            Self::Openal => "openal".to_string(),
+            Self::Sdl3 => "sdl3".to_string(),
+            Self::Jna => "jna".to_string(),
+            Self::Libjsound => "libjsound".to_string(),
+            Self::RendererCustom(id) => format!("renderer-{id}"),
         }
     }
 
     pub fn parse_key(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|id| id.key() == value)
+        let builtin = match value {
+            "jre-17" => Some(Self::Jre17),
+            "jre-21" => Some(Self::Jre21),
+            "jre-25" => Some(Self::Jre25),
+            "lwjgl-3.3" => Some(Self::Lwjgl33),
+            "lwjgl-3.4" => Some(Self::Lwjgl34),
+            "lwjgl-3.4.3" => Some(Self::Lwjgl343),
+            "renderer-mobileglues" => Some(Self::RendererMobileGlues),
+            "renderer-zink" => Some(Self::RendererZink),
+            "renderer-angle" => Some(Self::RendererAngle),
+            "renderer-turnip" => Some(Self::RendererTurnip),
+            "renderer-gl4es" => Some(Self::RendererGl4es),
+            "openal" => Some(Self::Openal),
+            "sdl3" => Some(Self::Sdl3),
+            "jna" => Some(Self::Jna),
+            "libjsound" => Some(Self::Libjsound),
+            _ => None,
+        };
+        if builtin.is_some() {
+            return builtin;
+        }
+        let custom = value.strip_prefix("renderer-")?;
+        if is_valid_custom_renderer_id(custom) {
+            Some(Self::RendererCustom(custom.to_string()))
+        } else {
+            None
+        }
+    }
+}
+
+impl std::fmt::Display for RuntimePackId {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.key())
     }
 }
 
@@ -120,6 +174,8 @@ pub struct RuntimePackSpec {
     pub id: RuntimePackId,
     pub version: Option<String>,
     pub files: Vec<RuntimePackFile>,
+    /// Optional renderer plugin metadata (library name, env, ABI/API/LWJGL requirements).
+    pub renderer: Option<RendererMetadata>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -140,6 +196,8 @@ struct RawRuntimePackSpec {
     version: Option<String>,
     #[serde(default)]
     files: Vec<RawRuntimePackFile>,
+    #[serde(default)]
+    renderer: Option<RendererMetadata>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -229,6 +287,9 @@ impl RuntimePackCatalog {
                     urls: resolved_urls,
                 });
             }
+            if let Some(renderer) = &raw_pack.renderer {
+                validate_renderer_metadata(renderer, &raw_pack.id.key())?;
+            }
             if packs.contains_key(&raw_pack.id) {
                 return Err(RuntimeError::InvalidManifest(format!(
                     "duplicate runtime pack id: {}",
@@ -236,11 +297,12 @@ impl RuntimePackCatalog {
                 )));
             }
             packs.insert(
-                raw_pack.id,
+                raw_pack.id.clone(),
                 RuntimePackSpec {
                     id: raw_pack.id,
                     version: raw_pack.version,
                     files,
+                    renderer: raw_pack.renderer,
                 },
             );
         }
@@ -270,11 +332,12 @@ impl RuntimePackCatalog {
             }
             if !files.is_empty() {
                 packs.insert(
-                    id,
+                    id.clone(),
                     RuntimePackSpec {
                         id,
                         version: None,
                         files,
+                        renderer: None,
                     },
                 );
             }
@@ -319,6 +382,7 @@ impl RuntimePackCatalog {
         )?;
         register(RuntimePackId::Lwjgl33, &["lwjgl/3.3.3"], &[])?;
         register(RuntimePackId::Lwjgl34, &["lwjgl/3.4.1"], &[])?;
+        register(RuntimePackId::Lwjgl343, &["lwjgl/3.4.3"], &[])?;
         register(
             RuntimePackId::RendererMobileGlues,
             &["mobile/libmobileglues.so"],
@@ -364,6 +428,67 @@ impl RuntimePackCatalog {
             &["cpp/libc++_shared.so"],
         )?;
 
+        // Flat manifest custom renderer entries: `renderer/<id>/<relative-path>`.
+        let mut custom_groups: BTreeMap<String, Vec<(&str, &str)>> = BTreeMap::new();
+        for key in flat.keys() {
+            let Some(rest) = key.strip_prefix("renderer/") else {
+                continue;
+            };
+            let Some((id, relative)) = rest.split_once('/') else {
+                continue;
+            };
+            if is_valid_custom_renderer_id(id) && !relative.is_empty() {
+                custom_groups
+                    .entry(id.to_string())
+                    .or_default()
+                    .push((key.as_str(), relative));
+            }
+        }
+        for (id, entries) in custom_groups {
+            let mut files = Vec::with_capacity(entries.len());
+            for (key, relative) in entries {
+                if validate_entry_path(relative)
+                    .map_err(|err| {
+                        RuntimeError::InvalidManifest(format!(
+                            "unsafe custom renderer path {relative}: {err}"
+                        ))
+                    })?
+                    .is_none()
+                {
+                    return Err(RuntimeError::InvalidManifest(format!(
+                        "empty custom renderer path under {key}"
+                    )));
+                }
+                let entry = flat.get(key).expect("custom renderer key exists");
+                let mut file = flat_entry_to_pack_file(key, entry, base_url)?;
+                file.path = relative.to_string();
+                files.push(file);
+            }
+            let mut so_files = files.iter().filter(|file| file.path.ends_with(".so"));
+            let library = match (so_files.next(), so_files.next()) {
+                (Some(single), None) => single
+                    .path
+                    .rsplit('/')
+                    .next()
+                    .filter(|name| !name.is_empty())
+                    .map(str::to_string),
+                _ => None,
+            };
+            let pack_id = RuntimePackId::RendererCustom(id);
+            packs.insert(
+                pack_id.clone(),
+                RuntimePackSpec {
+                    id: pack_id,
+                    version: None,
+                    files,
+                    renderer: Some(RendererMetadata {
+                        library,
+                        ..RendererMetadata::default()
+                    }),
+                },
+            );
+        }
+
         Ok(Self { packs })
     }
 
@@ -372,7 +497,7 @@ impl RuntimePackCatalog {
     }
 
     pub fn ids(&self) -> impl Iterator<Item = RuntimePackId> + '_ {
-        self.packs.keys().copied()
+        self.packs.keys().cloned()
     }
 
     pub fn len(&self) -> usize {
@@ -542,7 +667,7 @@ impl CasStore {
             files.push((file.path.clone(), state));
         }
         Ok(PackVerification {
-            pack: spec.id,
+            pack: spec.id.clone(),
             valid,
             files,
         })
@@ -557,8 +682,8 @@ impl CasStore {
         downloader: &Downloader,
     ) -> Result<PackInstallReport, RuntimeError> {
         let spec = catalog
-            .get(pack)
-            .ok_or(RuntimeError::PackNotInCatalog(pack))?;
+            .get(pack.clone())
+            .ok_or_else(|| RuntimeError::PackNotInCatalog(pack.clone()))?;
         fs::create_dir_all(self.blobs_dir())?;
         let mut report = PackInstallReport {
             pack,
@@ -612,7 +737,7 @@ impl CasStore {
         }
 
         let specs: Vec<Option<&RuntimePackSpec>> =
-            packs.iter().map(|pack| catalog.get(*pack)).collect();
+            packs.iter().map(|pack| catalog.get(pack.clone())).collect();
         if !packs.is_empty() && specs.iter().any(Option::is_some) {
             if let Err(err) = fs::create_dir_all(self.blobs_dir()) {
                 return packs.iter().map(|_| Err(err.to_string())).collect();
@@ -685,7 +810,7 @@ impl CasStore {
         }
 
         let mut results = Vec::with_capacity(packs.len());
-        for (index, pack) in packs.iter().copied().enumerate() {
+        for (index, pack) in packs.iter().cloned().enumerate() {
             let Some(spec) = specs[index] else {
                 results.push(Err(format!("runtime pack not in catalog: {}", pack.key())));
                 continue;
@@ -735,7 +860,7 @@ impl CasStore {
         spec: &RuntimePackSpec,
         options: &ExtractOptions,
     ) -> Result<PathBuf, RuntimeError> {
-        let dest = self.extracted_pack_dir(spec.id);
+        let dest = self.extracted_pack_dir(spec.id.clone());
         let stamp_path = dest.join(".opencore-pack-stamp");
         let expected_stamp = pack_stamp(spec);
         if dest.is_dir() && fs::read_to_string(&stamp_path).ok().as_deref() == Some(&expected_stamp)
@@ -792,6 +917,11 @@ impl CasStore {
                     }
                 }
             }
+            if let Some(renderer) = &spec.renderer {
+                let metadata_path = staging.join("renderer-metadata.json");
+                fs::write(&metadata_path, serde_json::to_vec_pretty(renderer)?)?;
+                set_runtime_file_mode(&metadata_path)?;
+            }
             fs::write(staging.join(".opencore-pack-stamp"), &expected_stamp)?;
             Ok(())
         })();
@@ -816,10 +946,10 @@ impl CasStore {
         downloader: &Downloader,
         options: &ExtractOptions,
     ) -> Result<(PackInstallReport, PathBuf), RuntimeError> {
-        let report = self.ensure_pack(catalog, pack, downloader).await?;
+        let report = self.ensure_pack(catalog, pack.clone(), downloader).await?;
         let spec = catalog
-            .get(pack)
-            .ok_or(RuntimeError::PackNotInCatalog(pack))?;
+            .get(pack.clone())
+            .ok_or_else(|| RuntimeError::PackNotInCatalog(pack.clone()))?;
         let extracted = self.extract_pack(spec, options)?;
         Ok((report, extracted))
     }
@@ -858,6 +988,12 @@ fn pack_stamp(spec: &RuntimePackSpec) -> String {
         .iter()
         .map(|file| format!("{}={}", file.path, file.sha256))
         .collect();
+    if let Some(renderer) = &spec.renderer {
+        lines.push(format!(
+            "renderer={}",
+            serde_json::to_string(renderer).unwrap_or_default()
+        ));
+    }
     lines.sort();
     lines.join("\n")
 }
@@ -876,6 +1012,35 @@ fn resolve_manifest_url(url: &str, base_url: Option<&str>) -> Option<String> {
         return None;
     }
     Some(format!("{trimmed_base}/{trimmed_rel}"))
+}
+
+fn validate_renderer_metadata(
+    metadata: &RendererMetadata,
+    pack_key: &str,
+) -> Result<(), RuntimeError> {
+    if let Some(library) = &metadata.library {
+        if library.is_empty()
+            || library.contains('/')
+            || library.contains('\\')
+            || library == "."
+            || library == ".."
+        {
+            return Err(RuntimeError::InvalidManifest(format!(
+                "invalid renderer library name for {pack_key}: {library}"
+            )));
+        }
+    }
+    if metadata.env.keys().any(|key| key.trim().is_empty()) {
+        return Err(RuntimeError::InvalidManifest(format!(
+            "empty environment variable name for {pack_key}"
+        )));
+    }
+    if metadata.abis.iter().any(|abi| abi.trim().is_empty()) {
+        return Err(RuntimeError::InvalidManifest(format!(
+            "empty ABI entry for {pack_key}"
+        )));
+    }
+    Ok(())
 }
 
 fn flat_entry_to_pack_file(
@@ -1099,9 +1264,10 @@ mod tests {
     fn catalog_parses_all_supported_pack_ids_and_rejects_bad_manifests() {
         let catalog = RuntimePackCatalog::parse(&manifest_json()).unwrap();
         assert_eq!(catalog.len(), RuntimePackId::ALL.len());
-        for id in RuntimePackId::ALL {
-            assert_eq!(catalog.get(id).unwrap().id, id);
-            assert_eq!(RuntimePackId::parse_key(id.key()), Some(id));
+        for id in RuntimePackId::ALL.iter().cloned() {
+            let key = id.key();
+            assert_eq!(catalog.get(id.clone()).unwrap().id, id);
+            assert_eq!(RuntimePackId::parse_key(&key), Some(id));
         }
         assert!(RuntimePackCatalog::parse(r#"{"packs":[{"id":"jre-8","files":[]}]}"#).is_err());
         assert!(RuntimePackCatalog::parse(
@@ -1144,6 +1310,46 @@ mod tests {
     }
 
     #[test]
+    fn catalog_parses_custom_renderer_metadata_and_flat_renderer_keys() {
+        let custom_json = format!(
+            r#"{{"packs":[{{"id":"renderer-mygles","version":"1.2.3","renderer":{{"library":"libmygles.so","env":{{"MYGLES_MODE":"fast"}},"abis":["arm64-v8a"],"minApi":31,"minLwjgl":"3.3","maxLwjgl":"3.4"}},"files":[{{"path":"libmygles.so","sha256":"{}","size":1,"urls":["https://mirror.example.com/libmygles.so"]}}]}}]}}"#,
+            "a".repeat(64)
+        );
+        let catalog = RuntimePackCatalog::parse(&custom_json).unwrap();
+        let id = RuntimePackId::parse_key("renderer-mygles").unwrap();
+        assert_eq!(id, RuntimePackId::RendererCustom("mygles".to_string()));
+        let spec = catalog.get(id).unwrap();
+        let metadata = spec.renderer.as_ref().unwrap();
+        assert_eq!(metadata.library.as_deref(), Some("libmygles.so"));
+        assert_eq!(
+            metadata.env.get("MYGLES_MODE").map(String::as_str),
+            Some("fast")
+        );
+        assert_eq!(metadata.min_api, Some(31));
+        assert_eq!(metadata.max_lwjgl.as_deref(), Some("3.4"));
+
+        assert!(RuntimePackId::parse_key("renderer-../escape").is_none());
+        assert!(RuntimePackCatalog::parse(
+            r#"{"packs":[{"id":"renderer-ok","renderer":{"library":"../lib.so"},"files":[]}]}"#
+        )
+        .is_err());
+
+        let flat = format!(
+            r#"{{"renderer/mygles/libmygles.so":{{"path":"https://mirror.example.com/blob/libmygles.so","size":1,"sha256":"{}"}}}}"#,
+            "a".repeat(64)
+        );
+        let flat_catalog = RuntimePackCatalog::parse(&flat).unwrap();
+        let flat_spec = flat_catalog
+            .get(RuntimePackId::RendererCustom("mygles".to_string()))
+            .unwrap();
+        assert_eq!(flat_spec.files[0].path, "libmygles.so");
+        assert_eq!(
+            flat_spec.renderer.as_ref().unwrap().library.as_deref(),
+            Some("libmygles.so")
+        );
+    }
+
+    #[test]
     fn flat_manifest_registers_all_jna_versions_and_extracts_by_version() {
         let hash = "a".repeat(64);
         let flat = format!(
@@ -1166,6 +1372,7 @@ mod tests {
         let spec = RuntimePackSpec {
             id: RuntimePackId::Jna,
             version: None,
+            renderer: None,
             files: vec![
                 RuntimePackFile {
                     path: "jna/5.13.0/libjnidispatch.so".to_string(),
@@ -1211,6 +1418,7 @@ mod tests {
         let spec = RuntimePackSpec {
             id: RuntimePackId::Jre21,
             version: Some("21.0.1".to_string()),
+            renderer: None,
             files: vec![RuntimePackFile {
                 path: "lib/server/libjvm.so".to_string(),
                 sha256: hash.clone(),

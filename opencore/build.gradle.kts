@@ -1,3 +1,10 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.bundling.Jar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,6 +19,37 @@ version = "1.0.0"
 // Local dev builds may include x86_64 (for native x86_64 emulators) with
 // -PopencoreDevX64=true. Release publication stays arm64-v8a only by default.
 val includeDevX64 = providers.gradleProperty("opencoreDevX64").orNull?.toBoolean() ?: false
+
+// Bundle the pure-Java optimization agent as an asset; the JVM game process
+// needs a real jar path for -javaagent, not Android dex classes.
+abstract class SyncOptimizerAgentJar : DefaultTask() {
+    @get:InputFile
+    abstract val inputJar: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun sync() {
+        val directory = outputDir.get().asFile.resolve("optimizer")
+        directory.mkdirs()
+        inputJar.get().asFile.copyTo(directory.resolve("opencore-optimizer.jar"), overwrite = true)
+    }
+}
+
+val syncOptimizerAsset = tasks.register<SyncOptimizerAgentJar>("syncOptimizerAgentJar") {
+    inputJar.set(project(":opencore-optimizer").tasks.named<Jar>("jar").flatMap { it.archiveFile })
+    outputDir.set(layout.buildDirectory.dir("generated/opencoreAssets"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            syncOptimizerAsset,
+            SyncOptimizerAgentJar::outputDir,
+        )
+    }
+}
 
 android {
     namespace = "io.opencore.core"

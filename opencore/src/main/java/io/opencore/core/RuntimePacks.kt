@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface RuntimePacks {
     enum class PackId {
         JRE_17, JRE_21, JRE_25,
-        LWJGL_3_3, LWJGL_3_4,
+        LWJGL_3_3, LWJGL_3_4, LWJGL_3_4_3,
         RENDERER_MOBILEGLUES, RENDERER_ZINK, RENDERER_ANGLE, RENDERER_TURNIP, RENDERER_GL4ES,
         OPENAL, SDL3, JNA, LIBJSOUND,
     }

@@ -23,6 +23,12 @@ data class LaunchConfig(
     val gameDirectory: File? = null,
     /** Extra environment entries handed to the game process. */
     val extraEnv: Map<String, String> = emptyMap(),
+    /**
+     * Optional Java-agent optimization config. When non-null the core extracts
+     * the bundled `:opencore-optimizer` agent and injects `-javaagent:...`
+     * unless the host already supplied that agent in [jvmArgs].
+     */
+    val optimizer: OptimizerConfig? = null,
 )
 
 /** Lifecycle of a game session, observed via [LaunchHandle.state]. */

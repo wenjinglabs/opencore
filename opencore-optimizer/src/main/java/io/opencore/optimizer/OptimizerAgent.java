@@ -1,0 +1,68 @@
+package io.opencore.optimizer;
+
+import java.lang.instrument.Instrumentation;
+
+/**
+ * Lightweight, loader-agnostic Java agent for Minecraft on Android/HotSpot.
+ *
+ * <p>Runs in {@code premain} before the game main class and applies safe
+ * startup/render/thread-pool tuning that cannot be changed after JVM start:</p>
+ * <ul>
+ *   <li>disables LWJGL per-call validation overhead ({@code org.lwjgl.util.NoChecks})</li>
+ *   <li>defaults AWT to headless mode (avoids unused AWT initialization)</li>
+ *   <li>tunes {@code ForkJoinPool.commonPool} parallelism for chunk meshing and
+ *       other parallel game work (host-configurable, respects explicit properties)</li>
+ * </ul>
+ *
+ * <p>The agent never overrides an existing {@code -D} system property and does
+ * not transform game bytecode, so it is safe across vanilla, Fabric, Forge and
+ * NeoForge installs.</p>
+ */
+public final class OptimizerAgent {
+    private OptimizerAgent() {
+    }
+
+    public static void premain(String args, Instrumentation instrumentation) {
+        OptimizerConfig config = OptimizerConfig.parse(args);
+        String summary = apply(config);
+        if (config.verbose) {
+            System.err.println("[opencore-optimizer] " + summary);
+        }
+    }
+
+    static String apply(OptimizerConfig config) {
+        StringBuilder summary = new StringBuilder();
+        if (config.headless) {
+            summary.append(setIfAbsent("java.awt.headless", "true") ? "headless=on " : "headless=kept ");
+        }
+        if (config.lwjglNoChecks) {
+            boolean applied = setIfAbsent("org.lwjgl.util.NoChecks", "true");
+            summary.append(applied ? "lwjglNoChecks=on " : "lwjglNoChecks=kept ");
+        }
+        int parallelism = config.resolvedParallelism(Runtime.getRuntime().availableProcessors());
+        if (parallelism > 0) {
+            boolean applied = setIfAbsent(
+                "java.util.concurrent.ForkJoinPool.common.parallelism",
+                Integer.toString(parallelism)
+            );
+            if (applied) {
+                summary.append("fjpParallelism=").append(parallelism).append(' ');
+            } else {
+                summary.append("fjpParallelism=kept ");
+            }
+        }
+        return summary.toString().trim();
+    }
+
+    private static boolean setIfAbsent(String key, String value) {
+        if (System.getProperty(key) != null) {
+            return false;
+        }
+        try {
+            System.setProperty(key, value);
+            return true;
+        } catch (SecurityException ignored) {
+            return false;
+        }
+    }
+}

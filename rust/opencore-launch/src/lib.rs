@@ -212,6 +212,175 @@ fn ensure_jna_library_path(jvm_args: &mut Vec<String>, native_library_dir: &str)
     merge_colon_property(jvm_args, "-Djna.library.path=", &[native_library_dir]);
 }
 
+/// Declarative runtime-pack metadata for renderer plugins.
+///
+/// Third-party renderers can advertise their OpenGL library name, environment
+/// flags, supported ABIs, Android API range and LWJGL version range either in
+/// the runtime manifest (`packs.json` / `renderer/<id>/...` flat entries) or
+/// directly from `Renderer.Custom` via [`LaunchPrepareRequest`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RendererMetadata {
+    /// OpenGL library filename loaded by LWJGL (`-Dorg.lwjgl.opengl.libname`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library: Option<String>,
+    /// Extra environment variables injected when this renderer is selected.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env: BTreeMap<String, String>,
+    /// Supported Android ABIs (e.g. `["arm64-v8a"]`). Empty means any ABI.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub abis: Vec<String>,
+    /// Minimum Android API level. `None` means no minimum.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_api: Option<u32>,
+    /// Maximum Android API level. `None` means no maximum.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_api: Option<u32>,
+    /// Minimum LWJGL version (numeric dotted, e.g. `"3.3"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_lwjgl: Option<String>,
+    /// Maximum LWJGL version (numeric dotted, e.g. `"3.4"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_lwjgl: Option<String>,
+}
+
+impl RendererMetadata {
+    pub fn is_empty(&self) -> bool {
+        self.library.as_deref().is_none_or(str::is_empty)
+            && self.env.is_empty()
+            && self.abis.is_empty()
+            && self.min_api.is_none()
+            && self.max_api.is_none()
+            && self.min_lwjgl.as_deref().is_none_or(str::is_empty)
+            && self.max_lwjgl.as_deref().is_none_or(str::is_empty)
+    }
+
+    /// Combines manifest metadata with a host-provided override; non-empty
+    /// override fields win while environment variables merge key-by-key.
+    pub fn merged_with(&self, override_meta: &RendererMetadata) -> Self {
+        let mut out = self.clone();
+        if let Some(library) = override_meta.library.as_deref().filter(|v| !v.is_empty()) {
+            out.library = Some(library.to_string());
+        }
+        for (key, value) in &override_meta.env {
+            out.env.insert(key.clone(), value.clone());
+        }
+        if !override_meta.abis.is_empty() {
+            out.abis = override_meta.abis.clone();
+        }
+        if override_meta.min_api.is_some() {
+            out.min_api = override_meta.min_api;
+        }
+        if override_meta.max_api.is_some() {
+            out.max_api = override_meta.max_api;
+        }
+        if let Some(value) = override_meta.min_lwjgl.as_deref().filter(|v| !v.is_empty()) {
+            out.min_lwjgl = Some(value.to_string());
+        }
+        if let Some(value) = override_meta.max_lwjgl.as_deref().filter(|v| !v.is_empty()) {
+            out.max_lwjgl = Some(value.to_string());
+        }
+        out
+    }
+
+    /// Returns `Some(reason)` when this renderer cannot run on the given
+    /// platform / LWJGL version.
+    pub fn incompatibility(
+        &self,
+        abi: Option<&str>,
+        android_api: Option<u32>,
+        lwjgl_version: Option<&str>,
+    ) -> Option<String> {
+        if !self.abis.is_empty() {
+            if let Some(abi) = abi.map(normalize_abi).filter(|v| !v.is_empty()) {
+                if !self
+                    .abis
+                    .iter()
+                    .any(|candidate| normalize_abi(candidate) == abi)
+                {
+                    return Some(format!("ABI {abi} not supported by renderer"));
+                }
+            }
+        }
+        if let (Some(min), Some(api)) = (self.min_api, android_api) {
+            if api < min {
+                return Some(format!("Android API {api} < required {min}"));
+            }
+        }
+        if let (Some(max), Some(api)) = (self.max_api, android_api) {
+            if api > max {
+                return Some(format!("Android API {api} > supported {max}"));
+            }
+        }
+        if let Some(current) = lwjgl_version.filter(|v| !v.is_empty()) {
+            if let Some(min) = self.min_lwjgl.as_deref().filter(|v| !v.is_empty()) {
+                if !version_at_least(current, min) {
+                    return Some(format!("LWJGL {current} < required {min}"));
+                }
+            }
+            if let Some(max) = self.max_lwjgl.as_deref().filter(|v| !v.is_empty()) {
+                if !version_within_max_series(current, max) {
+                    return Some(format!("LWJGL {current} > supported {max}"));
+                }
+            }
+        }
+        None
+    }
+}
+
+fn normalize_abi(value: &str) -> String {
+    let lowered = value.trim().to_ascii_lowercase();
+    match lowered.as_str() {
+        "arm64" | "aarch64" | "arm64-v8a" => "arm64-v8a".to_string(),
+        "x64" | "x86-64" | "x86_64" => "x86_64".to_string(),
+        _ => lowered,
+    }
+}
+
+fn version_key(value: &str) -> Vec<u64> {
+    value
+        .trim()
+        .split('.')
+        .map(|part| {
+            part.chars()
+                .take_while(char::is_ascii_digit)
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0)
+        })
+        .collect()
+}
+
+fn version_at_least(current: &str, minimum: &str) -> bool {
+    let current = version_key(current);
+    let minimum = version_key(minimum);
+    let len = current.len().max(minimum.len());
+    for index in 0..len {
+        let left = current.get(index).copied().unwrap_or(0);
+        let right = minimum.get(index).copied().unwrap_or(0);
+        if left != right {
+            return left > right;
+        }
+    }
+    true
+}
+
+/// `maximum` with fewer components acts as a series bound: `3.4` accepts any
+/// `3.4.x`, while `3.4.2` also caps the patch component.
+fn version_within_max_series(current: &str, maximum: &str) -> bool {
+    let current = version_key(current);
+    let maximum = version_key(maximum);
+    let len = maximum.len().max(1);
+    for index in 0..len {
+        let left = current.get(index).copied().unwrap_or(0);
+        let right = maximum.get(index).copied().unwrap_or(0);
+        if left != right {
+            return left < right;
+        }
+    }
+    true
+}
+
 /// Android runtime overlay applied to [`LaunchInputs`] before compilation.
 ///
 /// Replaces desktop Linux LWJGL jars/natives with ADR-2 extracted Android
@@ -226,6 +395,8 @@ pub struct AndroidRuntimeOverlay {
     pub renderer: Option<String>,
     /// Explicit OpenGL library filename override (defaults based on `renderer`).
     pub renderer_lib: Option<String>,
+    /// Extra environment entries declared by renderer pack metadata.
+    pub renderer_env: BTreeMap<String, String>,
 }
 
 /// Returns `true` when a classpath entry points to a desktop `org.lwjgl` jar
@@ -385,6 +556,12 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
         inputs
             .extra_env
             .insert("OPENCORE_RENDERER".to_string(), key.clone());
+        for (env_key, env_value) in &overlay.renderer_env {
+            inputs
+                .extra_env
+                .entry(env_key.clone())
+                .or_insert_with(|| env_value.clone());
+        }
         if let Some(lib_name) = overlay.renderer_lib.as_deref().or(default_lib) {
             inputs
                 .extra_env
@@ -411,6 +588,17 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
         inputs
             .extra_jvm_args
             .push("-Dorg.lwjgl.glfw.libname=opencore_glfw".to_string());
+    }
+    // Minecraft 26.3+ uses lwjgl-sdl; point it at the extracted SDL3 native pack.
+    if !inputs
+        .jvm_args
+        .iter()
+        .chain(inputs.extra_jvm_args.iter())
+        .any(|arg| arg.starts_with("-Dorg.lwjgl.sdl.libname="))
+    {
+        inputs
+            .extra_jvm_args
+            .push("-Dorg.lwjgl.sdl.libname=libSDL3.so".to_string());
     }
     // The x86_64 dev JRE universal archive ships an arm64 jspawnhelper; use
     // the direct fork launch mechanism so ProcessBuilder does not invoke it.
@@ -706,6 +894,79 @@ mod tests {
             Some("custom")
         );
         assert!(!plan.env.contains_key("LIBGL_NAME"));
+    }
+
+    #[test]
+    fn renderer_metadata_applies_env_library_and_checks_platform() {
+        let metadata = RendererMetadata {
+            library: Some("libcustom.so".to_string()),
+            env: BTreeMap::from([("CUSTOM_FLAG".to_string(), "yes".to_string())]),
+            abis: vec!["arm64-v8a".to_string()],
+            min_api: Some(31),
+            max_api: Some(36),
+            min_lwjgl: Some("3.3".to_string()),
+            max_lwjgl: Some("3.4.2".to_string()),
+        };
+        assert!(metadata
+            .incompatibility(Some("x86_64"), Some(34), Some("3.4.3"))
+            .is_some());
+        assert!(metadata
+            .incompatibility(Some("arm64-v8a"), Some(30), Some("3.4.3"))
+            .is_some());
+        assert!(metadata
+            .incompatibility(Some("arm64-v8a"), Some(34), Some("3.4.3"))
+            .is_some());
+        assert!(metadata
+            .incompatibility(Some("arm64-v8a"), Some(34), Some("3.4"))
+            .is_none());
+        let series_bound = RendererMetadata {
+            max_lwjgl: Some("3.4".to_string()),
+            ..metadata.clone()
+        };
+        assert!(series_bound
+            .incompatibility(Some("arm64-v8a"), Some(34), Some("3.4.3"))
+            .is_none());
+        assert!(series_bound
+            .incompatibility(Some("arm64-v8a"), Some(34), Some("3.5.0"))
+            .is_some());
+
+        let merged = metadata.merged_with(&RendererMetadata {
+            library: Some("libhost.so".to_string()),
+            env: BTreeMap::from([("HOST_FLAG".to_string(), "1".to_string())]),
+            ..RendererMetadata::default()
+        });
+        assert_eq!(merged.library.as_deref(), Some("libhost.so"));
+        assert_eq!(
+            merged.env.get("CUSTOM_FLAG").map(String::as_str),
+            Some("yes")
+        );
+        assert_eq!(merged.env.get("HOST_FLAG").map(String::as_str), Some("1"));
+        assert_eq!(merged.abis, vec!["arm64-v8a".to_string()]);
+
+        let mut inputs = sample_inputs();
+        apply_android_runtime_overlay(
+            &mut inputs,
+            &AndroidRuntimeOverlay {
+                renderer: Some("mygles".to_string()),
+                renderer_lib: Some("libcustom.so".to_string()),
+                renderer_env: BTreeMap::from([("CUSTOM_FLAG".to_string(), "yes".to_string())]),
+                ..AndroidRuntimeOverlay::default()
+            },
+        );
+        let plan = compile_launch_plan(&inputs).unwrap();
+        assert_eq!(
+            plan.env.get("LIBGL_NAME").map(String::as_str),
+            Some("libcustom.so")
+        );
+        assert_eq!(plan.env.get("CUSTOM_FLAG").map(String::as_str), Some("yes"));
+        assert!(plan
+            .jvm_args
+            .iter()
+            .any(|arg| arg == "-Dorg.lwjgl.opengl.libname=libcustom.so"));
+        assert!(plan
+            .jvm_args
+            .iter()
+            .any(|arg| arg == "-Dorg.lwjgl.sdl.libname=libSDL3.so"));
     }
 
     #[test]

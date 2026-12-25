@@ -8,3 +8,4 @@ description = "Android runtime overlay discovery across extracted runtime packs.
 
 [dependencies]
 opencore-launch = { workspace = true }
+serde_json = { workspace = true }

@@ -1,6 +1,7 @@
 package io.opencore.core
 
 import android.content.Context
+import android.os.Build
 import android.view.Surface
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -261,15 +262,20 @@ private class RuntimePacksImpl(
             Renderer.Turnip,
         ).distinct()
         for (renderer in candidates) {
-            val pack = rendererPack(renderer) ?: continue
-            if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
-            prefetch(pack)
-            if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
+            val pack = rendererPackId(renderer)
+            if (pack != null) {
+                if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
+                prefetch(pack)
+                if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
+                continue
+            }
+            val key = rendererPackKey(renderer) ?: continue
+            if (ensureCustomRendererPack(key)) return renderer
         }
         return null
     }
 
-    private fun rendererPack(renderer: Renderer): RuntimePacks.PackId? = when (renderer) {
+    private fun rendererPackId(renderer: Renderer): RuntimePacks.PackId? = when (renderer) {
         Renderer.MobileGlues -> RuntimePacks.PackId.RENDERER_MOBILEGLUES
         Renderer.Gl4es -> RuntimePacks.PackId.RENDERER_GL4ES
         Renderer.Angle -> RuntimePacks.PackId.RENDERER_ANGLE
@@ -278,12 +284,41 @@ private class RuntimePacksImpl(
         is Renderer.Custom -> null
     }
 
+    private fun rendererPackKey(renderer: Renderer): String? = when (renderer) {
+        is Renderer.Custom -> renderer.id.trim()
+            .takeIf { id ->
+                id.isNotEmpty() && id.length <= 48 &&
+                    id.none { ch -> !(ch.isLetterOrDigit() || ch == '-' || ch == '_' || ch == '.') }
+            }
+            ?.let { "renderer-$it" }
+        else -> rendererPackId(renderer)?.let(::packKey)
+    }
+
+    private suspend fun ensureCustomRendererPack(key: String): Boolean {
+        val runtimeRoot = File(context.filesDir, "runtime")
+        return try {
+            withContext(Dispatchers.IO) {
+                Native.nativeEnsureRuntimePack(
+                    runtimeRoot.absolutePath,
+                    key,
+                    File(runtimeRoot, "packs.json").absolutePath,
+                    sources.joinToString("\n"),
+                )
+            }
+            true
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            false
+        }
+    }
+
     private fun packKey(pack: RuntimePacks.PackId): String = when (pack) {
         RuntimePacks.PackId.JRE_17 -> "jre-17"
         RuntimePacks.PackId.JRE_21 -> "jre-21"
         RuntimePacks.PackId.JRE_25 -> "jre-25"
         RuntimePacks.PackId.LWJGL_3_3 -> "lwjgl-3.3"
         RuntimePacks.PackId.LWJGL_3_4 -> "lwjgl-3.4"
+        RuntimePacks.PackId.LWJGL_3_4_3 -> "lwjgl-3.4.3"
         RuntimePacks.PackId.RENDERER_MOBILEGLUES -> "renderer-mobileglues"
         RuntimePacks.PackId.RENDERER_ZINK -> "renderer-zink"
         RuntimePacks.PackId.RENDERER_ANGLE -> "renderer-angle"
@@ -304,6 +339,21 @@ private data class DecodedPlan(
     val gameArgs: List<String>,
     val env: List<String>,
 )
+
+private fun rendererMetadataJson(metadata: RendererMetadata?): String {
+    if (metadata == null) return "null"
+    val entries = mutableListOf<Pair<String, String>>()
+    metadata.library?.let { entries += "library" to Json.str(it) }
+    if (metadata.env.isNotEmpty()) {
+        entries += "env" to Json.obj(metadata.env.map { (key, value) -> key to Json.str(value) })
+    }
+    if (metadata.abis.isNotEmpty()) entries += "abis" to Json.array(metadata.abis)
+    metadata.minApi?.let { entries += "minApi" to it.toString() }
+    metadata.maxApi?.let { entries += "maxApi" to it.toString() }
+    metadata.minLwjgl?.let { entries += "minLwjgl" to Json.str(it) }
+    metadata.maxLwjgl?.let { entries += "maxLwjgl" to Json.str(it) }
+    return Json.obj(entries)
+}
 
 private class LaunchHandleImpl(
     private val context: Context,
@@ -351,6 +401,14 @@ private class LaunchHandleImpl(
                 Renderer.Turnip -> "turnip"
                 is Renderer.Custom -> r.id
             }
+            val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
+            val extraJvmArgs = if (config.optimizer != null &&
+                config.jvmArgs.none { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }
+            ) {
+                config.jvmArgs + Optimizer.jvmArgs(context, config.optimizer)
+            } else {
+                config.jvmArgs
+            }
             val request = Json.obj(
                 listOf(
                     "root" to Json.str(context.filesDir.absolutePath),
@@ -365,8 +423,11 @@ private class LaunchHandleImpl(
                     ),
                     "nativeLibraryDir" to Json.str(context.applicationInfo.nativeLibraryDir),
                     "renderer" to Json.str(rendererKey),
+                    "rendererMetadata" to rendererMetadataJson(optimizerRequested),
+                    "platformAbi" to Json.str(Build.SUPPORTED_ABIS.firstOrNull() ?: ""),
+                    "androidApi" to Build.VERSION.SDK_INT.toString(),
                     "allowRendererFallback" to (if (config.allowRendererFallback) "true" else "false"),
-                    "extraJvmArgs" to Json.array(config.jvmArgs),
+                    "extraJvmArgs" to Json.array(extraJvmArgs),
                     "extraGameArgs" to "[]",
                     "extraEnv" to Json.obj(config.extraEnv.map { (key, value) -> key to Json.str(value) }),
                     "memoryMb" to "null",

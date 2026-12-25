@@ -61,9 +61,11 @@ run in the isolated `:opencore_processor` process.
   bounded concurrency, and reports per-pack failures through `status` without
   throwing
 - `RuntimePacks.prefetchRenderer(preferred): Renderer?` — ensures the preferred
-  renderer, falling back through `MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`
+  renderer (including `Renderer.Custom`, whose pack key is `renderer-<id>`),
+  falling back through `MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`
 - `RuntimePacks.status: StateFlow<Map<PackId, PackState>>`
 - `PackId`: `JRE_17`, `JRE_21`, `JRE_25`, `LWJGL_3_3`, `LWJGL_3_4`,
+  `LWJGL_3_4_3` (Minecraft 26.3+ with `lwjgl-sdl`),
   `RENDERER_MOBILEGLUES`, `RENDERER_GL4ES`, `RENDERER_ANGLE`, `RENDERER_ZINK`,
   `RENDERER_TURNIP`, `OPENAL`, `SDL3`, `JNA`, `LIBJSOUND`
 - `PackState`: `NotDownloaded`, `Downloading(downloadedBytes, totalBytes)`,
@@ -76,10 +78,30 @@ manifest URLs at runtime.
 
 ## Launching and rendering
 
-- `Renderer`: `MobileGlues`, `Gl4es` (ships NG-GL4ES/Krypton Wrapper), `Angle`, `Zink`, `Turnip`, `Custom(id)`
-- `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), gameDirectory = null, extraEnv = emptyMap())`
+- `Renderer`: `MobileGlues`, `Gl4es` (ships NG-GL4ES/Krypton Wrapper), `Angle`, `Zink`, `Turnip`,
+  `Custom(id, metadata = null)`
+  - `RendererMetadata`: optional `library` (OpenGL `.so` filename), `env`
+    (extra environment variables), `abis` (supported ABIs such as
+    `arm64-v8a` / `x86_64`), `minApi` / `maxApi`, `minLwjgl` / `maxLwjgl`.
+    `Custom.metadata` overrides manifest metadata for the requested renderer;
+    incompatible ABIs/API/LWJGL versions are skipped (and fall back when
+    `allowRendererFallback` is enabled).
+  - Custom renderer packs can be declared in `packs.json` with
+    `"id": "renderer-<id>"` and a `"renderer": { "library": "...", "env": {...},
+    "abis": [...], "minApi": 29, "minLwjgl": "3.3", "maxLwjgl": "3.4" }` block,
+    or in the flat manifest with keys `renderer/<id>/<path>` (a single `.so` is
+    inferred as the OpenGL library). Extraction writes `renderer-metadata.json`
+    beside the pack so launch prep can validate it without reloading manifests.
+- `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
+  - `optimizer = OptimizerConfig(...)` extracts the bundled
+    `:opencore-optimizer` Java agent and appends `-javaagent:...` to the game
+    JVM unless the host already added that agent to `jvmArgs`. Hosts that build
+    their own command line can call `Optimizer.jvmArgs(context, config)`.
+    `OptimizerConfig(headless = true, lwjglNoChecks = true, parallelism = null,
+    verbose = false)`; `parallelism = null` picks a CPU-aware value, `0`
+    disables tuning and `1..64` sets `ForkJoinPool.commonPool` explicitly.
   - Startup recommendation for hosts whose jars are locally trusted and
     SHA-verified: pass `jvmArgs = listOf("-XX:+UnlockDiagnosticVMOptions",
     "-XX:-BytecodeVerificationRemote")`. It skips remote bytecode verification

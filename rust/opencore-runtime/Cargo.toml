@@ -9,6 +9,7 @@ description = "CAS runtime pack catalog, verification and download/extract manag
 [dependencies]
 opencore-download = { workspace = true }
 opencore-extract = { workspace = true }
+opencore-launch = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

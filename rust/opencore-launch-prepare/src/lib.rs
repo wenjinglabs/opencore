@@ -8,10 +8,13 @@ use serde::{Deserialize, Serialize};
 use opencore_instance::InstanceScanner;
 pub use opencore_java::{default_java_major, discover_extracted_java, mc_version_at_least};
 use opencore_launch::{
-    apply_android_runtime_overlay, compile_launch_plan, AccountInfo, LaunchPlan,
+    apply_android_runtime_overlay, compile_launch_plan, AccountInfo, LaunchPlan, RendererMetadata,
 };
 use opencore_orchestrator_types::{LaunchProfileFile, OrchestratorError};
-pub use opencore_overlay::discover_android_runtime_overlay;
+pub use opencore_overlay::{
+    discover_android_runtime_overlay, discover_android_runtime_overlay_with_options,
+    AndroidOverlayOptions,
+};
 pub use opencore_runtime_packs::{
     ensure_runtime_pack, ensure_runtime_pack_from_sources, ensure_runtime_packs_from_sources,
     RuntimePackEnsureResult,
@@ -43,6 +46,15 @@ pub struct LaunchPrepareRequest {
     pub memory_mb: Option<u32>,
     #[serde(default)]
     pub resolution: Option<(u32, u32)>,
+    /// Optional renderer metadata supplied by `Renderer.Custom` (host override).
+    #[serde(default)]
+    pub renderer_metadata: Option<RendererMetadata>,
+    /// Device ABI (e.g. `arm64-v8a`) used to validate renderer requirements.
+    #[serde(default)]
+    pub platform_abi: Option<String>,
+    /// Android API level used to validate renderer requirements.
+    #[serde(default)]
+    pub android_api: Option<u32>,
 }
 
 fn default_true() -> bool {
@@ -129,13 +141,20 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         Some(version.to_string())
     });
     let prefer_lwjgl_34 = mc_version_at_least(&metadata.mc_version, "26.1");
-    if let Some(overlay) = discover_android_runtime_overlay(
+    let prefer_lwjgl_343 = mc_version_at_least(&metadata.mc_version, "26.3");
+    if let Some(overlay) = discover_android_runtime_overlay_with_options(
         &runtime_root,
         Path::new(&java_binary),
         request.renderer.as_deref(),
         request.allow_renderer_fallback,
         jna_version.as_deref(),
-        prefer_lwjgl_34,
+        &AndroidOverlayOptions {
+            prefer_lwjgl_34,
+            prefer_lwjgl_343,
+            platform_abi: request.platform_abi.clone(),
+            android_api: request.android_api,
+            host_renderer_metadata: request.renderer_metadata.clone(),
+        },
     ) {
         if let Some(bin_dir) = Path::new(&java_binary).parent() {
             let jre_home = if bin_dir.file_name().and_then(|n| n.to_str()) == Some("bin") {

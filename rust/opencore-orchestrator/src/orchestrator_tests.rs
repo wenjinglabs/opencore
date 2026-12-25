@@ -2,7 +2,7 @@ use super::*;
 use opencore_download::Downloader;
 use opencore_extract::ExtractOptions;
 use opencore_instance::InstanceMetadata;
-use opencore_launch::AccountInfo;
+use opencore_launch::{AccountInfo, RendererMetadata};
 use opencore_loaders::LoaderDistribution;
 use opencore_loaders::ResolvedProcessor;
 use opencore_mojang::PlatformTarget;
@@ -251,6 +251,9 @@ fn prepare_request(root: &Path) -> LaunchPrepareRequest {
         extra_env: BTreeMap::new(),
         memory_mb: Some(1024),
         resolution: None,
+        renderer_metadata: None,
+        platform_abi: None,
+        android_api: None,
     }
 }
 
@@ -946,6 +949,9 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         extra_env: BTreeMap::new(),
         memory_mb: Some(1536),
         resolution: Some((1280, 720)),
+        renderer_metadata: None,
+        platform_abi: None,
+        android_api: None,
     };
     let plan = prepare_launch(&request).unwrap();
     assert!(Path::new(&plan.java_binary).ends_with(Path::new("jre-17").join("bin").join("java")));
@@ -1163,6 +1169,142 @@ fn lwjgl_overlay_prefers_matching_runtime_line_and_java_major() {
     let new = discover_android_runtime_overlay(&root, &java, None, false, None, true).unwrap();
     assert!(new.lwjgl_jars.iter().any(|p| p.contains("lwjgl-3.4")));
     assert!(!new.lwjgl_jars.iter().any(|p| p.contains("lwjgl-3.3")));
+
+    fs::create_dir_all(extracted.join("lwjgl-3.4.3/natives/arm64-v8a")).unwrap();
+    fs::write(extracted.join("lwjgl-3.4.3/lwjgl-sdl.jar"), b"jar").unwrap();
+    let newest = discover_android_runtime_overlay_with_options(
+        &root,
+        &java,
+        None,
+        false,
+        None,
+        &AndroidOverlayOptions {
+            prefer_lwjgl_34: true,
+            prefer_lwjgl_343: true,
+            ..AndroidOverlayOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(newest
+        .lwjgl_jars
+        .iter()
+        .any(|p| p.ends_with("lwjgl-sdl.jar")));
+    assert!(!newest.lwjgl_jars.iter().any(|p| p.ends_with("marker.jar")));
+}
+
+#[test]
+fn custom_renderer_metadata_controls_env_library_and_compatibility() {
+    let dir = TestDir::new();
+    let root = dir.0.join("runtime");
+    let extracted = root.join("extracted");
+    let custom_dir = extracted.join("renderer-mygles");
+    fs::create_dir_all(&custom_dir).unwrap();
+    fs::write(custom_dir.join("libmygles.so"), b"so").unwrap();
+    let metadata = serde_json::json!({
+        "library": "libmygles.so",
+        "env": {"MYGLES_MODE": "fast"},
+        "abis": ["arm64-v8a"],
+        "minApi": 31,
+        "minLwjgl": "3.3",
+        "maxLwjgl": "3.4"
+    });
+    fs::write(
+        custom_dir.join("renderer-metadata.json"),
+        metadata.to_string(),
+    )
+    .unwrap();
+    let java = dir.0.join("missing/bin/java");
+    let options = AndroidOverlayOptions {
+        prefer_lwjgl_34: true,
+        prefer_lwjgl_343: false,
+        platform_abi: Some("arm64-v8a".to_string()),
+        android_api: Some(34),
+        host_renderer_metadata: None,
+    };
+    let overlay = discover_android_runtime_overlay_with_options(
+        &root,
+        &java,
+        Some("mygles"),
+        false,
+        None,
+        &options,
+    )
+    .unwrap();
+    assert_eq!(overlay.renderer.as_deref(), Some("mygles"));
+    assert_eq!(overlay.renderer_lib.as_deref(), Some("libmygles.so"));
+    assert_eq!(
+        overlay.renderer_env.get("MYGLES_MODE").map(String::as_str),
+        Some("fast")
+    );
+
+    let bad_abi = AndroidOverlayOptions {
+        platform_abi: Some("x86_64".to_string()),
+        ..options.clone()
+    };
+    assert!(discover_android_runtime_overlay_with_options(
+        &root,
+        &java,
+        Some("mygles"),
+        false,
+        None,
+        &bad_abi,
+    )
+    .is_none());
+
+    let low_api = AndroidOverlayOptions {
+        android_api: Some(29),
+        ..options.clone()
+    };
+    assert!(discover_android_runtime_overlay_with_options(
+        &root,
+        &java,
+        Some("mygles"),
+        false,
+        None,
+        &low_api,
+    )
+    .is_none());
+
+    // Incompatible requested renderer falls back through the built-in matrix.
+    fs::create_dir_all(extracted.join("renderer-mobileglues")).unwrap();
+    fs::write(
+        extracted.join("renderer-mobileglues/libmobileglues.so"),
+        b"so",
+    )
+    .unwrap();
+    let fallback = discover_android_runtime_overlay_with_options(
+        &root,
+        &java,
+        Some("mygles"),
+        true,
+        None,
+        &low_api,
+    )
+    .unwrap();
+    assert_eq!(fallback.renderer.as_deref(), Some("mobileglues"));
+
+    let host_override = AndroidOverlayOptions {
+        host_renderer_metadata: Some(RendererMetadata {
+            library: Some("libhost.so".to_string()),
+            env: std::collections::BTreeMap::from([("HOST_FLAG".to_string(), "1".to_string())]),
+            ..RendererMetadata::default()
+        }),
+        ..options
+    };
+    let overridden = discover_android_runtime_overlay_with_options(
+        &root,
+        &java,
+        Some("mygles"),
+        false,
+        None,
+        &host_override,
+    )
+    .unwrap();
+    assert_eq!(overridden.renderer_lib.as_deref(), Some("libhost.so"));
+    assert_eq!(
+        overridden.renderer_env.get("HOST_FLAG").map(String::as_str),
+        Some("1")
+    );
 }
 
 #[tokio::test]
