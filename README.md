@@ -53,6 +53,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | `native/` | Clean-room C11 runtime bridge (`libopencore_bridge.so`, TTS shim, external LWJGL3 ABI shim) |
 | `:opencore` | Pure Kotlin public API (`io.opencore.core`), `Flow`/`suspend` bindings, `FliteTts` |
 | `:opencore-compose` | Optional `MinecraftSurface` composable & edge-to-edge cutout fullscreen helper |
+| `:opencore-controls` | Optional on-screen touch controls + IME bar library (`io.opencore.controls.GameControlsOverlay`) |
 | `:sample` | Minimal end-to-end sample launcher app |
 
 ## Roadmap

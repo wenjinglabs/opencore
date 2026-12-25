@@ -54,6 +54,7 @@ kotlin {
 dependencies {
     implementation(project(":opencore"))
     implementation(project(":opencore-compose"))
+    implementation(project(":opencore-controls"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.ui)

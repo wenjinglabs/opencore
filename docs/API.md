@@ -95,11 +95,19 @@ Optional `:opencore-compose` artifact:
 - `MinecraftSurface(handle, modifier, avoidBottomGestureBar = true)` — provides
   the `SurfaceView` and forwards touch, keyboard, Unicode char, and pointer
   events to the native bridge.
-- `GameControlsOverlay(modifier, initiallyVisible = true)` — on-screen touch
-  controls (WASD, sprint/sneak/jump, mine/use mouse buttons, inventory, Escape,
-  chat) plus an IME text bar forwarding committed input to the game. Stack it
-  after `MinecraftSurface` in a `Box`.
 - `enableCutoutFullscreen(activity)` — edge-to-edge cutout fullscreen helper.
+
+Optional `:opencore-controls` artifact (hosts can use it independently of
+`:opencore-compose`):
+
+- `io.opencore.controls.GameControlsOverlay(modifier, initiallyVisible = true)`
+  — on-screen touch controls (WASD, sprint/sneak/jump, mine/use mouse buttons,
+  inventory, Escape, chat) plus an IME text bar forwarding committed input to
+  the game. Stack it after `MinecraftSurface` in a `Box`.
+- Compatibility: the old `io.opencore.compose.GameControlsOverlay` remains as a
+  deprecated forwarding alias in `:opencore-compose` for 1.x; new code should
+  import `io.opencore.controls.GameControlsOverlay` and depend on
+  `io.opencore:opencore-controls`.
 
 ## Events
 

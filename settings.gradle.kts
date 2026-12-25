@@ -27,4 +27,5 @@ dependencyResolutionManagement {
 rootProject.name = "opencore"
 include(":opencore")
 include(":opencore-compose")
+include(":opencore-controls")
 include(":sample")

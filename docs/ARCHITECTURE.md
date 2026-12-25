@@ -16,7 +16,8 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | **FFI Layer** | `rust/opencore-ffi` | Thin JNI boundary exporting `libopencore.so` (`arm64-v8a`) | Business logic duplication |
 | **Native Runtime Bridge** | `native/` | Clean-room C11 glue compiled via CMake (`-Wall -Wextra -Werror`): in-process JVM launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`) with Java 17+ JPMS flag translation, sequential `URLClassLoader`-isolated Forge/NeoForge processor batch runner (`nativeRunProcessors`), Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL 1.4/1.5 ES3 context/surface bridge, input ring buffer, clean-room 4-symbol `NarratorLinux` → Android `TextToSpeech` shim, and external Android LWJGL3 ABI compatibility entry | Any GPL/AGPL/LGPL source code; bundling external JRE/LWJGL/renderer binaries |
 | **Android Kotlin Shell** | `:opencore` (`1,049` LOC, target `< 1,500`) | Public `io.opencore.core` API (`Flow` / `suspend`), JNI forwarding, internal `:opencore_processor` Binder service, `Context` / `Surface` / `TextToSpeech` handoff | Any UI (`Activity`, `Toast`, `Compose` including `compose.runtime`), OkHttp, Ktor, Room, KSP, Gson, Apache Commons |
-| **Optional Compose UI** | `:opencore-compose` | `MinecraftSurface` (`SurfaceView` + touch/key/gamepad input forwarding + edge-to-edge cutout fullscreen + navigation bar safe area) | Reverse coupling into `:opencore` |
+| **Optional Compose UI** | `:opencore-compose` | `MinecraftSurface` (`SurfaceView` + touch/key/gamepad input forwarding + edge-to-edge cutout fullscreen + navigation bar safe area); deprecated `GameControlsOverlay` forwarding alias | Reverse coupling into `:opencore` |
+| **Optional Controls UI** | `:opencore-controls` | `io.opencore.controls.GameControlsOverlay` (on-screen WASD/action buttons, mouse buttons, inventory/Escape/chat, IME text bar); depends on `:opencore` + Compose Foundation/UI, independent from `:opencore-compose` | Reverse coupling into `:opencore`; host-specific Miuix/Material components |
 
 ---
 
@@ -62,5 +63,5 @@ cargo test --manifest-path rust/Cargo.toml
 
 # Purity & license gate + Android builds
 bash scripts/gate_core_purity.sh
-./gradlew :opencore:assembleRelease :opencore:test :opencore-compose:assembleRelease :sample:assembleDebug
+./gradlew :opencore:assembleRelease :opencore:test :opencore-compose:assembleRelease :opencore-controls:assembleRelease :sample:assembleDebug
 ```
