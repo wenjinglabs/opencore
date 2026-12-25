@@ -25,7 +25,7 @@ login is enabled by the host (the library never ships an OAuth client).
 - `Auth.offline(name)` — synchronous offline account
 - `Auth.microsoft(context)` / `Auth.refresh(account)` — Microsoft OAuth shape is
   reserved for hosts providing `microsoftClientId`; the OAuth flow is deferred
-  in 1.0 (ADR-11) and currently throws `UnsupportedOperationException`
+  in 1.0 and currently throws `UnsupportedOperationException`
 - `Auth.listSaved()` / `save(account)` / `remove(account)`
 
 Credential fields on `Account.Microsoft` are masked in `toString()` and must not
@@ -38,8 +38,11 @@ be logged by hosts.
   - `mcVersion` supports Minecraft 1.20.1+; Java 17/21/25 is selected from the
     version metadata or MC version.
 - `Installer.installModpack(mrpack): Flow<InstallEvent>` — installs the pack's
-  base Minecraft version and loader (Fabric/Forge/NeoForge), then verifies and
+  base Minecraft version and loader (Fabric/Forge/NeoForge), then validates and
   applies the `.mrpack` files/overrides under the pack's `versionId` instance.
+  File downloads require HTTPS Modrinth CDN URLs (`cdn.modrinth.com` /
+  `cdn-raw.modrinth.com`), verify file size + SHA-1 + SHA-512, and skip files
+  whose existing local copy already matches on reinstall.
 - `Installer.listInstalled(): List<InstalledVersion>`
 - `Installer.remove(versionId)`
 - `InstallEvent`: `Progress(phase, currentFile, downloadedBytes, totalBytes)`,
@@ -73,7 +76,7 @@ manifest URLs at runtime.
 
 ## Launching and rendering
 
-- `Renderer`: `MobileGlues`, `Gl4es`, `Angle`, `Zink`, `Turnip`, `Custom(id)`
+- `Renderer`: `MobileGlues`, `Gl4es` (ships NG-GL4ES/Krypton Wrapper), `Angle`, `Zink`, `Turnip`, `Custom(id)`
 - `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), gameDirectory = null, extraEnv = emptyMap())`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
