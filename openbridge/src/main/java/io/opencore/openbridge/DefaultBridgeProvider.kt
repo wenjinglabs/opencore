@@ -8,6 +8,7 @@ internal class DefaultBridgeProvider(
         Capability.DISPLAY -> host.handler(capability) is DisplayHandler
         Capability.SENSORS -> host.handler(capability) is SensorHandler
         Capability.INPUT -> host.handler(capability) is InputHandler
+        Capability.AUDIO -> host.handler(capability) is AudioHandler
         else -> host.handler(capability) != null
     }
 
@@ -44,5 +45,24 @@ internal class DefaultBridgeProvider(
             throw BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available")
         }
         (host.handler(Capability.INPUT) as InputHandler).vibrate(durationMs, amplitude)
+    }
+
+    override fun requestPermissions(permissions: Array<String>, callback: PermissionCallback) {
+        host.requestPermissions(permissions) { granted -> callback.onResult(granted) }
+    }
+
+    override fun openMicrophone(
+        listener: AudioListener,
+        sampleRate: Int,
+        channels: Int,
+    ): AudioHandle {
+        if (!supports(Capability.AUDIO)) {
+            throw BridgeException(BridgeException.NOT_AVAILABLE, "audio capability is not available")
+        }
+        return (host.handler(Capability.AUDIO) as AudioHandler).openMicrophone(
+            listener,
+            sampleRate,
+            channels,
+        )
     }
 }

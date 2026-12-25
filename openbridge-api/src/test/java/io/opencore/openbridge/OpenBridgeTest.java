@@ -130,4 +130,57 @@ public class OpenBridgeTest {
         assertThrows(IllegalArgumentException.class, () -> OpenBridge.vibrate(0L, 128));
         assertThrows(IllegalArgumentException.class, () -> OpenBridge.vibrate(10L, 256));
     }
+
+    @Test
+    public void delegatesPermissionsAndMicrophone() {
+        final PermissionCallback[] permissionCallback = new PermissionCallback[1];
+        final AudioListener[] audioListener = new AudioListener[1];
+        final boolean[] closed = new boolean[1];
+        BridgeProvider provider = new BridgeProvider() {
+            @Override
+            public boolean supports(String capability) {
+                return Capability.AUDIO.equals(capability);
+            }
+
+            @Override
+            public void requestPermissions(String[] permissions, PermissionCallback callback) {
+                assertEquals(1, permissions.length);
+                assertEquals(Permissions.RECORD_AUDIO, permissions[0]);
+                permissionCallback[0] = callback;
+            }
+
+            @Override
+            public AudioHandle openMicrophone(AudioListener listener, int sampleRate, int channels) {
+                assertEquals(16000, sampleRate);
+                assertEquals(1, channels);
+                audioListener[0] = listener;
+                return new AudioHandle() {
+                    @Override
+                    public void close() {
+                        closed[0] = true;
+                    }
+                };
+            }
+        };
+        currentProvider = provider;
+        OpenBridge.install(provider);
+
+        final boolean[] granted = new boolean[1];
+        OpenBridge.requestPermission(Permissions.RECORD_AUDIO, result -> granted[0] = result);
+        permissionCallback[0].onResult(true);
+        assertTrue(granted[0]);
+
+        final AudioChunk[] received = new AudioChunk[1];
+        AudioHandle handle = OpenBridge.openMicrophone(chunk -> received[0] = chunk, 16000, 1);
+        audioListener[0].onAudioData(new AudioChunk(123L, 16000, 1, new byte[] {1, 2, 3, 4}));
+        assertEquals(123L, received[0].getTimestampNanos());
+        assertEquals(4, received[0].getByteCount());
+        assertEquals(4, received[0].copyPcm().length);
+        handle.close();
+        assertTrue(closed[0]);
+
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.openMicrophone(chunk -> {}, 4000, 1));
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.openMicrophone(chunk -> {}, 44100, 3));
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.requestPermissions(new String[0], result -> {}));
+    }
 }

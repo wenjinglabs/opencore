@@ -137,9 +137,14 @@ implementations in the APK.
   - `inputDevices(): List<InputDeviceInfo>`
   - `hasVibrator(): Boolean`
   - `vibrate(durationMs, amplitude)` (duration `1..60000`, amplitude `-1` default or `0..255`)
+  - `requestPermissions(permissions, callback)` / `requestPermission(permission, callback)`
+  - `openMicrophone(listener, sampleRate, channels): AudioHandle` — signed 16-bit
+    little-endian PCM chunks; `sampleRate` `8000..192000`, `channels` `1` or `2`
+  - `Permissions.RECORD_AUDIO` / `CAMERA` / location constants
   - `install/uninstall(BridgeProvider)` for tests or custom hosts.
   - Capability ids: `display`, `sensors`, `input`, `audio`, `camera`, `media`,
-    `system` (current dynamic modules implement `display`, `sensors`, `input`).
+    `system` (current dynamic modules implement `display`, `sensors`, `input`,
+    `audio`).
   - The API jar is pure Java 8 with no Android imports. When openbridge is not
     present, `isAvailable` returns `false` and feature calls throw
     `BridgeException` (`NOT_AVAILABLE`, `MODULE_MISSING`, `DOWNLOAD_FAILED`,
@@ -152,7 +157,8 @@ implementations in the APK.
     and `requestPermissions(permissions, callback)`.
   - Capability handlers: `DisplayHandler.displayInfo()`,
     `SensorHandler.openSensors(listener, types...)`,
-    `InputHandler.inputDevices()` / `hasVibrator()` / `vibrate(durationMs, amplitude)`.
+    `InputHandler.inputDevices()` / `hasVibrator()` / `vibrate(durationMs, amplitude)`,
+    `AudioHandler.openMicrophone(listener, sampleRate, channels)`.
 - Manifest format (`format = 1`, `api = 1`), served by the host mirror:
   ```json
   {
@@ -182,18 +188,24 @@ implementations in the APK.
   | `display` | `1.0.0` | `1,938` B | `display` — resolution, DPI, refresh rate, supported modes |
   | `sensors` | `1.1.0` | `4,021` B | `sensors` — accelerometer, gyroscope, magnetic field, rotation vector, gravity, linear acceleration, light, proximity, pressure |
   | `input` | `1.0.0` | `2,049` B | `input` — input device enumeration (keyboard/mouse/gamepad) + vibration |
+  | `audio` | `1.0.0` | `3,810` B | `audio` — microphone PCM capture (16-bit little-endian) |
   Build runtime dex jars with
-  `./gradlew :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule`
+  `./gradlew :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule :openbridge-audio:buildDynamicModule`
   (`<module>/build/outputs/openbridge/*.jar`), then generate a CDN-ready folder
   with `python scripts/package_openbridge.py` (writes `build/openbridge-dist/`).
   Sensors and display need no runtime permission; the `openbridge` AAR manifest
-  declares the normal `VIBRATE` permission for haptics. Camera/microphone/location
-  modules will declare host permissions and route runtime requests through
-  `setPermissionRequester`.
+  declares the normal `VIBRATE` permission and the dangerous `RECORD_AUDIO`
+  permission for haptics/microphone. Microphone capture requires the host to
+  register `setPermissionRequester` so mods can call
+  `OpenBridge.requestPermissions(Permissions.RECORD_AUDIO, ...)`; if not granted
+  `openMicrophone` throws `PERMISSION_DENIED`. Camera/location modules will
+  follow the same permission-broker path.
 - Verification note: the Fabric 1.21.8 client path was validated end-to-end on a
   native x86_64 emulator with an R8-minified host: a test mod observed
-  `display=true sensors=true input=true`, `1080x1920 @ 60 Hz`, 9 input devices,
-  received accelerometer/gravity samples, and closed the sensor subscription.
+  `display=true sensors=true input=true audio=true`, `1080x1920 @ 60 Hz`, 9 input
+  devices, received accelerometer/gravity samples, requested `RECORD_AUDIO`
+  through the Android permission dialog, opened the microphone at `16000 Hz /
+  mono`, received 46 PCM chunks (94,208 bytes over 3 s), and closed both handles.
   Forge/NeoForge module exposure still needs a regression pass.
 
 ## Events

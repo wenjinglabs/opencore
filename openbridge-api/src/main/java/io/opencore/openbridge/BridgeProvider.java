@@ -33,4 +33,16 @@ public interface BridgeProvider {
                 BridgeException.NOT_AVAILABLE,
                 "input capability is not available");
     }
+
+    default void requestPermissions(String[] permissions, PermissionCallback callback) {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "permission broker is not available");
+    }
+
+    default AudioHandle openMicrophone(AudioListener listener, int sampleRate, int channels) {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "audio capability is not available");
+    }
 }

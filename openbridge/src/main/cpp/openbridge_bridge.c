@@ -28,8 +28,13 @@ static jmethodID g_art_close_sensors = NULL;
 static jmethodID g_art_input_devices = NULL;
 static jmethodID g_art_has_vibrator = NULL;
 static jmethodID g_art_vibrate = NULL;
+static jmethodID g_art_request_permissions = NULL;
+static jmethodID g_art_open_microphone = NULL;
+static jmethodID g_art_close_microphone = NULL;
 
 static pthread_mutex_t g_listener_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_audio_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_permission_lock = PTHREAD_MUTEX_INITIALIZER;
 
 typedef struct ListenerEntry {
     int handle;
@@ -44,6 +49,30 @@ typedef struct ListenerEntry {
 } ListenerEntry;
 
 static ListenerEntry *g_listeners = NULL;
+
+typedef struct AudioEntry {
+    int handle;
+    JavaVM *vm;
+    jobject listener; /* global ref in HotSpot */
+    jclass chunk_class;
+    jmethodID chunk_ctor;
+    jmethodID on_audio;
+    struct AudioEntry *next;
+} AudioEntry;
+
+static AudioEntry *g_audio_entries = NULL;
+
+typedef struct PermissionEntry {
+    int id;
+    JavaVM *vm;
+    jobject callback; /* global ref in HotSpot */
+    jclass callback_class;
+    jmethodID on_result;
+    struct PermissionEntry *next;
+} PermissionEntry;
+
+static PermissionEntry *g_permissions = NULL;
+static int g_next_permission_id = 1;
 
 static void clear_exception(JNIEnv *env) {
     if (env != NULL && (*env)->ExceptionCheck(env)) {
@@ -219,6 +248,169 @@ static void art_native_sensor_event(
     if (attached) (*vm)->DetachCurrentThread(vm);
 }
 
+static AudioEntry *find_audio_locked(int handle) {
+    AudioEntry *entry = g_audio_entries;
+    while (entry != NULL) {
+        if (entry->handle == handle) return entry;
+        entry = entry->next;
+    }
+    return NULL;
+}
+
+static void destroy_audio_entry(JNIEnv *env, AudioEntry *entry) {
+    if (entry == NULL) return;
+    if (env != NULL) {
+        if (entry->chunk_class != NULL) (*env)->DeleteGlobalRef(env, entry->chunk_class);
+        if (entry->listener != NULL) (*env)->DeleteGlobalRef(env, entry->listener);
+    }
+    free(entry);
+}
+
+static int init_audio_entry(JNIEnv *env, AudioEntry *entry, jobject listener) {
+    entry->listener = (*env)->NewGlobalRef(env, listener);
+    if (entry->listener == NULL) return 0;
+    jclass local_chunk = (*env)->FindClass(env, "io/opencore/openbridge/AudioChunk");
+    jclass local_listener = (*env)->FindClass(env, "io/opencore/openbridge/AudioListener");
+    if (local_chunk == NULL || local_listener == NULL) {
+        clear_exception(env);
+        if (local_chunk != NULL) (*env)->DeleteLocalRef(env, local_chunk);
+        if (local_listener != NULL) (*env)->DeleteLocalRef(env, local_listener);
+        return 0;
+    }
+    entry->chunk_class = (jclass)(*env)->NewGlobalRef(env, local_chunk);
+    entry->chunk_ctor = (*env)->GetMethodID(
+        env, local_chunk, "<init>", "(JII[B)V");
+    entry->on_audio = (*env)->GetMethodID(
+        env, local_listener, "onAudioData",
+        "(Lio/opencore/openbridge/AudioChunk;)V");
+    (*env)->DeleteLocalRef(env, local_chunk);
+    (*env)->DeleteLocalRef(env, local_listener);
+    if (entry->chunk_class == NULL || entry->chunk_ctor == NULL || entry->on_audio == NULL) {
+        clear_exception(env);
+        return 0;
+    }
+    return 1;
+}
+
+static void art_native_audio_data(
+    JNIEnv *art_env,
+    jclass clazz,
+    jint handle,
+    jlong timestamp_nanos,
+    jint sample_rate,
+    jint channels,
+    jbyteArray pcm) {
+    (void)clazz;
+    pthread_mutex_lock(&g_audio_lock);
+    AudioEntry *probe = find_audio_locked(handle);
+    JavaVM *vm = probe != NULL ? probe->vm : NULL;
+    pthread_mutex_unlock(&g_audio_lock);
+    if (vm == NULL) return;
+
+    JNIEnv *hs_env = NULL;
+    int attached = 0;
+    jint rc = (*vm)->GetEnv(vm, (void **)&hs_env, JNI_VERSION_1_6);
+    if (rc == JNI_EDETACHED) {
+        if ((*vm)->AttachCurrentThread(vm, &hs_env, NULL) != JNI_OK) return;
+        attached = 1;
+    }
+    if (hs_env == NULL) return;
+
+    pthread_mutex_lock(&g_audio_lock);
+    probe = find_audio_locked(handle);
+    jobject listener_pin = NULL;
+    jclass chunk_pin = NULL;
+    jmethodID ctor = NULL;
+    jmethodID on_audio = NULL;
+    if (probe != NULL) {
+        listener_pin = (*hs_env)->NewGlobalRef(hs_env, probe->listener);
+        chunk_pin = (jclass)(*hs_env)->NewGlobalRef(hs_env, probe->chunk_class);
+        ctor = probe->chunk_ctor;
+        on_audio = probe->on_audio;
+    }
+    pthread_mutex_unlock(&g_audio_lock);
+    if (listener_pin == NULL || chunk_pin == NULL) {
+        if (listener_pin != NULL) (*hs_env)->DeleteGlobalRef(hs_env, listener_pin);
+        if (chunk_pin != NULL) (*hs_env)->DeleteGlobalRef(hs_env, chunk_pin);
+        if (attached) (*vm)->DetachCurrentThread(vm);
+        return;
+    }
+
+    jsize length = pcm != NULL ? (*art_env)->GetArrayLength(art_env, pcm) : 0;
+    jbyte *buffer = NULL;
+    if (length > 0) {
+        buffer = (jbyte *)malloc((size_t)length);
+        if (buffer == NULL) {
+            (*hs_env)->DeleteGlobalRef(hs_env, listener_pin);
+            (*hs_env)->DeleteGlobalRef(hs_env, chunk_pin);
+            if (attached) (*vm)->DetachCurrentThread(vm);
+            return;
+        }
+        (*art_env)->GetByteArrayRegion(art_env, pcm, 0, length, buffer);
+    }
+    jbyteArray hs_pcm = (*hs_env)->NewByteArray(hs_env, length);
+    if (hs_pcm != NULL && length > 0) {
+        (*hs_env)->SetByteArrayRegion(hs_env, hs_pcm, 0, length, buffer);
+    }
+    free(buffer);
+    if (hs_pcm != NULL) {
+        jobject chunk = (*hs_env)->NewObject(
+            hs_env, chunk_pin, ctor, timestamp_nanos, sample_rate, channels, hs_pcm);
+        if (chunk != NULL) {
+            (*hs_env)->CallVoidMethod(hs_env, listener_pin, on_audio, chunk);
+            (*hs_env)->DeleteLocalRef(hs_env, chunk);
+        }
+        (*hs_env)->DeleteLocalRef(hs_env, hs_pcm);
+    }
+    clear_exception(hs_env);
+    (*hs_env)->DeleteGlobalRef(hs_env, listener_pin);
+    (*hs_env)->DeleteGlobalRef(hs_env, chunk_pin);
+    if (attached) (*vm)->DetachCurrentThread(vm);
+}
+
+static void art_native_permission_result(
+    JNIEnv *art_env,
+    jclass clazz,
+    jint id,
+    jboolean granted) {
+    (void)art_env;
+    (void)clazz;
+    pthread_mutex_lock(&g_permission_lock);
+    PermissionEntry **cursor = &g_permissions;
+    PermissionEntry *entry = NULL;
+    while (*cursor != NULL) {
+        if ((*cursor)->id == id) {
+            entry = *cursor;
+            *cursor = entry->next;
+            break;
+        }
+        cursor = &(*cursor)->next;
+    }
+    pthread_mutex_unlock(&g_permission_lock);
+    if (entry == NULL) return;
+
+    JNIEnv *hs_env = NULL;
+    int attached = 0;
+    jint rc = (*entry->vm)->GetEnv(entry->vm, (void **)&hs_env, JNI_VERSION_1_6);
+    if (rc == JNI_EDETACHED) {
+        if ((*entry->vm)->AttachCurrentThread(entry->vm, &hs_env, NULL) == JNI_OK) {
+            attached = 1;
+        }
+    }
+    if (hs_env != NULL) {
+        (*hs_env)->CallVoidMethod(hs_env, entry->callback, entry->on_result, granted);
+        clear_exception(hs_env);
+        if (entry->callback_class != NULL) {
+            (*hs_env)->DeleteGlobalRef(hs_env, entry->callback_class);
+        }
+        if (entry->callback != NULL) {
+            (*hs_env)->DeleteGlobalRef(hs_env, entry->callback);
+        }
+        if (attached) (*entry->vm)->DetachCurrentThread(entry->vm);
+    }
+    free(entry);
+}
+
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     if (g_art_vm != NULL) {
@@ -251,17 +443,26 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         env, g_art_bridge, "hasVibrator", "()Z");
     g_art_vibrate = (*env)->GetStaticMethodID(
         env, g_art_bridge, "vibrate", "(JI)Z");
+    g_art_request_permissions = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "requestPermissions", "(I[Ljava/lang/String;)V");
+    g_art_open_microphone = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "openMicrophone", "(II)I");
+    g_art_close_microphone = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "closeMicrophone", "(I)V");
     if (g_art_supports == NULL || g_art_display_info == NULL ||
         g_art_open_sensors == NULL || g_art_close_sensors == NULL ||
         g_art_input_devices == NULL || g_art_has_vibrator == NULL ||
-        g_art_vibrate == NULL) {
+        g_art_vibrate == NULL || g_art_request_permissions == NULL ||
+        g_art_open_microphone == NULL || g_art_close_microphone == NULL) {
         clear_exception(env);
         return JNI_VERSION_1_6;
     }
     static JNINativeMethod methods[] = {
         {"nativeSensorEvent", "(IIJ[F)V", (void *)art_native_sensor_event},
+        {"nativePermissionResult", "(IZ)V", (void *)art_native_permission_result},
+        {"nativeAudioData", "(IJII[B)V", (void *)art_native_audio_data},
     };
-    if ((*env)->RegisterNatives(env, g_art_bridge, methods, 1) != 0) {
+    if ((*env)->RegisterNatives(env, g_art_bridge, methods, 3) != 0) {
         clear_exception(env);
         return JNI_VERSION_1_6;
     }
@@ -483,6 +684,186 @@ Java_io_opencore_openbridge_NativeMethods_nativeOpenSensors(
     g_listeners = entry;
     pthread_mutex_unlock(&g_listener_lock);
     return handle;
+}
+
+JNIEXPORT void JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeRequestPermissions(
+    JNIEnv *env,
+    jclass clazz,
+    jobjectArray permissions,
+    jobject callback) {
+    (void)clazz;
+    if (g_art_vm == NULL || permissions == NULL || callback == NULL) return;
+    JavaVM *hs_vm = NULL;
+    if ((*env)->GetJavaVM(env, &hs_vm) != JNI_OK || hs_vm == NULL) return;
+    PermissionEntry *entry = (PermissionEntry *)calloc(1, sizeof(PermissionEntry));
+    if (entry == NULL) return;
+    jclass local_callback = (*env)->FindClass(env, "io/opencore/openbridge/PermissionCallback");
+    if (local_callback == NULL) {
+        clear_exception(env);
+        free(entry);
+        return;
+    }
+    entry->callback_class = (jclass)(*env)->NewGlobalRef(env, local_callback);
+    entry->on_result = (*env)->GetMethodID(env, local_callback, "onResult", "(Z)V");
+    (*env)->DeleteLocalRef(env, local_callback);
+    entry->callback = (*env)->NewGlobalRef(env, callback);
+    entry->vm = hs_vm;
+    if (entry->callback_class == NULL || entry->on_result == NULL || entry->callback == NULL) {
+        clear_exception(env);
+        if (entry->callback_class != NULL) (*env)->DeleteGlobalRef(env, entry->callback_class);
+        if (entry->callback != NULL) (*env)->DeleteGlobalRef(env, entry->callback);
+        free(entry);
+        return;
+    }
+    pthread_mutex_lock(&g_permission_lock);
+    entry->id = g_next_permission_id++;
+    if (g_next_permission_id <= 0) g_next_permission_id = 1;
+    entry->next = g_permissions;
+    g_permissions = entry;
+    int id = entry->id;
+    pthread_mutex_unlock(&g_permission_lock);
+
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) {
+        goto fail;
+    }
+    jclass string_class = (*art_env)->FindClass(art_env, "java/lang/String");
+    jsize count = (*env)->GetArrayLength(env, permissions);
+    jobjectArray art_permissions = NULL;
+    if (string_class != NULL) {
+        art_permissions = (*art_env)->NewObjectArray(art_env, count, string_class, NULL);
+        (*art_env)->DeleteLocalRef(art_env, string_class);
+    }
+    if (art_permissions != NULL) {
+        for (jsize i = 0; i < count; i++) {
+            jstring hs_item = (jstring)(*env)->GetObjectArrayElement(env, permissions, i);
+            if (hs_item == NULL) continue;
+            const char *chars = (*env)->GetStringUTFChars(env, hs_item, NULL);
+            if (chars != NULL) {
+                jstring art_item = (*art_env)->NewStringUTF(art_env, chars);
+                if (art_item != NULL) {
+                    (*art_env)->SetObjectArrayElement(art_env, art_permissions, i, art_item);
+                    (*art_env)->DeleteLocalRef(art_env, art_item);
+                }
+                (*env)->ReleaseStringUTFChars(env, hs_item, chars);
+            }
+            (*env)->DeleteLocalRef(env, hs_item);
+        }
+        (*art_env)->CallStaticVoidMethod(
+            art_env, g_art_bridge, g_art_request_permissions, id, art_permissions);
+        (*art_env)->DeleteLocalRef(art_env, art_permissions);
+    }
+    int failed = art_permissions == NULL || (*art_env)->ExceptionCheck(art_env);
+    clear_exception(art_env);
+    detach_art(attached);
+    if (failed) {
+        goto fail;
+    }
+    return;
+
+fail:
+    pthread_mutex_lock(&g_permission_lock);
+    PermissionEntry **cursor = &g_permissions;
+    PermissionEntry *removed = NULL;
+    while (*cursor != NULL) {
+        if ((*cursor)->id == id) {
+            removed = *cursor;
+            *cursor = removed->next;
+            break;
+        }
+        cursor = &(*cursor)->next;
+    }
+    pthread_mutex_unlock(&g_permission_lock);
+    if (removed != NULL) {
+        (*env)->CallVoidMethod(env, removed->callback, removed->on_result, JNI_FALSE);
+        clear_exception(env);
+        if (removed->callback_class != NULL) {
+            (*env)->DeleteGlobalRef(env, removed->callback_class);
+        }
+        if (removed->callback != NULL) {
+            (*env)->DeleteGlobalRef(env, removed->callback);
+        }
+        free(removed);
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeOpenMicrophone(
+    JNIEnv *env,
+    jclass clazz,
+    jint sample_rate,
+    jint channels,
+    jobject listener) {
+    (void)clazz;
+    if (g_art_vm == NULL || listener == NULL) return -1;
+    JavaVM *hs_vm = NULL;
+    if ((*env)->GetJavaVM(env, &hs_vm) != JNI_OK || hs_vm == NULL) return -1;
+    AudioEntry *entry = (AudioEntry *)calloc(1, sizeof(AudioEntry));
+    if (entry == NULL) return -1;
+    entry->vm = hs_vm;
+    if (!init_audio_entry(env, entry, listener)) {
+        clear_exception(env);
+        destroy_audio_entry(env, entry);
+        return -1;
+    }
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) {
+        destroy_audio_entry(env, entry);
+        return -1;
+    }
+    jint handle = (*art_env)->CallStaticIntMethod(
+        art_env, g_art_bridge, g_art_open_microphone, sample_rate, channels);
+    if ((*art_env)->ExceptionCheck(art_env)) {
+        clear_exception(art_env);
+        handle = -1;
+    }
+    detach_art(attached);
+    if (handle <= 0) {
+        destroy_audio_entry(env, entry);
+        return -1;
+    }
+    entry->handle = handle;
+    pthread_mutex_lock(&g_audio_lock);
+    entry->next = g_audio_entries;
+    g_audio_entries = entry;
+    pthread_mutex_unlock(&g_audio_lock);
+    return handle;
+}
+
+JNIEXPORT void JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeCloseMicrophone(
+    JNIEnv *env,
+    jclass clazz,
+    jint handle) {
+    (void)clazz;
+    if (handle <= 0) return;
+    pthread_mutex_lock(&g_audio_lock);
+    AudioEntry **cursor = &g_audio_entries;
+    AudioEntry *removed = NULL;
+    while (*cursor != NULL) {
+        if ((*cursor)->handle == handle) {
+            removed = *cursor;
+            *cursor = removed->next;
+            break;
+        }
+        cursor = &(*cursor)->next;
+    }
+    pthread_mutex_unlock(&g_audio_lock);
+    if (removed != NULL) {
+        destroy_audio_entry(env, removed);
+    }
+    if (g_art_vm == NULL) return;
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env != NULL) {
+        (*art_env)->CallStaticVoidMethod(
+            art_env, g_art_bridge, g_art_close_microphone, handle);
+        clear_exception(art_env);
+        detach_art(attached);
+    }
 }
 
 JNIEXPORT void JNICALL

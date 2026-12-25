@@ -78,6 +78,42 @@ public final class OpenBridge {
         current.vibrate(durationMs, amplitude);
     }
 
+    public static void requestPermissions(String[] permissions, PermissionCallback callback) {
+        if (callback == null) {
+            throw new IllegalArgumentException("callback must not be null");
+        }
+        if (permissions == null || permissions.length == 0) {
+            throw new IllegalArgumentException("permissions must not be empty");
+        }
+        for (String permission : permissions) {
+            if (permission == null || permission.trim().isEmpty()) {
+                throw new IllegalArgumentException("permission must not be empty");
+            }
+        }
+        requireProvider().requestPermissions(permissions, callback);
+    }
+
+    public static void requestPermission(String permission, PermissionCallback callback) {
+        requestPermissions(new String[] {permission}, callback);
+    }
+
+    public static AudioHandle openMicrophone(AudioListener listener, int sampleRate, int channels) {
+        if (listener == null) {
+            throw new IllegalArgumentException("listener must not be null");
+        }
+        if (sampleRate < 8000 || sampleRate > 192000) {
+            throw new IllegalArgumentException("sampleRate must be in 8000..192000");
+        }
+        if (channels != 1 && channels != 2) {
+            throw new IllegalArgumentException("channels must be 1 or 2");
+        }
+        BridgeProvider current = requireProvider();
+        if (!current.supports(Capability.AUDIO)) {
+            throw new BridgeException(BridgeException.NOT_AVAILABLE, "audio capability is not available");
+        }
+        return current.openMicrophone(listener, sampleRate, channels);
+    }
+
     private static BridgeProvider requireProvider() {
         BridgeProvider current = resolveProvider();
         if (current == null) {

@@ -16,6 +16,9 @@ public final class SystemBridge {
     private static final Map<Integer, SensorHandle> HANDLES =
             new ConcurrentHashMap<Integer, SensorHandle>();
     private static final AtomicInteger NEXT_HANDLE = new AtomicInteger(0);
+    private static final Map<Integer, AudioHandle> AUDIO_HANDLES =
+            new ConcurrentHashMap<Integer, AudioHandle>();
+    private static final AtomicInteger NEXT_AUDIO_HANDLE = new AtomicInteger(0);
 
     private SystemBridge() {}
 
@@ -122,6 +125,65 @@ public final class SystemBridge {
             return true;
         } catch (Throwable error) {
             return false;
+        }
+    }
+
+    public static void requestPermissions(String[] permissions, final Consumer<Boolean> callback) {
+        if (callback == null) {
+            return;
+        }
+        try {
+            OpenBridge.requestPermissions(permissions, new PermissionCallback() {
+                @Override
+                public void onResult(boolean granted) {
+                    callback.accept(Boolean.valueOf(granted));
+                }
+            });
+        } catch (Throwable error) {
+            callback.accept(Boolean.FALSE);
+        }
+    }
+
+    public static int openMicrophone(
+            int sampleRate, int channels, final Consumer<Object[]> callback) {
+        if (callback == null) {
+            return -1;
+        }
+        final int handleId = NEXT_AUDIO_HANDLE.incrementAndGet();
+        try {
+            AudioHandle handle = OpenBridge.openMicrophone(
+                    new AudioListener() {
+                        @Override
+                        public void onAudioData(AudioChunk chunk) {
+                            try {
+                                callback.accept(new Object[] {
+                                        Long.valueOf(chunk.getTimestampNanos()),
+                                        Integer.valueOf(chunk.getSampleRate()),
+                                        Integer.valueOf(chunk.getChannels()),
+                                        chunk.copyPcm(),
+                                });
+                            } catch (Throwable ignored) {
+                                // A mod listener must never break the capture thread.
+                            }
+                        }
+                    },
+                    sampleRate,
+                    channels);
+            AUDIO_HANDLES.put(handleId, handle);
+            return handleId;
+        } catch (Throwable error) {
+            return -1;
+        }
+    }
+
+    public static void closeMicrophone(int handle) {
+        AudioHandle active = AUDIO_HANDLES.remove(handle);
+        if (active != null) {
+            try {
+                active.close();
+            } catch (Throwable ignored) {
+                // Best effort close.
+            }
         }
     }
 }

@@ -19,6 +19,9 @@ final class ReflectiveSystemProvider implements BridgeProvider {
     private final Method inputDevices;
     private final Method hasVibrator;
     private final Method vibrate;
+    private final Method requestPermissionsBridge;
+    private final Method openMicrophone;
+    private final Method closeMicrophone;
 
     private ReflectiveSystemProvider(
             Method available,
@@ -27,7 +30,10 @@ final class ReflectiveSystemProvider implements BridgeProvider {
             Method closeSensors,
             Method inputDevices,
             Method hasVibrator,
-            Method vibrate) {
+            Method vibrate,
+            Method requestPermissionsBridge,
+            Method openMicrophone,
+            Method closeMicrophone) {
         this.available = available;
         this.displayInfo = displayInfo;
         this.openSensors = openSensors;
@@ -35,6 +41,9 @@ final class ReflectiveSystemProvider implements BridgeProvider {
         this.inputDevices = inputDevices;
         this.hasVibrator = hasVibrator;
         this.vibrate = vibrate;
+        this.requestPermissionsBridge = requestPermissionsBridge;
+        this.openMicrophone = openMicrophone;
+        this.closeMicrophone = closeMicrophone;
     }
 
     static ReflectiveSystemProvider tryCreate() {
@@ -50,7 +59,10 @@ final class ReflectiveSystemProvider implements BridgeProvider {
                     bridge.getMethod("closeSensors", int.class),
                     bridge.getMethod("inputDevices"),
                     bridge.getMethod("hasVibrator"),
-                    bridge.getMethod("vibrate", long.class, int.class));
+                    bridge.getMethod("vibrate", long.class, int.class),
+                    bridge.getMethod("requestPermissions", String[].class, Consumer.class),
+                    bridge.getMethod("openMicrophone", int.class, int.class, Consumer.class),
+                    bridge.getMethod("closeMicrophone", int.class));
         } catch (Throwable error) {
             return null;
         }
@@ -222,5 +234,83 @@ final class ReflectiveSystemProvider implements BridgeProvider {
                     BridgeException.DEVICE_UNSUPPORTED,
                     "vibration is not available");
         }
+    }
+
+    @Override
+    public void requestPermissions(String[] permissions, final PermissionCallback callback) {
+        if (callback == null) {
+            return;
+        }
+        try {
+            requestPermissionsBridge.invoke(
+                    null,
+                    permissions,
+                    new Consumer<Boolean>() {
+                        @Override
+                        public void accept(Boolean granted) {
+                            try {
+                                callback.onResult(Boolean.TRUE.equals(granted));
+                            } catch (Throwable ignored) {
+                                // Listener failures stay on the mod side.
+                            }
+                        }
+                    });
+        } catch (Throwable error) {
+            callback.onResult(false);
+        }
+    }
+
+    @Override
+    public AudioHandle openMicrophone(
+            final AudioListener listener, int sampleRate, int channels) {
+        if (listener == null) {
+            throw new IllegalArgumentException("listener must not be null");
+        }
+        final int handle;
+        try {
+            Object result = openMicrophone.invoke(
+                    null,
+                    Integer.valueOf(sampleRate),
+                    Integer.valueOf(channels),
+                    new Consumer<Object[]>() {
+                        @Override
+                        public void accept(Object[] frame) {
+                            try {
+                                AudioChunk chunk = new AudioChunk(
+                                        ((Long) frame[0]).longValue(),
+                                        ((Integer) frame[1]).intValue(),
+                                        ((Integer) frame[2]).intValue(),
+                                        (byte[]) frame[3]);
+                                listener.onAudioData(chunk);
+                            } catch (Throwable ignored) {
+                                // Listener failures must not cross into the bridge.
+                            }
+                        }
+                    });
+            handle = ((Integer) result).intValue();
+        } catch (Throwable error) {
+            throw new BridgeException(
+                    BridgeException.NOT_AVAILABLE,
+                    "microphone capture is not available",
+                    error);
+        }
+        if (handle < 0) {
+            throw new BridgeException(
+                    BridgeException.NOT_AVAILABLE,
+                    "microphone capture is not available");
+        }
+        final AtomicBoolean closed = new AtomicBoolean(false);
+        return new AudioHandle() {
+            @Override
+            public void close() {
+                if (closed.compareAndSet(false, true)) {
+                    try {
+                        ReflectiveSystemProvider.this.closeMicrophone.invoke(null, handle);
+                    } catch (Throwable ignored) {
+                        // Best effort close.
+                    }
+                }
+            }
+        };
     }
 }

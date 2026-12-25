@@ -10,7 +10,8 @@ final class NativeBridgeProvider implements BridgeProvider {
     public boolean supports(String capability) {
         if (!Capability.DISPLAY.equals(capability)
                 && !Capability.SENSORS.equals(capability)
-                && !Capability.INPUT.equals(capability)) {
+                && !Capability.INPUT.equals(capability)
+                && !Capability.AUDIO.equals(capability)) {
             return false;
         }
         try {
@@ -118,5 +119,31 @@ final class NativeBridgeProvider implements BridgeProvider {
                     BridgeException.DEVICE_UNSUPPORTED,
                     "vibration is not available");
         }
+    }
+
+    @Override
+    public void requestPermissions(String[] permissions, PermissionCallback callback) {
+        NativeMethods.ensureLoaded();
+        NativeMethods.nativeRequestPermissions(permissions, callback);
+    }
+
+    @Override
+    public AudioHandle openMicrophone(AudioListener listener, int sampleRate, int channels) {
+        NativeMethods.ensureLoaded();
+        final int handle = NativeMethods.nativeOpenMicrophone(sampleRate, channels, listener);
+        if (handle < 0) {
+            throw new BridgeException(
+                    BridgeException.NOT_AVAILABLE,
+                    "microphone capture is not available");
+        }
+        final AtomicBoolean closed = new AtomicBoolean(false);
+        return new AudioHandle() {
+            @Override
+            public void close() {
+                if (closed.compareAndSet(false, true)) {
+                    NativeMethods.nativeCloseMicrophone(handle);
+                }
+            }
+        };
     }
 }

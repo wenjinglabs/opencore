@@ -43,4 +43,10 @@ final class NativeMethods {
     static native boolean nativeHasVibrator();
 
     static native boolean nativeVibrate(long durationMs, int amplitude);
+
+    static native void nativeRequestPermissions(String[] permissions, PermissionCallback callback);
+
+    static native int nativeOpenMicrophone(int sampleRate, int channels, AudioListener listener);
+
+    static native void nativeCloseMicrophone(int handle);
 }

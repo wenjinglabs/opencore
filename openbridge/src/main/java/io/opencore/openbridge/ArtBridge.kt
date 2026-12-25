@@ -10,6 +10,8 @@ import java.util.concurrent.atomic.AtomicInteger
 object ArtBridge {
     private val handles = ConcurrentHashMap<Int, SensorHandle>()
     private val nextHandle = AtomicInteger(0)
+    private val audioHandles = ConcurrentHashMap<Int, AudioHandle>()
+    private val nextAudioHandle = AtomicInteger(0)
 
     @JvmStatic
     fun supports(capability: String): Boolean = try {
@@ -91,5 +93,53 @@ object ArtBridge {
     }
 
     @JvmStatic
+    fun requestPermissions(id: Int, permissions: Array<String>) {
+        try {
+            OpenBridgeRuntime.provider().requestPermissions(permissions) { granted ->
+                nativePermissionResult(id, granted)
+            }
+        } catch (_: Throwable) {
+            nativePermissionResult(id, false)
+        }
+    }
+
+    @JvmStatic
+    fun openMicrophone(sampleRate: Int, channels: Int): Int {
+        val id = nextAudioHandle.incrementAndGet()
+        val listener = object : AudioListener {
+            override fun onAudioData(chunk: AudioChunk) {
+                nativeAudioData(
+                    id,
+                    chunk.timestampNanos,
+                    chunk.sampleRate,
+                    chunk.channels,
+                    chunk.copyPcm(),
+                )
+            }
+        }
+        val handle = OpenBridgeRuntime.provider().openMicrophone(listener, sampleRate, channels)
+        audioHandles[id] = handle
+        return id
+    }
+
+    @JvmStatic
+    fun closeMicrophone(handleId: Int) {
+        val handle = audioHandles.remove(handleId) ?: return
+        runCatching { handle.close() }
+    }
+
+    @JvmStatic
     external fun nativeSensorEvent(handle: Int, typeOrdinal: Int, timestampNanos: Long, values: FloatArray)
+
+    @JvmStatic
+    external fun nativePermissionResult(id: Int, granted: Boolean)
+
+    @JvmStatic
+    external fun nativeAudioData(
+        handle: Int,
+        timestampNanos: Long,
+        sampleRate: Int,
+        channels: Int,
+        pcm: ByteArray,
+    )
 }

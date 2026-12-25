@@ -39,6 +39,13 @@ MODULES = [
         "capabilities": ["input"],
         "jar": "openbridge-input/build/outputs/openbridge/openbridge-input-1.0.0.jar",
     },
+    {
+        "id": "audio",
+        "version": "1.0.0",
+        "entry": "io.opencore.openbridge.audio.AudioModule",
+        "capabilities": ["audio"],
+        "jar": "openbridge-audio/build/outputs/openbridge/openbridge-audio-1.0.0.jar",
+    },
 ]
 
 
