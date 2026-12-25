@@ -10,8 +10,12 @@
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
+#include <dirent.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/resource.h>
 
 #define TAG "opencore-surface"
 
@@ -95,6 +99,54 @@ JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeDetachSurface(
     if (prev != NULL) {
         ANativeWindow_release(prev);
     }
+}
+
+JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeTuneRenderThread(
+    JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    int tuned = 0;
+    DIR *tasks = opendir("/proc/self/task");
+    if (tasks == NULL) {
+        return 0;
+    }
+    struct dirent *entry;
+    while ((entry = readdir(tasks)) != NULL) {
+        if (entry->d_name[0] < '0' || entry->d_name[0] > '9') {
+            continue;
+        }
+        char path[64];
+        snprintf(path, sizeof(path), "/proc/self/task/%s/comm", entry->d_name);
+        FILE *file = fopen(path, "r");
+        if (file == NULL) {
+            continue;
+        }
+        char name[64] = "";
+        char *read = fgets(name, sizeof(name), file);
+        fclose(file);
+        if (read == NULL) {
+            continue;
+        }
+        size_t len = strlen(name);
+        while (len > 0 && (name[len - 1] == '\n' || name[len - 1] == '\r')) {
+            name[--len] = '\0';
+        }
+        if (strcmp(name, "Render thread") != 0) {
+            continue;
+        }
+        int tid = atoi(entry->d_name);
+        if (tid <= 0) {
+            continue;
+        }
+        if (setpriority(PRIO_PROCESS, (id_t)tid, -4) == 0) {
+            tuned++;
+            __android_log_print(ANDROID_LOG_INFO, TAG, "boosted %s tid=%d priority=-4", name, tid);
+        } else {
+            __android_log_print(ANDROID_LOG_WARN, TAG, "setpriority failed for %s tid=%d", name, tid);
+        }
+    }
+    closedir(tasks);
+    return tuned;
 }
 
 JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeSwapBuffers(

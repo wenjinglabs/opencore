@@ -30,6 +30,7 @@ import io.opencore.core.LaunchHandle
 import io.opencore.core.ModLoader
 import io.opencore.core.OpenCore
 import io.opencore.core.OptimizerConfig
+import io.opencore.core.OptimizerProfile
 import io.opencore.core.Renderer
 import io.opencore.core.RuntimePacks
 import kotlinx.coroutines.launch
@@ -157,7 +158,12 @@ class MainActivity : ComponentActivity() {
                     ?.filter { it.isNotBlank() }
                     ?: emptyList()
                 val optimizer = if (intent.getBooleanExtra("optimizer", false)) {
-                    OptimizerConfig(verbose = true)
+                    val profile = when (intent.getStringExtra("optimizerProfile")?.lowercase()) {
+                        "performance" -> OptimizerProfile.PERFORMANCE
+                        "compat" -> OptimizerProfile.COMPAT
+                        else -> OptimizerProfile.BALANCED
+                    }
+                    OptimizerConfig(profile = profile, verbose = true)
                 } else {
                     null
                 }

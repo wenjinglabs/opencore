@@ -69,6 +69,7 @@ object Native {
     external fun nativeAttachSurface(surface: Surface?, width: Int, height: Int): Boolean
     external fun nativeDetachSurface()
     external fun nativeSwapBuffers(): Boolean
+    external fun nativeTuneRenderThread(): Int
     external fun nativeInputKey(keycode: Int, action: Int): Int
     external fun nativeInputPointer(x: Float, y: Float, action: Int): Int
     external fun nativeInputMouseButton(button: Int, action: Int): Int

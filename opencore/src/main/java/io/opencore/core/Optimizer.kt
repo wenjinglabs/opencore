@@ -3,6 +3,16 @@ package io.opencore.core
 import android.content.Context
 import java.io.File
 
+/** JVM tuning profile applied by [Optimizer.jvmArgs]. */
+enum class OptimizerProfile {
+    /** Java-agent defaults only; no extra GC/JIT flags. */
+    COMPAT,
+    /** G1 pause target and parallel reference processing; safe default. */
+    BALANCED,
+    /** Lower G1 pause target, explicit-GC suppression and fewer JIT threads. */
+    PERFORMANCE,
+}
+
 /**
  * Options for the bundled, loader-agnostic game-JVM optimization agent
  * (`:opencore-optimizer`). The agent applies safe startup/render/thread-pool
@@ -19,6 +29,10 @@ data class OptimizerConfig(
      * based on CPU count, `0` disables tuning, `1..64` sets it explicitly.
      */
     val parallelism: Int? = null,
+    /** JVM GC/JIT profile applied through [Optimizer.jvmArgs]. */
+    val profile: OptimizerProfile = OptimizerProfile.BALANCED,
+    /** Boosts Minecraft's `Render thread` to display priority once it starts. */
+    val boostRenderThread: Boolean = true,
     /** Logs a concise summary line to the game JVM stderr. */
     val verbose: Boolean = false,
 )
@@ -67,6 +81,21 @@ object Optimizer {
             "parallelism=${config.parallelism ?: "auto"}",
             "verbose=${config.verbose}",
         ).joinToString(";")
-        return listOf("-javaagent:${jar.absolutePath}=$options")
+        val profileFlags = when (config.profile) {
+            OptimizerProfile.COMPAT -> emptyList()
+            OptimizerProfile.BALANCED -> listOf(
+                "-XX:+UseG1GC",
+                "-XX:MaxGCPauseMillis=50",
+                "-XX:+ParallelRefProcEnabled",
+            )
+            OptimizerProfile.PERFORMANCE -> listOf(
+                "-XX:+UseG1GC",
+                "-XX:MaxGCPauseMillis=40",
+                "-XX:+ParallelRefProcEnabled",
+                "-XX:+DisableExplicitGC",
+                "-XX:CICompilerCount=2",
+            )
+        }
+        return listOf("-javaagent:${jar.absolutePath}=$options") + profileFlags
     }
 }

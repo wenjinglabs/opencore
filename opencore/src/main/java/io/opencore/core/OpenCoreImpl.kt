@@ -402,13 +402,7 @@ private class LaunchHandleImpl(
                 is Renderer.Custom -> r.id
             }
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
-            val extraJvmArgs = if (config.optimizer != null &&
-                config.jvmArgs.none { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }
-            ) {
-                config.jvmArgs + Optimizer.jvmArgs(context, config.optimizer)
-            } else {
-                config.jvmArgs
-            }
+            val extraJvmArgs = mergeOptimizerAndHostArgs(config, context)
             val renderScale = config.renderScale.takeIf { it.isFinite() }?.coerceIn(0.5f, 1f) ?: 1f
             val launchEnv = if (renderScale < 1f) {
                 config.extraEnv + ("OPENCORE_RENDER_SCALE" to renderScale.toString())
@@ -442,8 +436,16 @@ private class LaunchHandleImpl(
             )
             val plan = decodePlan(Native.nativePrepareLaunch(request))
             logFlow.tryEmit("launch plan compiled")
+            val renderThreadTuned = AtomicBoolean(false)
             Native.logSink = { line ->
                 logFlow.tryEmit(line)
+                if (config.optimizer?.boostRenderThread == true &&
+                    !renderThreadTuned.get() &&
+                    line.contains("Backend library: LWJGL")
+                ) {
+                    renderThreadTuned.set(true)
+                    Native.nativeTuneRenderThread()
+                }
                 if (stateFlow.value == LaunchState.Launching &&
                     (line.contains("Backend library: LWJGL") || line.contains("OpenAL initialized"))
                 ) {
@@ -472,6 +474,28 @@ private class LaunchHandleImpl(
             logFlow.tryEmit("launch failed: ${error.message}")
             stateFlow.value = LaunchState.Crashed(error.message)
         }
+    }
+
+    private fun mergeOptimizerAndHostArgs(config: LaunchConfig, context: Context): List<String> {
+        val optimizer = config.optimizer ?: return config.jvmArgs
+        val host = config.jvmArgs
+        if (host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }) {
+            return host
+        }
+        val filtered = Optimizer.jvmArgs(context, optimizer).filterNot { arg ->
+            if (arg.startsWith("-javaagent:")) {
+                return@filterNot false
+            }
+            val key = arg.substringBefore('=')
+            host.any { existing ->
+                if (key.startsWith("-XX:+Use") && key.endsWith("GC")) {
+                    existing.startsWith("-XX:+Use") && existing.endsWith("GC")
+                } else {
+                    existing == key || existing.startsWith("$key=")
+                }
+            }
+        }
+        return filtered + host
     }
 
     private fun decodePlan(values: Array<String>): DecodedPlan {

@@ -55,6 +55,22 @@ public final class OptimizerAgent {
         if (maxBytes > 0 && maxBytes < Long.MAX_VALUE) {
             summary.append("maxHeap=").append(maxBytes / (1024L * 1024L)).append("MB");
         }
+        summary.append(" cpus=").append(Runtime.getRuntime().availableProcessors());
+        try {
+            StringBuilder gcNames = new StringBuilder();
+            for (java.lang.management.GarbageCollectorMXBean gc
+                    : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+                if (gcNames.length() > 0) {
+                    gcNames.append('/');
+                }
+                gcNames.append(gc.getName());
+            }
+            if (gcNames.length() > 0) {
+                summary.append(" gc=").append(gcNames);
+            }
+        } catch (Throwable ignored) {
+            // java.management may be absent from a trimmed runtime image.
+        }
         return summary.toString().trim();
     }
 
