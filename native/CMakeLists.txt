@@ -31,6 +31,13 @@ add_library(opencore_bridge SHARED
 )
 target_link_libraries(opencore_bridge android EGL GLESv3 log dl)
 
+# Clean-room SDL3 C API compatibility layer for Minecraft 26.3+ (LWJGL SDL
+# bindings) backed by the opencore surface/EGL/input bridge.
+add_library(opencore_sdl SHARED opencore_sdl.c opencore_sdl_stubs.c)
+target_include_directories(opencore_sdl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(opencore_sdl PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(opencore_sdl opencore_bridge EGL GLESv3 dl log)
+
 # Clean-room Android GLFW C API layer for official LWJGL runtime jars
 # (implements standard GLFW C ABI on top of opencore_bridge).
 add_library(opencore_glfw SHARED opencore_glfw.c opencore_glfw_stubs.c)

@@ -589,7 +589,7 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
             .extra_jvm_args
             .push("-Dorg.lwjgl.glfw.libname=opencore_glfw".to_string());
     }
-    // Minecraft 26.3+ uses lwjgl-sdl; point it at the extracted SDL3 native pack.
+    // Minecraft 26.3+ uses lwjgl-sdl; load the bundled clean-room SDL3 layer.
     if !inputs
         .jvm_args
         .iter()
@@ -598,7 +598,7 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
     {
         inputs
             .extra_jvm_args
-            .push("-Dorg.lwjgl.sdl.libname=libSDL3.so".to_string());
+            .push("-Dorg.lwjgl.sdl.libname=opencore_sdl".to_string());
     }
     // The x86_64 dev JRE universal archive ships an arm64 jspawnhelper; use
     // the direct fork launch mechanism so ProcessBuilder does not invoke it.
@@ -966,7 +966,7 @@ mod tests {
         assert!(plan
             .jvm_args
             .iter()
-            .any(|arg| arg == "-Dorg.lwjgl.sdl.libname=libSDL3.so"));
+            .any(|arg| arg == "-Dorg.lwjgl.sdl.libname=opencore_sdl"));
     }
 
     #[test]

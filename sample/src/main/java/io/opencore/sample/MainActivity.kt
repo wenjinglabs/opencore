@@ -29,6 +29,7 @@ import io.opencore.core.LaunchConfig
 import io.opencore.core.LaunchHandle
 import io.opencore.core.ModLoader
 import io.opencore.core.OpenCore
+import io.opencore.core.OptimizerConfig
 import io.opencore.core.Renderer
 import io.opencore.core.RuntimePacks
 import kotlinx.coroutines.launch
@@ -70,10 +71,15 @@ class MainActivity : ComponentActivity() {
 
             suspend fun prefetchCorePacks(renderer: Renderer): Renderer? {
                 report("selecting renderer $renderer...")
-                val resolved = core.runtimePacks.prefetchRenderer(renderer)
-                if (resolved == null) {
-                    report("no renderer pack available (requested $renderer)")
-                    return null
+                val resolved = if (renderer is Renderer.Custom) {
+                    renderer
+                } else {
+                    val selected = core.runtimePacks.prefetchRenderer(renderer)
+                    if (selected == null) {
+                        report("no renderer pack available (requested $renderer)")
+                        return null
+                    }
+                    selected
                 }
                 report("renderer ready: $resolved")
                 val java = when {
@@ -81,10 +87,10 @@ class MainActivity : ComponentActivity() {
                     mcVersionAtLeast(mcVersion, "1.20.5") -> RuntimePacks.PackId.JRE_21
                     else -> RuntimePacks.PackId.JRE_17
                 }
-                val lwjgl = if (mcVersionAtLeast(mcVersion, "26.1")) {
-                    RuntimePacks.PackId.LWJGL_3_4
-                } else {
-                    RuntimePacks.PackId.LWJGL_3_3
+                val lwjgl = when {
+                    mcVersionAtLeast(mcVersion, "26.3") -> RuntimePacks.PackId.LWJGL_3_4_3
+                    mcVersionAtLeast(mcVersion, "26.1") -> RuntimePacks.PackId.LWJGL_3_4
+                    else -> RuntimePacks.PackId.LWJGL_3_3
                 }
                 val packs = listOf(
                     java,
@@ -131,12 +137,18 @@ class MainActivity : ComponentActivity() {
                 return installedId
             }
 
-            fun selectedRenderer(): Renderer = when (intent.getStringExtra("renderer")?.lowercase()) {
-                "mobileglues", "mg" -> Renderer.MobileGlues
-                "angle" -> Renderer.Angle
-                "zink" -> Renderer.Zink
-                "turnip" -> Renderer.Turnip
-                else -> Renderer.Gl4es
+            fun selectedRenderer(): Renderer {
+                val raw = intent.getStringExtra("renderer")?.trim()?.lowercase() ?: "gl4es"
+                if (raw.startsWith("custom:")) {
+                    return Renderer.Custom(raw.removePrefix("custom:"))
+                }
+                return when (raw) {
+                    "mobileglues", "mg" -> Renderer.MobileGlues
+                    "angle" -> Renderer.Angle
+                    "zink" -> Renderer.Zink
+                    "turnip" -> Renderer.Turnip
+                    else -> Renderer.Gl4es
+                }
             }
 
             fun launchVersion(versionId: String, renderer: Renderer = selectedRenderer()) {
@@ -144,12 +156,18 @@ class MainActivity : ComponentActivity() {
                     ?.split(' ')
                     ?.filter { it.isNotBlank() }
                     ?: emptyList()
+                val optimizer = if (intent.getBooleanExtra("optimizer", false)) {
+                    OptimizerConfig(verbose = true)
+                } else {
+                    null
+                }
                 val created = core.launch(
                     LaunchConfig(
                         account = core.auth.offline("Steve"),
                         versionId = versionId,
                         renderer = renderer,
                         jvmArgs = extraJvm,
+                        optimizer = optimizer,
                     )
                 )
                 handle = created

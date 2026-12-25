@@ -47,7 +47,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | **Renderers** | MobileGlues, Krypton GL4ES (NG-GL4ES 0.4.5), ANGLE, Zink and Turnip with automatic fallback (`MobileGlues → GL4ES → ANGLE → Zink → Turnip`). |
 | **Custom renderers** | `Renderer.Custom(id, metadata)` and runtime-manifest metadata declare the OpenGL library name, environment flags, supported ABIs, Android API range and LWJGL version range; incompatible packs are skipped before launch. |
 | **JVM optimizer** | Optional bundled `:opencore-optimizer` Java agent (`LaunchConfig.optimizer`) applies safe startup/render/thread-pool defaults — LWJGL checks off, headless AWT, CPU-aware `ForkJoinPool` parallelism — without overriding host `-D` properties. |
-| **Native runtime bridge** | Clean-room C11: in-process HotSpot launch via the public JNI Invocation API (`dlopen libjvm.so → JNI_CreateJavaVM`), isolated Forge/NeoForge processor process, EGL ES3 surface bridge, standard GLFW 3.4 C API on Android (`libopencore_glfw.so`), input ring buffer and `NarratorLinux` → Android `TextToSpeech` shim. |
+| **Native runtime bridge** | Clean-room C11: in-process HotSpot launch via the public JNI Invocation API (`dlopen libjvm.so → JNI_CreateJavaVM`), isolated Forge/NeoForge processor process, EGL ES3 surface bridge, standard GLFW 3.4 C API on Android (`libopencore_glfw.so`), clean-room SDL3 compatibility layer for Minecraft 26.3+ (`libopencore_sdl.so`), input ring buffer and `NarratorLinux` → Android `TextToSpeech` shim. |
 | **Optional modules** | `:opencore-compose` (`MinecraftSurface`), `:opencore-controls` (touch controls + IME bar), `:opencore-optimizer` (Java agent), `:openbridge` + dynamic dex modules (display, sensors, input/haptics, microphone, Camera2). |
 | **Clean licensing** | Apache-2.0 core with zero GPL/AGPL/LGPL source or crates. External runtime binaries are downloaded separately and keep their own licenses. |
 
@@ -57,7 +57,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Component | Supported |
 |---|---|
-| **Minecraft** | 1.20.1+ · verified on 1.20.1–1.21.8 and 26.1/26.2; 26.3+ runtime pack included (device verification pending) |
+| **Minecraft** | 1.20.1+ · verified on 1.20.1–1.21.8, 26.1/26.2 and 26.4.1 (26.4.1 on x86_64 emulator); real ARM64 device verification pending |
 | **Java** | JRE 17 / 21 / 25, selected from version metadata or Minecraft version |
 | **LWJGL** | 3.3.3 · 3.4.1 · 3.4.3 + `lwjgl-sdl` (Minecraft 26.3+) |
 | **Loaders** | Vanilla · Fabric · Forge 1.20.1+ · NeoForge · Modrinth `.mrpack` |
@@ -70,10 +70,11 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,291 LOC)
+:opencore (Kotlin API shell, 1,293 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
+  │                                        libopencore_sdl.so (26.3+)
   │                                        libflite*.so (TTS aliases)
   └── bundled assets ───────────────────► opencore-optimizer.jar
 
@@ -90,7 +91,7 @@ Optional Android modules
 | Directory | Role |
 |---|---|
 | `rust/` | Host-testable pure Rust workspace; `opencore-engine` re-exports the stable engine API |
-| `native/` | Clean-room C11 JNI, JVM launcher, EGL/GLFW, input and TTS bridge |
+| `native/` | Clean-room C11 JNI, JVM launcher, EGL/GLFW, 26.3+ SDL3 compatibility layer, input and TTS bridge |
 | `opencore/` | `:opencore` Kotlin API shell |
 | `opencore-compose/` | Optional `MinecraftSurface` composable and cutout fullscreen helper |
 | `opencore-controls/` | Optional on-screen touch controls and IME bar |
@@ -106,8 +107,8 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` release AAR (`arm64-v8a`) | **1.71 MiB** (`1,791,417` bytes) |
-| `:opencore` Kotlin shell | **1,291** lines (budget `< 1,500`) |
+| `:opencore` release AAR (`arm64-v8a`) | **1.74 MiB** (`1,828,133` bytes) |
+| `:opencore` Kotlin shell | **1,293** lines (budget `< 1,500`) |
 | Rust core tests | **90** passing in `~0.2 s` |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
@@ -125,7 +126,7 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 | MC 1.20.2 / 1.20.4 / 26.1 / 26.2 vanilla | Title screen on JRE 17/25 + LWJGL 3.3.3/3.4.1 |
 | `.mrpack` + runtime pack download | Full install and launch from a clean runtime directory |
 | `:openbridge` Fabric mod integration | Display, sensors, input/haptics, microphone PCM and Camera2 JPEG capture |
-| MC 26.3+ (`lwjgl-sdl` + LWJGL 3.4.3) | Runtime packs published; emulator/device run pending |
+| MC 26.4.1 (`lwjgl-sdl` + LWJGL 3.4.3) | Reached title screen on x86_64 emulator via clean-room `libopencore_sdl.so` (`Sound engine started`, `swap#60`); real device pending |
 | Real ARM64 16 KB-page device | Pending |
 
 The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no physical 16 KB-page device matrix has been run yet.
@@ -185,7 +186,7 @@ adb shell am start -n io.opencore.sample/.MainActivity \
 
 ## Runtime Pack Licenses
 
-The AAR itself bundles no JRE, LWJGL, renderer or native-game binaries. Optional runtime packs downloaded by hosts retain their own licenses, including MobileGlues (LGPL-2.1), GL4ES/NG-GL4ES (MIT), ANGLE (BSD-3-Clause), Mesa/Zink/Turnip (MIT), SDL3 (zlib), OpenAL and JNA (LGPL), and OpenJDK (GPLv2 with Classpath Exception).
+The AAR itself bundles no JRE, LWJGL, renderer or native-game binaries. Optional runtime packs downloaded by hosts retain their own licenses, including MobileGlues (LGPL-2.1), GL4ES/NG-GL4ES (MIT), ANGLE (BSD-3-Clause), Mesa/Zink/Turnip (MIT), SDL3 (zlib), OpenAL and JNA (LGPL), and OpenJDK (GPLv2 with Classpath Exception). The LWJGL 3.4.3 runtime bundle also ships official LWJGL jars (BSD-3-Clause), SPIRV-Cross (Apache-2.0) and libffi (MIT).
 
 ## License
 

@@ -47,7 +47,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 | **渲染器** | 支持 MobileGlues、Krypton GL4ES（NG-GL4ES 0.4.5）、ANGLE、Zink、Turnip，并按 `MobileGlues → GL4ES → ANGLE → Zink → Turnip` 自动回退。 |
 | **自定义渲染器** | `Renderer.Custom(id, metadata)` 与运行时 manifest 元数据可声明 OpenGL 库名、环境变量、支持的 ABI、Android API 范围与 LWJGL 版本范围；不兼容的包会在启动前被跳过。 |
 | **JVM 优化 Agent** | 可选的内置 `:opencore-optimizer` Java agent（`LaunchConfig.optimizer`），安全应用启动/渲染/线程池调优默认值——关闭 LWJGL 检查、AWT headless、按 CPU 调整 `ForkJoinPool` 并行度——且绝不覆盖宿主显式设置的 `-D` 属性。 |
-| **Native 运行时桥** | 洁净室 C11 实现：通过公开 JNI Invocation API 进程内启动 HotSpot（`dlopen libjvm.so → JNI_CreateJavaVM`）、隔离的 Forge/NeoForge processor 进程、EGL ES3 surface 桥、Android 标准 GLFW 3.4 C API 层（`libopencore_glfw.so`）、输入环形缓冲，以及 `NarratorLinux` → Android `TextToSpeech` 兼容层。 |
+| **Native 运行时桥** | 洁净室 C11 实现：通过公开 JNI Invocation API 进程内启动 HotSpot（`dlopen libjvm.so → JNI_CreateJavaVM`）、隔离的 Forge/NeoForge processor 进程、EGL ES3 surface 桥、Android 标准 GLFW 3.4 C API 层（`libopencore_glfw.so`）、Minecraft 26.3+ 的洁净室 SDL3 兼容层（`libopencore_sdl.so`）、输入环形缓冲，以及 `NarratorLinux` → Android `TextToSpeech` 兼容层。 |
 | **可选模块** | `:opencore-compose`（`MinecraftSurface`）、`:opencore-controls`（触控 + 输入法栏）、`:opencore-optimizer`（Java agent）、`:openbridge` + 动态 dex 模块（显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG）。 |
 | **许可证合规** | Apache-2.0 核心，零 GPL/AGPL/LGPL 源码或 crate。外部运行库二进制单独下载，并保留各自许可证。 |
 
@@ -57,7 +57,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 
 | 组件 | 支持范围 |
 |---|---|
-| **Minecraft** | 1.20.1+ · 已在 1.20.1–1.21.8 与 26.1/26.2 上验证；已包含 26.3+ 运行库包（真机验证待做） |
+| **Minecraft** | 1.20.1+ · 已在 1.20.1–1.21.8、26.1/26.2 与 26.4.1 上验证（26.4.1 为 x86_64 模拟器）；真实 ARM64 设备验证待做 |
 | **Java** | JRE 17 / 21 / 25，根据版本元数据或 Minecraft 版本自动选择 |
 | **LWJGL** | 3.3.3 · 3.4.1 · 3.4.3 + `lwjgl-sdl`（Minecraft 26.3+） |
 | **加载器** | 原版 · Fabric · Forge 1.20.1+ · NeoForge · Modrinth `.mrpack` |
@@ -70,10 +70,11 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,291 LOC)
+:opencore (Kotlin API 壳，1,293 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
+  │                                        libopencore_sdl.so (26.3+)
   │                                        libflite*.so (TTS 别名)
   └── 内置资源 ───────────────────────────► opencore-optimizer.jar
 
@@ -90,7 +91,7 @@ rust/  (18 个 crate 的 workspace)
 | 目录 | 作用 |
 |---|---|
 | `rust/` | 可在宿主机测试的纯 Rust workspace；`opencore-engine` 重新导出稳定的引擎 API |
-| `native/` | 洁净室 C11 JNI、JVM 启动器、EGL/GLFW、输入与 TTS 桥 |
+| `native/` | 洁净室 C11 JNI、JVM 启动器、EGL/GLFW、26.3+ SDL3 兼容层、输入与 TTS 桥 |
 | `opencore/` | `:opencore` Kotlin API 壳 |
 | `opencore-compose/` | 可选 `MinecraftSurface` 组件与挖孔全屏辅助 |
 | `opencore-controls/` | 可选屏幕触控与输入法栏 |
@@ -106,8 +107,8 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` release AAR（`arm64-v8a`） | **1.71 MiB**（`1,791,417` 字节） |
-| `:opencore` Kotlin 壳 | **1,291** 行（预算 `< 1,500`） |
+| `:opencore` release AAR（`arm64-v8a`） | **1.74 MiB**（`1,828,133` 字节） |
+| `:opencore` Kotlin 壳 | **1,293** 行（预算 `< 1,500`） |
 | Rust 核心测试 | **90** 条全部通过，耗时 `~0.2 s` |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
@@ -125,7 +126,7 @@ rust/  (18 个 crate 的 workspace)
 | MC 1.20.2 / 1.20.4 / 26.1 / 26.2 原版 | JRE 17/25 + LWJGL 3.3.3/3.4.1 可到达标题画面 |
 | `.mrpack` + 运行库下载 | 从干净运行库目录完整安装并启动 |
 | `:openbridge` Fabric mod 集成 | 显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG 抓拍 |
-| MC 26.3+（`lwjgl-sdl` + LWJGL 3.4.3） | 运行库包已发布；模拟器/真机运行验证待做 |
+| MC 26.4.1（`lwjgl-sdl` + LWJGL 3.4.3） | 通过洁净室 `libopencore_sdl.so` 在 x86_64 模拟器到达标题画面（`Sound engine started`、`swap#60`）；真实设备待做 |
 | 真实 ARM64 16 KB 页设备 | 待验证 |
 
 arm64 运行时 manifest 已通过 16 KB 对齐静态审计；尚未在真实 16 KB 页设备上跑完整矩阵。
@@ -185,7 +186,7 @@ adb shell am start -n io.opencore.sample/.MainActivity \
 
 ## 运行库许可证
 
-AAR 本身不包含任何 JRE、LWJGL、渲染器或游戏 native 二进制。宿主按需下载的可选运行库保留各自许可证，包括 MobileGlues（LGPL-2.1）、GL4ES/NG-GL4ES（MIT）、ANGLE（BSD-3-Clause）、Mesa/Zink/Turnip（MIT）、SDL3（zlib）、OpenAL/JNA（LGPL）以及 OpenJDK（GPLv2 with Classpath Exception）。
+AAR 本身不包含任何 JRE、LWJGL、渲染器或游戏 native 二进制。宿主按需下载的可选运行库保留各自许可证，包括 MobileGlues（LGPL-2.1）、GL4ES/NG-GL4ES（MIT）、ANGLE（BSD-3-Clause）、Mesa/Zink/Turnip（MIT）、SDL3（zlib）、OpenAL/JNA（LGPL）以及 OpenJDK（GPLv2 with Classpath Exception）。LWJGL 3.4.3 运行包内含官方 LWJGL jars（BSD-3-Clause）、SPIRV-Cross（Apache-2.0）与 libffi（MIT）。
 
 ## 许可证
 

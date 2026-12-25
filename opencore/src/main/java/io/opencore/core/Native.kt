@@ -14,6 +14,8 @@ object Native {
     init {
         System.loadLibrary("opencore")
         System.loadLibrary("opencore_bridge")
+        // Clean-room SDL3 compatibility layer for Minecraft 26.3+ (loaded on demand by LWJGL).
+        runCatching { System.loadLibrary("opencore_sdl") }
         // Load the clean-room TTS shim up front so JNI_OnLoad can cache FliteTts.
         runCatching { System.loadLibrary("flite") }
         runCatching { System.loadLibrary("fliteWrapper") }
