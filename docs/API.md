@@ -92,11 +92,17 @@ manifest URLs at runtime.
     or in the flat manifest with keys `renderer/<id>/<path>` (a single `.so` is
     inferred as the OpenGL library). Extraction writes `renderer-metadata.json`
     beside the pack so launch prep can validate it without reloading manifests.
-- `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), memoryMb = null, gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
+- `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), memoryMb = null, renderScale = 1.0f, gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
   - `memoryMb = 2048` sets `-Xmx2048m` through the launch plan unless `jvmArgs`
     already contains an explicit `-Xmx` argument.
+  - `renderScale = 0.75f` (clamped to `0.5..1.0`) renders into a scaled EGL
+    buffer via `ANativeWindow_setBuffersGeometry` while SurfaceFlinger
+    upscales to the physical surface; pointer coordinates are mapped into the
+    scaled render space. Equivalent to
+    `extraEnv = mapOf("OPENCORE_RENDER_SCALE" to "0.75")`; an explicit
+    `renderScale < 1.0` overrides the environment entry.
   - `extraEnv = mapOf("OPENCORE_EGL_STATS" to "1")` enables opt-in frame pacing
     stats from the native EGL swap path (`opencore-egl: stats#...` every 300
     frames with avg/p95/min/max frame time and FPS). Leave unset for normal

@@ -283,9 +283,8 @@ static void bind_window_surface(OcEglContext *ctx) {
     }
 
     EGLint format = 0;
-    if (eglGetConfigAttrib(g_display, g_config, EGL_NATIVE_VISUAL_ID, &format) && format != 0) {
-        ANativeWindow_setBuffersGeometry(win, 0, 0, format);
-    }
+    eglGetConfigAttrib(g_display, g_config, EGL_NATIVE_VISUAL_ID, &format);
+    ANativeWindow_setBuffersGeometry(win, w > 0 ? w : 0, h > 0 ? h : 0, format);
     EGLSurface surf = eglCreateWindowSurface(g_display, g_config, win, NULL);
     if (surf == EGL_NO_SURFACE) {
         __android_log_print(
@@ -301,7 +300,10 @@ static void bind_window_surface(OcEglContext *ctx) {
     ctx->bound_window = win;
     ctx->bound_gen = gen;
     ctx->is_pbuffer = 0;
-    __android_log_print(ANDROID_LOG_INFO, TAG, "bound EGLWindowSurface (%dx%d)", w, h);
+    __android_log_print(
+        ANDROID_LOG_INFO, TAG,
+        "bound EGLWindowSurface (%dx%d buffer, scale %.2f)",
+        w, h, opencore_surface_render_scale());
 }
 
 void *opencore_egl_create_context(void *share_ctx) {
@@ -535,9 +537,12 @@ void opencore_glfw_pump_events(long long window) {
     for (int i = 0; i < n; i++) {
         const OcInputEvent *ev = &batch[i];
         if (ev->kind == 2) {
-            opencore_glfw_set_cursor((double)ev->x, (double)ev->y);
+            float px = 0.0f;
+            float py = 0.0f;
+            opencore_surface_map_pointer(ev->x, ev->y, &px, &py);
+            opencore_glfw_set_cursor((double)px, (double)py);
             if (pos_cb != NULL) {
-                pos_cb(target, (double)ev->x, (double)ev->y);
+                pos_cb(target, (double)px, (double)py);
             }
             if (btn_cb != NULL) {
                 /* Android MotionEvent: 0=ACTION_DOWN -> GLFW_PRESS(1), 1/3=UP/CANCEL -> RELEASE(0) */

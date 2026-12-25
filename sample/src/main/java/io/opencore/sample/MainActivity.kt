@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity() {
                     null
                 }
                 val memoryMb = intent.getIntExtra("memoryMb", 0).takeIf { it > 0 }
+                val renderScale = intent.getStringExtra("renderScale")?.toFloatOrNull() ?: 1f
                 val eglStats = intent.getBooleanExtra("eglStats", false)
                 val created = core.launch(
                     LaunchConfig(
@@ -170,6 +171,7 @@ class MainActivity : ComponentActivity() {
                         renderer = renderer,
                         jvmArgs = extraJvm,
                         memoryMb = memoryMb,
+                        renderScale = renderScale,
                         optimizer = optimizer,
                         extraEnv = if (eglStats) mapOf("OPENCORE_EGL_STATS" to "1") else emptyMap(),
                     )

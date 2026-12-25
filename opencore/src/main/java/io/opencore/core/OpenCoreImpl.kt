@@ -409,6 +409,12 @@ private class LaunchHandleImpl(
             } else {
                 config.jvmArgs
             }
+            val renderScale = config.renderScale.takeIf { it.isFinite() }?.coerceIn(0.5f, 1f) ?: 1f
+            val launchEnv = if (renderScale < 1f) {
+                config.extraEnv + ("OPENCORE_RENDER_SCALE" to renderScale.toString())
+            } else {
+                config.extraEnv
+            }
             val request = Json.obj(
                 listOf(
                     "root" to Json.str(context.filesDir.absolutePath),
@@ -429,7 +435,7 @@ private class LaunchHandleImpl(
                     "allowRendererFallback" to (if (config.allowRendererFallback) "true" else "false"),
                     "extraJvmArgs" to Json.array(extraJvmArgs),
                     "extraGameArgs" to "[]",
-                    "extraEnv" to Json.obj(config.extraEnv.map { (key, value) -> key to Json.str(value) }),
+                    "extraEnv" to Json.obj(launchEnv.map { (key, value) -> key to Json.str(value) }),
                     "memoryMb" to (config.memoryMb?.takeIf { it > 0 }?.toString() ?: "null"),
                     "resolution" to "null",
                 )

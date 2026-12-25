@@ -489,9 +489,12 @@ void glfwPollEvents(void) {
     for (int i = 0; i < n; i++) {
         const OcInputEvent *ev = &batch[i];
         if (ev->kind == 2) {
-            opencore_glfw_set_cursor((double)ev->x, (double)ev->y);
+            float px = 0.0f;
+            float py = 0.0f;
+            opencore_surface_map_pointer(ev->x, ev->y, &px, &py);
+            opencore_glfw_set_cursor((double)px, (double)py);
             if (win->cursor_pos_cb != NULL) {
-                win->cursor_pos_cb((GLFWwindow *)win, (double)ev->x, (double)ev->y);
+                win->cursor_pos_cb((GLFWwindow *)win, (double)px, (double)py);
             }
             if (ev->action == 0) {
                 g_mouse_state[GLFW_MOUSE_BUTTON_LEFT] = GLFW_PRESS;

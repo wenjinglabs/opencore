@@ -24,6 +24,12 @@ data class LaunchConfig(
      * already contains an explicit `-Xmx` argument.
      */
     val memoryMb: Int? = null,
+    /**
+     * Internal render resolution scale in `0.5..1.0` (clamped). Values below
+     * `1.0` render into a smaller EGL buffer that SurfaceFlinger upscales to
+     * the screen, trading sharpness for frame rate.
+     */
+    val renderScale: Float = 1f,
     /** Overrides the per-version default game directory when set. */
     val gameDirectory: File? = null,
     /** Extra environment entries handed to the game process. */

@@ -334,8 +334,9 @@ static void pump_input_events(void) {
             }
             push_key_event(scancode, keycode, mods, down, repeat);
         } else if (ev->kind == 2) {
-            float nx = ev->x;
-            float ny = ev->y;
+            float nx = 0.0f;
+            float ny = 0.0f;
+            opencore_surface_map_pointer(ev->x, ev->y, &nx, &ny);
             if (nx == 0.0f && ny == 0.0f) {
                 nx = g_mouse_x;
                 ny = g_mouse_y;
@@ -590,6 +591,10 @@ EXPORT bool SDL_GetWindowSizeInPixels(SdlWindow *window, int *w, int *h) {
         if (h != NULL) *h = sh > 0 ? sh : 720;
     }
     return true;
+}
+
+EXPORT bool SDL_GetWindowSize(SdlWindow *window, int *w, int *h) {
+    return SDL_GetWindowSizeInPixels(window, w, h);
 }
 
 EXPORT float SDL_GetWindowPixelDensity(SdlWindow *window) {

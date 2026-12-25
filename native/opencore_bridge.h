@@ -33,6 +33,10 @@ void *opencore_surface_acquire(unsigned long long *gen_out, int *width_out, int 
 void opencore_surface_release(void *window);
 int opencore_surface_width(void);
 int opencore_surface_height(void);
+/* Uniform EGL buffer scale in [0.5, 1.0] from OPENCORE_RENDER_SCALE. */
+float opencore_surface_render_scale(void);
+/* Maps physical SurfaceView pointer coordinates into scaled render coordinates. */
+void opencore_surface_map_pointer(float x, float y, float *out_x, float *out_y);
 
 /* Native input queue helpers (pop returns 1 when an event was copied). */
 int opencore_input_pop(OcInputEvent *out);
