@@ -9,6 +9,7 @@ public class BridgeException extends RuntimeException {
     public static final String DOWNLOAD_FAILED = "DOWNLOAD_FAILED";
     public static final String INVALID_MANIFEST = "INVALID_MANIFEST";
     public static final String LOAD_FAILED = "LOAD_FAILED";
+    public static final String CAPTURE_FAILED = "CAPTURE_FAILED";
 
     private final String code;
 

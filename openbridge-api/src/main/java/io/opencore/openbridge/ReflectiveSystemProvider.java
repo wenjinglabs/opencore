@@ -22,6 +22,8 @@ final class ReflectiveSystemProvider implements BridgeProvider {
     private final Method requestPermissionsBridge;
     private final Method openMicrophone;
     private final Method closeMicrophone;
+    private final Method cameraInfo;
+    private final Method takePhoto;
 
     private ReflectiveSystemProvider(
             Method available,
@@ -33,7 +35,9 @@ final class ReflectiveSystemProvider implements BridgeProvider {
             Method vibrate,
             Method requestPermissionsBridge,
             Method openMicrophone,
-            Method closeMicrophone) {
+            Method closeMicrophone,
+            Method cameraInfo,
+            Method takePhoto) {
         this.available = available;
         this.displayInfo = displayInfo;
         this.openSensors = openSensors;
@@ -44,6 +48,8 @@ final class ReflectiveSystemProvider implements BridgeProvider {
         this.requestPermissionsBridge = requestPermissionsBridge;
         this.openMicrophone = openMicrophone;
         this.closeMicrophone = closeMicrophone;
+        this.cameraInfo = cameraInfo;
+        this.takePhoto = takePhoto;
     }
 
     static ReflectiveSystemProvider tryCreate() {
@@ -62,7 +68,9 @@ final class ReflectiveSystemProvider implements BridgeProvider {
                     bridge.getMethod("vibrate", long.class, int.class),
                     bridge.getMethod("requestPermissions", String[].class, Consumer.class),
                     bridge.getMethod("openMicrophone", int.class, int.class, Consumer.class),
-                    bridge.getMethod("closeMicrophone", int.class));
+                    bridge.getMethod("closeMicrophone", int.class),
+                    bridge.getMethod("cameraInfo"),
+                    bridge.getMethod("takePhoto", String.class, Consumer.class));
         } catch (Throwable error) {
             return null;
         }
@@ -312,5 +320,83 @@ final class ReflectiveSystemProvider implements BridgeProvider {
                 }
             }
         };
+    }
+
+    @Override
+    public List<CameraInfo> cameraInfo() {
+        String[] encoded;
+        try {
+            encoded = (String[]) cameraInfo.invoke(null);
+        } catch (Throwable error) {
+            throw new BridgeException(
+                    BridgeException.NOT_AVAILABLE,
+                    "camera capability is not available",
+                    error);
+        }
+        List<CameraInfo> cameras = new ArrayList<CameraInfo>();
+        if (encoded == null) {
+            return cameras;
+        }
+        for (String line : encoded) {
+            if (line == null) {
+                continue;
+            }
+            String[] parts = line.split(String.valueOf((char) 0x1f), -1);
+            if (parts.length < 3) {
+                continue;
+            }
+            try {
+                cameras.add(new CameraInfo(
+                        parts[0],
+                        Integer.parseInt(parts[1]),
+                        "1".equals(parts[2])));
+            } catch (NumberFormatException ignored) {
+                // Skip malformed entries.
+            }
+        }
+        return cameras;
+    }
+
+    @Override
+    public void takePhoto(String cameraId, final PhotoCallback callback) {
+        if (callback == null) {
+            return;
+        }
+        try {
+            takePhoto.invoke(
+                    null,
+                    cameraId,
+                    new Consumer<Object[]>() {
+                        @Override
+                        public void accept(Object[] result) {
+                            try {
+                                boolean success = Boolean.TRUE.equals(result[0]);
+                                if (success) {
+                                    callback.onPhoto(
+                                            (byte[]) result[1],
+                                            ((Integer) result[2]).intValue(),
+                                            ((Integer) result[3]).intValue(),
+                                            ((Long) result[4]).longValue());
+                                } else {
+                                    String error = String.valueOf(result[5]);
+                                    int split = error.indexOf('|');
+                                    String code = split < 0
+                                            ? BridgeException.NOT_AVAILABLE
+                                            : error.substring(0, split);
+                                    String message = split < 0
+                                            ? error
+                                            : error.substring(split + 1);
+                                    callback.onError(code, message);
+                                }
+                            } catch (Throwable ignored) {
+                                // Listener failures stay on the mod side.
+                            }
+                        }
+                    });
+        } catch (Throwable error) {
+            callback.onError(
+                    BridgeException.NOT_AVAILABLE,
+                    String.valueOf(error.getMessage()));
+        }
     }
 }

@@ -114,6 +114,28 @@ public final class OpenBridge {
         return current.openMicrophone(listener, sampleRate, channels);
     }
 
+    public static java.util.List<CameraInfo> cameras() {
+        BridgeProvider current = requireProvider();
+        if (!current.supports(Capability.CAMERA)) {
+            throw new BridgeException(BridgeException.NOT_AVAILABLE, "camera capability is not available");
+        }
+        return current.cameraInfo();
+    }
+
+    public static void takePhoto(String cameraId, PhotoCallback callback) {
+        if (cameraId == null || cameraId.trim().isEmpty()) {
+            throw new IllegalArgumentException("cameraId must not be empty");
+        }
+        if (callback == null) {
+            throw new IllegalArgumentException("callback must not be null");
+        }
+        BridgeProvider current = requireProvider();
+        if (!current.supports(Capability.CAMERA)) {
+            throw new BridgeException(BridgeException.NOT_AVAILABLE, "camera capability is not available");
+        }
+        current.takePhoto(cameraId, callback);
+    }
+
     private static BridgeProvider requireProvider() {
         BridgeProvider current = resolveProvider();
         if (current == null) {

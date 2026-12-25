@@ -186,4 +186,61 @@ public final class SystemBridge {
             }
         }
     }
+
+    public static String[] cameraInfo() {
+        try {
+            List<CameraInfo> cameras = OpenBridge.cameras();
+            String[] encoded = new String[cameras.size()];
+            for (int i = 0; i < cameras.size(); i++) {
+                CameraInfo camera = cameras.get(i);
+                encoded[i] = camera.getId() + "\u001f" + camera.getLensFacing()
+                        + "\u001f" + (camera.hasFlash() ? "1" : "0");
+            }
+            return encoded;
+        } catch (Throwable error) {
+            return new String[0];
+        }
+    }
+
+    public static void takePhoto(String cameraId, final Consumer<Object[]> callback) {
+        if (callback == null) {
+            return;
+        }
+        try {
+            OpenBridge.takePhoto(cameraId, new PhotoCallback() {
+                @Override
+                public void onPhoto(byte[] jpeg, int width, int height, long timestampNanos) {
+                    callback.accept(new Object[] {
+                            Boolean.TRUE,
+                            jpeg,
+                            Integer.valueOf(width),
+                            Integer.valueOf(height),
+                            Long.valueOf(timestampNanos),
+                            null,
+                    });
+                }
+
+                @Override
+                public void onError(String code, String message) {
+                    callback.accept(new Object[] {
+                            Boolean.FALSE,
+                            null,
+                            Integer.valueOf(0),
+                            Integer.valueOf(0),
+                            Long.valueOf(0L),
+                            String.valueOf(code) + "|" + String.valueOf(message),
+                    });
+                }
+            });
+        } catch (Throwable error) {
+            callback.accept(new Object[] {
+                    Boolean.FALSE,
+                    null,
+                    Integer.valueOf(0),
+                    Integer.valueOf(0),
+                    Long.valueOf(0L),
+                    BridgeException.NOT_AVAILABLE + "|" + String.valueOf(error.getMessage()),
+            });
+        }
+    }
 }

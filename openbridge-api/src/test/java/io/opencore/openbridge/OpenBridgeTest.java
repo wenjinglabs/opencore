@@ -183,4 +183,63 @@ public class OpenBridgeTest {
         assertThrows(IllegalArgumentException.class, () -> OpenBridge.openMicrophone(chunk -> {}, 44100, 3));
         assertThrows(IllegalArgumentException.class, () -> OpenBridge.requestPermissions(new String[0], result -> {}));
     }
+
+    @Test
+    public void delegatesCameraInfoAndPhotoCapture() {
+        final PhotoCallback[] captured = new PhotoCallback[1];
+        BridgeProvider provider = new BridgeProvider() {
+            @Override
+            public boolean supports(String capability) {
+                return Capability.CAMERA.equals(capability);
+            }
+
+            @Override
+            public List<CameraInfo> cameraInfo() {
+                return Arrays.asList(new CameraInfo("0", 1, true));
+            }
+
+            @Override
+            public void takePhoto(String cameraId, PhotoCallback callback) {
+                assertEquals("0", cameraId);
+                captured[0] = callback;
+            }
+        };
+        currentProvider = provider;
+        OpenBridge.install(provider);
+
+        List<CameraInfo> cameras = OpenBridge.cameras();
+        assertEquals(1, cameras.size());
+        assertEquals("0", cameras.get(0).getId());
+        assertEquals(1, cameras.get(0).getLensFacing());
+        assertTrue(cameras.get(0).hasFlash());
+
+        final byte[][] jpeg = new byte[1][];
+        final String[] error = new String[1];
+        OpenBridge.takePhoto("0", new PhotoCallback() {
+            @Override
+            public void onPhoto(byte[] bytes, int width, int height, long timestampNanos) {
+                jpeg[0] = bytes;
+                assertEquals(640, width);
+                assertEquals(480, height);
+                assertEquals(42L, timestampNanos);
+            }
+
+            @Override
+            public void onError(String code, String message) {
+                error[0] = code;
+            }
+        });
+        captured[0].onPhoto(new byte[] {9, 8, 7}, 640, 480, 42L);
+        assertEquals(3, jpeg[0].length);
+        assertEquals(null, error[0]);
+
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.takePhoto("", new PhotoCallback() {
+            @Override
+            public void onPhoto(byte[] jpeg, int width, int height, long timestampNanos) {}
+
+            @Override
+            public void onError(String code, String message) {}
+        }));
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.takePhoto("0", null));
+    }
 }

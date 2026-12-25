@@ -45,4 +45,16 @@ public interface BridgeProvider {
                 BridgeException.NOT_AVAILABLE,
                 "audio capability is not available");
     }
+
+    default java.util.List<CameraInfo> cameraInfo() {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "camera capability is not available");
+    }
+
+    default void takePhoto(String cameraId, PhotoCallback callback) {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "camera capability is not available");
+    }
 }

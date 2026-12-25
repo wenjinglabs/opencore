@@ -31,10 +31,13 @@ static jmethodID g_art_vibrate = NULL;
 static jmethodID g_art_request_permissions = NULL;
 static jmethodID g_art_open_microphone = NULL;
 static jmethodID g_art_close_microphone = NULL;
+static jmethodID g_art_camera_info = NULL;
+static jmethodID g_art_take_photo = NULL;
 
 static pthread_mutex_t g_listener_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_audio_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t g_permission_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_photo_lock = PTHREAD_MUTEX_INITIALIZER;
 
 typedef struct ListenerEntry {
     int handle;
@@ -73,6 +76,21 @@ typedef struct PermissionEntry {
 
 static PermissionEntry *g_permissions = NULL;
 static int g_next_permission_id = 1;
+
+typedef struct PhotoEntry {
+    int id;
+    JavaVM *vm;
+    jobject callback; /* global ref in HotSpot */
+    jclass callback_class;
+    jmethodID on_photo;
+    jmethodID on_error;
+    struct PhotoEntry *next;
+} PhotoEntry;
+
+static PhotoEntry *g_photos = NULL;
+static int g_next_photo_id = 1;
+
+static void remove_and_fail_photo(JNIEnv *env, int id, const char *code, const char *message);
 
 static void clear_exception(JNIEnv *env) {
     if (env != NULL && (*env)->ExceptionCheck(env)) {
@@ -411,6 +429,127 @@ static void art_native_permission_result(
     free(entry);
 }
 
+static void remove_and_fail_photo(JNIEnv *env, int id, const char *code, const char *message) {
+    pthread_mutex_lock(&g_photo_lock);
+    PhotoEntry **cursor = &g_photos;
+    PhotoEntry *removed = NULL;
+    while (*cursor != NULL) {
+        if ((*cursor)->id == id) {
+            removed = *cursor;
+            *cursor = removed->next;
+            break;
+        }
+        cursor = &(*cursor)->next;
+    }
+    pthread_mutex_unlock(&g_photo_lock);
+    if (removed == NULL) return;
+    jstring hs_code = (*env)->NewStringUTF(env, code != NULL ? code : "CAPTURE_FAILED");
+    jstring hs_message = (*env)->NewStringUTF(env, message != NULL ? message : "");
+    if (hs_code != NULL && hs_message != NULL) {
+        (*env)->CallVoidMethod(env, removed->callback, removed->on_error, hs_code, hs_message);
+    }
+    clear_exception(env);
+    if (hs_code != NULL) (*env)->DeleteLocalRef(env, hs_code);
+    if (hs_message != NULL) (*env)->DeleteLocalRef(env, hs_message);
+    if (removed->callback_class != NULL) (*env)->DeleteGlobalRef(env, removed->callback_class);
+    if (removed->callback != NULL) (*env)->DeleteGlobalRef(env, removed->callback);
+    free(removed);
+}
+
+static void art_native_photo_result(
+    JNIEnv *art_env,
+    jclass clazz,
+    jint id,
+    jboolean success,
+    jbyteArray jpeg,
+    jint width,
+    jint height,
+    jlong timestamp_nanos,
+    jstring error) {
+    (void)clazz;
+    pthread_mutex_lock(&g_photo_lock);
+    PhotoEntry **cursor = &g_photos;
+    PhotoEntry *entry = NULL;
+    while (*cursor != NULL) {
+        if ((*cursor)->id == id) {
+            entry = *cursor;
+            *cursor = entry->next;
+            break;
+        }
+        cursor = &(*cursor)->next;
+    }
+    pthread_mutex_unlock(&g_photo_lock);
+    if (entry == NULL) return;
+
+    JNIEnv *hs_env = NULL;
+    int attached = 0;
+    jint rc = (*entry->vm)->GetEnv(entry->vm, (void **)&hs_env, JNI_VERSION_1_6);
+    if (rc == JNI_EDETACHED) {
+        if ((*entry->vm)->AttachCurrentThread(entry->vm, &hs_env, NULL) == JNI_OK) {
+            attached = 1;
+        }
+    }
+    if (hs_env == NULL) {
+        free(entry);
+        return;
+    }
+    if (success) {
+        jsize length = jpeg != NULL ? (*art_env)->GetArrayLength(art_env, jpeg) : 0;
+        jbyte *buffer = NULL;
+        if (length > 0) {
+            buffer = (jbyte *)malloc((size_t)length);
+            if (buffer != NULL) {
+                (*art_env)->GetByteArrayRegion(art_env, jpeg, 0, length, buffer);
+            }
+        }
+        jbyteArray hs_jpeg = (*hs_env)->NewByteArray(hs_env, length);
+        if (hs_jpeg != NULL && buffer != NULL && length > 0) {
+            (*hs_env)->SetByteArrayRegion(hs_env, hs_jpeg, 0, length, buffer);
+        }
+        free(buffer);
+        if (hs_jpeg != NULL) {
+            (*hs_env)->CallVoidMethod(
+                hs_env, entry->callback, entry->on_photo,
+                hs_jpeg, width, height, timestamp_nanos);
+            (*hs_env)->DeleteLocalRef(hs_env, hs_jpeg);
+        }
+    } else {
+        const char *raw = error != NULL ? (*art_env)->GetStringUTFChars(art_env, error, NULL) : NULL;
+        const char *message = raw != NULL ? raw : "";
+        const char *separator = strchr(message, '|');
+        char *code = NULL;
+        if (separator != NULL) {
+            size_t code_length = (size_t)(separator - message);
+            code = (char *)malloc(code_length + 1);
+            if (code != NULL) {
+                memcpy(code, message, code_length);
+                code[code_length] = '\0';
+            }
+            message = separator + 1;
+        }
+        jstring hs_code = (*hs_env)->NewStringUTF(
+            hs_env, code != NULL ? code : "CAPTURE_FAILED");
+        jstring hs_message = (*hs_env)->NewStringUTF(hs_env, message);
+        if (hs_code != NULL && hs_message != NULL) {
+            (*hs_env)->CallVoidMethod(
+                hs_env, entry->callback, entry->on_error, hs_code, hs_message);
+        }
+        if (hs_code != NULL) (*hs_env)->DeleteLocalRef(hs_env, hs_code);
+        if (hs_message != NULL) (*hs_env)->DeleteLocalRef(hs_env, hs_message);
+        free(code);
+        if (raw != NULL) (*art_env)->ReleaseStringUTFChars(art_env, error, raw);
+    }
+    clear_exception(hs_env);
+    if (entry->callback_class != NULL) {
+        (*hs_env)->DeleteGlobalRef(hs_env, entry->callback_class);
+    }
+    if (entry->callback != NULL) {
+        (*hs_env)->DeleteGlobalRef(hs_env, entry->callback);
+    }
+    if (attached) (*entry->vm)->DetachCurrentThread(entry->vm);
+    free(entry);
+}
+
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     if (g_art_vm != NULL) {
@@ -449,11 +588,16 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         env, g_art_bridge, "openMicrophone", "(II)I");
     g_art_close_microphone = (*env)->GetStaticMethodID(
         env, g_art_bridge, "closeMicrophone", "(I)V");
+    g_art_camera_info = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "cameraInfo", "()[Ljava/lang/String;");
+    g_art_take_photo = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "takePhoto", "(ILjava/lang/String;)V");
     if (g_art_supports == NULL || g_art_display_info == NULL ||
         g_art_open_sensors == NULL || g_art_close_sensors == NULL ||
         g_art_input_devices == NULL || g_art_has_vibrator == NULL ||
         g_art_vibrate == NULL || g_art_request_permissions == NULL ||
-        g_art_open_microphone == NULL || g_art_close_microphone == NULL) {
+        g_art_open_microphone == NULL || g_art_close_microphone == NULL ||
+        g_art_camera_info == NULL || g_art_take_photo == NULL) {
         clear_exception(env);
         return JNI_VERSION_1_6;
     }
@@ -461,8 +605,9 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         {"nativeSensorEvent", "(IIJ[F)V", (void *)art_native_sensor_event},
         {"nativePermissionResult", "(IZ)V", (void *)art_native_permission_result},
         {"nativeAudioData", "(IJII[B)V", (void *)art_native_audio_data},
+        {"nativePhotoResult", "(IZ[BIIJLjava/lang/String;)V", (void *)art_native_photo_result},
     };
-    if ((*env)->RegisterNatives(env, g_art_bridge, methods, 3) != 0) {
+    if ((*env)->RegisterNatives(env, g_art_bridge, methods, 4) != 0) {
         clear_exception(env);
         return JNI_VERSION_1_6;
     }
@@ -863,6 +1008,122 @@ Java_io_opencore_openbridge_NativeMethods_nativeCloseMicrophone(
             art_env, g_art_bridge, g_art_close_microphone, handle);
         clear_exception(art_env);
         detach_art(attached);
+    }
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeCameraInfo(
+    JNIEnv *env,
+    jclass clazz) {
+    (void)clazz;
+    if (g_art_vm == NULL) return NULL;
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) return NULL;
+    jobjectArray art_array = (jobjectArray)(*art_env)->CallStaticObjectMethod(
+        art_env, g_art_bridge, g_art_camera_info);
+    if ((*art_env)->ExceptionCheck(art_env) || art_array == NULL) {
+        clear_exception(art_env);
+        if (art_array != NULL) (*art_env)->DeleteLocalRef(art_env, art_array);
+        detach_art(attached);
+        return NULL;
+    }
+    jsize count = (*art_env)->GetArrayLength(art_env, art_array);
+    jclass string_class = (*env)->FindClass(env, "java/lang/String");
+    if (string_class == NULL) {
+        clear_exception(env);
+        (*art_env)->DeleteLocalRef(art_env, art_array);
+        detach_art(attached);
+        return NULL;
+    }
+    jobjectArray result = (*env)->NewObjectArray(env, count, string_class, NULL);
+    for (jsize i = 0; i < count && result != NULL; i++) {
+        jstring art_item = (jstring)(*art_env)->GetObjectArrayElement(art_env, art_array, i);
+        if (art_item == NULL) continue;
+        const char *chars = (*art_env)->GetStringUTFChars(art_env, art_item, NULL);
+        if (chars != NULL) {
+            jstring hs_item = (*env)->NewStringUTF(env, chars);
+            if (hs_item != NULL) {
+                (*env)->SetObjectArrayElement(env, result, i, hs_item);
+                (*env)->DeleteLocalRef(env, hs_item);
+            }
+            (*art_env)->ReleaseStringUTFChars(art_env, art_item, chars);
+        }
+        (*art_env)->DeleteLocalRef(art_env, art_item);
+    }
+    (*env)->DeleteLocalRef(env, string_class);
+    (*art_env)->DeleteLocalRef(art_env, art_array);
+    clear_exception(env);
+    detach_art(attached);
+    return result;
+}
+
+JNIEXPORT void JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeTakePhoto(
+    JNIEnv *env,
+    jclass clazz,
+    jstring camera_id,
+    jobject callback) {
+    (void)clazz;
+    if (g_art_vm == NULL || camera_id == NULL || callback == NULL) return;
+    JavaVM *hs_vm = NULL;
+    if ((*env)->GetJavaVM(env, &hs_vm) != JNI_OK || hs_vm == NULL) return;
+    PhotoEntry *entry = (PhotoEntry *)calloc(1, sizeof(PhotoEntry));
+    if (entry == NULL) return;
+    jclass local_callback = (*env)->FindClass(env, "io/opencore/openbridge/PhotoCallback");
+    if (local_callback == NULL) {
+        clear_exception(env);
+        free(entry);
+        return;
+    }
+    entry->callback_class = (jclass)(*env)->NewGlobalRef(env, local_callback);
+    entry->on_photo = (*env)->GetMethodID(env, local_callback, "onPhoto", "([BIIJ)V");
+    entry->on_error = (*env)->GetMethodID(
+        env, local_callback, "onError", "(Ljava/lang/String;Ljava/lang/String;)V");
+    (*env)->DeleteLocalRef(env, local_callback);
+    entry->callback = (*env)->NewGlobalRef(env, callback);
+    entry->vm = hs_vm;
+    if (entry->callback_class == NULL || entry->on_photo == NULL ||
+        entry->on_error == NULL || entry->callback == NULL) {
+        clear_exception(env);
+        if (entry->callback_class != NULL) (*env)->DeleteGlobalRef(env, entry->callback_class);
+        if (entry->callback != NULL) (*env)->DeleteGlobalRef(env, entry->callback);
+        free(entry);
+        return;
+    }
+    pthread_mutex_lock(&g_photo_lock);
+    entry->id = g_next_photo_id++;
+    if (g_next_photo_id <= 0) g_next_photo_id = 1;
+    entry->next = g_photos;
+    g_photos = entry;
+    int id = entry->id;
+    pthread_mutex_unlock(&g_photo_lock);
+
+    const char *chars = (*env)->GetStringUTFChars(env, camera_id, NULL);
+    if (chars == NULL) {
+        remove_and_fail_photo(env, id, "NOT_AVAILABLE", "invalid camera id");
+        return;
+    }
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) {
+        (*env)->ReleaseStringUTFChars(env, camera_id, chars);
+        remove_and_fail_photo(env, id, "NOT_AVAILABLE", "ART bridge unavailable");
+        return;
+    }
+    jstring art_camera_id = (*art_env)->NewStringUTF(art_env, chars);
+    (*env)->ReleaseStringUTFChars(env, camera_id, chars);
+    int failed = art_camera_id == NULL;
+    if (!failed) {
+        (*art_env)->CallStaticVoidMethod(
+            art_env, g_art_bridge, g_art_take_photo, id, art_camera_id);
+        (*art_env)->DeleteLocalRef(art_env, art_camera_id);
+        failed = (*art_env)->ExceptionCheck(art_env) != 0;
+    }
+    clear_exception(art_env);
+    detach_art(attached);
+    if (failed) {
+        remove_and_fail_photo(env, id, "NOT_AVAILABLE", "camera capture could not start");
     }
 }
 

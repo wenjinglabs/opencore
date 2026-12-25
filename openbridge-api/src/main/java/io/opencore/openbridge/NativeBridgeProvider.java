@@ -11,7 +11,8 @@ final class NativeBridgeProvider implements BridgeProvider {
         if (!Capability.DISPLAY.equals(capability)
                 && !Capability.SENSORS.equals(capability)
                 && !Capability.INPUT.equals(capability)
-                && !Capability.AUDIO.equals(capability)) {
+                && !Capability.AUDIO.equals(capability)
+                && !Capability.CAMERA.equals(capability)) {
             return false;
         }
         try {
@@ -145,5 +146,39 @@ final class NativeBridgeProvider implements BridgeProvider {
                 }
             }
         };
+    }
+
+    @Override
+    public java.util.List<CameraInfo> cameraInfo() {
+        NativeMethods.ensureLoaded();
+        String[] encoded = NativeMethods.nativeCameraInfo();
+        java.util.List<CameraInfo> cameras = new java.util.ArrayList<CameraInfo>();
+        if (encoded == null) {
+            return cameras;
+        }
+        for (String line : encoded) {
+            if (line == null) {
+                continue;
+            }
+            String[] parts = line.split(String.valueOf((char) 0x1f), -1);
+            if (parts.length < 3) {
+                continue;
+            }
+            try {
+                cameras.add(new CameraInfo(
+                        parts[0],
+                        Integer.parseInt(parts[1]),
+                        "1".equals(parts[2])));
+            } catch (NumberFormatException ignored) {
+                // Skip malformed entries.
+            }
+        }
+        return cameras;
+    }
+
+    @Override
+    public void takePhoto(String cameraId, PhotoCallback callback) {
+        NativeMethods.ensureLoaded();
+        NativeMethods.nativeTakePhoto(cameraId, callback);
     }
 }

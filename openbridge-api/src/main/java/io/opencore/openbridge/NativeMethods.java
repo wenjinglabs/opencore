@@ -49,4 +49,8 @@ final class NativeMethods {
     static native int nativeOpenMicrophone(int sampleRate, int channels, AudioListener listener);
 
     static native void nativeCloseMicrophone(int handle);
+
+    static native String[] nativeCameraInfo();
+
+    static native void nativeTakePhoto(String cameraId, PhotoCallback callback);
 }

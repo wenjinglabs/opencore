@@ -9,6 +9,7 @@ internal class DefaultBridgeProvider(
         Capability.SENSORS -> host.handler(capability) is SensorHandler
         Capability.INPUT -> host.handler(capability) is InputHandler
         Capability.AUDIO -> host.handler(capability) is AudioHandler
+        Capability.CAMERA -> host.handler(capability) is CameraHandler
         else -> host.handler(capability) != null
     }
 
@@ -64,5 +65,19 @@ internal class DefaultBridgeProvider(
             sampleRate,
             channels,
         )
+    }
+
+    override fun cameraInfo(): List<CameraInfo> {
+        if (!supports(Capability.CAMERA)) {
+            throw BridgeException(BridgeException.NOT_AVAILABLE, "camera capability is not available")
+        }
+        return (host.handler(Capability.CAMERA) as CameraHandler).cameraInfo()
+    }
+
+    override fun takePhoto(cameraId: String, callback: PhotoCallback) {
+        if (!supports(Capability.CAMERA)) {
+            throw BridgeException(BridgeException.NOT_AVAILABLE, "camera capability is not available")
+        }
+        (host.handler(Capability.CAMERA) as CameraHandler).takePhoto(cameraId, callback)
     }
 }

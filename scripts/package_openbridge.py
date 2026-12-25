@@ -46,6 +46,13 @@ MODULES = [
         "capabilities": ["audio"],
         "jar": "openbridge-audio/build/outputs/openbridge/openbridge-audio-1.0.0.jar",
     },
+    {
+        "id": "camera",
+        "version": "1.0.0",
+        "entry": "io.opencore.openbridge.camera.CameraModule",
+        "capabilities": ["camera"],
+        "jar": "openbridge-camera/build/outputs/openbridge/openbridge-camera-1.0.0.jar",
+    },
 ]
 
 

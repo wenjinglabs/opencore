@@ -129,6 +129,48 @@ object ArtBridge {
     }
 
     @JvmStatic
+    fun cameraInfo(): Array<String> = try {
+        OpenBridgeRuntime.provider().cameraInfo().map { camera ->
+            "${camera.id}\u001f${camera.lensFacing}\u001f${if (camera.hasFlash()) 1 else 0}"
+        }.toTypedArray()
+    } catch (_: Throwable) {
+        emptyArray()
+    }
+
+    @JvmStatic
+    fun takePhoto(id: Int, cameraId: String) {
+        try {
+            OpenBridgeRuntime.provider().takePhoto(
+                cameraId,
+                object : PhotoCallback {
+                    override fun onPhoto(
+                        jpeg: ByteArray,
+                        width: Int,
+                        height: Int,
+                        timestampNanos: Long,
+                    ) {
+                        nativePhotoResult(id, true, jpeg, width, height, timestampNanos, "")
+                    }
+
+                    override fun onError(code: String, message: String) {
+                        nativePhotoResult(id, false, ByteArray(0), 0, 0, 0L, "$code|$message")
+                    }
+                },
+            )
+        } catch (error: Throwable) {
+            nativePhotoResult(
+                id,
+                false,
+                ByteArray(0),
+                0,
+                0,
+                0L,
+                "${BridgeException.NOT_AVAILABLE}|${error.message}",
+            )
+        }
+    }
+
+    @JvmStatic
     external fun nativeSensorEvent(handle: Int, typeOrdinal: Int, timestampNanos: Long, values: FloatArray)
 
     @JvmStatic
@@ -141,5 +183,16 @@ object ArtBridge {
         sampleRate: Int,
         channels: Int,
         pcm: ByteArray,
+    )
+
+    @JvmStatic
+    external fun nativePhotoResult(
+        id: Int,
+        success: Boolean,
+        jpeg: ByteArray,
+        width: Int,
+        height: Int,
+        timestampNanos: Long,
+        error: String,
     )
 }

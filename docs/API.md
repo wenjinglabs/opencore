@@ -140,11 +140,14 @@ implementations in the APK.
   - `requestPermissions(permissions, callback)` / `requestPermission(permission, callback)`
   - `openMicrophone(listener, sampleRate, channels): AudioHandle` — signed 16-bit
     little-endian PCM chunks; `sampleRate` `8000..192000`, `channels` `1` or `2`
+  - `cameras(): List<CameraInfo>` — camera id, lens facing, flash availability
+  - `takePhoto(cameraId, PhotoCallback)` — asynchronous JPEG capture;
+    callback receives JPEG bytes, width, height, timestamp or `onError(code, message)`
   - `Permissions.RECORD_AUDIO` / `CAMERA` / location constants
   - `install/uninstall(BridgeProvider)` for tests or custom hosts.
   - Capability ids: `display`, `sensors`, `input`, `audio`, `camera`, `media`,
     `system` (current dynamic modules implement `display`, `sensors`, `input`,
-    `audio`).
+    `audio`, `camera`).
   - The API jar is pure Java 8 with no Android imports. When openbridge is not
     present, `isAvailable` returns `false` and feature calls throw
     `BridgeException` (`NOT_AVAILABLE`, `MODULE_MISSING`, `DOWNLOAD_FAILED`,
@@ -158,7 +161,8 @@ implementations in the APK.
   - Capability handlers: `DisplayHandler.displayInfo()`,
     `SensorHandler.openSensors(listener, types...)`,
     `InputHandler.inputDevices()` / `hasVibrator()` / `vibrate(durationMs, amplitude)`,
-    `AudioHandler.openMicrophone(listener, sampleRate, channels)`.
+    `AudioHandler.openMicrophone(listener, sampleRate, channels)`,
+    `CameraHandler.cameraInfo()` / `takePhoto(cameraId, callback)`.
 - Manifest format (`format = 1`, `api = 1`), served by the host mirror:
   ```json
   {
@@ -189,24 +193,27 @@ implementations in the APK.
   | `sensors` | `1.1.0` | `4,021` B | `sensors` — accelerometer, gyroscope, magnetic field, rotation vector, gravity, linear acceleration, light, proximity, pressure |
   | `input` | `1.0.0` | `2,049` B | `input` — input device enumeration (keyboard/mouse/gamepad) + vibration |
   | `audio` | `1.0.0` | `3,810` B | `audio` — microphone PCM capture (16-bit little-endian) |
+  | `camera` | `1.0.0` | `5,293` B | `camera` — camera enumeration + still JPEG capture via Camera2 |
   Build runtime dex jars with
-  `./gradlew :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule :openbridge-audio:buildDynamicModule`
+  `./gradlew :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule :openbridge-audio:buildDynamicModule :openbridge-camera:buildDynamicModule`
   (`<module>/build/outputs/openbridge/*.jar`), then generate a CDN-ready folder
   with `python scripts/package_openbridge.py` (writes `build/openbridge-dist/`).
   Sensors and display need no runtime permission; the `openbridge` AAR manifest
-  declares the normal `VIBRATE` permission and the dangerous `RECORD_AUDIO`
-  permission for haptics/microphone. Microphone capture requires the host to
-  register `setPermissionRequester` so mods can call
-  `OpenBridge.requestPermissions(Permissions.RECORD_AUDIO, ...)`; if not granted
-  `openMicrophone` throws `PERMISSION_DENIED`. Camera/location modules will
-  follow the same permission-broker path.
+  declares the normal `VIBRATE` permission and the dangerous `RECORD_AUDIO` /
+  `CAMERA` permissions for haptics/audio/camera. Microphone and camera capture
+  require the host to register `setPermissionRequester` so mods can call
+  `OpenBridge.requestPermissions(Permissions.RECORD_AUDIO / Permissions.CAMERA, ...)`;
+  if not granted the operation fails with `PERMISSION_DENIED`. Location/media
+  modules will follow the same permission-broker path.
 - Verification note: the Fabric 1.21.8 client path was validated end-to-end on a
   native x86_64 emulator with an R8-minified host: a test mod observed
-  `display=true sensors=true input=true audio=true`, `1080x1920 @ 60 Hz`, 9 input
-  devices, received accelerometer/gravity samples, requested `RECORD_AUDIO`
-  through the Android permission dialog, opened the microphone at `16000 Hz /
-  mono`, received 46 PCM chunks (94,208 bytes over 3 s), and closed both handles.
-  Forge/NeoForge module exposure still needs a regression pass.
+  `display=true sensors=true input=true audio=true camera=true`, `1080x1920 @
+  60 Hz`, 9 input devices, received accelerometer samples, requested
+  `RECORD_AUDIO` and `CAMERA` through sequential Android permission dialogs,
+  captured 31 microphone PCM chunks (63,488 bytes over 2 s), enumerated 2 cameras
+  (back `id=0` with flash, front `id=1`), and captured a 1280x720 JPEG (300,000
+  bytes), then closed all handles. Forge/NeoForge module exposure still needs a
+  regression pass.
 
 ## Events
 
