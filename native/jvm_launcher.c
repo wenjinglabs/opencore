@@ -477,6 +477,10 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
     snprintf(libjvm_server, sizeof(libjvm_server), "%s/lib/server/libjvm.so", jre_home);
     snprintf(libjvm_lib, sizeof(libjvm_lib), "%s/lib/libjvm.so", jre_home);
 
+    // JRE 25 libjvm.so links libc++_shared.so (provided by renderer/libjsound packs).
+    // Preload it before dlopen: Bionic does not re-scan LD_LIBRARY_PATH set after process start.
+    preload_from_ld_path(getenv("LD_LIBRARY_PATH"), "libc++_shared.so");
+
     const char *jvm_candidates[] = {libjvm_server, libjvm_lib};
     void *jvm_handle = open_first(jvm_candidates, 2);
     if (jvm_handle == NULL) {
@@ -919,6 +923,7 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeRunProcessors(
     char libjvm_lib[1200];
     snprintf(libjvm_server, sizeof(libjvm_server), "%s/lib/server/libjvm.so", jre_home);
     snprintf(libjvm_lib, sizeof(libjvm_lib), "%s/lib/libjvm.so", jre_home);
+    preload_from_ld_path(getenv("LD_LIBRARY_PATH"), "libc++_shared.so");
     const char *jvm_candidates[] = {libjvm_server, libjvm_lib};
     void *jvm_handle = open_first(jvm_candidates, 2);
     if (jvm_handle == NULL) {

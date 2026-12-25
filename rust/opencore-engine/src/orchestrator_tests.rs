@@ -960,7 +960,12 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         plan.env.get("LIBGL_NAME").map(String::as_str),
         Some("libgl4es_114.so")
     );
-    assert_eq!(plan.env.get("LIBGL_ES").map(String::as_str), Some("2"));
+    assert_eq!(plan.env.get("LIBGL_ES").map(String::as_str), Some("3"));
+    assert_eq!(plan.env.get("LIBGL_GL").map(String::as_str), Some("31"));
+    assert_eq!(
+        plan.env.get("LIBGL_USE_MC_COLOR").map(String::as_str),
+        Some("1")
+    );
     assert!(plan.ld_library_path.contains("renderer-gl4es"));
     assert!(plan.ld_library_path.contains("openal"));
     assert!(

@@ -324,7 +324,15 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
                 inputs
                     .extra_env
                     .entry("LIBGL_ES".to_string())
-                    .or_insert_with(|| "2".to_string());
+                    .or_insert_with(|| "3".to_string());
+                inputs
+                    .extra_env
+                    .entry("LIBGL_GL".to_string())
+                    .or_insert_with(|| "31".to_string());
+                inputs
+                    .extra_env
+                    .entry("LIBGL_USE_MC_COLOR".to_string())
+                    .or_insert_with(|| "1".to_string());
                 inputs
                     .extra_env
                     .entry("LIBGL_MIPMAP".to_string())
@@ -332,6 +340,10 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
                 inputs
                     .extra_env
                     .entry("LIBGL_NORMALIZE".to_string())
+                    .or_insert_with(|| "1".to_string());
+                inputs
+                    .extra_env
+                    .entry("LIBGL_NOERROR".to_string())
                     .or_insert_with(|| "1".to_string());
                 Some("libgl4es_114.so")
             }

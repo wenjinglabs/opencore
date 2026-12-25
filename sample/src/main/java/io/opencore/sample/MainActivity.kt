@@ -34,6 +34,20 @@ import io.opencore.core.RuntimePacks
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private fun mcVersionAtLeast(version: String, threshold: String): Boolean {
+        fun parts(value: String) = value
+            .substringBefore('-').substringBefore('+').split('.')
+            .map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val left = parts(version)
+        val right = parts(threshold)
+        for (index in 0 until maxOf(left.size, right.size)) {
+            val a = left.getOrElse(index) { 0 }
+            val b = right.getOrElse(index) { 0 }
+            if (a != b) return a > b
+        }
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableCutoutFullscreen(this)
@@ -62,11 +76,19 @@ class MainActivity : ComponentActivity() {
                     return null
                 }
                 report("renderer ready: $resolved")
-                val needsJava21 = mcVersion.startsWith("1.21") || mcVersion >= "1.20.5"
-                val needsLwjgl34 = mcVersion >= "1.21.5"
+                val java = when {
+                    mcVersionAtLeast(mcVersion, "26.1") -> RuntimePacks.PackId.JRE_25
+                    mcVersionAtLeast(mcVersion, "1.20.5") -> RuntimePacks.PackId.JRE_21
+                    else -> RuntimePacks.PackId.JRE_17
+                }
+                val lwjgl = if (mcVersionAtLeast(mcVersion, "26.1")) {
+                    RuntimePacks.PackId.LWJGL_3_4
+                } else {
+                    RuntimePacks.PackId.LWJGL_3_3
+                }
                 val packs = listOf(
-                    if (needsJava21) RuntimePacks.PackId.JRE_21 else RuntimePacks.PackId.JRE_17,
-                    if (needsLwjgl34) RuntimePacks.PackId.LWJGL_3_4 else RuntimePacks.PackId.LWJGL_3_3,
+                    java,
+                    lwjgl,
                     RuntimePacks.PackId.OPENAL,
                     RuntimePacks.PackId.JNA,
                     RuntimePacks.PackId.LIBJSOUND,
@@ -83,13 +105,14 @@ class MainActivity : ComponentActivity() {
                 return resolved
             }
 
-            fun selectedLoader(): ModLoader = when (intent.getStringExtra("loader")?.lowercase()) {
+            fun selectedLoader(): ModLoader? = when (intent.getStringExtra("loader")?.lowercase()) {
                 "forge" -> ModLoader.Forge
                 "neoforge" -> ModLoader.NeoForge
+                "vanilla", "none" -> null
                 else -> ModLoader.Fabric
             }
 
-            suspend fun installLoaderSync(loader: ModLoader): String? {
+            suspend fun installLoaderSync(loader: ModLoader?): String? {
                 val existing = core.installer.listInstalled()
                     .firstOrNull { it.mcVersion == mcVersion && it.loader == loader }
                 if (existing != null) {
@@ -139,7 +162,7 @@ class MainActivity : ComponentActivity() {
                 scope.launch { created.logs.collect { Log.i("OpenCoreSample", "log: $it") } }
             }
 
-            fun runEndToEnd(loader: ModLoader = selectedLoader()) {
+            fun runEndToEnd(loader: ModLoader? = selectedLoader()) {
                 scope.launch {
                     val renderer = prefetchCorePacks(selectedRenderer())
                     if (renderer == null) {
