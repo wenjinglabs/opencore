@@ -1033,19 +1033,19 @@ fn renderer_matrix_selects_requested_pack_and_falls_back() {
     let java = dir.0.join("missing/bin/java");
 
     let requested =
-        discover_android_runtime_overlay(&root, &java, Some("gl4es"), true, None).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("gl4es"), true, None, false).unwrap();
     assert_eq!(requested.renderer.as_deref(), Some("gl4es"));
     assert!(requested
         .native_dirs
         .iter()
         .any(|p| p.ends_with("renderer-gl4es")));
 
-    let auto = discover_android_runtime_overlay(&root, &java, None, false, None).unwrap();
+    let auto = discover_android_runtime_overlay(&root, &java, None, false, None, false).unwrap();
     assert_eq!(auto.renderer.as_deref(), Some("mobileglues"));
 
     // Missing requested pack falls back through the matrix by priority.
     let fallback =
-        discover_android_runtime_overlay(&root, &java, Some("turnip"), true, None).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("turnip"), true, None, false).unwrap();
     assert_eq!(fallback.renderer.as_deref(), Some("mobileglues"));
     assert!(fallback
         .native_dirs
@@ -1054,32 +1054,38 @@ fn renderer_matrix_selects_requested_pack_and_falls_back() {
 
     // Empty directory is skipped in favor of the next usable pack.
     let empty_pack =
-        discover_android_runtime_overlay(&root, &java, Some("zink"), true, None).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("zink"), true, None, false).unwrap();
     assert_eq!(empty_pack.renderer.as_deref(), Some("mobileglues"));
 
     // Explicit requested pack wins when usable, even with fallback enabled.
-    let angle = discover_android_runtime_overlay(&root, &java, Some("angle"), true, None).unwrap();
+    let angle =
+        discover_android_runtime_overlay(&root, &java, Some("angle"), true, None, false).unwrap();
     assert_eq!(angle.renderer.as_deref(), Some("angle"));
 
     // Fallback disabled: no substitution when the requested pack is missing.
-    assert!(discover_android_runtime_overlay(&root, &java, Some("turnip"), false, None).is_none());
-    assert!(discover_android_runtime_overlay(&root, &java, Some("zink"), false, None).is_none());
+    assert!(
+        discover_android_runtime_overlay(&root, &java, Some("turnip"), false, None, false)
+            .is_none()
+    );
+    assert!(
+        discover_android_runtime_overlay(&root, &java, Some("zink"), false, None, false).is_none()
+    );
     let strict_angle =
-        discover_android_runtime_overlay(&root, &java, Some("angle"), false, None).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("angle"), false, None, false).unwrap();
     assert_eq!(strict_angle.renderer.as_deref(), Some("angle"));
 
     // Custom renderer ids resolve from `<id>` or `renderer-<id>` before fallback.
     fs::create_dir_all(extracted.join("renderer-custom")).unwrap();
     fs::write(extracted.join("renderer-custom/libcustom.so"), b"so").unwrap();
     let custom =
-        discover_android_runtime_overlay(&root, &java, Some("custom"), true, None).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("custom"), true, None, false).unwrap();
     assert_eq!(custom.renderer.as_deref(), Some("custom"));
     assert!(custom
         .native_dirs
         .iter()
         .any(|p| p.ends_with("renderer-custom")));
     let missing_custom =
-        discover_android_runtime_overlay(&root, &java, Some("unknown"), true, None).unwrap();
+        discover_android_runtime_overlay(&root, &java, Some("unknown"), true, None, false).unwrap();
     assert_eq!(missing_custom.renderer.as_deref(), Some("mobileglues"));
 }
 
@@ -1094,7 +1100,7 @@ fn renderer_matrix_selects_jna_version_directory() {
     fs::write(extracted.join("jna/5.14.0/libjnidispatch.so"), b"jna-5.14").unwrap();
     let java = dir.0.join("missing/bin/java");
     let overlay =
-        discover_android_runtime_overlay(&root, &java, None, true, Some("5.14.0")).unwrap();
+        discover_android_runtime_overlay(&root, &java, None, true, Some("5.14.0"), false).unwrap();
     assert!(overlay
         .native_dirs
         .iter()
@@ -1104,16 +1110,43 @@ fn renderer_matrix_selects_jna_version_directory() {
         .iter()
         .any(|path| path.ends_with("jna/5.13.0") || path.ends_with("jna\\5.13.0")));
     let fallback_old =
-        discover_android_runtime_overlay(&root, &java, None, true, Some("5.12.1")).unwrap();
+        discover_android_runtime_overlay(&root, &java, None, true, Some("5.12.1"), false).unwrap();
     assert!(fallback_old
         .native_dirs
         .iter()
         .any(|path| path.ends_with("jna/5.13.0") || path.ends_with("jna\\5.13.0")));
-    let auto = discover_android_runtime_overlay(&root, &java, None, true, None).unwrap();
+    let auto = discover_android_runtime_overlay(&root, &java, None, true, None, false).unwrap();
     assert!(auto
         .native_dirs
         .iter()
         .any(|path| path.ends_with("jna/5.14.0") || path.ends_with("jna\\5.14.0")));
+}
+
+#[test]
+fn lwjgl_overlay_prefers_matching_runtime_line_and_java_major() {
+    assert_eq!(default_java_major("1.20.1"), Some(17));
+    assert_eq!(default_java_major("1.20.5"), Some(21));
+    assert_eq!(default_java_major("1.21.11"), Some(21));
+    assert_eq!(default_java_major("26.1"), Some(25));
+    assert_eq!(default_java_major("26.4.1"), Some(25));
+    assert!(mc_version_at_least("26.1", "26.1"));
+    assert!(!mc_version_at_least("1.21.8", "26.1"));
+    assert!(mc_version_at_least("26.4.1", "26.1"));
+
+    let dir = TestDir::new();
+    let root = dir.0.join("runtime");
+    let extracted = root.join("extracted");
+    for key in ["lwjgl-3.3", "lwjgl-3.4"] {
+        fs::create_dir_all(extracted.join(key).join("natives/arm64-v8a")).unwrap();
+        fs::write(extracted.join(key).join("marker.jar"), b"jar").unwrap();
+    }
+    let java = dir.0.join("missing/bin/java");
+    let old = discover_android_runtime_overlay(&root, &java, None, false, None, false).unwrap();
+    assert!(old.lwjgl_jars.iter().any(|p| p.contains("lwjgl-3.3")));
+    assert!(!old.lwjgl_jars.iter().any(|p| p.contains("lwjgl-3.4")));
+    let new = discover_android_runtime_overlay(&root, &java, None, false, None, true).unwrap();
+    assert!(new.lwjgl_jars.iter().any(|p| p.contains("lwjgl-3.4")));
+    assert!(!new.lwjgl_jars.iter().any(|p| p.contains("lwjgl-3.3")));
 }
 
 #[tokio::test]

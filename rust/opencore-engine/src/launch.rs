@@ -319,7 +319,7 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
 
     if let Some(renderer) = overlay.renderer.as_deref() {
         let key = renderer.trim().to_ascii_lowercase();
-        let (default_lib, lwjgl_renderer_tag) = match key.as_str() {
+        let default_lib = match key.as_str() {
             "gl4es" => {
                 inputs
                     .extra_env
@@ -333,15 +333,15 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
                     .extra_env
                     .entry("LIBGL_NORMALIZE".to_string())
                     .or_insert_with(|| "1".to_string());
-                (Some("libgl4es_114.so"), "opengles2")
+                Some("libgl4es_114.so")
             }
-            "mobileglues" => (Some("libmobileglues.so"), "opengles3"),
+            "mobileglues" => Some("libmobileglues.so"),
             "angle" => {
                 inputs
                     .extra_env
                     .entry("EGL_NAME".to_string())
                     .or_insert_with(|| "libEGL_angle.so".to_string());
-                (Some("libGLESv2_angle.so"), "opengles3")
+                Some("libGLESv2_angle.so")
             }
             "zink" => {
                 inputs
@@ -352,24 +352,20 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
                     .extra_env
                     .entry("MESA_GL_VERSION_OVERRIDE".to_string())
                     .or_insert_with(|| "4.6".to_string());
-                (Some("libEGL_mesa.so"), "vulkan_zink")
+                Some("libEGL_mesa.so")
             }
             "turnip" => {
                 inputs
                     .extra_env
                     .entry("MESA_LOADER_DRIVER_OVERRIDE".to_string())
                     .or_insert_with(|| "zink".to_string());
-                (Some("libvulkan_freedreno.so"), "vulkan_zink")
+                Some("libvulkan_freedreno.so")
             }
-            _ => (None, "opengles2"),
+            _ => None,
         };
         inputs
             .extra_env
             .insert("OPENCORE_RENDERER".to_string(), key.clone());
-        inputs
-            .extra_env
-            .entry("POJAV_RENDERER".to_string())
-            .or_insert_with(|| lwjgl_renderer_tag.to_string());
         if let Some(lib_name) = overlay.renderer_lib.as_deref().or(default_lib) {
             inputs
                 .extra_env
@@ -386,6 +382,16 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
                     .push(format!("-Dorg.lwjgl.opengl.libname={lib_name}"));
             }
         }
+    }
+    if !inputs
+        .jvm_args
+        .iter()
+        .chain(inputs.extra_jvm_args.iter())
+        .any(|arg| arg.starts_with("-Dorg.lwjgl.glfw.libname="))
+    {
+        inputs
+            .extra_jvm_args
+            .push("-Dorg.lwjgl.glfw.libname=opencore_glfw".to_string());
     }
 }
 
@@ -614,13 +620,13 @@ mod tests {
     #[test]
     fn android_overlay_wires_renderer_matrix_env() {
         let cases = [
-            ("gl4es", Some("libgl4es_114.so"), "opengles2"),
-            ("mobileglues", Some("libmobileglues.so"), "opengles3"),
-            ("angle", Some("libGLESv2_angle.so"), "opengles3"),
-            ("zink", Some("libEGL_mesa.so"), "vulkan_zink"),
-            ("turnip", Some("libvulkan_freedreno.so"), "vulkan_zink"),
+            ("gl4es", Some("libgl4es_114.so")),
+            ("mobileglues", Some("libmobileglues.so")),
+            ("angle", Some("libGLESv2_angle.so")),
+            ("zink", Some("libEGL_mesa.so")),
+            ("turnip", Some("libvulkan_freedreno.so")),
         ];
-        for (renderer, expected_lib, expected_tag) in cases {
+        for (renderer, expected_lib) in cases {
             let mut inputs = sample_inputs();
             apply_android_runtime_overlay(
                 &mut inputs,
@@ -633,10 +639,6 @@ mod tests {
             assert_eq!(
                 plan.env.get("OPENCORE_RENDERER").map(String::as_str),
                 Some(renderer)
-            );
-            assert_eq!(
-                plan.env.get("POJAV_RENDERER").map(String::as_str),
-                Some(expected_tag)
             );
             assert_eq!(plan.env.get("LIBGL_NAME").map(String::as_str), expected_lib);
             if let Some(lib) = expected_lib {

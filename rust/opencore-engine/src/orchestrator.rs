@@ -1506,12 +1506,14 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         }
         Some(version.to_string())
     });
+    let prefer_lwjgl_34 = mc_version_at_least(&metadata.mc_version, "26.1");
     if let Some(overlay) = discover_android_runtime_overlay(
         &runtime_root,
         Path::new(&java_binary),
         request.renderer.as_deref(),
         request.allow_renderer_fallback,
         jna_version.as_deref(),
+        prefer_lwjgl_34,
     ) {
         if let Some(bin_dir) = Path::new(&java_binary).parent() {
             let jre_home = if bin_dir.file_name().and_then(|n| n.to_str()) == Some("bin") {
@@ -1569,13 +1571,44 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
 fn default_java_major(mc_version: &str) -> Option<u32> {
     let mut parts = mc_version.split('.');
     let major: u32 = parts.next()?.parse().ok()?;
+    if major > 1 {
+        return Some(25);
+    }
     let minor: u32 = parts.next()?.parse().ok()?;
     let patch: u32 = parts.next().and_then(|p| p.parse().ok()).unwrap_or(0);
-    if major > 1 || minor >= 21 || (minor == 20 && patch >= 5) {
+    if minor >= 21 || (minor == 20 && patch >= 5) {
         Some(21)
     } else {
         Some(17)
     }
+}
+
+fn mc_version_at_least(version: &str, threshold: &str) -> bool {
+    fn parts(value: &str) -> Vec<u32> {
+        value
+            .split(['-', '+'])
+            .next()
+            .unwrap_or(value)
+            .split('.')
+            .map(|part| {
+                part.chars()
+                    .take_while(char::is_ascii_digit)
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0)
+            })
+            .collect()
+    }
+    let left = parts(version);
+    let right = parts(threshold);
+    for index in 0..left.len().max(right.len()) {
+        let a = left.get(index).copied().unwrap_or(0);
+        let b = right.get(index).copied().unwrap_or(0);
+        if a != b {
+            return a > b;
+        }
+    }
+    true
 }
 
 fn discover_extracted_java(runtime_root: &Path, preferred_major: Option<u32>) -> Option<PathBuf> {
@@ -1679,6 +1712,7 @@ fn discover_android_runtime_overlay(
     requested_renderer: Option<&str>,
     allow_renderer_fallback: bool,
     jna_version: Option<&str>,
+    prefer_lwjgl_34: bool,
 ) -> Option<AndroidRuntimeOverlay> {
     let extracted = runtime_root.join("extracted");
     if !extracted.is_dir() {
@@ -1697,8 +1731,14 @@ fn discover_android_runtime_overlay(
         }
     };
 
-    // Prefer LWJGL 3.3, falling back to 3.4.
-    for lwjgl_key in ["lwjgl-3.3", "lwjgl-3.4"] {
+    // Prefer the LWJGL line matching the instance's Minecraft version (26.1+
+    // uses 3.4.x; 1.20.x-1.21.x uses 3.3.x), falling back to the other line.
+    let lwjgl_order = if prefer_lwjgl_34 {
+        ["lwjgl-3.4", "lwjgl-3.3"]
+    } else {
+        ["lwjgl-3.3", "lwjgl-3.4"]
+    };
+    for lwjgl_key in lwjgl_order {
         let dir = extracted.join(lwjgl_key);
         if !dir.is_dir() {
             continue;

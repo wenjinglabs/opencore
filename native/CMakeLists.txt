@@ -17,11 +17,13 @@ add_library(opencore_bridge SHARED
 target_compile_options(opencore_bridge PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(opencore_bridge android EGL GLESv3 log dl)
 
-# Clean-room compatibility ABI entry for external Android LWJGL3 runtime packs
-# (forwards strictly to opencore_bridge; zero third-party source).
-add_library(pojavexec SHARED glfw_compat.c)
-target_compile_options(pojavexec PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(pojavexec opencore_bridge log)
+# Clean-room Android GLFW C API layer for official LWJGL runtime jars
+# (implements standard GLFW C ABI on top of opencore_bridge).
+add_library(opencore_glfw SHARED opencore_glfw.c opencore_glfw_stubs.c)
+target_include_directories(opencore_glfw PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(opencore_glfw PRIVATE -Wall -Wextra -Werror)
+set_source_files_properties(opencore_glfw_stubs.c PROPERTIES COMPILE_OPTIONS "-Wno-unused-parameter")
+target_link_libraries(opencore_glfw opencore_bridge EGL dl log)
 
 # Minecraft's NarratorLinux resolves these symbols by library name via JNA.
 # Both names are provided by our own clean-room 4-symbol shim (no Flite source).
