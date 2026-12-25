@@ -8,7 +8,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class NativeBridgeProvider implements BridgeProvider {
     @Override
     public boolean supports(String capability) {
-        if (!Capability.DISPLAY.equals(capability) && !Capability.SENSORS.equals(capability)) {
+        if (!Capability.DISPLAY.equals(capability)
+                && !Capability.SENSORS.equals(capability)
+                && !Capability.INPUT.equals(capability)) {
             return false;
         }
         try {
@@ -71,5 +73,50 @@ final class NativeBridgeProvider implements BridgeProvider {
                 }
             }
         };
+    }
+
+    @Override
+    public java.util.List<InputDeviceInfo> inputDevices() {
+        NativeMethods.ensureLoaded();
+        String[] encoded = NativeMethods.nativeInputDevices();
+        java.util.List<InputDeviceInfo> devices = new java.util.ArrayList<InputDeviceInfo>();
+        if (encoded == null) {
+            return devices;
+        }
+        for (String line : encoded) {
+            if (line == null) {
+                continue;
+            }
+            String[] parts = line.split(String.valueOf((char) 0x1f), -1);
+            if (parts.length < 4) {
+                continue;
+            }
+            try {
+                devices.add(new InputDeviceInfo(
+                        Integer.parseInt(parts[0]),
+                        parts[1],
+                        Integer.parseInt(parts[2]),
+                        "1".equals(parts[3])));
+            } catch (NumberFormatException ignored) {
+                // Skip malformed entries from a hostile/broken relay.
+            }
+        }
+        return devices;
+    }
+
+    @Override
+    public boolean hasVibrator() {
+        NativeMethods.ensureLoaded();
+        return NativeMethods.nativeHasVibrator();
+    }
+
+    @Override
+    public void vibrate(long durationMs, int amplitude) {
+        NativeMethods.ensureLoaded();
+        if (!NativeMethods.nativeVibrate(durationMs, amplitude)) {
+            throw new BridgeException(
+                    BridgeException.DEVICE_UNSUPPORTED,
+                    "vibration is not available");
+        }
     }
 }

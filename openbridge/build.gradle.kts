@@ -52,6 +52,7 @@ android {
 
     defaultConfig {
         minSdk = 29
+        consumerProguardFiles("proguard-rules.pro")
         ndk {
             abiFilters += if (includeDevX64) {
                 listOf("arm64-v8a", "x86_64")

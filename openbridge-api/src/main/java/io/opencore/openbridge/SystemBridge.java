@@ -91,4 +91,37 @@ public final class SystemBridge {
             }
         }
     }
+
+    public static String[] inputDevices() {
+        try {
+            List<InputDeviceInfo> devices = OpenBridge.inputDevices();
+            String[] encoded = new String[devices.size()];
+            for (int i = 0; i < devices.size(); i++) {
+                InputDeviceInfo device = devices.get(i);
+                encoded[i] = device.getId() + "\u001f" + device.getName()
+                        + "\u001f" + device.getSources()
+                        + "\u001f" + (device.isGamepad() ? "1" : "0");
+            }
+            return encoded;
+        } catch (Throwable error) {
+            return new String[0];
+        }
+    }
+
+    public static boolean hasVibrator() {
+        try {
+            return OpenBridge.hasVibrator();
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
+    public static boolean vibrate(long durationMs, int amplitude) {
+        try {
+            OpenBridge.vibrate(durationMs, amplitude);
+            return true;
+        } catch (Throwable error) {
+            return false;
+        }
+    }
 }

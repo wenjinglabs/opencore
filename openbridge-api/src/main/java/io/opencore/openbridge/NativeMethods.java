@@ -37,4 +37,10 @@ final class NativeMethods {
     static native int nativeOpenSensors(int[] typeOrdinals, SensorListener listener);
 
     static native void nativeCloseSensors(int handle);
+
+    static native String[] nativeInputDevices();
+
+    static native boolean nativeHasVibrator();
+
+    static native boolean nativeVibrate(long durationMs, int amplitude);
 }

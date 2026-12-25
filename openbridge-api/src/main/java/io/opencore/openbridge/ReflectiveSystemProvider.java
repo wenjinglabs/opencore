@@ -16,16 +16,25 @@ final class ReflectiveSystemProvider implements BridgeProvider {
     private final Method displayInfo;
     private final Method openSensors;
     private final Method closeSensors;
+    private final Method inputDevices;
+    private final Method hasVibrator;
+    private final Method vibrate;
 
     private ReflectiveSystemProvider(
             Method available,
             Method displayInfo,
             Method openSensors,
-            Method closeSensors) {
+            Method closeSensors,
+            Method inputDevices,
+            Method hasVibrator,
+            Method vibrate) {
         this.available = available;
         this.displayInfo = displayInfo;
         this.openSensors = openSensors;
         this.closeSensors = closeSensors;
+        this.inputDevices = inputDevices;
+        this.hasVibrator = hasVibrator;
+        this.vibrate = vibrate;
     }
 
     static ReflectiveSystemProvider tryCreate() {
@@ -38,7 +47,10 @@ final class ReflectiveSystemProvider implements BridgeProvider {
                     bridge.getMethod("isAvailable", String.class),
                     bridge.getMethod("displayInfo"),
                     bridge.getMethod("openSensors", int[].class, Consumer.class),
-                    bridge.getMethod("closeSensors", int.class));
+                    bridge.getMethod("closeSensors", int.class),
+                    bridge.getMethod("inputDevices"),
+                    bridge.getMethod("hasVibrator"),
+                    bridge.getMethod("vibrate", long.class, int.class));
         } catch (Throwable error) {
             return null;
         }
@@ -146,5 +158,69 @@ final class ReflectiveSystemProvider implements BridgeProvider {
                 }
             }
         };
+    }
+
+    @Override
+    public List<InputDeviceInfo> inputDevices() {
+        String[] encoded;
+        try {
+            encoded = (String[]) inputDevices.invoke(null);
+        } catch (Throwable error) {
+            throw new BridgeException(
+                    BridgeException.NOT_AVAILABLE,
+                    "input capability is not available",
+                    error);
+        }
+        List<InputDeviceInfo> devices = new ArrayList<InputDeviceInfo>();
+        if (encoded == null) {
+            return devices;
+        }
+        for (String line : encoded) {
+            if (line == null) {
+                continue;
+            }
+            String[] parts = line.split(String.valueOf((char) 0x1f), -1);
+            if (parts.length < 4) {
+                continue;
+            }
+            try {
+                devices.add(new InputDeviceInfo(
+                        Integer.parseInt(parts[0]),
+                        parts[1],
+                        Integer.parseInt(parts[2]),
+                        "1".equals(parts[3])));
+            } catch (NumberFormatException ignored) {
+                // Skip malformed entries.
+            }
+        }
+        return devices;
+    }
+
+    @Override
+    public boolean hasVibrator() {
+        try {
+            Object result = hasVibrator.invoke(null);
+            return Boolean.TRUE.equals(result);
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
+    @Override
+    public void vibrate(long durationMs, int amplitude) {
+        boolean ok;
+        try {
+            ok = Boolean.TRUE.equals(vibrate.invoke(null, Long.valueOf(durationMs), Integer.valueOf(amplitude)));
+        } catch (Throwable error) {
+            throw new BridgeException(
+                    BridgeException.DEVICE_UNSUPPORTED,
+                    "vibration is not available",
+                    error);
+        }
+        if (!ok) {
+            throw new BridgeException(
+                    BridgeException.DEVICE_UNSUPPORTED,
+                    "vibration is not available");
+        }
     }
 }

@@ -48,6 +48,36 @@ public final class OpenBridge {
         return current.openSensors(listener, types == null ? new SensorType[0] : types);
     }
 
+    public static java.util.List<InputDeviceInfo> inputDevices() {
+        BridgeProvider current = requireProvider();
+        if (!current.supports(Capability.INPUT)) {
+            throw new BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available");
+        }
+        return current.inputDevices();
+    }
+
+    public static boolean hasVibrator() {
+        BridgeProvider current = requireProvider();
+        if (!current.supports(Capability.INPUT)) {
+            throw new BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available");
+        }
+        return current.hasVibrator();
+    }
+
+    public static void vibrate(long durationMs, int amplitude) {
+        if (durationMs <= 0 || durationMs > 60_000L) {
+            throw new IllegalArgumentException("durationMs must be in 1..60000");
+        }
+        if (amplitude < 0 || amplitude > 255) {
+            throw new IllegalArgumentException("amplitude must be -1 (default) or 0..255");
+        }
+        BridgeProvider current = requireProvider();
+        if (!current.supports(Capability.INPUT)) {
+            throw new BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available");
+        }
+        current.vibrate(durationMs, amplitude);
+    }
+
     private static BridgeProvider requireProvider() {
         BridgeProvider current = resolveProvider();
         if (current == null) {

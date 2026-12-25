@@ -134,9 +134,12 @@ implementations in the APK.
   - `isAvailable(capability)`
   - `displayInfo(): DisplayInfo`
   - `openSensors(listener, vararg types): SensorHandle`
+  - `inputDevices(): List<InputDeviceInfo>`
+  - `hasVibrator(): Boolean`
+  - `vibrate(durationMs, amplitude)` (duration `1..60000`, amplitude `-1` default or `0..255`)
   - `install/uninstall(BridgeProvider)` for tests or custom hosts.
   - Capability ids: `display`, `sensors`, `input`, `audio`, `camera`, `media`,
-    `system` (the current dynamic module implements `display` and `sensors`).
+    `system` (current dynamic modules implement `display`, `sensors`, `input`).
   - The API jar is pure Java 8 with no Android imports. When openbridge is not
     present, `isAvailable` returns `false` and feature calls throw
     `BridgeException` (`NOT_AVAILABLE`, `MODULE_MISSING`, `DOWNLOAD_FAILED`,
@@ -148,23 +151,24 @@ implementations in the APK.
     `registerHandler(capability, handler)` / `unregisterHandler(capability)`,
     and `requestPermissions(permissions, callback)`.
   - Capability handlers: `DisplayHandler.displayInfo()`,
-    `SensorHandler.openSensors(listener, types...)`.
+    `SensorHandler.openSensors(listener, types...)`,
+    `InputHandler.inputDevices()` / `hasVibrator()` / `vibrate(durationMs, amplitude)`.
 - Manifest format (`format = 1`, `api = 1`), served by the host mirror:
   ```json
   {
     "format": 1,
     "api": 1,
     "modules": [{
-      "id": "sensors",
+      "id": "display",
       "version": "1.0.0",
-      "entry": "io.opencore.openbridge.sensors.SensorsModule",
-      "capabilities": ["display", "sensors"],
+      "entry": "io.opencore.openbridge.display.DisplayModule",
+      "capabilities": ["display"],
       "permissions": [],
       "artifacts": [{
         "kind": "dex",
-        "path": "openbridge-sensors-1.0.0.jar",
+        "path": "openbridge-display-1.0.0.jar",
         "sha256": "<64 lowercase hex>",
-        "size": 4803
+        "size": 1938
       }]
     }]
   }
@@ -172,19 +176,25 @@ implementations in the APK.
   Artifact `kind` is `dex` (a jar containing `classes.dex`) or `native` (must
   declare `abi`). Paths are relative to the manifest URL, must be relative and
   traversal-free, and are checked for exact size and SHA-256 before loading.
-- Bundled dynamic module source `:openbridge-sensors` exposes Android display
-  metadata and sensors (`ACCELEROMETER`, `GYROSCOPE`, `MAGNETIC_FIELD`,
-  `ROTATION_VECTOR`, `GRAVITY`, `LINEAR_ACCELERATION`, `LIGHT`, `PROXIMITY`,
-  `PRESSURE`). Build its runtime dex jar with
-  `./gradlew :openbridge-sensors:buildDynamicModule`
-  (`openbridge-sensors/build/outputs/openbridge/openbridge-sensors-1.0.0.jar`).
-  Sensors require no runtime permission; camera/microphone/location modules
-  will require the host APK to declare permissions ahead of time and route
-  runtime requests through `setPermissionRequester`.
+- First-party dynamic modules (not bundled in the APK):
+  | Module | Version | Size | Capability |
+  |---|---|---|---|
+  | `display` | `1.0.0` | `1,938` B | `display` — resolution, DPI, refresh rate, supported modes |
+  | `sensors` | `1.1.0` | `4,021` B | `sensors` — accelerometer, gyroscope, magnetic field, rotation vector, gravity, linear acceleration, light, proximity, pressure |
+  | `input` | `1.0.0` | `2,049` B | `input` — input device enumeration (keyboard/mouse/gamepad) + vibration |
+  Build runtime dex jars with
+  `./gradlew :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule`
+  (`<module>/build/outputs/openbridge/*.jar`), then generate a CDN-ready folder
+  with `python scripts/package_openbridge.py` (writes `build/openbridge-dist/`).
+  Sensors and display need no runtime permission; the `openbridge` AAR manifest
+  declares the normal `VIBRATE` permission for haptics. Camera/microphone/location
+  modules will declare host permissions and route runtime requests through
+  `setPermissionRequester`.
 - Verification note: the Fabric 1.21.8 client path was validated end-to-end on a
-  native x86_64 emulator: a test mod observed `display=true sensors=true`,
-  `1080x1920 @ 60 Hz`, received accelerometer/gravity samples, and closed the
-  subscription. Forge/NeoForge module exposure still needs a regression pass.
+  native x86_64 emulator with an R8-minified host: a test mod observed
+  `display=true sensors=true input=true`, `1080x1920 @ 60 Hz`, 9 input devices,
+  received accelerometer/gravity samples, and closed the sensor subscription.
+  Forge/NeoForge module exposure still needs a regression pass.
 
 ## Events
 

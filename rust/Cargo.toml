@@ -50,7 +50,7 @@ strip = "symbols"
 
 # R1: crypto/download hot paths stay speed-first; AAR stays far below 5 MB.
 [profile.release.package.opencore-engine]
-opt-level = 3
+opt-level = "z"
 
 [profile.release.package.sha1]
 opt-level = 3

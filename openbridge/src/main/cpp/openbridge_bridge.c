@@ -25,6 +25,9 @@ static jmethodID g_art_supports = NULL;
 static jmethodID g_art_display_info = NULL;
 static jmethodID g_art_open_sensors = NULL;
 static jmethodID g_art_close_sensors = NULL;
+static jmethodID g_art_input_devices = NULL;
+static jmethodID g_art_has_vibrator = NULL;
+static jmethodID g_art_vibrate = NULL;
 
 static pthread_mutex_t g_listener_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -242,8 +245,16 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         env, g_art_bridge, "openSensors", "([I)I");
     g_art_close_sensors = (*env)->GetStaticMethodID(
         env, g_art_bridge, "closeSensors", "(I)V");
+    g_art_input_devices = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "inputDevices", "()[Ljava/lang/String;");
+    g_art_has_vibrator = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "hasVibrator", "()Z");
+    g_art_vibrate = (*env)->GetStaticMethodID(
+        env, g_art_bridge, "vibrate", "(JI)Z");
     if (g_art_supports == NULL || g_art_display_info == NULL ||
-        g_art_open_sensors == NULL || g_art_close_sensors == NULL) {
+        g_art_open_sensors == NULL || g_art_close_sensors == NULL ||
+        g_art_input_devices == NULL || g_art_has_vibrator == NULL ||
+        g_art_vibrate == NULL) {
         clear_exception(env);
         return JNI_VERSION_1_6;
     }
@@ -319,6 +330,89 @@ Java_io_opencore_openbridge_NativeMethods_nativeDisplayInfo(
         (*env)->SetFloatArrayRegion(env, result, 0, length, buffer);
     }
     free(buffer);
+    return result;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeHasVibrator(
+    JNIEnv *env,
+    jclass clazz) {
+    (void)env;
+    (void)clazz;
+    if (g_art_vm == NULL) return JNI_FALSE;
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) return JNI_FALSE;
+    jboolean result = (*art_env)->CallStaticBooleanMethod(
+        art_env, g_art_bridge, g_art_has_vibrator);
+    clear_exception(art_env);
+    detach_art(attached);
+    return result;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeVibrate(
+    JNIEnv *env,
+    jclass clazz,
+    jlong duration_ms,
+    jint amplitude) {
+    (void)env;
+    (void)clazz;
+    if (g_art_vm == NULL) return JNI_FALSE;
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) return JNI_FALSE;
+    jboolean result = (*art_env)->CallStaticBooleanMethod(
+        art_env, g_art_bridge, g_art_vibrate, duration_ms, amplitude);
+    clear_exception(art_env);
+    detach_art(attached);
+    return result;
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeInputDevices(
+    JNIEnv *env,
+    jclass clazz) {
+    (void)clazz;
+    if (g_art_vm == NULL) return NULL;
+    int attached = 0;
+    JNIEnv *art_env = attach_art(&attached);
+    if (art_env == NULL) return NULL;
+    jobjectArray art_array = (jobjectArray)(*art_env)->CallStaticObjectMethod(
+        art_env, g_art_bridge, g_art_input_devices);
+    if ((*art_env)->ExceptionCheck(art_env) || art_array == NULL) {
+        clear_exception(art_env);
+        if (art_array != NULL) (*art_env)->DeleteLocalRef(art_env, art_array);
+        detach_art(attached);
+        return NULL;
+    }
+    jsize count = (*art_env)->GetArrayLength(art_env, art_array);
+    jclass string_class = (*env)->FindClass(env, "java/lang/String");
+    if (string_class == NULL) {
+        clear_exception(env);
+        (*art_env)->DeleteLocalRef(art_env, art_array);
+        detach_art(attached);
+        return NULL;
+    }
+    jobjectArray result = (*env)->NewObjectArray(env, count, string_class, NULL);
+    for (jsize i = 0; i < count && result != NULL; i++) {
+        jstring art_item = (jstring)(*art_env)->GetObjectArrayElement(art_env, art_array, i);
+        if (art_item == NULL) continue;
+        const char *chars = (*art_env)->GetStringUTFChars(art_env, art_item, NULL);
+        if (chars != NULL) {
+            jstring hs_item = (*env)->NewStringUTF(env, chars);
+            if (hs_item != NULL) {
+                (*env)->SetObjectArrayElement(env, result, i, hs_item);
+                (*env)->DeleteLocalRef(env, hs_item);
+            }
+            (*art_env)->ReleaseStringUTFChars(art_env, art_item, chars);
+        }
+        (*art_env)->DeleteLocalRef(art_env, art_item);
+    }
+    (*env)->DeleteLocalRef(env, string_class);
+    (*art_env)->DeleteLocalRef(art_env, art_array);
+    clear_exception(env);
+    detach_art(attached);
     return result;
 }
 

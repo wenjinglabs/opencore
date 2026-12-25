@@ -7,6 +7,7 @@ internal class DefaultBridgeProvider(
     override fun supports(capability: String): Boolean = when (capability) {
         Capability.DISPLAY -> host.handler(capability) is DisplayHandler
         Capability.SENSORS -> host.handler(capability) is SensorHandler
+        Capability.INPUT -> host.handler(capability) is InputHandler
         else -> host.handler(capability) != null
     }
 
@@ -22,5 +23,26 @@ internal class DefaultBridgeProvider(
             throw BridgeException(BridgeException.NOT_AVAILABLE, "sensor capability is not available")
         }
         return (host.handler(Capability.SENSORS) as SensorHandler).openSensors(listener, *types)
+    }
+
+    override fun inputDevices(): List<InputDeviceInfo> {
+        if (!supports(Capability.INPUT)) {
+            throw BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available")
+        }
+        return (host.handler(Capability.INPUT) as InputHandler).inputDevices()
+    }
+
+    override fun hasVibrator(): Boolean {
+        if (!supports(Capability.INPUT)) {
+            throw BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available")
+        }
+        return (host.handler(Capability.INPUT) as InputHandler).hasVibrator()
+    }
+
+    override fun vibrate(durationMs: Long, amplitude: Int) {
+        if (!supports(Capability.INPUT)) {
+            throw BridgeException(BridgeException.NOT_AVAILABLE, "input capability is not available")
+        }
+        (host.handler(Capability.INPUT) as InputHandler).vibrate(durationMs, amplitude)
     }
 }

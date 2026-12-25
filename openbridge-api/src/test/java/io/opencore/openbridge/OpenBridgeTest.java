@@ -89,4 +89,45 @@ public class OpenBridgeTest {
         rates.add(120.0f);
         assertEquals(1, info.getSupportedRefreshRatesHz().size());
     }
+
+    @Test
+    public void delegatesInputHapticsAndValidatesArguments() {
+        final long[] vibrated = new long[2];
+        BridgeProvider provider = new BridgeProvider() {
+            @Override
+            public boolean supports(String capability) {
+                return Capability.INPUT.equals(capability);
+            }
+
+            @Override
+            public List<InputDeviceInfo> inputDevices() {
+                return Arrays.asList(new InputDeviceInfo(7, "Gamepad", 0x401, true));
+            }
+
+            @Override
+            public boolean hasVibrator() {
+                return true;
+            }
+
+            @Override
+            public void vibrate(long durationMs, int amplitude) {
+                vibrated[0] = durationMs;
+                vibrated[1] = amplitude;
+            }
+        };
+        currentProvider = provider;
+        OpenBridge.install(provider);
+
+        assertTrue(OpenBridge.isAvailable(Capability.INPUT));
+        List<InputDeviceInfo> devices = OpenBridge.inputDevices();
+        assertEquals(1, devices.size());
+        assertEquals("Gamepad", devices.get(0).getName());
+        assertTrue(devices.get(0).isGamepad());
+        assertTrue(OpenBridge.hasVibrator());
+        OpenBridge.vibrate(120L, 128);
+        assertEquals(120L, vibrated[0]);
+        assertEquals(128L, vibrated[1]);
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.vibrate(0L, 128));
+        assertThrows(IllegalArgumentException.class, () -> OpenBridge.vibrate(10L, 256));
+    }
 }

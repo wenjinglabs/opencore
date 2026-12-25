@@ -22,8 +22,8 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 - **Rust Core Engine (`rust/opencore-engine`)**: `tokio` + `reqwest`/`rustls` HTTP/2 async multi-source downloads, streaming single-pass SHA-1/SHA-256 verification, HTTP Range resume, atomic `0444` writes, native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, and full `.mrpack` installation (base game + Fabric/Forge/NeoForge loader + pack files/overrides).
 - **Modern Hard Cut**: Targets **Minecraft 1.20.1+** (Java 17/21/25, LWJGL 3.3/3.4, Fabric / Forge 1.20.1+ / NeoForge) and **Android 10+** — release artifacts stay **`arm64-v8a`** only, with an opt-in local dev build adding native `x86_64` for faster emulator testing (`-PopencoreDevX64=true`).
-- **Tiny AAR (`1.69 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store. Requested renderers are switched on demand and fall back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`) when a pack is unavailable. A 24-hour manifest cache plus a blob `(size, mtime)` verification cache keep warm launches off the network and avoid re-hashing tens of megabytes on every launch; `RuntimePacks.prefetchAll` loads the manifest once and downloads unique missing blobs concurrently, and the JNI layer shares one Tokio runtime and HTTP client across calls.
-- **Dynamic Mobile Bridge (`:openbridge`)**: A 70 KB host runtime plus a 21 KB pure-Java mod API jar exposes Android capabilities to Minecraft mods; modules are SHA-256 verified, cached read-only and loaded on demand with `DexClassLoader`. The first dynamic module (`display` + sensors) is 4.8 KB and was verified end-to-end from a Fabric 1.21.8 mod on a native x86_64 emulator.
+- **Tiny AAR (`1.63 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store. Requested renderers are switched on demand and fall back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`) when a pack is unavailable. A 24-hour manifest cache plus a blob `(size, mtime)` verification cache keep warm launches off the network and avoid re-hashing tens of megabytes on every launch; `RuntimePacks.prefetchAll` loads the manifest once and downloads unique missing blobs concurrently, and the JNI layer shares one Tokio runtime and HTTP client across calls.
+- **Dynamic Mobile Bridge (`:openbridge`)**: A 76 KB host runtime plus a 25 KB pure-Java mod API jar exposes Android capabilities to Minecraft mods; modules are SHA-256 verified, cached read-only and loaded on demand with `DexClassLoader`. First-party dynamic modules stay tiny (`display` 1.9 KB, `sensors` 4.0 KB, `input` 2.0 KB) and were verified end-to-end from a Fabric 1.21.8 mod on an R8-minified host. Hosts can enable R8 shrinking plus compressed native packaging to cut a Compose launcher release APK from ~27.5 MB to ~4.6 MB.
 - **Stable 1.0 API (`docs/API.md`)**: Public `io.opencore.core` / `io.opencore.compose` surface is frozen for 1.x semver; hosts configure runtime-pack mirrors at runtime.
 - **Ultra-Thin Pure Kotlin Shell (`1,124` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
 - **Clean-Room Native Runtime Bridge (`native/`)**: In-process HotSpot launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`, Android 10+ SELinux compliant), isolated `:opencore_processor` process for Forge/NeoForge installer processors (zero `execv()`), Java 17+ JPMS module option forwarding, Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL ES3/GLFW bridge, input ring buffer, and clean-room `NarratorLinux` → Android `TextToSpeech` shim.
@@ -33,7 +33,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.69 MiB`** (`1,769,975` bytes) |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.63 MiB`** (`1,710,997` bytes) |
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,124`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
@@ -57,7 +57,9 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | `:opencore-controls` | Optional on-screen touch controls + IME bar library (`io.opencore.controls.GameControlsOverlay`) |
 | `:openbridge` | Optional dynamic Android capability runtime (`io.opencore.openbridge`, `libopenbridge.so`, agent jar asset) |
 | `:openbridge-api` | Pure-Java mod API jar (`io.opencore:openbridge-api`) injected into the game JVM as a Java agent |
-| `:openbridge-sensors` | Source of the dynamically downloaded `display` + `sensors` dex module |
+| `:openbridge-display` | Source of the dynamically downloaded `display` dex module |
+| `:openbridge-sensors` | Source of the dynamically downloaded `sensors` dex module |
+| `:openbridge-input` | Source of the dynamically downloaded `input` + haptics dex module |
 | `:sample` | Minimal end-to-end sample launcher app |
 
 ## Roadmap

@@ -67,5 +67,29 @@ object ArtBridge {
     }
 
     @JvmStatic
+    fun inputDevices(): Array<String> = try {
+        OpenBridgeRuntime.provider().inputDevices().map { device ->
+            "${device.id}\u001f${device.name}\u001f${device.sources}\u001f${if (device.isGamepad) 1 else 0}"
+        }.toTypedArray()
+    } catch (_: Throwable) {
+        emptyArray()
+    }
+
+    @JvmStatic
+    fun hasVibrator(): Boolean = try {
+        OpenBridgeRuntime.provider().hasVibrator()
+    } catch (_: Throwable) {
+        false
+    }
+
+    @JvmStatic
+    fun vibrate(durationMs: Long, amplitude: Int): Boolean = try {
+        OpenBridgeRuntime.provider().vibrate(durationMs, amplitude)
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
+    @JvmStatic
     external fun nativeSensorEvent(handle: Int, typeOrdinal: Int, timestampNanos: Long, values: FloatArray)
 }

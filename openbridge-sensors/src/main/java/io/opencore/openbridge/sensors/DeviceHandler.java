@@ -5,14 +5,10 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
-import android.hardware.display.DisplayManager;
 import android.os.Handler;
 import android.os.HandlerThread;
-import android.view.Display;
 
 import io.opencore.openbridge.BridgeException;
-import io.opencore.openbridge.DisplayHandler;
-import io.opencore.openbridge.DisplayInfo;
 import io.opencore.openbridge.SensorHandle;
 import io.opencore.openbridge.SensorHandler;
 import io.opencore.openbridge.SensorListener;
@@ -26,53 +22,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Dynamic module handler for display metadata and device sensors. */
-final class DeviceHandler implements DisplayHandler, SensorHandler {
+/** Dynamic module handler for Android sensors. */
+final class DeviceHandler implements SensorHandler {
     private final Context context;
     private final Object lock = new Object();
     private final Set<SensorSubscription> active = new LinkedHashSet<SensorSubscription>();
 
     DeviceHandler(Context context) {
         this.context = context;
-    }
-
-    @Override
-    public DisplayInfo displayInfo() {
-        DisplayManager manager =
-                (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-        Display display = manager == null ? null : manager.getDisplay(Display.DEFAULT_DISPLAY);
-        int width = context.getResources().getDisplayMetrics().widthPixels;
-        int height = context.getResources().getDisplayMetrics().heightPixels;
-        int densityDpi = context.getResources().getDisplayMetrics().densityDpi;
-        float refreshRate = 60.0f;
-        List<Float> rates = new ArrayList<Float>();
-        if (display != null) {
-            Display.Mode mode = display.getMode();
-            if (mode != null) {
-                width = mode.getPhysicalWidth();
-                height = mode.getPhysicalHeight();
-                refreshRate = mode.getRefreshRate();
-            }
-            for (Display.Mode supported : display.getSupportedModes()) {
-                float rate = supported.getRefreshRate();
-                if (!containsRate(rates, rate)) {
-                    rates.add(rate);
-                }
-            }
-        }
-        if (rates.isEmpty()) {
-            rates.add(refreshRate);
-        }
-        return new DisplayInfo(width, height, densityDpi, refreshRate, rates);
-    }
-
-    private static boolean containsRate(List<Float> rates, float candidate) {
-        for (float rate : rates) {
-            if (Math.abs(rate - candidate) < 0.01f) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

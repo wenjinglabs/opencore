@@ -15,4 +15,22 @@ public interface BridgeProvider {
                 BridgeException.NOT_AVAILABLE,
                 "sensor capability is not available");
     }
+
+    default java.util.List<InputDeviceInfo> inputDevices() {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "input capability is not available");
+    }
+
+    default boolean hasVibrator() {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "input capability is not available");
+    }
+
+    default void vibrate(long durationMs, int amplitude) {
+        throw new BridgeException(
+                BridgeException.NOT_AVAILABLE,
+                "input capability is not available");
+    }
 }
