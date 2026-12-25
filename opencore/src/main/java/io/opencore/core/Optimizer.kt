@@ -31,11 +31,14 @@ data class OptimizerConfig(
 object Optimizer {
     private const val AGENT_ASSET = "optimizer/opencore-optimizer.jar"
 
+    @Volatile
+    private var installedAgent: File? = null
+
     @JvmStatic
     @Synchronized
     fun ensureAgent(context: Context): File {
+        installedAgent?.let { if (it.isFile && it.length() > 0) return it }
         val target = File(context.filesDir, "opencore/optimizer/opencore-optimizer.jar")
-        if (target.isFile && target.length() > 0) return target
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "${target.name}.${System.nanoTime()}.tmp")
         try {
@@ -50,6 +53,7 @@ object Optimizer {
             temp.delete()
             throw error
         }
+        installedAgent = target
         return target
     }
 

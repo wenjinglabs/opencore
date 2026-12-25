@@ -161,13 +161,17 @@ class MainActivity : ComponentActivity() {
                 } else {
                     null
                 }
+                val memoryMb = intent.getIntExtra("memoryMb", 0).takeIf { it > 0 }
+                val eglStats = intent.getBooleanExtra("eglStats", false)
                 val created = core.launch(
                     LaunchConfig(
                         account = core.auth.offline("Steve"),
                         versionId = versionId,
                         renderer = renderer,
                         jvmArgs = extraJvm,
+                        memoryMb = memoryMb,
                         optimizer = optimizer,
+                        extraEnv = if (eglStats) mapOf("OPENCORE_EGL_STATS" to "1") else emptyMap(),
                     )
                 )
                 handle = created

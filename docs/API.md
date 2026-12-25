@@ -92,9 +92,15 @@ manifest URLs at runtime.
     or in the flat manifest with keys `renderer/<id>/<path>` (a single `.so` is
     inferred as the OpenGL library). Extraction writes `renderer-metadata.json`
     beside the pack so launch prep can validate it without reloading manifests.
-- `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
+- `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), memoryMb = null, gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
+  - `memoryMb = 2048` sets `-Xmx2048m` through the launch plan unless `jvmArgs`
+    already contains an explicit `-Xmx` argument.
+  - `extraEnv = mapOf("OPENCORE_EGL_STATS" to "1")` enables opt-in frame pacing
+    stats from the native EGL swap path (`opencore-egl: stats#...` every 300
+    frames with avg/p95/min/max frame time and FPS). Leave unset for normal
+    play to avoid timer overhead and log noise.
   - `optimizer = OptimizerConfig(...)` extracts the bundled
     `:opencore-optimizer` Java agent and appends `-javaagent:...` to the game
     JVM unless the host already added that agent to `jvmArgs`. Hosts that build

@@ -15,9 +15,11 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define TAG "opencore-egl"
+#define FRAME_STATS_WINDOW 300
 
 typedef struct {
     EGLContext context;
@@ -42,6 +44,68 @@ static EGLConfig g_config = NULL;
 static int g_egl_initialized = 0;
 static int g_gl4es_wired = 0;
 static __thread OcEglContext *t_current_ctx = NULL;
+
+/* Opt-in frame pacing stats: set OPENCORE_EGL_STATS=1 in the game environment. */
+static int g_frame_stats_enabled = -1;
+static int g_frame_stats_count = 0;
+static int64_t g_frame_stats_last_ns = 0;
+static int64_t g_frame_stats_samples[FRAME_STATS_WINDOW];
+
+static int frame_stats_enabled(void) {
+    if (g_frame_stats_enabled < 0) {
+        const char *value = getenv("OPENCORE_EGL_STATS");
+        g_frame_stats_enabled = value != NULL && value[0] != '\0' &&
+            strcmp(value, "0") != 0 && strcmp(value, "false") != 0 && strcmp(value, "off") != 0;
+    }
+    return g_frame_stats_enabled;
+}
+
+static int64_t monotonic_ns(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
+        return 0;
+    }
+    return (int64_t)ts.tv_sec * 1000000000LL + (int64_t)ts.tv_nsec;
+}
+
+static int compare_i64(const void *lhs, const void *rhs) {
+    int64_t left = *(const int64_t *)lhs;
+    int64_t right = *(const int64_t *)rhs;
+    return (left > right) - (left < right);
+}
+
+static void record_frame_stats(unsigned long swap_count) {
+    if (!frame_stats_enabled()) {
+        return;
+    }
+    int64_t now = monotonic_ns();
+    if (now <= 0) {
+        return;
+    }
+    if (g_frame_stats_last_ns > 0 && now > g_frame_stats_last_ns) {
+        g_frame_stats_samples[g_frame_stats_count++] = now - g_frame_stats_last_ns;
+        if (g_frame_stats_count >= FRAME_STATS_WINDOW) {
+            int64_t sorted[FRAME_STATS_WINDOW];
+            memcpy(sorted, g_frame_stats_samples, sizeof(sorted));
+            qsort(sorted, FRAME_STATS_WINDOW, sizeof(sorted[0]), compare_i64);
+            int64_t total = 0;
+            for (int i = 0; i < FRAME_STATS_WINDOW; i++) {
+                total += sorted[i];
+            }
+            double avg_ms = (double)total / (double)FRAME_STATS_WINDOW / 1e6;
+            double p95_ms = (double)sorted[(FRAME_STATS_WINDOW * 95) / 100] / 1e6;
+            double min_ms = (double)sorted[0] / 1e6;
+            double max_ms = (double)sorted[FRAME_STATS_WINDOW - 1] / 1e6;
+            double fps = avg_ms > 0.0 ? 1000.0 / avg_ms : 0.0;
+            __android_log_print(
+                ANDROID_LOG_INFO, TAG,
+                "stats#%lu frames=%d avg=%.2fms p95=%.2fms min=%.2fms max=%.2fms fps=%.1f",
+                swap_count, FRAME_STATS_WINDOW, avg_ms, p95_ms, min_ms, max_ms, fps);
+            g_frame_stats_count = 0;
+        }
+    }
+    g_frame_stats_last_ns = now;
+}
 
 static pthread_mutex_t g_input_cb_lock = PTHREAD_MUTEX_INITIALIZER;
 static long long g_showing_window = 0;
@@ -326,6 +390,7 @@ void opencore_egl_swap_buffers(void *handle) {
     }
     if (ctx->surface != EGL_NO_SURFACE) {
         g_swap_count++;
+        record_frame_stats(g_swap_count);
         if (g_swap_count == 1 || g_swap_count == 60) {
             EGLint sw = 0, sh = 0;
             eglQuerySurface(g_display, ctx->surface, EGL_WIDTH, &sw);

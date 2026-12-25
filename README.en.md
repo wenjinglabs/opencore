@@ -70,7 +70,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,293 LOC)
+:opencore (Kotlin API shell, 1,302 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -107,8 +107,8 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` release AAR (`arm64-v8a`) | **1.74 MiB** (`1,828,133` bytes) |
-| `:opencore` Kotlin shell | **1,293** lines (budget `< 1,500`) |
+| `:opencore` release AAR (`arm64-v8a`) | **1.74 MiB** (`1,829,281` bytes) |
+| `:opencore` Kotlin shell | **1,302** lines (budget `< 1,500`) |
 | Rust core tests | **90** passing in `~0.2 s` |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
@@ -127,6 +127,7 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 | `.mrpack` + runtime pack download | Full install and launch from a clean runtime directory |
 | `:openbridge` Fabric mod integration | Display, sensors, input/haptics, microphone PCM and Camera2 JPEG capture |
 | MC 26.4.1 (`lwjgl-sdl` + LWJGL 3.4.3) | Reached title screen on x86_64 emulator via clean-room `libopencore_sdl.so` (`Sound engine started`, `swap#60`); real device pending |
+| Opt-in EGL frame pacing stats | With `OPENCORE_EGL_STATS=1`, logs 300-frame avg/p95/min/max/FPS; x86_64 emulator steady 60 fps cap on 1.20.1 Fabric + GL4ES and 26.1 + MobileGlues |
 | Real ARM64 16 KB-page device | Pending |
 
 The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no physical 16 KB-page device matrix has been run yet.

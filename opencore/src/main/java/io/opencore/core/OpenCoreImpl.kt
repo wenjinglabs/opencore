@@ -430,7 +430,7 @@ private class LaunchHandleImpl(
                     "extraJvmArgs" to Json.array(extraJvmArgs),
                     "extraGameArgs" to "[]",
                     "extraEnv" to Json.obj(config.extraEnv.map { (key, value) -> key to Json.str(value) }),
-                    "memoryMb" to "null",
+                    "memoryMb" to (config.memoryMb?.takeIf { it > 0 }?.toString() ?: "null"),
                     "resolution" to "null",
                 )
             )

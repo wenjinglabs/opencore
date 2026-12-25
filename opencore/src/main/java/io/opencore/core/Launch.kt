@@ -19,6 +19,11 @@ data class LaunchConfig(
     val allowRendererFallback: Boolean = true,
     /** Appended to the JVM command line, e.g. "-Xmx2G". */
     val jvmArgs: List<String> = emptyList(),
+    /**
+     * Explicit game JVM heap cap in MiB (`-Xmx`). Ignored when [jvmArgs]
+     * already contains an explicit `-Xmx` argument.
+     */
+    val memoryMb: Int? = null,
     /** Overrides the per-version default game directory when set. */
     val gameDirectory: File? = null,
     /** Extra environment entries handed to the game process. */

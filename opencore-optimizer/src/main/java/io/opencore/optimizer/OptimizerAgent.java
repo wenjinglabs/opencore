@@ -51,6 +51,10 @@ public final class OptimizerAgent {
                 summary.append("fjpParallelism=kept ");
             }
         }
+        long maxBytes = Runtime.getRuntime().maxMemory();
+        if (maxBytes > 0 && maxBytes < Long.MAX_VALUE) {
+            summary.append("maxHeap=").append(maxBytes / (1024L * 1024L)).append("MB");
+        }
         return summary.toString().trim();
     }
 

@@ -70,7 +70,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,293 LOC)
+:opencore (Kotlin API 壳，1,302 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -107,8 +107,8 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` release AAR（`arm64-v8a`） | **1.74 MiB**（`1,828,133` 字节） |
-| `:opencore` Kotlin 壳 | **1,293** 行（预算 `< 1,500`） |
+| `:opencore` release AAR（`arm64-v8a`） | **1.74 MiB**（`1,829,281` 字节） |
+| `:opencore` Kotlin 壳 | **1,302** 行（预算 `< 1,500`） |
 | Rust 核心测试 | **90** 条全部通过，耗时 `~0.2 s` |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
@@ -127,6 +127,7 @@ rust/  (18 个 crate 的 workspace)
 | `.mrpack` + 运行库下载 | 从干净运行库目录完整安装并启动 |
 | `:openbridge` Fabric mod 集成 | 显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG 抓拍 |
 | MC 26.4.1（`lwjgl-sdl` + LWJGL 3.4.3） | 通过洁净室 `libopencore_sdl.so` 在 x86_64 模拟器到达标题画面（`Sound engine started`、`swap#60`）；真实设备待做 |
+| EGL 帧时间统计（可选） | `OPENCORE_EGL_STATS=1` 时每 300 帧输出 avg/p95/min/max/FPS；x86_64 模拟器 1.20.1 Fabric + GL4ES 与 26.1 + MobileGlues 稳态 60 fps 上限 |
 | 真实 ARM64 16 KB 页设备 | 待验证 |
 
 arm64 运行时 manifest 已通过 16 KB 对齐静态审计；尚未在真实 16 KB 页设备上跑完整矩阵。
