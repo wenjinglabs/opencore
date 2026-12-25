@@ -254,6 +254,7 @@ fn prepare_request(root: &Path) -> LaunchPrepareRequest {
         renderer_metadata: None,
         platform_abi: None,
         android_api: None,
+        game_directory: None,
     }
 }
 
@@ -302,6 +303,22 @@ async fn installs_vanilla_from_manifest_and_prepares_launch() {
     assert!(metadata.loader.is_none());
 
     let plan = prepare_launch(&prepare_request(&dir.0)).unwrap();
+    let custom = dir.0.join("alternate");
+    let mut json = serde_json::to_value(prepare_request(&dir.0)).unwrap();
+    json["gameDirectory"] = serde_json::json!(custom);
+    let alternate = prepare_launch(&serde_json::from_value(json).unwrap()).unwrap();
+    assert_eq!(Path::new(&alternate.game_directory), custom);
+    assert!(custom.is_dir());
+    assert!(alternate.game_args.contains(&alternate.game_directory));
+    let assets = alternate
+        .game_args
+        .windows(2)
+        .find(|pair| pair[0] == "--assetsDir")
+        .unwrap();
+    assert_eq!(
+        Path::new(&assets[1]),
+        instance_dir.join(".minecraft/assets")
+    );
     assert_eq!(plan.main_class, "net.minecraft.client.main.Main");
     assert_eq!(plan.classpath.len(), 2);
     assert!(plan.classpath[0].ends_with("1.20.1.jar"));
@@ -505,10 +522,28 @@ async fn installs_mrpack_with_base_game_loader_and_mods() {
 
     let downloader = Downloader::with_default_config().unwrap();
     let template = remote_install_request(&dir.0, &server, Some("fabric"));
+    let scanner = opencore_instance::InstanceScanner::new(&dir.0);
+    server.add_route("/mods/example.jar", b"wrong".to_vec());
+    let failure = resolve_and_install_mrpack_prepare_with_template(
+        &archive,
+        &dir.0,
+        &downloader,
+        template.clone(),
+    )
+    .await
+    .unwrap_err();
+    assert!(matches!(failure, OrchestratorError::Download(_)));
+    assert!(scanner.scan().unwrap().is_empty());
+    let saves = dir.0.join("instances/pack-1.0/.minecraft/saves");
+    fs::create_dir_all(&saves).unwrap();
+    fs::write(saves.join("world"), b"keep").unwrap();
+    server.add_route("/mods/example.jar", mod_bytes.clone());
     let prepared =
         resolve_and_install_mrpack_prepare_with_template(&archive, &dir.0, &downloader, template)
             .await
             .unwrap();
+    assert_eq!(scanner.scan().unwrap().len(), 1);
+    assert_eq!(fs::read(saves.join("world")).unwrap(), b"keep");
     assert_eq!(prepared.version_id, "pack-1.0");
     assert!(prepared.pending_processors.is_empty());
     let instance_dir = dir.0.join("instances/pack-1.0");
@@ -551,6 +586,23 @@ async fn installs_mrpack_with_base_game_loader_and_mods() {
         .classpath
         .iter()
         .any(|entry| entry.ends_with("fabric-loader-0.16.10.jar")));
+
+    // A failed repair must not leave an old commit record pointing to a broken pack.
+    let jar = instance_dir.join(".minecraft/mods/example.jar");
+    make_writable(&jar);
+    fs::remove_file(jar).unwrap();
+    server.add_route("/mods/example.jar", b"short".to_vec());
+    let template = remote_install_request(&dir.0, &server, Some("fabric"));
+    assert!(resolve_and_install_mrpack_prepare_with_template(
+        &archive,
+        &dir.0,
+        &downloader,
+        template
+    )
+    .await
+    .is_err());
+    assert!(scanner.scan().unwrap().is_empty());
+    assert_eq!(fs::read(saves.join("world")).unwrap(), b"keep");
 }
 
 #[test]
@@ -704,11 +756,15 @@ async fn ensures_and_extracts_flat_runtime_manifest_from_remote_source() {
         .join("natives/arm64-v8a/liblwjgl.so")
         .is_file());
 
-    // Second call reuses CAS blob and extraction stamp.
+    let jar = lwjgl.extracted_dir.join("lwjgl.jar");
+    make_writable(&jar);
+    fs::remove_file(&jar).unwrap();
+    // Repair the extracted tree from the local CAS, without fetching the archive.
     let lwjgl_again =
         ensure_runtime_pack_from_sources(&runtime_root, "lwjgl-3.3", &sources, None, &downloader)
             .await
             .unwrap();
+    assert!(jar.is_file());
     assert_eq!(lwjgl_again.report.downloaded, 0);
     assert_eq!(lwjgl_again.report.reused, 1);
 
@@ -753,12 +809,23 @@ async fn runtime_manifest_cache_skips_network_when_fresh_and_refreshes_when_stal
     assert_eq!(first.report.downloaded, 1);
     assert_eq!(server.request_count(manifest_path), 1);
 
+    let switched = vec![server.url("/other/manifest.json")];
+    assert!(
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &switched, None, &downloader)
+            .await
+            .is_err()
+    );
+    let path = first.extracted_dir.join("5.13.0/libjnidispatch.so");
+    make_writable(&path);
+    fs::remove_file(&path).unwrap();
+
     // A warm launch reuses the fresh manifest cache and never hits the network.
     let second =
         ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
             .await
             .unwrap();
     assert_eq!(second.report.downloaded, 0);
+    assert_eq!(fs::read(&path).unwrap(), payload_v1);
     assert_eq!(server.request_count(manifest_path), 1);
 
     // Expire the cache; the next call refreshes the manifest and updates the pack.
@@ -952,7 +1019,11 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         renderer_metadata: None,
         platform_abi: None,
         android_api: None,
+        game_directory: None,
     };
+    let mut strict = request.clone();
+    strict.allow_renderer_fallback = false;
+    assert!(prepare_launch(&strict).is_ok());
     let plan = prepare_launch(&request).unwrap();
     assert!(Path::new(&plan.java_binary).ends_with(Path::new("jre-17").join("bin").join("java")));
     // Desktop LWJGL jars replaced by Android LWJGL jars.
@@ -1027,12 +1098,11 @@ fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
         fallback_plan.env.get("LIBGL_NAME").map(String::as_str),
         Some("libgl4es_114.so")
     );
-    // Strict mode keeps the requested renderer and does not substitute gl4es.
+    // Strict mode must fail before JNI starts a JVM with no renderer.
     fallback_request.allow_renderer_fallback = false;
-    let strict_plan = prepare_launch(&fallback_request).unwrap();
-    assert!(!strict_plan.env.contains_key("OPENCORE_RENDERER"));
-    assert!(!strict_plan.env.contains_key("LIBGL_NAME"));
-    assert!(!strict_plan.ld_library_path.contains("renderer-gl4es"));
+    assert!(
+        matches!(prepare_launch(&fallback_request), Err(OrchestratorError::Invalid(reason)) if reason.contains("angle"))
+    );
 }
 
 #[test]
@@ -1423,6 +1493,43 @@ async fn installs_forge_installer_jar_and_executes_client_processors() {
     let mut request = remote_install_request(&dir.0, &server, Some("forge"));
     request.forge_installer_url = Some(server.url("/forge/installer.jar"));
 
+    let prepared = resolve_and_install_prepare(&request, &downloader)
+        .await
+        .unwrap();
+    assert!(!prepared.pending_processors.is_empty());
+    assert!(!Path::new(&prepared.instance_dir)
+        .join("instance.json")
+        .exists());
+    let mut prepared = prepared;
+    assert!(
+        ensure_android_processor_java(&mut prepared, &dir.0, &[], &downloader)
+            .await
+            .is_err()
+    );
+    let mut jre_zip = Vec::new();
+    {
+        let mut writer = ZipWriter::new(std::io::Cursor::new(&mut jre_zip));
+        writer
+            .start_file("lib/server/libjvm.so", SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(b"jvm").unwrap();
+        writer.finish().unwrap();
+    }
+    server.add_route("/runtime/packs.json", serde_json::json!({"packs":[{"id":"jre-17","files":[{
+        "path":"jre.zip","sha256":sha256_hex(&jre_zip),"size":jre_zip.len(),"urls":[server.url("/runtime/jre.zip")]
+    }]}]}).to_string());
+    server.add_route("/runtime/jre.zip", jre_zip);
+    ensure_android_processor_java(
+        &mut prepared,
+        &dir.0,
+        &[server.url("/runtime/packs.json")],
+        &downloader,
+    )
+    .await
+    .unwrap();
+    let home = dir.0.join("runtime/extracted/jre-17");
+    assert_eq!(Path::new(&prepared.java_binary), home.join("bin/java"));
+    assert_eq!(fs::read(home.join("lib/server/libjvm.so")).unwrap(), b"jvm");
     let runner = MockProcessorRunner {
         seen_main_classes: std::sync::Mutex::new(Vec::new()),
         seen_args: std::sync::Mutex::new(Vec::new()),

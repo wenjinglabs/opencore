@@ -863,7 +863,9 @@ impl CasStore {
         let dest = self.extracted_pack_dir(spec.id.clone());
         let stamp_path = dest.join(".opencore-pack-stamp");
         let expected_stamp = pack_stamp(spec);
-        if dest.is_dir() && fs::read_to_string(&stamp_path).ok().as_deref() == Some(&expected_stamp)
+        if dest.is_dir()
+            && fs::read_to_string(&stamp_path).ok().as_deref() == Some(&expected_stamp)
+            && extracted_files_intact(&dest)
         {
             return Ok(dest);
         }
@@ -922,6 +924,9 @@ impl CasStore {
                 fs::write(&metadata_path, serde_json::to_vec_pretty(renderer)?)?;
                 set_runtime_file_mode(&metadata_path)?;
             }
+            let mut files = BTreeMap::new();
+            index_files(&staging, Path::new(""), &mut files)?;
+            fs::write(staging.join(FILE_INDEX), serde_json::to_vec(&files)?)?;
             fs::write(staging.join(".opencore-pack-stamp"), &expected_stamp)?;
             Ok(())
         })();
@@ -980,6 +985,40 @@ fn detect_blob_format(blob: &Path, logical_path: &str) -> Result<BlobFormat, Run
         return Ok(BlobFormat::Zip);
     }
     Ok(BlobFormat::RawFile)
+}
+
+const FILE_INDEX: &str = ".opencore-files.json";
+
+// Index the expanded files, not the archives. Do not follow directory links
+// while walking a JRE, and avoid hashing hundreds of files on a warm launch.
+fn index_files(root: &Path, relative: &Path, files: &mut BTreeMap<PathBuf, u64>) -> io::Result<()> {
+    for entry in fs::read_dir(root.join(relative))? {
+        let entry = entry?;
+        let path = relative.join(entry.file_name());
+        let meta = entry.metadata()?;
+        if meta.is_dir() {
+            index_files(root, &path, files)?;
+        } else {
+            files.insert(path, meta.len());
+        }
+    }
+    Ok(())
+}
+
+fn extracted_files_intact(root: &Path) -> bool {
+    let Ok(bytes) = fs::read(root.join(FILE_INDEX)) else {
+        return false;
+    };
+    let Ok(files) = serde_json::from_slice::<BTreeMap<PathBuf, u64>>(&bytes) else {
+        return false;
+    };
+    !files.is_empty()
+        && files.into_iter().all(|(path, size)| {
+            path.components()
+                .all(|component| matches!(component, std::path::Component::Normal(_)))
+                && fs::symlink_metadata(root.join(path))
+                    .is_ok_and(|m| !m.is_dir() && m.len() == size)
+        })
 }
 
 fn pack_stamp(spec: &RuntimePackSpec) -> String {

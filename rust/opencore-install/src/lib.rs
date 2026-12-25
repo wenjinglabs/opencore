@@ -90,6 +90,53 @@ pub struct PreparedInstall {
     pub pending_processors: Vec<ResolvedProcessor>,
 }
 
+/// Android cannot execute a PATH command. Resolve the required runtime before
+/// handing the processor batch to the service that loads libjvm in-process.
+pub async fn ensure_android_processor_java(
+    prepared: &mut PreparedInstall,
+    root: &Path,
+    sources: &[String],
+    downloader: &Downloader,
+) -> Result<(), OrchestratorError> {
+    if prepared.pending_processors.is_empty() {
+        return Ok(());
+    }
+    let dir = Path::new(&prepared.instance_dir);
+    let profile: LaunchProfileFile =
+        serde_json::from_slice(&fs::read(dir.join("launch-profile.json"))?)?;
+    let metadata: InstanceMetadata =
+        serde_json::from_slice(&fs::read(dir.join(".installer/pending-instance.json"))?)?;
+    let major = profile
+        .java_major
+        .or_else(|| default_java_major(&metadata.mc_version))
+        .ok_or_else(|| OrchestratorError::Invalid("unknown processor Java version".into()))?;
+    let key = format!("jre-{major}");
+    let runtime = root.join("runtime");
+    let home = runtime.join("extracted").join(&key);
+    let usable = || {
+        ["lib/server/libjvm.so", "lib/libjvm.so"]
+            .iter()
+            .any(|lib| home.join(lib).is_file())
+    };
+    if !usable() || !sources.is_empty() || runtime.join("packs.json").is_file() {
+        opencore_runtime_packs::ensure_runtime_pack_from_sources(
+            &runtime,
+            &key,
+            sources,
+            Some(&runtime.join("packs.json")),
+            downloader,
+        )
+        .await?;
+    }
+    if !usable() {
+        return Err(OrchestratorError::Processor(format!(
+            "{key} is missing libjvm.so"
+        )));
+    }
+    prepared.java_binary = home.join("bin/java").to_string_lossy().into_owned();
+    Ok(())
+}
+
 fn validate_instance_id(id: &str) -> Result<(), OrchestratorError> {
     if id.is_empty()
         || id == "."
@@ -399,8 +446,57 @@ pub async fn execute_install_plan(
     root: &Path,
     downloader: &Downloader,
 ) -> Result<InstallReport, OrchestratorError> {
+    let report = install_files(plan, root, downloader).await?;
+    publish_instance(Path::new(&report.instance_dir), &plan_metadata(plan), false)?;
+    Ok(report)
+}
+
+fn plan_metadata(plan: &InstanceInstallPlan) -> InstanceMetadata {
+    InstanceMetadata {
+        id: plan.id.clone(),
+        name: plan.id.clone(),
+        mc_version: plan.mc_version.clone(),
+        loader: plan.loader.clone(),
+        loader_version: plan.loader_version.clone(),
+    }
+}
+
+// The scanner treats instance.json as a commit record. Publish it last, after
+// the profile, mods, overrides and (when needed) processor outputs are ready.
+fn publish_instance(
+    dir: &Path,
+    metadata: &InstanceMetadata,
+    pending: bool,
+) -> Result<(), OrchestratorError> {
+    let name = if pending {
+        ".installer/pending-instance.json"
+    } else {
+        "instance.json"
+    };
+    let tmp = dir.join("instance.json.tmp");
+    fs::write(&tmp, serde_json::to_vec_pretty(metadata)?)?;
+    fs::rename(tmp, dir.join(name))?;
+    Ok(())
+}
+
+// Hide an old commit record before a repair starts modifying live files.
+// Retain all game data and partial downloads for the next attempt.
+fn begin_install(dir: &Path) -> std::io::Result<()> {
+    let previous = dir.join("instance.json");
+    if previous.is_file() {
+        fs::rename(previous, dir.join("instance.json.tmp"))?;
+    }
+    Ok(())
+}
+
+async fn install_files(
+    plan: &InstanceInstallPlan,
+    root: &Path,
+    downloader: &Downloader,
+) -> Result<InstallReport, OrchestratorError> {
     validate_instance_id(&plan.id)?;
     let instance_dir = root.join("instances").join(&plan.id);
+    begin_install(&instance_dir)?;
     fs::create_dir_all(instance_dir.join("natives"))?;
     fs::create_dir_all(instance_dir.join(".minecraft"))?;
 
@@ -484,22 +580,10 @@ pub async fn execute_install_plan(
         return Err(err.into());
     }
 
-    let metadata = InstanceMetadata {
-        id: plan.id.clone(),
-        name: plan.id.clone(),
-        mc_version: plan.mc_version.clone(),
-        loader: plan.loader.clone(),
-        loader_version: plan.loader_version.clone(),
-    };
-    fs::write(
-        instance_dir.join("instance.json"),
-        serde_json::to_string_pretty(&metadata)?,
-    )?;
     fs::write(
         instance_dir.join("launch-profile.json"),
-        serde_json::to_string_pretty(&plan.launch_profile)?,
+        serde_json::to_vec_pretty(&plan.launch_profile)?,
     )?;
-
     Ok(InstallReport {
         id: plan.id.clone(),
         instance_dir: instance_dir.to_string_lossy().into_owned(),
@@ -571,13 +655,11 @@ pub async fn install_mrpack(
     validate_instance_id(&index.version_id)?;
     let instance_dir = root.join("instances").join(&index.version_id);
     let game_dir = instance_dir.join(".minecraft");
+    begin_install(&instance_dir)?;
     let (download_count, bytes, overrides) =
         apply_mrpack_contents(&index, archive, &game_dir, downloader, extract_options).await?;
     let metadata = mrpack_instance_metadata(&index);
-    fs::write(
-        instance_dir.join("instance.json"),
-        serde_json::to_string_pretty(&metadata)?,
-    )?;
+    publish_instance(&instance_dir, &metadata, false)?;
 
     Ok(InstallReport {
         id: index.version_id,
@@ -687,6 +769,8 @@ async fn prepare_forge_install_from_installer_jar_with_id(
     }
 
     let instance_dir = root.join("instances").join(&plan.id);
+    validate_instance_id(&plan.id)?;
+    begin_install(&instance_dir)?;
     let installer_extract_dir = instance_dir.join(".installer");
     let libraries_dir = instance_dir.join(".minecraft").join("libraries");
     extract_zip(
@@ -697,7 +781,7 @@ async fn prepare_forge_install_from_installer_jar_with_id(
     // Copy bundled `maven/**` jars (e.g. universal/fmlcore/fmlloader) before downloading.
     copy_dir_recursive(&installer_extract_dir.join("maven"), &libraries_dir)?;
 
-    let report = execute_install_plan(&plan, root, downloader).await?;
+    let report = install_files(&plan, root, downloader).await?;
     let minecraft_jar = instance_dir
         .join(".minecraft")
         .join("versions")
@@ -744,19 +828,15 @@ async fn prepare_forge_install_from_installer_jar_with_id(
     if pending.is_empty() {
         let _ = fs::remove_dir_all(&installer_extract_dir);
     } else {
-        let instance_json = instance_dir.join("instance.json");
-        if instance_json.is_file() {
-            fs::rename(
-                &instance_json,
-                installer_extract_dir.join("pending-instance.json"),
-            )?;
-        }
         fs::write(
             installer_extract_dir.join("expected-outputs.json"),
             serde_json::to_string_pretty(&expected_outputs)?,
         )?;
     }
 
+    if instance_id.is_none() {
+        publish_instance(&instance_dir, &plan_metadata(&plan), !pending.is_empty())?;
+    }
     let prepared = PreparedInstall {
         version_id: plan.id.clone(),
         instance_dir: instance_dir.to_string_lossy().into_owned(),
@@ -865,7 +945,11 @@ async fn resolve_and_install_prepare_with_instance_id(
             if let Some(id) = instance_id {
                 plan.id = id.to_string();
             }
-            let report = execute_install_plan(&plan, root, downloader).await?;
+            let report = if instance_id.is_some() {
+                install_files(&plan, root, downloader).await?
+            } else {
+                execute_install_plan(&plan, root, downloader).await?
+            };
             Ok(PreparedInstall {
                 version_id: report.id,
                 working_dir: Path::new(&report.instance_dir)
@@ -898,7 +982,11 @@ async fn resolve_and_install_prepare_with_instance_id(
             if let Some(id) = instance_id {
                 plan.id = id.to_string();
             }
-            let report = execute_install_plan(&plan, root, downloader).await?;
+            let report = if instance_id.is_some() {
+                install_files(&plan, root, downloader).await?
+            } else {
+                execute_install_plan(&plan, root, downloader).await?
+            };
             Ok(PreparedInstall {
                 version_id: report.id,
                 working_dir: Path::new(&report.instance_dir)
@@ -1031,17 +1119,11 @@ pub async fn resolve_and_install_mrpack_prepare_with_template(
     )
     .await?;
     let metadata = mrpack_instance_metadata(&index);
-    let metadata_json = serde_json::to_string_pretty(&metadata)?;
-    if prepared.pending_processors.is_empty() {
-        fs::write(instance_dir.join("instance.json"), metadata_json)?;
-    } else {
-        fs::write(
-            instance_dir
-                .join(".installer")
-                .join("pending-instance.json"),
-            metadata_json,
-        )?;
-    }
+    publish_instance(
+        &instance_dir,
+        &metadata,
+        !prepared.pending_processors.is_empty(),
+    )?;
     Ok(prepared)
 }
 

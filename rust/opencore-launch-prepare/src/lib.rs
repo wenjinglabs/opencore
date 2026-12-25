@@ -26,6 +26,8 @@ pub use opencore_runtime_packs::{
 pub struct LaunchPrepareRequest {
     pub root: String,
     pub version_id: String,
+    #[serde(default)]
+    pub game_directory: Option<String>,
     pub account: AccountInfo,
     pub native_library_dir: String,
     #[serde(default)]
@@ -88,7 +90,20 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         .iter()
         .map(|relative| instance_dir.join(relative).to_string_lossy().into_owned())
         .collect();
-    let game_directory = instance_dir.join(".minecraft");
+    let installed = instance_dir.join(".minecraft");
+    let game_directory = request
+        .game_directory
+        .as_deref()
+        .map(Path::new)
+        .unwrap_or(&installed);
+    if request.game_directory.is_some() {
+        if !game_directory.is_absolute() {
+            return Err(OrchestratorError::Invalid(
+                "gameDirectory must be absolute".into(),
+            ));
+        }
+        fs::create_dir_all(game_directory)?;
+    }
     let preferred_java = profile
         .java_major
         .or_else(|| default_java_major(&metadata.mc_version));
@@ -112,12 +127,9 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
         jvm_args: profile.jvm_args,
         game_args: profile.game_args,
         game_directory: game_directory.to_string_lossy().into_owned(),
-        assets_root: game_directory.join("assets").to_string_lossy().into_owned(),
+        assets_root: installed.join("assets").to_string_lossy().into_owned(),
         assets_index_name: profile.assets_index_name,
-        libraries_directory: game_directory
-            .join("libraries")
-            .to_string_lossy()
-            .into_owned(),
+        libraries_directory: installed.join("libraries").to_string_lossy().into_owned(),
         natives_directory: instance_dir.join("natives").to_string_lossy().into_owned(),
         native_library_dir: request.native_library_dir.clone(),
         version_name: request.version_id.clone(),
@@ -142,7 +154,7 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
     });
     let prefer_lwjgl_34 = mc_version_at_least(&metadata.mc_version, "26.1");
     let prefer_lwjgl_343 = mc_version_at_least(&metadata.mc_version, "26.3");
-    if let Some(overlay) = discover_android_runtime_overlay_with_options(
+    let overlay = discover_android_runtime_overlay_with_options(
         &runtime_root,
         Path::new(&java_binary),
         request.renderer.as_deref(),
@@ -155,7 +167,21 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
             android_api: request.android_api,
             host_renderer_metadata: request.renderer_metadata.clone(),
         },
-    ) {
+    );
+    if !request.allow_renderer_fallback {
+        if let Some(requested) = request.renderer.as_deref() {
+            if !overlay
+                .as_ref()
+                .and_then(|o| o.renderer.as_deref())
+                .is_some_and(|actual| actual.eq_ignore_ascii_case(requested.trim()))
+            {
+                return Err(OrchestratorError::Invalid(format!(
+                    "unavailable renderer: {requested}"
+                )));
+            }
+        }
+    }
+    if let Some(overlay) = overlay {
         if let Some(bin_dir) = Path::new(&java_binary).parent() {
             let jre_home = if bin_dir.file_name().and_then(|n| n.to_str()) == Some("bin") {
                 bin_dir.parent().unwrap_or(bin_dir)

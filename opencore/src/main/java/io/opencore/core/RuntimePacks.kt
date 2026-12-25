@@ -33,7 +33,7 @@ interface RuntimePacks {
      */
     fun configureSources(vararg urls: String)
 
-    /** Downloads a pack ahead of time (no-op when already [PackState.Ready]). */
+    /** Verifies the extracted files, repairing missing files from cached blobs when possible. */
     suspend fun prefetch(pack: PackId)
 
     /**

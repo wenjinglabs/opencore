@@ -44,18 +44,31 @@ be logged by hosts.
   `cdn-raw.modrinth.com`), verify file size + SHA-1 + SHA-512, and skip files
   whose existing local copy already matches on reinstall.
 - `Installer.listInstalled(): List<InstalledVersion>`
-- `Installer.remove(versionId)`
+- `Installer.remove(versionId)` removes one instance. Invalid IDs, missing
+  instances and symbolic link roots are ignored. Nested links are not followed.
 - `InstallEvent`: `Progress(phase, currentFile, downloadedBytes, totalBytes)`,
   `Completed(versionId)`, `Failed(cause, retriable)`
 
-Collecting the flow starts the install; cancelling the collector cancels it and
-retained partial downloads resume on retry. Forge/NeoForge client processors
-run in the isolated `:opencore_processor` process.
+Collecting the flow starts the install. Cancelling the collector interrupts
+in-flight file downloads. Retained partial downloads resume on retry. Synchronous
+extraction and an already dispatched processor batch can still finish.
+Progress reports newly transferred file bytes, including retries and excluding
+previous partial data. The overall total is unknown. Transient transport errors
+and HTTP 408, 429 and 5xx responses are marked retriable.
+
+Configure runtime sources before installing Forge/NeoForge. When processors
+are pending, the Android installer prepares the required JRE and checks for
+libjvm.so before invoking the isolated `:opencore_processor` process.
+Only completed instances are listed. An interrupted repair leaves the files
+on disk for retry and hides the incomplete instance from the list.
 
 ## Runtime packs
 
 - `RuntimePacks.configureSources(vararg urls)` — host mirrors in priority order
-- `RuntimePacks.prefetch(pack)` — no-op once `PackState.Ready`
+- `RuntimePacks.prefetch(pack)` rechecks the extraction index, even for
+  `PackState.Ready`. Missing or truncated files are restored from verified
+  cached blobs when possible. Changing sources resets status. Offline manifest
+  fallback requires a URL from the configured list.
 - `RuntimePacks.prefetchAll(packs)` — batch prepare: loads the runtime manifest
   once, verifies shared blobs once, downloads missing blobs concurrently with
   bounded concurrency, and reports per-pack failures through `status` without
@@ -95,6 +108,9 @@ manifest URLs at runtime.
 - `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), memoryMb = null, renderScale = 1.0f, gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
+  - `gameDirectory` overrides the JVM working directory and the game's
+    `--gameDir`. The core creates this directory if needed. Assets and libraries
+    still come from the installed instance. Existing saves and mods are not copied.
   - `memoryMb = 2048` sets `-Xmx2048m` through the launch plan unless `jvmArgs`
     already contains an explicit `-Xmx` argument.
   - `renderScale = 0.75f` (clamped to `0.5..1.0`) renders into a scaled EGL
@@ -123,7 +139,9 @@ manifest URLs at runtime.
   `attachSurface(surface?)`, `requestExit()`, `kill()`. The game JVM is embedded
   in the hosting process; `requestExit()`/`kill()` end that process, so hosts
   that must survive the game should run its activity in a dedicated Android
-  process (e.g. `android:process=":game"`).
+  process (e.g. `android:process=":game"`). If an orderly shutdown stalls,
+  `kill()` can still force the game process to terminate after `requestExit()`.
+  A forced stop may lose unsaved progress.
 - `LaunchState`: `PreparingRuntime`, `Launching`, `GameRunning`,
   `Crashed(logTail)`, `Exited(exitCode)`
 

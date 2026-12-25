@@ -11,8 +11,8 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
-[![AAR](https://img.shields.io/badge/AAR-1.71%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-90%20passing-brightgreen)](#构建与测试)
+[![AAR](https://img.shields.io/badge/AAR-1.76%20MiB-success)](#性能与体积)
+[![Tests](https://img.shields.io/badge/tests-92%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -70,7 +70,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,314 LOC)
+:opencore (Kotlin API 壳，1,377 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -107,13 +107,13 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` release AAR（`arm64-v8a`） | **1.75 MiB**（`1,830,879` 字节） |
-| `:opencore` Kotlin 壳 | **1,314** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **90** 条全部通过，耗时 `~0.2 s` |
+| `:opencore` release AAR（`arm64-v8a`） | **1.76 MiB**（`1,847,938` 字节） |
+| `:opencore` Kotlin 壳 | **1,377** 行（预算 `< 1,500`） |
+| Rust 核心测试 | **92** 条全部通过，耗时 `~0.2 s` |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
-| 洁净示例 APK（`arm64-v8a`，R8） | **3.12 MB** 未签名；8/8 内置 ELF 16 KB 对齐 |
+| 示例 APK（`arm64-v8a`，默认未启用 R8） | **28.23 MB** 未签名，11/11 内置 ELF 16 KB 对齐 |
 
 ---
 

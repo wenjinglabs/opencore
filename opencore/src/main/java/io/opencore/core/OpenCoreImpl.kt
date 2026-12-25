@@ -4,6 +4,12 @@ import android.content.Context
 import android.os.Build
 import android.view.Surface
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.FileVisitResult
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +23,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -29,8 +38,9 @@ internal class OpenCoreImpl(
     private val eventBus = MutableSharedFlow<CoreEvent>(extraBufferCapacity = 32)
     override val events: SharedFlow<CoreEvent> = eventBus.asSharedFlow()
     override val auth: Auth = AuthImpl(config)
-    override val installer: Installer = InstallerImpl(context)
-    override val runtimePacks: RuntimePacks = RuntimePacksImpl(context, eventBus)
+    private val packs = RuntimePacksImpl(context, eventBus)
+    override val installer: Installer = InstallerImpl(context, packs)
+    override val runtimePacks: RuntimePacks = packs
 
     override fun launch(config: LaunchConfig): LaunchHandle =
         LaunchHandleImpl(context, scope, config)
@@ -68,85 +78,65 @@ private class AuthImpl(private val config: OpenCoreConfig) : Auth {
     }
 }
 
-private class InstallerImpl(private val context: Context) : Installer {
+private class InstallerImpl(private val context: Context, private val packs: RuntimePacksImpl) : Installer {
     private val root: String get() = context.filesDir.absolutePath
+    private val installs = Mutex()
 
-    override fun install(request: InstallRequest): Flow<InstallEvent> = flow {
-        emit(InstallEvent.Progress(InstallEvent.Phase.MANIFEST, null, 0, null))
+    override fun install(request: InstallRequest): Flow<InstallEvent> = prepare(
+        Json.obj(listOf(
+            "root" to Json.str(root),
+            "mcVersion" to Json.str(request.mcVersion),
+            "loader" to (request.loader?.id?.let(Json::str) ?: "null"),
+            "loaderVersion" to (request.loaderVersion?.let(Json::str) ?: "null"),
+        )),
+        null,
+    )
+
+    override fun installModpack(mrpack: File): Flow<InstallEvent> = prepare("", mrpack)
+
+    private fun prepare(payload: String, archive: File?): Flow<InstallEvent> = channelFlow {
+        val phase = if (archive == null) InstallEvent.Phase.LIBRARIES else InstallEvent.Phase.MODPACK
+        if (archive == null) send(InstallEvent.Progress(InstallEvent.Phase.MANIFEST, null, 0, null))
+        send(InstallEvent.Progress(phase, archive?.name, 0, null))
+        var bytes = 0L
         try {
-            val loader = when (request.loader) {
-                null -> null
-                ModLoader.Fabric -> "fabric"
-                ModLoader.Forge -> "forge"
-                ModLoader.NeoForge -> "neoforge"
-            }
-            val payload = Json.obj(
-                listOf(
-                    "root" to Json.str(root),
-                    "mcVersion" to Json.str(request.mcVersion),
-                    "loader" to (loader?.let(Json::str) ?: "null"),
-                    "loaderVersion" to (request.loaderVersion?.let(Json::str) ?: "null"),
-                )
-            )
-            emit(InstallEvent.Progress(InstallEvent.Phase.LIBRARIES, null, 0, null))
-            val prepared = withContext(Dispatchers.IO) { Native.nativePrepareInstall(payload) }
-            var idx = 0
-            fun next(): String = prepared.getOrElse(idx++) { error("truncated prepared install") }
-            val versionId = next()
-            val instanceDir = next()
-            val javaBinary = next()
-            val workingDir = next()
-            val processorCount = next().toInt()
-            if (processorCount > 0) {
+            val version = installs.withLock {
+                val prepared = packs.io.withLock {
+                    withContext(Dispatchers.IO) {
+                        Native.nativePrepareSession(root, payload, archive?.absolutePath.orEmpty(), packs.sources) { count ->
+                            if (count != bytes) {
+                                bytes = count
+                                trySend(InstallEvent.Progress(phase, archive?.name, bytes, null))
+                            }
+                            isActive
+                        }
+                    }
+                }
+                var index = 0
+                fun next(): String = prepared.getOrElse(index++) { error("truncated prepared install") }
+                val versionId = next()
+                val instanceDir = next()
+                val javaBinary = next()
+                val workingDir = next()
+                val processorCount = next().toInt()
                 val processors = List(processorCount) {
                     val mainClass = next()
                     val cp = Array(next().toInt()) { next() }
                     val args = Array(next().toInt()) { next() }
                     ProcessorService.ProcessorSpec(mainClass, cp, args)
                 }
-                emit(InstallEvent.Progress(InstallEvent.Phase.MOD_LOADER, "processors ($processorCount)", 0, null))
-                ProcessorService.runInIsolatedProcess(context, javaBinary, workingDir, processors)
-                emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
-                withContext(Dispatchers.IO) { Native.nativeFinalizeInstall(instanceDir) }
-            } else {
-                emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
-            }
-            emit(InstallEvent.Completed(versionId))
-        } catch (error: Throwable) {
-            if (error is CancellationException) throw error
-            emit(InstallEvent.Failed(error, retriable = false))
-        }
-    }
-
-    override fun installModpack(mrpack: File): Flow<InstallEvent> = flow {
-        emit(InstallEvent.Progress(InstallEvent.Phase.MODPACK, mrpack.name, 0, null))
-        try {
-            val prepared = withContext(Dispatchers.IO) {
-                Native.nativePrepareMrpackInstall(mrpack.absolutePath, root)
-            }
-            var index = 0
-            fun next(): String = prepared.getOrElse(index++) { error("truncated prepared mrpack install") }
-            val versionId = next()
-            val instanceDir = next()
-            val javaBinary = next()
-            val workingDir = next()
-            val processorCount = next().toInt()
-            if (processorCount > 0) {
-                val processors = List(processorCount) {
-                    val mainClass = next()
-                    val cp = Array(next().toInt()) { next() }
-                    val args = Array(next().toInt()) { next() }
-                    ProcessorService.ProcessorSpec(mainClass, cp, args)
+                if (processors.isNotEmpty()) {
+                    send(InstallEvent.Progress(InstallEvent.Phase.MOD_LOADER, "processors ($processorCount)", bytes, null))
+                    ProcessorService.runInIsolatedProcess(context, javaBinary, workingDir, processors)
                 }
-                emit(InstallEvent.Progress(InstallEvent.Phase.MOD_LOADER, "processors ($processorCount)", 0, null))
-                ProcessorService.runInIsolatedProcess(context, javaBinary, workingDir, processors)
-                emit(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, 0, null))
-                withContext(Dispatchers.IO) { Native.nativeFinalizeInstall(instanceDir) }
+                send(InstallEvent.Progress(InstallEvent.Phase.VERIFY, null, bytes, null))
+                if (processors.isNotEmpty()) withContext(Dispatchers.IO) { Native.nativeFinalizeInstall(instanceDir) }
+                versionId
             }
-            emit(InstallEvent.Completed(versionId))
-        } catch (error: Throwable) {
+            send(InstallEvent.Completed(version))
+        } catch (error: Exception) {
             if (error is CancellationException) throw error
-            emit(InstallEvent.Failed(error, retriable = false))
+            send(InstallEvent.Failed(error, retriable = error is IOException))
         }
     }
 
@@ -163,10 +153,27 @@ private class InstallerImpl(private val context: Context) : Installer {
             InstalledVersion(parts[0], parts[2], loader, File(parts[5]))
         }
 
-    override fun remove(versionId: String) {
-        if (versionId.isEmpty() || versionId == ".." || versionId.contains('/') || versionId.contains('\\')) return
-        File(root, "instances/$versionId").deleteRecursively()
-    }
+    override fun remove(versionId: String) = removeInstance(File(root), versionId)
+}
+
+internal fun removeInstance(root: File, versionId: String) {
+    if (versionId.isBlank() || versionId == "." || versionId == ".." ||
+        versionId.any { it in "/\\:" || it.isISOControl() }) return
+    val parent = root.toPath().resolve("instances")
+    val target = parent.resolve(versionId)
+    if (Files.isSymbolicLink(parent) || Files.isSymbolicLink(target) || !Files.isDirectory(target)) return
+    // walkFileTree does not follow links inside a game directory.
+    Files.walkFileTree(target, object : SimpleFileVisitor<Path>() {
+        override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+            Files.delete(file)
+            return FileVisitResult.CONTINUE
+        }
+        override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+            if (exc != null) throw exc
+            Files.delete(dir)
+            return FileVisitResult.CONTINUE
+        }
+    })
 }
 
 private class RuntimePacksImpl(
@@ -180,76 +187,58 @@ private class RuntimePacksImpl(
     override val status: StateFlow<Map<RuntimePacks.PackId, RuntimePacks.PackState>> =
         state.asStateFlow()
 
-    @Volatile
-    private var sources: List<String> = emptyList()
+    val io = Mutex()
+    @Volatile var sources = ""
+        private set
 
+    @Synchronized
     override fun configureSources(vararg urls: String) {
-        sources = urls.toList()
+        val updated = urls.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        if (sources == updated) return
+        sources = updated
+        state.value = RuntimePacks.PackId.entries.associateWith { RuntimePacks.PackState.NotDownloaded }
     }
 
-    override suspend fun prefetch(pack: RuntimePacks.PackId) {
-        if (state.value[pack] is RuntimePacks.PackState.Ready) return
-        val runtimeRoot = File(context.filesDir, "runtime")
-        state.value = state.value + (pack to RuntimePacks.PackState.Downloading(0, null))
-        try {
-            val status = withContext(Dispatchers.IO) {
-                Native.nativeEnsureRuntimePack(
-                    runtimeRoot.absolutePath,
-                    packKey(pack),
-                    File(runtimeRoot, "packs.json").absolutePath,
-                    sources.joinToString("\n"),
-                )
-            }
-            val extractedPath = status.split('|', limit = 5).getOrNull(4)
-                ?.takeIf { it.isNotBlank() }
-                ?: File(runtimeRoot, "extracted/${packKey(pack)}").absolutePath
-            state.value = state.value + (pack to RuntimePacks.PackState.Ready(extractedPath))
-        } catch (error: Throwable) {
-            if (error is CancellationException) throw error
-            state.value = state.value + (pack to RuntimePacks.PackState.NotDownloaded)
-            events.emit(CoreEvent.RuntimePackMissing(pack))
-        }
-    }
+    override suspend fun prefetch(pack: RuntimePacks.PackId) = prefetchAll(listOf(pack))
 
+    // Recheck the extraction index even for Ready packs. A previous request may
+    // have raced a source change, so only publish results for its own sources.
     override suspend fun prefetchAll(packs: List<RuntimePacks.PackId>) {
-        val pending = packs.distinct().filter { state.value[it] !is RuntimePacks.PackState.Ready }
+        val pending = packs.distinct()
         if (pending.isEmpty()) return
-        val runtimeRoot = File(context.filesDir, "runtime")
-        state.value = state.value + pending.associateWith {
-            RuntimePacks.PackState.Downloading(0, null)
-        }
-        try {
-            val response = withContext(Dispatchers.IO) {
-                Native.nativeEnsureRuntimePacks(
-                    runtimeRoot.absolutePath,
-                    pending.joinToString("\n") { packKey(it) },
-                    File(runtimeRoot, "packs.json").absolutePath,
-                    sources.joinToString("\n"),
-                )
+        val missing = io.withLock {
+            val source = synchronized(this) {
+                state.value = state.value + pending.associateWith { RuntimePacks.PackState.Downloading(0, null) }
+                sources
             }
-            val byKey = response.lineSequence()
-                .filter { it.isNotBlank() }
-                .associate { line -> line.substringBefore('|') to line.split('|', limit = 7) }
-            var next = state.value
-            for (pack in pending) {
-                val fields = byKey[packKey(pack)]
-                if (fields != null && fields.size >= 7 && fields[1] == "ok") {
-                    val extractedPath = fields[6].takeIf { it.isNotBlank() }
-                        ?: File(runtimeRoot, "extracted/${packKey(pack)}").absolutePath
-                    next = next + (pack to RuntimePacks.PackState.Ready(extractedPath))
-                } else {
-                    next = next + (pack to RuntimePacks.PackState.NotDownloaded)
-                    events.emit(CoreEvent.RuntimePackMissing(pack))
+            val root = File(context.filesDir, "runtime")
+            val updates = pending.associateWith<RuntimePacks.PackId, RuntimePacks.PackState> {
+                RuntimePacks.PackState.NotDownloaded
+            }.toMutableMap()
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    Native.nativeEnsureRuntimePacks(
+                        root.absolutePath, pending.joinToString("\n") { packKey(it) },
+                        File(root, "packs.json").absolutePath, source,
+                    )
+                }
+                val byKey = response.lineSequence().associate { it.substringBefore('|') to it.split('|', limit = 7) }
+                for (pack in pending) {
+                    val fields = byKey[packKey(pack)] ?: continue
+                    if (fields.size == 7 && fields[1] == "ok" && fields[6].isNotBlank()) {
+                        updates[pack] = RuntimePacks.PackState.Ready(fields[6])
+                    }
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+            } finally {
+                synchronized(this) {
+                    if (source == sources) state.value = state.value + updates
                 }
             }
-            state.value = next
-        } catch (error: Throwable) {
-            if (error is CancellationException) throw error
-            state.value = state.value + pending.associateWith {
-                RuntimePacks.PackState.NotDownloaded
-            }
-            for (pack in pending) events.emit(CoreEvent.RuntimePackMissing(pack))
+            if (source != sources) emptyList() else pending.filter { updates[it] !is RuntimePacks.PackState.Ready }
         }
+        for (pack in missing) events.emit(CoreEvent.RuntimePackMissing(pack))
     }
 
     override suspend fun prefetchRenderer(preferred: Renderer): Renderer? {
@@ -264,13 +253,12 @@ private class RuntimePacksImpl(
         for (renderer in candidates) {
             val pack = rendererPackId(renderer)
             if (pack != null) {
-                if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
                 prefetch(pack)
                 if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
                 continue
             }
             val key = rendererPackKey(renderer) ?: continue
-            if (ensureCustomRendererPack(key)) return renderer
+            if (io.withLock { ensureCustomRendererPack(key) }) return renderer
         }
         return null
     }
@@ -302,7 +290,7 @@ private class RuntimePacksImpl(
                     runtimeRoot.absolutePath,
                     key,
                     File(runtimeRoot, "packs.json").absolutePath,
-                    sources.joinToString("\n"),
+                    sources,
                 )
             }
             true
@@ -362,7 +350,7 @@ private class LaunchHandleImpl(
 ) : LaunchHandle {
     private val stateFlow = MutableStateFlow<LaunchState>(LaunchState.PreparingRuntime)
     private val logFlow = MutableSharedFlow<String>(extraBufferCapacity = 128)
-    private val closed = AtomicBoolean(false)
+    private val closed = ExitRequests()
     override val state: StateFlow<LaunchState> = stateFlow.asStateFlow()
     override val logs: SharedFlow<String> = logFlow.asSharedFlow()
 
@@ -375,15 +363,17 @@ private class LaunchHandleImpl(
         logFlow.tryEmit(if (attached) "surface attached" else "surface detached")
     }
 
+    private fun isLaunching() = state.value == LaunchState.Launching || state.value == LaunchState.GameRunning
+
     override fun requestExit() {
-        if (closed.compareAndSet(false, true)) {
+        if (closed.request() && isLaunching()) {
             logFlow.tryEmit("exit requested")
             Native.nativeRequestExitJvm()
         }
     }
 
     override fun kill() {
-        if (closed.compareAndSet(false, true)) {
+        if (closed.kill() && isLaunching()) {
             logFlow.tryEmit("kill requested")
             stateFlow.value = LaunchState.Crashed("killed by host")
             Native.nativeKillJvm()
@@ -413,6 +403,7 @@ private class LaunchHandleImpl(
                 listOf(
                     "root" to Json.str(context.filesDir.absolutePath),
                     "versionId" to Json.str(config.versionId),
+                    "gameDirectory" to (config.gameDirectory?.absolutePath?.let(Json::str) ?: "null"),
                     "account" to Json.obj(
                         listOf(
                             "username" to Json.str(account.name),
@@ -452,11 +443,11 @@ private class LaunchHandleImpl(
                     stateFlow.value = LaunchState.GameRunning
                 }
             }
+            stateFlow.value = LaunchState.Launching
             if (closed.get()) {
                 stateFlow.value = LaunchState.Exited(0)
                 return
             }
-            stateFlow.value = LaunchState.Launching
             val exitCode = withContext(Dispatchers.IO) {
                 Native.nativeLaunchJvm(
                     plan.javaBinary,
@@ -510,4 +501,15 @@ private class LaunchHandleImpl(
         val env = List(next().toInt()) { next() }
         return DecodedPlan(javaBinary, mainClass, workingDirectory, jvmArgs, gameArgs, env)
     }
+}
+
+internal class ExitRequests {
+    private val requested = AtomicBoolean()
+    private val forced = AtomicBoolean()
+    fun request() = requested.compareAndSet(false, true)
+    fun kill(): Boolean {
+        requested.set(true)
+        return forced.compareAndSet(false, true)
+    }
+    fun get() = requested.get()
 }

@@ -11,8 +11,8 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
-[![AAR](https://img.shields.io/badge/AAR-1.71%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-90%20passing-brightgreen)](#build--test)
+[![AAR](https://img.shields.io/badge/AAR-1.76%20MiB-success)](#performance--size)
+[![Tests](https://img.shields.io/badge/tests-92%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -70,7 +70,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,314 LOC)
+:opencore (Kotlin API shell, 1,377 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -107,13 +107,13 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` release AAR (`arm64-v8a`) | **1.75 MiB** (`1,830,879` bytes) |
-| `:opencore` Kotlin shell | **1,314** lines (budget `< 1,500`) |
-| Rust core tests | **90** passing in `~0.2 s` |
+| `:opencore` release AAR (`arm64-v8a`) | **1.76 MiB** (`1,847,938` bytes) |
+| `:opencore` Kotlin shell | **1,377** lines (budget `< 1,500`) |
+| Rust core tests | **92** passing in `~0.2 s` |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |
-| Clean sample APK (`arm64-v8a`, R8) | **3.12 MB** unsigned; 8/8 bundled ELF 16 KB aligned |
+| Sample APK (`arm64-v8a`, R8 disabled by default) | **28.23 MB** unsigned, 11/11 bundled ELF 16 KB aligned |
 
 ---
 

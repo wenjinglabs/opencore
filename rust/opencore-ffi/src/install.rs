@@ -1,6 +1,15 @@
 //! Installer and processor JNI entry points.
 
+use jni::objects::JValue;
+use opencore_engine::{
+    orchestrator::ensure_android_processor_java, DownloadError, OrchestratorError, RuntimeError,
+    SourceFailureKind,
+};
 use std::path::Path;
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
 
 use jni::objects::{JObject, JString};
 use jni::sys::{jobjectArray, jstring};
@@ -177,5 +186,130 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareMrpackInstall<'
             let _ = env.throw_new("java/lang/RuntimeException", message);
             std::ptr::null_mut()
         }
+    }
+}
+
+// Run on the original JNI caller thread. No JNIEnv or local reference is
+// shared with the Tokio pool. Dropping the future also drops in-flight HTTP work.
+async fn observe<T>(
+    work: impl std::future::Future<Output = T>,
+    mut active: impl FnMut() -> bool,
+) -> Option<T> {
+    tokio::pin!(work);
+    loop {
+        if !active() {
+            return None;
+        }
+        tokio::select! {
+            result = &mut work => return active().then_some(result),
+            _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {}
+        }
+    }
+}
+
+fn retryable(error: &OrchestratorError) -> bool {
+    let download = match error {
+        OrchestratorError::Download(error)
+        | OrchestratorError::Runtime(RuntimeError::Download(error)) => error,
+        _ => return false,
+    };
+    let DownloadError::AllSourcesFailed { failures } = download else {
+        return false;
+    };
+    failures.iter().any(|failure| {
+        matches!(
+            failure.kind,
+            SourceFailureKind::Transport(_)
+                | SourceFailureKind::Http {
+                    status: 408 | 429 | 500..=599
+                }
+        )
+    })
+}
+
+/// Unified Android install entry point. Keep the original low-level prepare
+/// functions for callers that manage the processor runtime themselves.
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativePrepareSession<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    root: JString<'local>,
+    request: JString<'local>,
+    archive: JString<'local>,
+    sources: JString<'local>,
+    progress: JObject<'local>,
+) -> jobjectArray {
+    let mut exception = "java/lang/RuntimeException";
+    let result = (|| -> Result<Vec<String>, String> {
+        let root = jstring_arg(&mut env, &root)?;
+        let root = Path::new(&root);
+        let request = jstring_arg(&mut env, &request)?;
+        let archive = jstring_arg(&mut env, &archive)?;
+        let sources: Vec<_> = jstring_arg(&mut env, &sources)?
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        let bytes = Arc::new(AtomicU64::new(0));
+        let downloader = shared_downloader()?
+            .clone()
+            .with_byte_counter(bytes.clone());
+        let work = async {
+            let mut prepared = if archive.is_empty() {
+                let mut parsed: RemoteInstallRequest = serde_json::from_str(&request)?;
+                parsed.root = root.to_string_lossy().into_owned();
+                resolve_and_install_prepare(&parsed, &downloader).await?
+            } else {
+                resolve_and_install_mrpack_prepare(Path::new(&archive), root, &downloader).await?
+            };
+            ensure_android_processor_java(&mut prepared, root, &sources, &downloader).await?;
+            Ok::<_, OrchestratorError>(prepared)
+        };
+        let done = run_async(observe(work, || {
+            let count = bytes.load(Ordering::Relaxed) as i64;
+            env.call_method(&progress, "test", "(J)Z", &[JValue::Long(count)])
+                .and_then(|v| v.z())
+                .unwrap_or(false)
+        }))?;
+        match done {
+            Some(Ok(prepared)) => Ok(encode_prepared_install(&prepared)),
+            Some(Err(error)) => {
+                if retryable(&error) {
+                    exception = "java/io/IOException";
+                }
+                Err(error.to_string())
+            }
+            None => {
+                exception = "java/util/concurrent/CancellationException";
+                Err("installation cancelled".into())
+            }
+        }
+    })();
+    match result {
+        Ok(values) => to_string_array(&mut env, &values),
+        Err(message) => {
+            if !env.exception_check().unwrap_or(true) {
+                let _ = env.throw_new(exception, message);
+            }
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    async fn cancelled_install_drops_inflight_work() {
+        let mut calls = 0;
+        let work = async {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            1
+        };
+        let result = super::observe(work, || {
+            calls += 1;
+            calls < 2
+        })
+        .await;
+        assert_eq!(result, None);
+        assert_eq!(calls, 2);
     }
 }

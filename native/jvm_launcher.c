@@ -40,6 +40,7 @@ typedef struct {
  * cached separately in jni_bridge.c; never confuse the two. */
 static JavaVM *volatile g_game_vm = NULL;
 static volatile int g_exit_requested = 0;
+static int g_game_launch_active = 0;
 static pthread_mutex_t g_game_vm_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static void *exit_jvm_thread(void *arg) {
@@ -428,7 +429,7 @@ static const char *map_two_arg_jvm_flag(const char *flag) {
     return NULL;
 }
 
-JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
+static jint launch_game_jvm(
     JNIEnv *env,
     jobject thiz,
     jstring java_binary,
@@ -683,6 +684,26 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
     return ctx.exit_code;
 }
 
+JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
+    JNIEnv *env, jobject thiz, jstring java_binary, jobjectArray jvm_args,
+    jstring main_class, jobjectArray game_args, jobjectArray env_pairs, jstring working_dir) {
+    pthread_mutex_lock(&g_game_vm_lock);
+    if (g_game_launch_active) {
+        pthread_mutex_unlock(&g_game_vm_lock);
+        return -1;
+    }
+    g_game_launch_active = 1;
+    pthread_mutex_unlock(&g_game_vm_lock);
+    jint code = launch_game_jvm(env, thiz, java_binary, jvm_args, main_class,
+                                game_args, env_pairs, working_dir);
+    pthread_mutex_lock(&g_game_vm_lock);
+    g_game_launch_active = 0;
+    g_game_vm = NULL;
+    g_exit_requested = 0;
+    pthread_mutex_unlock(&g_game_vm_lock);
+    return code;
+}
+
 JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeRequestExitJvm(
     JNIEnv *env, jobject thiz) {
     (void)env;
@@ -694,7 +715,11 @@ JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeKillJvm(
     JNIEnv *env, jobject thiz) {
     (void)env;
     (void)thiz;
-    request_game_jvm_exit(0);
+    /* A forced stop must work even when shutdown hooks hang, but never
+     * terminate an idle host after an already finished game. */
+    pthread_mutex_lock(&g_game_vm_lock);
+    if (g_game_launch_active) _exit(1);
+    pthread_mutex_unlock(&g_game_vm_lock);
 }
 
 typedef struct {
@@ -927,9 +952,10 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeRunProcessors(
     const char *jvm_candidates[] = {libjvm_server, libjvm_lib};
     void *jvm_handle = open_first(jvm_candidates, 2);
     if (jvm_handle == NULL) {
+        const char *error = dlerror();
         __android_log_print(
             ANDROID_LOG_ERROR, "opencore-proc", "dlopen libjvm failed from %s: %s",
-            jre_home, dlerror() ? dlerror() : "unknown");
+            jre_home, error ? error : "unknown");
         if (changed_cwd) (void)chdir(original_cwd);
         free(binary);
         free(workdir);

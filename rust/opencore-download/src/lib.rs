@@ -2,6 +2,10 @@
 //! atomic read-only commit.
 
 use std::path::{Path, PathBuf};
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
 use std::time::Duration;
 
 use futures_util::StreamExt;
@@ -131,6 +135,7 @@ pub struct DownloadResult {
 pub struct Downloader {
     client: reqwest::Client,
     config: DownloaderConfig,
+    counter: Option<Arc<AtomicU64>>,
 }
 
 impl Downloader {
@@ -140,7 +145,17 @@ impl Downloader {
             .connect_timeout(config.connect_timeout)
             .build()
             .map_err(|err| DownloadError::Client(err.to_string()))?;
-        Ok(Self { client, config })
+        Ok(Self {
+            client,
+            config,
+            counter: None,
+        })
+    }
+
+    /// Count new response bytes across this download batch, excluding cached prefixes.
+    pub fn with_byte_counter(mut self, counter: Arc<AtomicU64>) -> Self {
+        self.counter = Some(counter);
+        self
     }
 
     pub fn with_default_config() -> Result<Self, DownloadError> {
@@ -163,7 +178,9 @@ impl Downloader {
         let part = part_path(&request.destination);
         let mut failures = Vec::new();
         for url in &request.sources {
-            match download_from_source(&self.client, url, &request, &part).await {
+            match download_from_source(&self.client, url, &request, &part, self.counter.as_deref())
+                .await
+            {
                 Ok(result) => return Ok(result),
                 Err(kind) => failures.push(SourceFailure {
                     url: url.clone(),
@@ -222,6 +239,7 @@ async fn download_from_source(
     url: &str,
     request: &DownloadRequest,
     part: &Path,
+    counter: Option<&AtomicU64>,
 ) -> Result<DownloadResult, SourceFailureKind> {
     // A stale or oversized `.part` can trigger 416; restart once from scratch.
     for fresh_attempt in 0..2 {
@@ -289,6 +307,9 @@ async fn download_from_source(
             file.write_all(&chunk).await.map_err(io_failure)?;
             hasher.update(&chunk);
             downloaded += chunk.len() as u64;
+            if let Some(counter) = counter {
+                counter.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+            }
         }
         file.flush().await.map_err(io_failure)?;
         file.sync_all().await.map_err(io_failure)?;
@@ -323,19 +344,17 @@ async fn download_from_source(
             }
         }
 
-        // Atomic commit: mark the complete `.part` read-only, then rename over destination.
-        set_readonly_0444(part).map_err(io_failure)?;
-        if tokio::fs::try_exists(&request.destination)
-            .await
-            .map_err(io_failure)?
-        {
-            remove_file_force(&request.destination)
-                .await
-                .map_err(io_failure)?;
+        // No await between making the part read-only and committing it: dropping
+        // the install future must not strand a read-only, unresumable part.
+        #[cfg(windows)]
+        if request.destination.is_file() {
+            clear_readonly(&request.destination).map_err(io_failure)?;
         }
-        tokio::fs::rename(part, &request.destination)
-            .await
-            .map_err(io_failure)?;
+        set_readonly_0444(part).map_err(io_failure)?;
+        if let Err(err) = std::fs::rename(part, &request.destination) {
+            let _ = clear_readonly(part);
+            return Err(io_failure(err));
+        }
 
         return Ok(DownloadResult {
             path: request.destination.clone(),
@@ -833,6 +852,24 @@ mod tests {
         let mut hasher = Sha512::new();
         hasher.update(data);
         hex_lower(&hasher.finalize())
+    }
+
+    #[tokio::test]
+    async fn progress_counts_only_bytes_transferred_by_this_install() {
+        let server = MockServer::start().await;
+        server.route("/body", MockRoute::ok(b"123456789".to_vec()));
+        let dir = TestDir::new();
+        let dest = dir.path("body");
+        std::fs::write(part_path(&dest), b"123").unwrap();
+        let bytes = Arc::new(AtomicU64::new(0));
+        let downloader = Downloader::with_default_config()
+            .unwrap()
+            .with_byte_counter(bytes.clone());
+        downloader
+            .download(DownloadRequest::new(&dest, [server.url("/body")]))
+            .await
+            .unwrap();
+        assert_eq!(bytes.load(Ordering::Relaxed), 6);
     }
 
     #[tokio::test]

@@ -32,6 +32,13 @@ object Native {
     external fun nativeScanInstances(root: String): Array<String>
     external fun nativeInstanceJars(instanceDir: String): Array<String>
     external fun nativeInstall(requestJson: String): String
+    external fun nativePrepareSession(
+        root: String,
+        request: String,
+        archive: String,
+        sources: String,
+        progress: java.util.function.LongPredicate,
+    ): Array<String>
     external fun nativePrepareInstall(requestJson: String): Array<String>
     external fun nativeFinalizeInstall(instanceDir: String)
     external fun nativeInstallMrpack(archivePath: String, root: String): String

@@ -171,7 +171,9 @@ async fn load_runtime_catalog(
         }
     }
 
-    if cache_json.is_file() {
+    // Offline fallback is scoped to the configured mirrors too. A previous
+    // ABI or mirror may describe completely different binaries for the same key.
+    if cache_json.is_file() && cache_matches_sources(&cache_url, &candidates) {
         let text = fs::read_to_string(&cache_json)?;
         let base = fs::read_to_string(&cache_base).ok();
         if let Ok(catalog) = RuntimePackCatalog::parse_with_base(&text, base.as_deref()) {
@@ -189,6 +191,11 @@ async fn load_runtime_catalog(
 /// How long a cached runtime manifest is trusted before checking the network.
 const RUNTIME_MANIFEST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
+fn cache_matches_sources(cache_url: &Path, candidates: &[String]) -> bool {
+    fs::read_to_string(cache_url)
+        .is_ok_and(|cached| candidates.iter().any(|url| url == cached.trim()))
+}
+
 fn load_fresh_manifest_cache(
     cache_json: &Path,
     cache_base: &Path,
@@ -201,9 +208,7 @@ fn load_fresh_manifest_cache(
     if age >= RUNTIME_MANIFEST_CACHE_TTL {
         return None;
     }
-    let cached_url = fs::read_to_string(cache_url).ok()?;
-    let cached_url = cached_url.trim();
-    if !candidates.iter().any(|candidate| candidate == cached_url) {
+    if !cache_matches_sources(cache_url, candidates) {
         return None;
     }
     let text = fs::read_to_string(cache_json).ok()?;
