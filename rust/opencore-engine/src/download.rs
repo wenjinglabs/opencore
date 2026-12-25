@@ -8,7 +8,7 @@ use futures_util::StreamExt;
 use reqwest::header::{CONTENT_RANGE, RANGE};
 use reqwest::StatusCode;
 use sha1::{Digest as _, Sha1};
-use sha2::Sha256;
+use sha2::{Sha256, Sha512};
 use tokio::io::AsyncWriteExt;
 
 const DEFAULT_MAX_CONCURRENCY: usize = 8;
@@ -72,6 +72,8 @@ pub struct DownloadRequest {
     pub expected_sha1: Option<String>,
     /// Expected lowercase hex SHA-256, verified while streaming.
     pub expected_sha256: Option<String>,
+    /// Expected lowercase hex SHA-512, verified while streaming.
+    pub expected_sha512: Option<String>,
     /// Expected final file size in bytes.
     pub expected_size: Option<u64>,
 }
@@ -86,6 +88,7 @@ impl DownloadRequest {
             destination: destination.into(),
             expected_sha1: None,
             expected_sha256: None,
+            expected_sha512: None,
             expected_size: None,
         }
     }
@@ -97,6 +100,11 @@ impl DownloadRequest {
 
     pub fn with_sha256(mut self, sha256: impl Into<String>) -> Self {
         self.expected_sha256 = Some(sha256.into());
+        self
+    }
+
+    pub fn with_sha512(mut self, sha512: impl Into<String>) -> Self {
+        self.expected_sha512 = Some(sha512.into());
         self
     }
 
@@ -112,6 +120,7 @@ pub struct DownloadResult {
     pub bytes: u64,
     pub sha1: Option<String>,
     pub sha256: Option<String>,
+    pub sha512: Option<String>,
     pub source: String,
     /// Bytes that were already present in the `.part` file before this attempt.
     pub resumed_from: u64,
@@ -253,6 +262,7 @@ async fn download_from_source(
         let mut hasher = StreamingHasher::new(
             request.expected_sha1.is_some(),
             request.expected_sha256.is_some(),
+            request.expected_sha512.is_some(),
         );
         let mut file = if append && resumed_from > 0 {
             let file = tokio::fs::OpenOptions::new()
@@ -295,10 +305,11 @@ async fn download_from_source(
             }
         }
 
-        let (actual_sha1, actual_sha256) = hasher.finish_hex();
+        let (actual_sha1, actual_sha256, actual_sha512) = hasher.finish_hex();
         for (expected, actual) in [
             (request.expected_sha1.as_deref(), actual_sha1.as_deref()),
             (request.expected_sha256.as_deref(), actual_sha256.as_deref()),
+            (request.expected_sha512.as_deref(), actual_sha512.as_deref()),
         ] {
             if let Some(expected) = expected {
                 let actual = actual.unwrap_or_default();
@@ -331,6 +342,7 @@ async fn download_from_source(
             bytes: total,
             sha1: requested_hash(request.expected_sha1.as_ref(), actual_sha1),
             sha256: requested_hash(request.expected_sha256.as_ref(), actual_sha256),
+            sha512: requested_hash(request.expected_sha512.as_ref(), actual_sha512),
             source: url.to_string(),
             resumed_from,
         });
@@ -348,13 +360,15 @@ fn requested_hash(expected: Option<&String>, actual: Option<String>) -> Option<S
 struct StreamingHasher {
     sha1: Option<Sha1>,
     sha256: Option<Sha256>,
+    sha512: Option<Sha512>,
 }
 
 impl StreamingHasher {
-    fn new(sha1: bool, sha256: bool) -> Self {
+    fn new(sha1: bool, sha256: bool, sha512: bool) -> Self {
         Self {
             sha1: sha1.then(Sha1::new),
             sha256: sha256.then(Sha256::new),
+            sha512: sha512.then(Sha512::new),
         }
     }
 
@@ -365,12 +379,16 @@ impl StreamingHasher {
         if let Some(hasher) = &mut self.sha256 {
             hasher.update(data);
         }
+        if let Some(hasher) = &mut self.sha512 {
+            hasher.update(data);
+        }
     }
 
-    fn finish_hex(self) -> (Option<String>, Option<String>) {
+    fn finish_hex(self) -> (Option<String>, Option<String>, Option<String>) {
         (
             self.sha1.map(|hasher| hex_lower(&hasher.finalize())),
             self.sha256.map(|hasher| hex_lower(&hasher.finalize())),
+            self.sha512.map(|hasher| hex_lower(&hasher.finalize())),
         )
     }
 }
@@ -811,6 +829,12 @@ mod tests {
         hex_lower(&hasher.finalize())
     }
 
+    fn sha512_hex(data: &[u8]) -> String {
+        let mut hasher = Sha512::new();
+        hasher.update(data);
+        hex_lower(&hasher.finalize())
+    }
+
     #[tokio::test]
     async fn downloads_verifies_hashes_and_sets_readonly() {
         let server = MockServer::start().await;
@@ -818,6 +842,7 @@ mod tests {
         server.route("/file.bin", MockRoute::ok(body.clone()));
         let expected_sha1 = sha1_hex(&body);
         let expected_sha256 = sha256_hex(&body);
+        let expected_sha512 = sha512_hex(&body);
         let dir = TestDir::new();
         let dest = dir.path("file.bin");
         let downloader = Downloader::with_default_config().unwrap();
@@ -827,6 +852,7 @@ mod tests {
                 DownloadRequest::new(&dest, [server.url("/file.bin")])
                     .with_sha1(expected_sha1.clone())
                     .with_sha256(expected_sha256.clone())
+                    .with_sha512(expected_sha512.clone())
                     .with_expected_size(body.len() as u64),
             )
             .await
@@ -835,6 +861,7 @@ mod tests {
         assert_eq!(result.bytes, body.len() as u64);
         assert_eq!(result.sha1.as_deref(), Some(expected_sha1.as_str()));
         assert_eq!(result.sha256.as_deref(), Some(expected_sha256.as_str()));
+        assert_eq!(result.sha512.as_deref(), Some(expected_sha512.as_str()));
         assert_eq!(result.resumed_from, 0);
         assert_eq!(result.source, server.url("/file.bin"));
         assert_eq!(std::fs::read(&dest).unwrap(), body);
@@ -947,6 +974,28 @@ mod tests {
             other => panic!("unexpected error: {other}"),
         }
         assert!(!part_path(&dest).exists());
+    }
+
+    #[tokio::test]
+    async fn falls_back_on_sha512_mismatch() {
+        let server = MockServer::start().await;
+        server.route("/wrong", MockRoute::ok(b"tampered payload".to_vec()));
+        let good = b"the real payload".to_vec();
+        server.route("/right", MockRoute::ok(good.clone()));
+        let dir = TestDir::new();
+        let dest = dir.path("file.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let result = downloader
+            .download(
+                DownloadRequest::new(&dest, [server.url("/wrong"), server.url("/right")])
+                    .with_sha512(sha512_hex(&good)),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(result.source, server.url("/right"));
+        assert_eq!(std::fs::read(&dest).unwrap(), good);
     }
 
     #[tokio::test]

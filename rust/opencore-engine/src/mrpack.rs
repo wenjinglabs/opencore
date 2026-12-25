@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use sha1::{Digest as _, Sha1};
+use sha2::Sha512;
 use thiserror::Error;
 
 use crate::download::DownloadRequest;
@@ -101,6 +102,9 @@ impl MrpackFile {
         let mut request =
             DownloadRequest::new(instance_dir.join(&self.path), self.downloads.clone())
                 .with_sha1(self.sha1.clone());
+        if let Some(sha512) = &self.sha512 {
+            request = request.with_sha512(sha512.clone());
+        }
         if let Some(size) = self.size {
             request = request.with_expected_size(size);
         }
@@ -233,24 +237,59 @@ impl MrpackIndex {
             .collect()
     }
 
-    /// Returns the relative paths whose local files are missing or fail SHA-1 verification.
+    /// Returns the relative paths whose local files are missing or fail size,
+    /// SHA-1 or SHA-512 verification.
     pub fn verify_existing_files(&self, instance_dir: &Path) -> Result<Vec<PathBuf>, MrpackError> {
         let mut invalid = Vec::new();
         for file in &self.files {
             let path = instance_dir.join(&file.path);
-            match sha1_file_hex(&path) {
-                Ok(actual) if actual.eq_ignore_ascii_case(&file.sha1) => {}
-                _ => invalid.push(file.path.clone()),
+            if !file_matches_local(&path, file) {
+                invalid.push(file.path.clone());
             }
         }
         Ok(invalid)
     }
 }
 
+fn file_matches_local(path: &Path, file: &MrpackFile) -> bool {
+    if let Some(expected_size) = file.size {
+        match std::fs::metadata(path) {
+            Ok(meta) if meta.is_file() && meta.len() == expected_size => {}
+            _ => return false,
+        }
+    }
+    match sha1_file_hex(path) {
+        Ok(actual) if actual.eq_ignore_ascii_case(&file.sha1) => {}
+        _ => return false,
+    }
+    if let Some(expected_sha512) = &file.sha512 {
+        match sha512_file_hex(path) {
+            Ok(actual) if actual.eq_ignore_ascii_case(expected_sha512) => {}
+            _ => return false,
+        }
+    }
+    true
+}
+
 /// Computes the lowercase hex SHA-1 of a file by streaming it.
 pub fn sha1_file_hex(path: &Path) -> Result<String, MrpackError> {
     let mut file = File::open(path)?;
     let mut hasher = Sha1::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(hex_lower(&hasher.finalize()))
+}
+
+/// Computes the lowercase hex SHA-512 of a file by streaming it.
+pub fn sha512_file_hex(path: &Path) -> Result<String, MrpackError> {
+    let mut file = File::open(path)?;
+    let mut hasher = Sha512::new();
     let mut buffer = [0u8; 64 * 1024];
     loop {
         let read = file.read(&mut buffer)?;
@@ -359,6 +398,7 @@ mod tests {
             requests[0].expected_sha1.as_deref(),
             Some("1111111111111111111111111111111111111111")
         );
+        assert_eq!(requests[0].expected_sha512.as_deref(), Some("aaaa"));
         assert_eq!(requests[0].expected_size, Some(1234));
         assert_eq!(
             requests[0].sources,
@@ -399,6 +439,34 @@ mod tests {
         assert_eq!(
             sha1_file_hex(&instance.join("mods/a.jar")).unwrap().len(),
             40
+        );
+    }
+
+    #[test]
+    fn verifies_existing_mrpack_files_by_sha512_and_size() {
+        let dir = TestDir::new();
+        let payload = b"mod bytes";
+        let index_json = format!(
+            r#"{{
+              "formatVersion": 1, "game": "minecraft", "versionId": "1", "name": "P",
+              "files": [{{"path": "mods/a.jar", "hashes": {{"sha1": "{}", "sha512": "{}"}}, "downloads": ["https://cdn.modrinth.com/a.jar"], "fileSize": {}}}],
+              "dependencies": {{"minecraft": "1.21.1", "neoforge": "21.1.66"}}
+            }}"#,
+            sha1_hex(payload),
+            "00".repeat(64),
+            payload.len()
+        );
+        let index = MrpackIndex::parse(&index_json).unwrap();
+        let instance = dir.root.join("instance");
+        fs::create_dir_all(instance.join("mods")).unwrap();
+        fs::write(instance.join("mods/a.jar"), payload).unwrap();
+        assert_eq!(
+            index.verify_existing_files(&instance).unwrap(),
+            vec![PathBuf::from("mods/a.jar")]
+        );
+        assert_eq!(
+            sha512_file_hex(&instance.join("mods/a.jar")).unwrap().len(),
+            128
         );
     }
 

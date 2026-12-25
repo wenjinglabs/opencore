@@ -431,6 +431,11 @@ async fn installs_mrpack_files_and_overrides() {
         .unwrap();
     assert_eq!(report.id, "pack-1.0");
     assert_eq!(report.files, 2);
+    let second = install_mrpack(&archive, &dir.0, &downloader, &ExtractOptions::default())
+        .await
+        .unwrap();
+    // Existing sha1/sha512/size-valid mod files are skipped on reinstall.
+    assert_eq!(second.files, 1);
     let instance_dir = dir.0.join("instances/pack-1.0");
     assert_eq!(
         fs::read(instance_dir.join(".minecraft/mods/example.jar")).unwrap(),

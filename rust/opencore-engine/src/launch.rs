@@ -405,6 +405,19 @@ pub fn apply_android_runtime_overlay(inputs: &mut LaunchInputs, overlay: &Androi
             .extra_jvm_args
             .push("-Dorg.lwjgl.glfw.libname=opencore_glfw".to_string());
     }
+    // The x86_64 dev JRE universal archive ships an arm64 jspawnhelper; use
+    // the direct fork launch mechanism so ProcessBuilder does not invoke it.
+    #[cfg(all(target_os = "android", target_arch = "x86_64"))]
+    if !inputs
+        .jvm_args
+        .iter()
+        .chain(inputs.extra_jvm_args.iter())
+        .any(|arg| arg.starts_with("-Djdk.lang.Process.launchMechanism="))
+    {
+        inputs
+            .extra_jvm_args
+            .push("-Djdk.lang.Process.launchMechanism=FORK".to_string());
+    }
 }
 
 fn consolidate_colon_property(jvm_args: &mut Vec<String>, prefix: &str) {

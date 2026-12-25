@@ -688,7 +688,14 @@ async fn apply_mrpack_contents(
     extract_options: &ExtractOptions,
 ) -> Result<(usize, u64, ExtractReport), OrchestratorError> {
     fs::create_dir_all(game_dir)?;
-    let requests = index.download_requests(game_dir);
+    let invalid: std::collections::HashSet<PathBuf> =
+        index.verify_existing_files(game_dir)?.into_iter().collect();
+    let requests: Vec<_> = index
+        .files
+        .iter()
+        .filter(|file| invalid.contains(&file.path))
+        .map(|file| file.download_request(game_dir))
+        .collect();
     let download_count = requests.len();
     let mut bytes = 0u64;
     for result in downloader.download_many(requests).await {
