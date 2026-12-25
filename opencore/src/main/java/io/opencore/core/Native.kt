@@ -41,6 +41,12 @@ object Native {
         manifestPath: String,
         sourcesLines: String,
     ): String
+    external fun nativeEnsureRuntimePacks(
+        runtimeRoot: String,
+        packKeys: String,
+        manifestPath: String,
+        sourcesLines: String,
+    ): String
     external fun nativeLaunchJvm(
         javaBinary: String,
         jvmArgs: Array<String>,

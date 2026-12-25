@@ -791,6 +791,71 @@ async fn runtime_manifest_cache_skips_network_when_fresh_and_refreshes_when_stal
     assert_eq!(server.request_count(manifest_path), 2);
 }
 
+#[tokio::test]
+async fn batch_runtime_pack_prefetch_loads_manifest_once_and_isolates_errors() {
+    let server = MockServer::start().await;
+    let manifest_path = "/runtime/manifest.json";
+    let jna_payload = b"jna-batch".to_vec();
+    let jna_hash = sha256_hex(&jna_payload);
+    let gl4es_payload = b"gl4es-batch".to_vec();
+    let gl4es_hash = sha256_hex(&gl4es_payload);
+    server.add_route(
+        manifest_path,
+        format!(
+            r#"{{
+              "jna/5.13.0/libjnidispatch.so":{{"path":"blobs/{jna_hash}","size":{},"sha256":"{jna_hash}"}},
+              "gl4es/libgl4es_114.so":{{"path":"blobs/{gl4es_hash}","size":{},"sha256":"{gl4es_hash}"}}
+            }}"#,
+            jna_payload.len(),
+            gl4es_payload.len()
+        ),
+    );
+    server.add_route(&format!("/runtime/blobs/{jna_hash}"), jna_payload.clone());
+    server.add_route(
+        &format!("/runtime/blobs/{gl4es_hash}"),
+        gl4es_payload.clone(),
+    );
+
+    let dir = TestDir::new();
+    let runtime_root = dir.0.join("runtime");
+    let downloader = Downloader::with_default_config().unwrap();
+    let sources = vec![server.url(manifest_path)];
+    let keys = vec![
+        "jna".to_string(),
+        "renderer-gl4es".to_string(),
+        "jre-8".to_string(),
+    ];
+    let results =
+        ensure_runtime_packs_from_sources(&runtime_root, &keys, &sources, None, &downloader)
+            .await
+            .unwrap();
+    assert_eq!(results.len(), 3);
+    assert_eq!(results[0].as_ref().unwrap().report.downloaded, 1);
+    assert!(results[0]
+        .as_ref()
+        .unwrap()
+        .extracted_dir
+        .join("5.13.0/libjnidispatch.so")
+        .is_file());
+    assert_eq!(results[1].as_ref().unwrap().report.downloaded, 1);
+    assert_eq!(
+        fs::read(
+            results[1]
+                .as_ref()
+                .unwrap()
+                .extracted_dir
+                .join("libgl4es_114.so")
+        )
+        .unwrap(),
+        gl4es_payload
+    );
+    assert!(results[2]
+        .as_ref()
+        .unwrap_err()
+        .contains("unknown runtime pack"));
+    assert_eq!(server.request_count(manifest_path), 1);
+}
+
 #[test]
 fn prepare_launch_replaces_desktop_lwjgl_and_injects_renderer_overlay() {
     let dir = TestDir::new();

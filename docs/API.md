@@ -53,6 +53,10 @@ run in the isolated `:opencore_processor` process.
 
 - `RuntimePacks.configureSources(vararg urls)` — host mirrors in priority order
 - `RuntimePacks.prefetch(pack)` — no-op once `PackState.Ready`
+- `RuntimePacks.prefetchAll(packs)` — batch prepare: loads the runtime manifest
+  once, verifies shared blobs once, downloads missing blobs concurrently with
+  bounded concurrency, and reports per-pack failures through `status` without
+  throwing
 - `RuntimePacks.prefetchRenderer(preferred): Renderer?` — ensures the preferred
   renderer, falling back through `MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`
 - `RuntimePacks.status: StateFlow<Map<PackId, PackState>>`

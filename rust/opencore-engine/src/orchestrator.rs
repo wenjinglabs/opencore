@@ -1845,6 +1845,54 @@ pub async fn ensure_runtime_pack_from_sources(
     })
 }
 
+/// Batch variant of [`ensure_runtime_pack_from_sources`]: loads the runtime
+/// catalog once and prepares several packs together, downloading each unique
+/// missing blob once with bounded concurrency. Outcomes are returned in input
+/// order; a bad/missing pack does not prevent other packs from succeeding.
+pub async fn ensure_runtime_packs_from_sources(
+    runtime_root: &Path,
+    pack_keys: &[String],
+    sources: &[String],
+    local_manifest_path: Option<&Path>,
+    downloader: &Downloader,
+) -> Result<Vec<Result<RuntimePackEnsureResult, String>>, OrchestratorError> {
+    let catalog =
+        load_runtime_catalog(runtime_root, sources, local_manifest_path, downloader).await?;
+    let store = CasStore::new(runtime_root);
+    let mut ids = Vec::new();
+    let mut positions = Vec::new();
+    let mut results: Vec<Option<Result<RuntimePackEnsureResult, String>>> =
+        (0..pack_keys.len()).map(|_| None).collect();
+    for (index, key) in pack_keys.iter().enumerate() {
+        match RuntimePackId::parse_key(key.trim()) {
+            Some(id) => {
+                ids.push(id);
+                positions.push(index);
+            }
+            None => {
+                results[index] = Some(Err(format!("unknown runtime pack: {key}")));
+            }
+        }
+    }
+    if !ids.is_empty() {
+        let outcomes = store
+            .ensure_and_extract_packs_batch(&catalog, &ids, downloader, &ExtractOptions::default())
+            .await;
+        for (index, outcome) in positions.into_iter().zip(outcomes) {
+            results[index] = Some(
+                outcome.map(|(report, extracted_dir)| RuntimePackEnsureResult {
+                    report,
+                    extracted_dir,
+                }),
+            );
+        }
+    }
+    Ok(results
+        .into_iter()
+        .map(|result| result.expect("every requested pack has an outcome"))
+        .collect())
+}
+
 async fn load_runtime_catalog(
     runtime_root: &Path,
     sources: &[String],

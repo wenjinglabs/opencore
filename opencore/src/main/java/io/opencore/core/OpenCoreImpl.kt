@@ -210,6 +210,47 @@ private class RuntimePacksImpl(
         }
     }
 
+    override suspend fun prefetchAll(packs: List<RuntimePacks.PackId>) {
+        val pending = packs.distinct().filter { state.value[it] !is RuntimePacks.PackState.Ready }
+        if (pending.isEmpty()) return
+        val runtimeRoot = File(context.filesDir, "runtime")
+        state.value = state.value + pending.associateWith {
+            RuntimePacks.PackState.Downloading(0, null)
+        }
+        try {
+            val response = withContext(Dispatchers.IO) {
+                Native.nativeEnsureRuntimePacks(
+                    runtimeRoot.absolutePath,
+                    pending.joinToString("\n") { packKey(it) },
+                    File(runtimeRoot, "packs.json").absolutePath,
+                    sources.joinToString("\n"),
+                )
+            }
+            val byKey = response.lineSequence()
+                .filter { it.isNotBlank() }
+                .associate { line -> line.substringBefore('|') to line.split('|', limit = 7) }
+            var next = state.value
+            for (pack in pending) {
+                val fields = byKey[packKey(pack)]
+                if (fields != null && fields.size >= 7 && fields[1] == "ok") {
+                    val extractedPath = fields[6].takeIf { it.isNotBlank() }
+                        ?: File(runtimeRoot, "extracted/${packKey(pack)}").absolutePath
+                    next = next + (pack to RuntimePacks.PackState.Ready(extractedPath))
+                } else {
+                    next = next + (pack to RuntimePacks.PackState.NotDownloaded)
+                    events.emit(CoreEvent.RuntimePackMissing(pack))
+                }
+            }
+            state.value = next
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            state.value = state.value + pending.associateWith {
+                RuntimePacks.PackState.NotDownloaded
+            }
+            for (pack in pending) events.emit(CoreEvent.RuntimePackMissing(pack))
+        }
+    }
+
     override suspend fun prefetchRenderer(preferred: Renderer): Renderer? {
         val candidates = listOf(
             preferred,

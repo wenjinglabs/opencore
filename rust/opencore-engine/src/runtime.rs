@@ -571,6 +571,142 @@ impl CasStore {
         Ok(report)
     }
 
+    /// Batch variant of [`ensure_pack`] + [`extract_pack`]: verifies each unique
+    /// blob once, downloads missing/corrupted blobs concurrently through
+    /// `download_many`, then extracts each requested pack. Per-pack failures are
+    /// returned in place so callers can still use the packs that succeeded.
+    pub async fn ensure_and_extract_packs_batch(
+        &self,
+        catalog: &RuntimePackCatalog,
+        packs: &[RuntimePackId],
+        downloader: &Downloader,
+        options: &ExtractOptions,
+    ) -> Vec<Result<(PackInstallReport, PathBuf), String>> {
+        enum BlobOutcome {
+            Pending,
+            Reused,
+            Repaired,
+            Downloaded,
+            Failed(String),
+        }
+
+        let specs: Vec<Option<&RuntimePackSpec>> =
+            packs.iter().map(|pack| catalog.get(*pack)).collect();
+        if !packs.is_empty() && specs.iter().any(Option::is_some) {
+            if let Err(err) = fs::create_dir_all(self.blobs_dir()) {
+                return packs.iter().map(|_| Err(err.to_string())).collect();
+            }
+        }
+
+        let mut blob_states: BTreeMap<String, BlobOutcome> = BTreeMap::new();
+        let mut downloads: Vec<(String, DownloadRequest)> = Vec::new();
+        for spec in specs.iter().flatten() {
+            for file in &spec.files {
+                let normalized = match normalize_sha256(&file.sha256) {
+                    Ok(normalized) => normalized,
+                    Err(err) => {
+                        blob_states
+                            .entry(file.sha256.clone())
+                            .or_insert_with(|| BlobOutcome::Failed(err.to_string()));
+                        continue;
+                    }
+                };
+                if blob_states.contains_key(&normalized) {
+                    continue;
+                }
+                let path = self.blobs_dir().join(&normalized);
+                let outcome = match self.verify_blob(&file.sha256, Some(file.size)) {
+                    Ok(BlobState::Valid { .. }) => BlobOutcome::Reused,
+                    Ok(BlobState::Corrupted(BlobIssue::NotReadOnly)) => {
+                        match set_readonly_0444(&path) {
+                            Ok(()) => BlobOutcome::Repaired,
+                            Err(err) => BlobOutcome::Failed(err.to_string()),
+                        }
+                    }
+                    Ok(BlobState::Corrupted(_) | BlobState::Missing) => {
+                        if let Err(err) = remove_file_force(&path).await {
+                            BlobOutcome::Failed(err.to_string())
+                        } else {
+                            let request = DownloadRequest::new(path, file.urls.clone())
+                                .with_sha256(normalized.clone())
+                                .with_expected_size(file.size);
+                            downloads.push((normalized.clone(), request));
+                            BlobOutcome::Pending
+                        }
+                    }
+                    Err(err) => BlobOutcome::Failed(err.to_string()),
+                };
+                blob_states.insert(normalized, outcome);
+            }
+        }
+
+        if !downloads.is_empty() {
+            let keys: Vec<String> = downloads.iter().map(|(key, _)| key.clone()).collect();
+            let requests: Vec<DownloadRequest> =
+                downloads.into_iter().map(|(_, request)| request).collect();
+            let results = downloader.download_many(requests).await;
+            for (key, result) in keys.into_iter().zip(results) {
+                match result {
+                    Ok(_) => {
+                        let path = self.blobs_dir().join(&key);
+                        if let Ok(meta) = fs::metadata(&path) {
+                            if is_readonly(&meta) {
+                                self.record_verify_cache(&key, meta.len(), &meta);
+                            }
+                        }
+                        blob_states.insert(key, BlobOutcome::Downloaded);
+                    }
+                    Err(err) => {
+                        blob_states.insert(key, BlobOutcome::Failed(err.to_string()));
+                    }
+                }
+            }
+        }
+
+        let mut results = Vec::with_capacity(packs.len());
+        for (index, pack) in packs.iter().copied().enumerate() {
+            let Some(spec) = specs[index] else {
+                results.push(Err(format!("runtime pack not in catalog: {}", pack.key())));
+                continue;
+            };
+            let mut report = PackInstallReport {
+                pack,
+                downloaded: 0,
+                reused: 0,
+                repaired_permissions: 0,
+                bytes_downloaded: 0,
+            };
+            let mut failure: Option<String> = None;
+            for file in &spec.files {
+                let lookup_key =
+                    normalize_sha256(&file.sha256).unwrap_or_else(|_| file.sha256.clone());
+                match blob_states.get(&lookup_key) {
+                    Some(BlobOutcome::Reused) => report.reused += 1,
+                    Some(BlobOutcome::Repaired) => report.repaired_permissions += 1,
+                    Some(BlobOutcome::Downloaded) => {
+                        report.downloaded += 1;
+                        report.bytes_downloaded += file.size;
+                    }
+                    Some(BlobOutcome::Failed(message)) => {
+                        failure.get_or_insert_with(|| message.clone());
+                    }
+                    Some(BlobOutcome::Pending) | None => {
+                        failure.get_or_insert_with(|| "blob was not prepared".to_string());
+                    }
+                }
+            }
+            if let Some(message) = failure {
+                results.push(Err(message));
+                continue;
+            }
+            match self.extract_pack(spec, options) {
+                Ok(extracted_dir) => results.push(Ok((report, extracted_dir))),
+                Err(err) => results.push(Err(err.to_string())),
+            }
+        }
+        results
+    }
+
     /// Unpacks a verified CAS pack into `<runtime_root>/extracted/<pack-key>/`,
     /// sniffing `.tar.xz` and `.zip` magic bytes and caching via a stamp file.
     pub fn extract_pack(
@@ -1187,6 +1323,122 @@ mod tests {
             .unwrap();
         assert_eq!(report.downloaded, 1);
         assert_eq!(server.requested_paths().len(), 3);
+    }
+
+    #[tokio::test]
+    async fn batch_ensure_downloads_shared_blobs_once_and_reports_per_pack() {
+        let dir = TestDir::new();
+        let shared = b"shared-native-lib".to_vec();
+        let jre_payload = b"jre-only-payload".to_vec();
+        let lwjgl_payload = b"lwjgl-only-payload".to_vec();
+        let shared_hash = sha256_hex(&shared);
+        let jre_hash = sha256_hex(&jre_payload);
+        let lwjgl_hash = sha256_hex(&lwjgl_payload);
+        let server = MockServer::start(vec![
+            ("/shared".to_string(), shared.clone()),
+            ("/jre".to_string(), jre_payload.clone()),
+            ("/lwjgl".to_string(), lwjgl_payload.clone()),
+        ])
+        .await;
+        let base = server.base_url();
+        let catalog = RuntimePackCatalog::parse(&format!(
+            r#"{{"packs":[
+              {{"id":"jre-21","files":[
+                {{"path":"lib/libjvm.so","sha256":"{jre_hash}","size":{},"urls":["{base}/jre"]}},
+                {{"path":"lib/libshared.so","sha256":"{shared_hash}","size":{},"urls":["{base}/shared"]}}
+              ]}},
+              {{"id":"lwjgl-3.3","files":[
+                {{"path":"liblwjgl.so","sha256":"{lwjgl_hash}","size":{},"urls":["{base}/lwjgl"]}},
+                {{"path":"libshared.so","sha256":"{shared_hash}","size":{},"urls":["{base}/shared"]}}
+              ]}}
+            ]}}"#,
+            jre_payload.len(),
+            shared.len(),
+            lwjgl_payload.len(),
+            shared.len(),
+        ))
+        .unwrap();
+        let store = CasStore::new(dir.root.join("runtime"));
+        let downloader = Downloader::with_default_config().unwrap();
+
+        let results = store
+            .ensure_and_extract_packs_batch(
+                &catalog,
+                &[
+                    RuntimePackId::Jre21,
+                    RuntimePackId::Lwjgl33,
+                    RuntimePackId::Sdl3,
+                ],
+                &downloader,
+                &ExtractOptions::default(),
+            )
+            .await;
+        assert_eq!(results.len(), 3);
+        let (jre_report, jre_dir) = results[0].as_ref().unwrap();
+        assert_eq!(jre_report.downloaded, 2);
+        assert_eq!(jre_report.reused, 0);
+        assert_eq!(&fs::read(jre_dir.join("libjvm.so")).unwrap(), &jre_payload);
+        let (lwjgl_report, lwjgl_dir) = results[1].as_ref().unwrap();
+        assert_eq!(lwjgl_report.downloaded, 2);
+        assert_eq!(
+            &fs::read(lwjgl_dir.join("liblwjgl.so")).unwrap(),
+            &lwjgl_payload
+        );
+        assert!(results[2].is_err());
+        assert_eq!(
+            server
+                .requested_paths()
+                .iter()
+                .filter(|path| path.as_str() == "/shared")
+                .count(),
+            1
+        );
+        for hash in [&shared_hash, &jre_hash, &lwjgl_hash] {
+            assert!(store
+                .runtime_root()
+                .join("verify-cache")
+                .join(hash)
+                .is_file());
+        }
+
+        // A warm batch reuses every blob and extraction stamp offline.
+        let again = store
+            .ensure_and_extract_packs_batch(
+                &catalog,
+                &[RuntimePackId::Jre21, RuntimePackId::Lwjgl33],
+                &downloader,
+                &ExtractOptions::default(),
+            )
+            .await;
+        assert_eq!(again[0].as_ref().unwrap().0.reused, 2);
+        assert_eq!(again[1].as_ref().unwrap().0.reused, 2);
+        assert_eq!(server.requested_paths().len(), 3);
+
+        // Corrupting a shared blob re-downloads it only once for both packs.
+        let shared_blob = store.blob_path(&shared_hash).unwrap();
+        make_writable(&shared_blob);
+        fs::write(&shared_blob, vec![b'X'; shared.len()]).unwrap();
+        set_readonly_0444(&shared_blob).unwrap();
+        let repaired = store
+            .ensure_and_extract_packs_batch(
+                &catalog,
+                &[RuntimePackId::Jre21, RuntimePackId::Lwjgl33],
+                &downloader,
+                &ExtractOptions::default(),
+            )
+            .await;
+        assert_eq!(repaired[0].as_ref().unwrap().0.downloaded, 1);
+        assert_eq!(repaired[0].as_ref().unwrap().0.reused, 1);
+        assert_eq!(repaired[1].as_ref().unwrap().0.downloaded, 1);
+        assert_eq!(&fs::read(&shared_blob).unwrap(), &shared);
+        assert_eq!(
+            server
+                .requested_paths()
+                .iter()
+                .filter(|path| path.as_str() == "/shared")
+                .count(),
+            2
+        );
     }
 
     #[tokio::test]

@@ -37,6 +37,15 @@ interface RuntimePacks {
     suspend fun prefetch(pack: PackId)
 
     /**
+     * Prepares several packs in one batch: the manifest is loaded once, shared
+     * blobs are downloaded once with bounded concurrency, and per-pack failures
+     * are reflected in [status] without throwing.
+     */
+    suspend fun prefetchAll(packs: List<PackId>) {
+        for (pack in packs) prefetch(pack)
+    }
+
+    /**
      * Prepares [preferred] for launch. If its pack cannot be prepared the
      * built-in renderer matrix is tried in fallback order; returns the
      * renderer that is ready, or `null` when none could be prepared.

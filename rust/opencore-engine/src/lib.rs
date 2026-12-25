@@ -42,12 +42,13 @@ pub use mrpack::{sha1_file_hex, MrpackError, MrpackFile, MrpackIndex, MrpackLoad
 pub use orchestrator::{
     build_fabric_install_plan, build_forge_install_plan, build_mojang_install_plan,
     default_runtime_manifest_urls, ensure_runtime_pack, ensure_runtime_pack_from_sources,
-    execute_install_plan, finalize_forge_processors, install_forge_from_installer_jar,
-    install_mrpack, prepare_forge_install_from_installer_jar, prepare_launch, resolve_and_install,
-    resolve_and_install_mrpack_prepare, resolve_and_install_prepare,
-    resolve_and_install_with_runner, run_forge_processors, CommandProcessorRunner, InstallReport,
-    InstanceInstallPlan, LaunchPrepareRequest, LaunchProfileFile, OrchestratorError,
-    PreparedInstall, ProcessorRunner, RemoteInstallRequest, RuntimePackEnsureResult,
+    ensure_runtime_packs_from_sources, execute_install_plan, finalize_forge_processors,
+    install_forge_from_installer_jar, install_mrpack, prepare_forge_install_from_installer_jar,
+    prepare_launch, resolve_and_install, resolve_and_install_mrpack_prepare,
+    resolve_and_install_prepare, resolve_and_install_with_runner, run_forge_processors,
+    CommandProcessorRunner, InstallReport, InstanceInstallPlan, LaunchPrepareRequest,
+    LaunchProfileFile, OrchestratorError, PreparedInstall, ProcessorRunner, RemoteInstallRequest,
+    RuntimePackEnsureResult,
 };
 pub use runtime::{
     BlobIssue, BlobState, CasStore, PackInstallReport, PackVerification, RuntimeError,
