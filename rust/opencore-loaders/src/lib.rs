@@ -9,7 +9,7 @@ use serde::Deserialize;
 use thiserror::Error;
 use zip::ZipArchive;
 
-use crate::mojang::{
+use opencore_mojang::{
     is_supported_mc_version, Library, ManifestError, MavenCoordinate, MojangVersionJson,
     PlannedFile, PlatformTarget,
 };
@@ -748,7 +748,7 @@ pub fn pick_neoforge_version_for_mc(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mojang::PlatformTarget;
+    use opencore_mojang::PlatformTarget;
 
     const FABRIC_META: &str = r#"[
       {

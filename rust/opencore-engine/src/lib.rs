@@ -3,43 +3,45 @@
 //! This crate must stay free of Android dependencies so it can be tested on
 //! any host with `cargo test` and reused by desktop frontends.
 
-pub mod download;
-pub mod extract;
-pub mod instance;
-pub mod launch;
-pub mod loaders;
-pub mod mojang;
-pub mod mrpack;
-pub mod orchestrator;
-pub mod runtime;
+pub use opencore_download as download;
+pub use opencore_extract as extract;
+pub use opencore_instance as instance;
+pub use opencore_launch as launch;
+pub use opencore_loaders as loaders;
+pub use opencore_mojang as mojang;
+pub use opencore_mrpack as mrpack;
+pub use opencore_orchestrator as orchestrator;
+pub use opencore_runtime as runtime;
 
-pub use download::{
+pub use opencore_download::{
     DownloadError, DownloadRequest, DownloadResult, Downloader, DownloaderConfig, SourceFailure,
     SourceFailureKind,
 };
-pub use extract::{
+pub use opencore_extract::{
     apply_mrpack_overrides, extract_archive, extract_mrpack, extract_tar_xz, extract_zip,
     ExtractError, ExtractEvent, ExtractOptions, ExtractReport, ProgressFn,
 };
-pub use instance::{InstanceError, InstanceMetadata, InstanceScanner, InstanceSummary};
-pub use launch::{
+pub use opencore_instance::{InstanceError, InstanceMetadata, InstanceScanner, InstanceSummary};
+pub use opencore_launch::{
     apply_android_runtime_overlay, compile_launch_plan, is_desktop_lwjgl_jar, AccountInfo,
     AndroidRuntimeOverlay, LaunchInputs, LaunchPlan, LaunchPlanError,
 };
-pub use loaders::{
+pub use opencore_loaders::{
     fabric_profile_from_meta, parse_fabric_loader_versions, parse_forge_promotions,
     parse_neoforge_versions, pick_fabric_loader_version, pick_latest_neoforge_version,
     read_jar_main_class, resolve_forge_processors, FabricLoaderVersion, ForgeInstallPlan,
     ForgeInstallProfile, LoaderDistribution, LoaderError, LoaderProfile, Processor, ProcessorData,
     ResolvedProcessor,
 };
-pub use mojang::{
+pub use opencore_mojang::{
     is_supported_mc_version, Arch, AssetIndex, AssetObject, Library, ManifestError,
     MavenCoordinate, MojangInstallPlan, MojangVersionJson, MojangVersionManifest, OsName,
     PlannedFile, PlatformTarget, Rule, VersionManifestEntry,
 };
-pub use mrpack::{sha1_file_hex, MrpackError, MrpackFile, MrpackIndex, MrpackLoader};
-pub use orchestrator::{
+pub use opencore_mrpack::{
+    sha1_file_hex, sha512_file_hex, MrpackError, MrpackFile, MrpackIndex, MrpackLoader,
+};
+pub use opencore_orchestrator::{
     build_fabric_install_plan, build_forge_install_plan, build_mojang_install_plan,
     default_runtime_manifest_urls, ensure_runtime_pack, ensure_runtime_pack_from_sources,
     ensure_runtime_packs_from_sources, execute_install_plan, finalize_forge_processors,
@@ -50,7 +52,7 @@ pub use orchestrator::{
     LaunchProfileFile, OrchestratorError, PreparedInstall, ProcessorRunner, RemoteInstallRequest,
     RuntimePackEnsureResult,
 };
-pub use runtime::{
+pub use opencore_runtime::{
     BlobIssue, BlobState, CasStore, PackInstallReport, PackVerification, RuntimeError,
     RuntimePackCatalog, RuntimePackFile, RuntimePackId, RuntimePackSpec,
 };

@@ -4,20 +4,18 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Pure Rust core engine for opencore (zero Android dependencies)."
+description = "Facade crate for the opencore Rust engine (zero Android dependencies)."
 
 [dependencies]
-tokio = { workspace = true }
-reqwest = { workspace = true }
-sha1 = { workspace = true }
-sha2 = { workspace = true }
-futures-util = { workspace = true }
-thiserror = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
-zip = { workspace = true }
-tar = { workspace = true }
-lzma-rust2 = { workspace = true }
+opencore-download = { workspace = true }
+opencore-extract = { workspace = true }
+opencore-instance = { workspace = true }
+opencore-launch = { workspace = true }
+opencore-loaders = { workspace = true }
+opencore-mojang = { workspace = true }
+opencore-mrpack = { workspace = true }
+opencore-orchestrator = { workspace = true }
+opencore-runtime = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }

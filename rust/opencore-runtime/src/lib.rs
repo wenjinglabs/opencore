@@ -10,10 +10,10 @@ use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
-use crate::download::{
+use opencore_download::{
     remove_file_force, set_readonly_0444, DownloadError, DownloadRequest, Downloader,
 };
-use crate::extract::{
+use opencore_extract::{
     extract_tar_xz, extract_zip, validate_entry_path, ExtractError, ExtractOptions,
 };
 

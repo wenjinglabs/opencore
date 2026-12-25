@@ -1,6 +1,18 @@
 [workspace]
 resolver = "2"
-members = ["opencore-engine", "opencore-ffi"]
+members = [
+    "opencore-download",
+    "opencore-extract",
+    "opencore-instance",
+    "opencore-launch",
+    "opencore-mojang",
+    "opencore-loaders",
+    "opencore-mrpack",
+    "opencore-runtime",
+    "opencore-orchestrator",
+    "opencore-engine",
+    "opencore-ffi",
+]
 
 [workspace.package]
 version = "1.0.0"
@@ -9,6 +21,15 @@ license = "Apache-2.0"
 repository = "https://github.com/wenjinglabs/opencore"
 
 [workspace.dependencies]
+opencore-download = { path = "opencore-download" }
+opencore-extract = { path = "opencore-extract" }
+opencore-instance = { path = "opencore-instance" }
+opencore-launch = { path = "opencore-launch" }
+opencore-mojang = { path = "opencore-mojang" }
+opencore-loaders = { path = "opencore-loaders" }
+opencore-mrpack = { path = "opencore-mrpack" }
+opencore-runtime = { path = "opencore-runtime" }
+opencore-orchestrator = { path = "opencore-orchestrator" }
 opencore-engine = { path = "opencore-engine" }
 tokio = { version = "1.55.0", features = [
     "rt-multi-thread",

@@ -1,0 +1,21 @@
+[package]
+name = "opencore-mrpack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Modrinth .mrpack index parsing, validation and download planning."
+
+[dependencies]
+opencore-download = { workspace = true }
+opencore-extract = { workspace = true }
+opencore-mojang = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+zip = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+test-localhost-urls = []

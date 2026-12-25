@@ -10,9 +10,9 @@ use sha1::{Digest as _, Sha1};
 use sha2::Sha512;
 use thiserror::Error;
 
-use crate::download::DownloadRequest;
-use crate::extract::validate_entry_path;
-use crate::mojang::is_supported_mc_version;
+use opencore_download::DownloadRequest;
+use opencore_extract::validate_entry_path;
+use opencore_mojang::is_supported_mc_version;
 
 #[derive(Debug, Error)]
 pub enum MrpackError {
@@ -255,9 +255,10 @@ impl MrpackIndex {
 
 fn is_allowed_mrpack_download_url(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else {
-        // Local mock servers are used by the crate's integration tests only.
-        #[cfg(test)]
-        if url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:") {
+        // Local mock servers are used by tests and integration harnesses only.
+        if cfg!(any(test, feature = "test-localhost-urls"))
+            && (url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:"))
+        {
             return true;
         }
         return false;
@@ -339,8 +340,8 @@ fn hex_lower(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extract::apply_mrpack_overrides;
-    use crate::extract::ExtractOptions;
+    use opencore_extract::apply_mrpack_overrides;
+    use opencore_extract::ExtractOptions;
     use std::fs;
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -604,7 +605,10 @@ mod tests {
         let instance = dir.root.join("instance");
         let err =
             apply_mrpack_overrides(&archive, &instance, &ExtractOptions::default()).unwrap_err();
-        assert!(matches!(err, crate::extract::ExtractError::UnsafeEntry(_)));
+        assert!(matches!(
+            err,
+            opencore_extract::ExtractError::UnsafeEntry(_)
+        ));
         assert!(!instance.exists());
         assert!(!dir.root.join("evil.txt").exists());
     }

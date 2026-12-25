@@ -1,0 +1,12 @@
+[package]
+name = "opencore-mojang"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Mojang version, library and asset manifest planning."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

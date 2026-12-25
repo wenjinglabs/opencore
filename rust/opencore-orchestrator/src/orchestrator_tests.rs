@@ -1,7 +1,7 @@
 use super::*;
-use crate::extract::ExtractOptions;
-use crate::loaders::LoaderDistribution;
-use crate::mojang::PlatformTarget;
+use opencore_extract::ExtractOptions;
+use opencore_loaders::LoaderDistribution;
+use opencore_mojang::PlatformTarget;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;

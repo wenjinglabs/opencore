@@ -471,7 +471,7 @@ async fn remove_file_if_exists(path: &Path) -> std::io::Result<()> {
     }
 }
 
-pub(crate) async fn remove_file_force(path: &Path) -> std::io::Result<()> {
+pub async fn remove_file_force(path: &Path) -> std::io::Result<()> {
     match tokio::fs::remove_file(path).await {
         Ok(()) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -488,13 +488,13 @@ pub(crate) async fn remove_file_force(path: &Path) -> std::io::Result<()> {
 }
 
 #[cfg(unix)]
-pub(crate) fn set_readonly_0444(path: &Path) -> std::io::Result<()> {
+pub fn set_readonly_0444(path: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o444))
 }
 
 #[cfg(not(unix))]
-pub(crate) fn set_readonly_0444(path: &Path) -> std::io::Result<()> {
+pub fn set_readonly_0444(path: &Path) -> std::io::Result<()> {
     let mut permissions = std::fs::metadata(path)?.permissions();
     permissions.set_readonly(true);
     std::fs::set_permissions(path, permissions)

@@ -1,0 +1,15 @@
+[package]
+name = "opencore-download"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Async multi-source downloader with streaming hashing and atomic writes."
+
+[dependencies]
+tokio = { workspace = true }
+reqwest = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+futures-util = { workspace = true }
+thiserror = { workspace = true }

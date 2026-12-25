@@ -12,7 +12,7 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 
 | Layer | Location | Responsibilities | Explicitly Forbidden |
 |---|---|---|---|
-| **Core Engine** | `rust/opencore-engine` | Multi-source async downloader (`tokio` + `reqwest`/`rustls` + HTTP/2 + Range resume + streaming SHA-1/SHA-256/SHA-512 + atomic `0444`), native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, Mojang 1.20.1+ / Fabric / Forge 1.20.1+ / NeoForge / full `.mrpack` resolution (base game + loader + pack files; Modrinth CDN download URL allowlist, SHA-1 + SHA-512 + size checks and valid-file skip on reinstall), CAS runtime pack manager (`packs.json` + flat `manifest.json`), pure deterministic `LaunchPlan` compiler & Android runtime overlay | Android SDK dependencies (must compile and pass `cargo test` natively on desktop hosts) |
+| **Core Engine** | `rust/opencore-{download,extract,mojang,loaders,mrpack,instance,launch,runtime,orchestrator}` + `opencore-engine` façade | Layered Rust workspace crates: multi-source async downloader (`tokio` + `reqwest`/`rustls` + HTTP/2 + Range resume + streaming SHA-1/SHA-256/SHA-512 + atomic `0444`), native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, Mojang 1.20.1+ / Fabric / Forge 1.20.1+ / NeoForge / full `.mrpack` resolution (base game + loader + pack files; Modrinth CDN download URL allowlist, SHA-1 + SHA-512 + size checks and valid-file skip on reinstall), CAS runtime pack manager (`packs.json` + flat `manifest.json`), pure deterministic `LaunchPlan` compiler & Android runtime overlay; `opencore-engine` re-exports the stable single-crate API | Android SDK dependencies (must compile and pass `cargo test` natively on desktop hosts) |
 | **FFI Layer** | `rust/opencore-ffi` | Thin JNI boundary exporting `libopencore.so` (`arm64-v8a`) | Business logic duplication |
 | **Native Runtime Bridge** | `native/` | Clean-room C11 glue compiled via CMake (`-Wall -Wextra -Werror`): in-process JVM launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`) with Java 17+ JPMS flag translation, sequential `URLClassLoader`-isolated Forge/NeoForge processor batch runner (`nativeRunProcessors`), Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL 1.4/1.5 ES3 context/surface bridge, input ring buffer, clean-room 4-symbol `NarratorLinux` → Android `TextToSpeech` shim, and clean-room standard GLFW 3.4 C API layer (`libopencore_glfw.so`) for unmodified official LWJGL jars | Any GPL/AGPL/LGPL source code; bundling external JRE/LWJGL/renderer binaries |
 | **Android Kotlin Shell** | `:opencore` (`1,124` LOC, target `< 1,500`) | Public `io.opencore.core` API (`Flow` / `suspend`), JNI forwarding, internal `:opencore_processor` Binder service, `Context` / `Surface` / `TextToSpeech` handoff | Any UI (`Activity`, `Toast`, `Compose` including `compose.runtime`), OkHttp, Ktor, Room, KSP, Gson, Apache Commons |
@@ -20,6 +20,40 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | **Optional Controls UI** | `:opencore-controls` | `io.opencore.controls.GameControlsOverlay` (on-screen WASD/action buttons, mouse buttons, inventory/Escape/chat, IME text bar); depends on `:opencore` + Compose Foundation/UI, independent from `:opencore-compose` | Reverse coupling into `:opencore`; host-specific Miuix/Material components |
 | **Optional Mobile Bridge** | `:openbridge` + `:openbridge-api` | Small Android host runtime + native `libopenbridge.so` relay (`DexClassLoader` dynamic modules, SHA-256 read-only artifact cache, manifest mirror with 24 h cache, permission broker, HotSpot/ART dual-JVM relay) and pure-Java mod API (`OpenBridge`, display/sensor handles); dynamic modules are downloaded on demand | Any Android types in `openbridge-api`; large capability SDKs inside the APK |
 | **Dynamic Bridge Modules** | `:openbridge-display`, `:openbridge-sensors`, `:openbridge-input`, `:openbridge-audio`, `:openbridge-camera` | Source modules built into tiny dex-jars (`display` 1.9 KB, `sensors` 4.0 KB, `input` 2.0 KB, `audio` 3.8 KB, `camera` 5.3 KB) providing display, sensors, input + haptics, microphone PCM capture, and Camera2 JPEG capture; downloaded/loaded at runtime, never bundled in the base AAR | Being a compile/runtime dependency of `:openbridge` or the host APK |
+
+---
+
+## Rust Workspace Crates
+
+The engine is split into single-responsibility crates with a strict dependency DAG; `opencore-engine` is a thin façade that re-exports them so existing `opencore_engine::*` imports and the FFI layer stay unchanged.
+
+```text
+opencore-download   opencore-extract   opencore-instance   opencore-launch   opencore-mojang
+        │                   │                                    │
+        ├──────────┬────────┴───────────┐                        │
+        ▼          ▼                    ▼                        ▼
+opencore-runtime  opencore-mrpack   opencore-loaders ──────► opencore-mojang
+        │          │                    │
+        └──────────┴──────────┬─────────┘
+                              ▼
+                    opencore-orchestrator
+                              ▼
+                    opencore-engine (façade) ◄── opencore-ffi
+```
+
+| Crate | Responsibility | Dependencies |
+|---|---|---|
+| `opencore-download` | Downloader, retries, Range resume, streaming hashes, atomic readonly commit | tokio, reqwest, sha1, sha2, futures-util, thiserror |
+| `opencore-extract` | Parallel tar.xz/zip/mrpack extraction, path safety, overrides | zip, tar, lzma-rust2, thiserror |
+| `opencore-mojang` | Version/asset/library manifest parsing and install planning | serde, serde_json, thiserror |
+| `opencore-loaders` | Fabric/Forge/NeoForge metadata, processor resolution | opencore-mojang |
+| `opencore-mrpack` | `.mrpack` parsing, allowlist/hash/size policy, download planning | opencore-download, opencore-extract, opencore-mojang |
+| `opencore-instance` | Instance metadata scanner and layout helpers | serde, serde_json, thiserror |
+| `opencore-launch` | LaunchPlan compiler, placeholders, Android runtime overlay | serde, serde_json, thiserror |
+| `opencore-runtime` | CAS runtime catalog, blob verification, prefetch, manifest cache | opencore-download, opencore-extract |
+| `opencore-orchestrator` | End-to-end install and launch orchestration | all engine crates |
+| `opencore-engine` | Façade re-exports + engine info; zero Android dependencies | all engine crates |
+| `opencore-ffi` | JNI boundary exporting `libopencore.so` | opencore-engine, jni, serde_json, tokio |
 
 ---
 

@@ -11,23 +11,23 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use zip::ZipArchive;
 
-use crate::download::{DownloadError, DownloadRequest, Downloader};
-use crate::extract::{
+use opencore_download::{DownloadError, DownloadRequest, Downloader};
+use opencore_extract::{
     apply_mrpack_overrides, extract_zip, ExtractError, ExtractOptions, ExtractReport,
 };
-use crate::instance::{InstanceError, InstanceMetadata, InstanceScanner};
-use crate::launch::{
+use opencore_instance::{InstanceError, InstanceMetadata, InstanceScanner};
+use opencore_launch::{
     apply_android_runtime_overlay, compile_launch_plan, AccountInfo, AndroidRuntimeOverlay,
     LaunchPlan, LaunchPlanError,
 };
-use crate::loaders::{
+use opencore_loaders::{
     fabric_profile_from_meta, parse_forge_promotions, pick_fabric_loader_version,
     pick_neoforge_version_for_mc, resolve_forge_processors, ForgeInstallProfile,
     LoaderDistribution, LoaderError, ResolvedProcessor,
 };
-use crate::mojang::{AssetIndex, ManifestError, MojangVersionJson, PlannedFile, PlatformTarget};
-use crate::mrpack::{sha1_file_hex, MrpackError, MrpackIndex};
-use crate::runtime::{
+use opencore_mojang::{AssetIndex, ManifestError, MojangVersionJson, PlannedFile, PlatformTarget};
+use opencore_mrpack::{sha1_file_hex, MrpackError, MrpackIndex};
+use opencore_runtime::{
     CasStore, PackInstallReport, RuntimeError, RuntimePackCatalog, RuntimePackId,
 };
 
@@ -624,7 +624,7 @@ pub async fn execute_install_plan(
                         DownloadError::AllSourcesFailed { failures }
                             if failures
                                 .iter()
-                                .all(|f| matches!(f.kind, crate::download::SourceFailureKind::Transport(_)))
+                                .all(|f| matches!(f.kind, opencore_download::SourceFailureKind::Transport(_)))
                     );
                     if is_transport && attempt < 2 {
                         retryable.push(req);
@@ -707,9 +707,9 @@ async fn apply_mrpack_contents(
 
 fn mrpack_instance_metadata(index: &MrpackIndex) -> InstanceMetadata {
     let (loader, loader_version) = match &index.loader {
-        crate::mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
-        crate::mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
-        crate::mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
+        opencore_mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
+        opencore_mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
+        opencore_mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
     };
     InstanceMetadata {
         id: index.version_id.clone(),
@@ -1070,7 +1070,7 @@ async fn resolve_and_install_prepare_with_instance_id(
     instance_id: Option<&str>,
 ) -> Result<PreparedInstall, OrchestratorError> {
     let manifest_json = downloader.fetch_text(&request.manifest_url).await?;
-    let manifest = crate::mojang::MojangVersionManifest::parse(&manifest_json)?;
+    let manifest = opencore_mojang::MojangVersionManifest::parse(&manifest_json)?;
     let entry = manifest.find(&request.mc_version).ok_or_else(|| {
         OrchestratorError::Invalid(format!(
             "version not found in manifest: {}",
@@ -1257,9 +1257,9 @@ async fn resolve_and_install_mrpack_prepare_with_template(
     let index = read_mrpack_index(archive)?;
     validate_instance_id(&index.version_id)?;
     let (loader, loader_version) = match &index.loader {
-        crate::mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
-        crate::mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
-        crate::mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
+        opencore_mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
+        opencore_mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
+        opencore_mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
     };
     request.root = root.to_string_lossy().into_owned();
     request.mc_version = index.mc_version.clone();
@@ -1316,7 +1316,7 @@ pub async fn resolve_and_install_with_runner(
     runner: &dyn ProcessorRunner,
 ) -> Result<InstallReport, OrchestratorError> {
     let manifest_json = downloader.fetch_text(&request.manifest_url).await?;
-    let manifest = crate::mojang::MojangVersionManifest::parse(&manifest_json)?;
+    let manifest = opencore_mojang::MojangVersionManifest::parse(&manifest_json)?;
     let entry = manifest.find(&request.mc_version).ok_or_else(|| {
         OrchestratorError::Invalid(format!(
             "version not found in manifest: {}",
@@ -1478,7 +1478,7 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
                 .to_string_lossy()
                 .into_owned()
         });
-    let mut inputs = crate::launch::LaunchInputs {
+    let mut inputs = opencore_launch::LaunchInputs {
         java_binary: java_binary.clone(),
         main_class: profile.main_class,
         classpath,

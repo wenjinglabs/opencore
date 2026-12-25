@@ -49,7 +49,16 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Module | Artifact Role |
 |---|---|
-| `rust/opencore-engine` | Host-testable pure Rust core engine (zero Android SDK dependency) |
+| `rust/opencore-download` | Async multi-source downloader, HTTP Range resume, streaming SHA-1/SHA-256/SHA-512 verification, atomic `0444` commit |
+| `rust/opencore-extract` | Parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and symlink guards |
+| `rust/opencore-mojang` | Mojang version/asset/library manifest parsing and install planning |
+| `rust/opencore-loaders` | Fabric / Forge / NeoForge metadata, installer planning and processor resolution |
+| `rust/opencore-mrpack` | `.mrpack` index parsing, Modrinth CDN URL allowlist, SHA-1/SHA-512/size validation and download planning |
+| `rust/opencore-instance` | Instance metadata scanning and layout helpers |
+| `rust/opencore-launch` | Deterministic `LaunchPlan` compiler and Android runtime overlay |
+| `rust/opencore-runtime` | CAS runtime pack catalog, blob verification, prefetch and manifest cache |
+| `rust/opencore-orchestrator` | Install and launch orchestration across Minecraft, loaders and runtime packs |
+| `rust/opencore-engine` | Facade crate re-exporting all engine crates (zero Android SDK dependency; preserves single import path) |
 | `rust/opencore-ffi` | Thin JNI layer compiled to `libopencore.so` (`arm64-v8a` release, opt-in dev `x86_64`) |
 | `native/` | Clean-room C11 runtime bridge (`libopencore_bridge.so`, `libopencore_glfw.so` standard GLFW 3.4 layer, TTS shim) |
 | `:opencore` | Pure Kotlin public API (`io.opencore.core`), `Flow`/`suspend` bindings, `FliteTts` |

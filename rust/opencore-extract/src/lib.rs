@@ -599,7 +599,7 @@ impl ProgressTracker {
 
 /// Validates an archive entry path and returns its relative safe path.
 /// Returns `Ok(None)` for root directory entries such as `.` or `./`.
-pub(crate) fn validate_entry_path(raw: &str) -> Result<Option<PathBuf>, ExtractError> {
+pub fn validate_entry_path(raw: &str) -> Result<Option<PathBuf>, ExtractError> {
     if raw.is_empty() || raw.contains('\0') || raw.starts_with('/') || raw.contains('\\') {
         return Err(ExtractError::UnsafeEntry(format!(
             "invalid archive path: {raw:?}"

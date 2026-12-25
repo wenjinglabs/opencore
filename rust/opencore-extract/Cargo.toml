@@ -1,0 +1,13 @@
+[package]
+name = "opencore-extract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Parallel archive and Modrinth mrpack extraction with path safety."
+
+[dependencies]
+zip = { workspace = true }
+tar = { workspace = true }
+lzma-rust2 = { workspace = true }
+thiserror = { workspace = true }
