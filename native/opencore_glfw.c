@@ -25,6 +25,8 @@ typedef struct OcGlfwWindow {
     void *egl_ctx;
     int width;
     int height;
+    int notify_window_size;
+    int notify_framebuffer_size;
     int should_close;
     int cursor_mode;
     int sticky_keys;
@@ -118,12 +120,23 @@ static void sync_window_size(OcGlfwWindow *win, int fire_callbacks) {
     int h = opencore_surface_height();
     if (w <= 0) w = win->width > 0 ? win->width : g_video_mode.width;
     if (h <= 0) h = win->height > 0 ? win->height : g_video_mode.height;
-    if (w == win->width && h == win->height) return;
-    win->width = w;
-    win->height = h;
-    if (fire_callbacks) {
-        if (win->window_size_cb != NULL) win->window_size_cb((GLFWwindow *)win, w, h);
-        if (win->framebuffer_size_cb != NULL) win->framebuffer_size_cb((GLFWwindow *)win, w, h);
+    /* Android chooses the actual surface size before LWJGL registers its
+     * callbacks. A getter must not consume that pending resize, otherwise
+     * the client maps input against its original requested window size. */
+    if (w != win->width || h != win->height) {
+        win->width = w;
+        win->height = h;
+        win->notify_window_size = 1;
+        win->notify_framebuffer_size = 1;
+    }
+    if (!fire_callbacks) return;
+    if (win->notify_window_size && win->window_size_cb != NULL) {
+        win->notify_window_size = 0;
+        win->window_size_cb((GLFWwindow *)win, w, h);
+    }
+    if (win->notify_framebuffer_size && win->framebuffer_size_cb != NULL) {
+        win->notify_framebuffer_size = 0;
+        win->framebuffer_size_cb((GLFWwindow *)win, w, h);
     }
 }
 
@@ -283,6 +296,8 @@ GLFWwindow *glfwCreateWindow(int width, int height, const char *title, GLFWmonit
     win->hovered = GLFW_TRUE;
     win->resizable = GLFW_FALSE;
     win->cursor_mode = GLFW_CURSOR_NORMAL;
+    win->notify_window_size = 1;
+    win->notify_framebuffer_size = 1;
     win->width = width > 0 ? width : 1280;
     win->height = height > 0 ? height : 720;
     void *share_ctx = share != NULL ? ((OcGlfwWindow *)share)->egl_ctx : NULL;
@@ -570,7 +585,17 @@ void glfwSetInputMode(GLFWwindow *handle, int mode, int value) {
 }
 
 int glfwRawMouseMotionSupported(void) { return GLFW_FALSE; }
-const char *glfwGetKeyName(int key, int scancode) { (void)key; (void)scancode; return NULL; }
+const char *glfwGetKeyName(int key, int scancode) {
+    (void)scancode;
+    static const char letters[][2] = {
+        "a","b","c","d","e","f","g","h","i","j","k","l","m",
+        "n","o","p","q","r","s","t","u","v","w","x","y","z"
+    };
+    static const char digits[][2] = {"0","1","2","3","4","5","6","7","8","9"};
+    if (key >= GLFW_KEY_A && key <= GLFW_KEY_Z) return letters[key - GLFW_KEY_A];
+    if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9) return digits[key - GLFW_KEY_0];
+    return NULL;
+}
 int glfwGetKeyScancode(int key) { (void)key; return -1; }
 
 int glfwGetKey(GLFWwindow *handle, int key) {

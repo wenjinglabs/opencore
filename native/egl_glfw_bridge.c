@@ -384,6 +384,13 @@ void opencore_egl_swap_buffers(void *handle) {
     }
     OcEglContext *ctx = (OcEglContext *)handle;
     if (ctx->is_main) {
+        /* A detached SurfaceView leaves the previous EGL surface invalid.
+         * Keep the context alive, but do not swap a destroyed native window.
+         * Poll at a low rate so the game can still process quit requests. */
+        if (opencore_surface_window() == NULL) {
+            usleep(100000);
+            return;
+        }
         unsigned long long prev_gen = ctx->bound_gen;
         bind_window_surface(ctx);
         if (ctx->bound_gen != prev_gen && t_current_ctx == ctx) {
