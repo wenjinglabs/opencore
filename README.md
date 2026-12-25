@@ -1,27 +1,29 @@
 <div align="center">
 
+**简体中文** ｜ [English](README.en.md)
+
 # opencore
 
-**Apache-2.0 clean-room Minecraft: Java Edition launcher core for Android**
+**面向 Android 的 Apache-2.0 洁净室 Minecraft: Java Edition 启动器核心库**
 
-Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
+Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
-[![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
-[![AAR](https://img.shields.io/badge/AAR-1.71%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-90%20passing-brightgreen)](#build--test)
+[![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
+[![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
+[![AAR](https://img.shields.io/badge/AAR-1.71%20MiB-success)](#性能与体积)
+[![Tests](https://img.shields.io/badge/tests-90%20passing-brightgreen)](#构建与测试)
 
 </div>
 
-opencore is a reusable launcher **core**, not a launcher UI. It handles everything heavy — downloads, verification, extraction, manifest resolution, runtime-pack management and launch-plan compilation — in a pure Rust workspace, then exposes a small `io.opencore.core` API to Android hosts. Build a complete Minecraft: Java Edition launcher on top of it with your own UI.
+opencore 是一个可复用的启动器**核心库**，而不是启动器 UI。它把繁琐且重型的部分——下载、校验、解压、清单解析、运行库包管理与启动计划编译——全部放在纯 Rust workspace 中实现，再通过很小的 `io.opencore.core` API 暴露给 Android 宿主。你只需要专注于自己的界面，就能在它之上构建完整的 Minecraft: Java Edition 启动器。
 
 ```kotlin
 val core = OpenCore.create(context)
 core.runtimePacks.configureSources("https://your-mirror.example.com/runtime/manifest.json")
 
 core.installer.install(InstallRequest(mcVersion = "1.20.1", loader = ModLoader.Fabric))
-    .collect { /* progress */ }
+    .collect { /* 安装进度 */ }
 
 val handle = core.launch(
     LaunchConfig(
@@ -30,130 +32,130 @@ val handle = core.launch(
         renderer = Renderer.MobileGlues,
     )
 )
-MinecraftSurface(handle) // from optional :opencore-compose
+MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ```
 
 ---
 
-## Features
+## 特性
 
-| Area | What you get |
+| 模块 | 说明 |
 |---|---|
-| **Rust engine** | Async multi-source downloads (`tokio` + `reqwest`/`rustls`, HTTP/2, Range resume), streaming SHA-1/SHA-256/SHA-512 verification, atomic `0444` writes, parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and symlink guards. |
-| **Minecraft + loaders** | Vanilla, Fabric, Forge 1.20.1+ and NeoForge installers; Modrinth `.mrpack` install with base game + loader resolution, Modrinth CDN allowlist, size/SHA checks and valid-file skip on reinstall. |
-| **Runtime packs** | No JREs, renderers or LWJGL binaries in the AAR. JRE 17/21/25, LWJGL 3.3/3.4/3.4.3 + `lwjgl-sdl`, renderers, OpenAL, SDL3, JNA and `libjsound` are downloaded on demand into a read-only SHA-256 CAS store with a 24-hour manifest cache and blob verification cache. |
-| **Renderers** | MobileGlues, Krypton GL4ES (NG-GL4ES 0.4.5), ANGLE, Zink and Turnip with automatic fallback (`MobileGlues → GL4ES → ANGLE → Zink → Turnip`). |
-| **Custom renderers** | `Renderer.Custom(id, metadata)` and runtime-manifest metadata declare the OpenGL library name, environment flags, supported ABIs, Android API range and LWJGL version range; incompatible packs are skipped before launch. |
-| **JVM optimizer** | Optional bundled `:opencore-optimizer` Java agent (`LaunchConfig.optimizer`) applies safe startup/render/thread-pool defaults — LWJGL checks off, headless AWT, CPU-aware `ForkJoinPool` parallelism — without overriding host `-D` properties. |
-| **Native runtime bridge** | Clean-room C11: in-process HotSpot launch via the public JNI Invocation API (`dlopen libjvm.so → JNI_CreateJavaVM`), isolated Forge/NeoForge processor process, EGL ES3 surface bridge, standard GLFW 3.4 C API on Android (`libopencore_glfw.so`), input ring buffer and `NarratorLinux` → Android `TextToSpeech` shim. |
-| **Optional modules** | `:opencore-compose` (`MinecraftSurface`), `:opencore-controls` (touch controls + IME bar), `:opencore-optimizer` (Java agent), `:openbridge` + dynamic dex modules (display, sensors, input/haptics, microphone, Camera2). |
-| **Clean licensing** | Apache-2.0 core with zero GPL/AGPL/LGPL source or crates. External runtime binaries are downloaded separately and keep their own licenses. |
+| **Rust 引擎** | 基于 `tokio` + `reqwest`/`rustls` 的异步多源下载（HTTP/2、Range 续传）、流式 SHA-1/SHA-256/SHA-512 校验、原子 `0444` 落盘，以及带路径穿越与符号链接防护的并行 `.tar.xz`/`.zip`/`.mrpack` 解压。 |
+| **Minecraft 与加载器** | 支持原版、Fabric、Forge 1.20.1+ 与 NeoForge 安装；支持 Modrinth `.mrpack` 安装（解析基础游戏 + 加载器、Modrinth CDN 白名单、文件大小/SHA 校验、重装时跳过已有效文件）。 |
+| **运行库包** | AAR 不包含 JRE、渲染器或 LWJGL 二进制。JRE 17/21/25、LWJGL 3.3/3.4/3.4.3 + `lwjgl-sdl`、渲染器、OpenAL、SDL3、JNA、`libjsound` 都按需下载到只读 SHA-256 CAS 存储，并带 24 小时 manifest 缓存和 blob 校验缓存。 |
+| **渲染器** | 支持 MobileGlues、Krypton GL4ES（NG-GL4ES 0.4.5）、ANGLE、Zink、Turnip，并按 `MobileGlues → GL4ES → ANGLE → Zink → Turnip` 自动回退。 |
+| **自定义渲染器** | `Renderer.Custom(id, metadata)` 与运行时 manifest 元数据可声明 OpenGL 库名、环境变量、支持的 ABI、Android API 范围与 LWJGL 版本范围；不兼容的包会在启动前被跳过。 |
+| **JVM 优化 Agent** | 可选的内置 `:opencore-optimizer` Java agent（`LaunchConfig.optimizer`），安全应用启动/渲染/线程池调优默认值——关闭 LWJGL 检查、AWT headless、按 CPU 调整 `ForkJoinPool` 并行度——且绝不覆盖宿主显式设置的 `-D` 属性。 |
+| **Native 运行时桥** | 洁净室 C11 实现：通过公开 JNI Invocation API 进程内启动 HotSpot（`dlopen libjvm.so → JNI_CreateJavaVM`）、隔离的 Forge/NeoForge processor 进程、EGL ES3 surface 桥、Android 标准 GLFW 3.4 C API 层（`libopencore_glfw.so`）、输入环形缓冲，以及 `NarratorLinux` → Android `TextToSpeech` 兼容层。 |
+| **可选模块** | `:opencore-compose`（`MinecraftSurface`）、`:opencore-controls`（触控 + 输入法栏）、`:opencore-optimizer`（Java agent）、`:openbridge` + 动态 dex 模块（显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG）。 |
+| **许可证合规** | Apache-2.0 核心，零 GPL/AGPL/LGPL 源码或 crate。外部运行库二进制单独下载，并保留各自许可证。 |
 
 ---
 
-## Compatibility
+## 兼容性
 
-| Component | Supported |
+| 组件 | 支持范围 |
 |---|---|
-| **Minecraft** | 1.20.1+ · verified on 1.20.1–1.21.8 and 26.1/26.2; 26.3+ runtime pack included (device verification pending) |
-| **Java** | JRE 17 / 21 / 25, selected from version metadata or Minecraft version |
-| **LWJGL** | 3.3.3 · 3.4.1 · 3.4.3 + `lwjgl-sdl` (Minecraft 26.3+) |
-| **Loaders** | Vanilla · Fabric · Forge 1.20.1+ · NeoForge · Modrinth `.mrpack` |
-| **Android** | Android 10+ (`minSdk 29`) |
-| **ABI** | `arm64-v8a` release; `x86_64` opt-in for local emulator dev (`-PopencoreDevX64=true`) |
-| **Architecture** | `arm64-v8a` release AAR ships 16 KB-page-aligned ELF libraries |
+| **Minecraft** | 1.20.1+ · 已在 1.20.1–1.21.8 与 26.1/26.2 上验证；已包含 26.3+ 运行库包（真机验证待做） |
+| **Java** | JRE 17 / 21 / 25，根据版本元数据或 Minecraft 版本自动选择 |
+| **LWJGL** | 3.3.3 · 3.4.1 · 3.4.3 + `lwjgl-sdl`（Minecraft 26.3+） |
+| **加载器** | 原版 · Fabric · Forge 1.20.1+ · NeoForge · Modrinth `.mrpack` |
+| **Android** | Android 10+（`minSdk 29`） |
+| **ABI** | `arm64-v8a` 发布；本地模拟器开发可选 `x86_64`（`-PopencoreDevX64=true`） |
+| **架构** | `arm64-v8a` 发布 AAR 内的 ELF 库均按 16 KB 页对齐 |
 
 ---
 
-## Architecture
+## 架构
 
 ```text
-:opencore (Kotlin API shell, 1,291 LOC)
+:opencore (Kotlin API 壳，1,291 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
-  ├── native C11 bridge ────────────────► libopencore_bridge.so
+  ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
-  │                                        libflite*.so (TTS aliases)
-  └── bundled assets ───────────────────► opencore-optimizer.jar
+  │                                        libflite*.so (TTS 别名)
+  └── 内置资源 ───────────────────────────► opencore-optimizer.jar
 
-rust/  (18-crate workspace)
+rust/  (18 个 crate 的 workspace)
   download · extract · mojang · loaders · mrpack · instance · launch · java
   overlay · runtime · runtime-packs · processors · install · launch-prepare
-  orchestrator-types · orchestrator · engine (façade) · ffi (JNI boundary)
+  orchestrator-types · orchestrator · engine (facade) · ffi (JNI 边界)
 
-Optional Android modules
+可选 Android 模块
   :opencore-compose · :opencore-controls · :opencore-optimizer
   :openbridge · :openbridge-api · :openbridge-{display,sensors,input,audio,camera}
 ```
 
-| Directory | Role |
+| 目录 | 作用 |
 |---|---|
-| `rust/` | Host-testable pure Rust workspace; `opencore-engine` re-exports the stable engine API |
-| `native/` | Clean-room C11 JNI, JVM launcher, EGL/GLFW, input and TTS bridge |
-| `opencore/` | `:opencore` Kotlin API shell |
-| `opencore-compose/` | Optional `MinecraftSurface` composable and cutout fullscreen helper |
-| `opencore-controls/` | Optional on-screen touch controls and IME bar |
-| `opencore-optimizer/` | Pure-Java game-JVM optimization agent |
-| `openbridge*/` | Optional dynamic Android capability bridge and mod API |
-| `sample/` | Minimal end-to-end sample launcher |
+| `rust/` | 可在宿主机测试的纯 Rust workspace；`opencore-engine` 重新导出稳定的引擎 API |
+| `native/` | 洁净室 C11 JNI、JVM 启动器、EGL/GLFW、输入与 TTS 桥 |
+| `opencore/` | `:opencore` Kotlin API 壳 |
+| `opencore-compose/` | 可选 `MinecraftSurface` 组件与挖孔全屏辅助 |
+| `opencore-controls/` | 可选屏幕触控与输入法栏 |
+| `opencore-optimizer/` | 纯 Java 游戏 JVM 优化 agent |
+| `openbridge*/` | 可选动态 Android 能力桥与 mod API |
+| `sample/` | 最小端到端示例启动器 |
 
-Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** · Public API reference: **[docs/API.md](docs/API.md)**.
+详细模块图、ADR、依赖关系与未来路线图见 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** · 公开 API 参考见 **[docs/API.md](docs/API.md)**。
 
 ---
 
-## Performance & Size
+## 性能与体积
 
-| Metric | Value |
+| 指标 | 数值 |
 |---|---|
-| `:opencore` release AAR (`arm64-v8a`) | **1.71 MiB** (`1,791,417` bytes) |
-| `:opencore` Kotlin shell | **1,291** lines (budget `< 1,500`) |
-| Rust core tests | **90** passing in `~0.2 s` |
-| Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
-| Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
-| Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |
-| Clean sample APK (`arm64-v8a`, R8) | **3.12 MB** unsigned; 8/8 bundled ELF 16 KB aligned |
+| `:opencore` release AAR（`arm64-v8a`） | **1.71 MiB**（`1,791,417` 字节） |
+| `:opencore` Kotlin 壳 | **1,291** 行（预算 `< 1,500`） |
+| Rust 核心测试 | **90** 条全部通过，耗时 `~0.2 s` |
+| 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
+| 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
+| 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
+| 洁净示例 APK（`arm64-v8a`，R8） | **3.12 MB** 未签名；8/8 内置 ELF 16 KB 对齐 |
 
 ---
 
-## Verification Snapshot
+## 验证快照
 
-| Scenario | Result |
+| 场景 | 结果 |
 |---|---|
-| MC 1.20.1 Fabric + Sodium Plus / Forge 47.4.32 | Title screen + rendering on MobileGlues and Krypton GL4ES |
-| MC 1.21.8 Fabric 0.20.1 / 1.21.1 NeoForge 21.1.268 | Title screen + sound engine on MobileGlues / Krypton |
-| MC 1.20.2 / 1.20.4 / 26.1 / 26.2 vanilla | Title screen on JRE 17/25 + LWJGL 3.3.3/3.4.1 |
-| `.mrpack` + runtime pack download | Full install and launch from a clean runtime directory |
-| `:openbridge` Fabric mod integration | Display, sensors, input/haptics, microphone PCM and Camera2 JPEG capture |
-| MC 26.3+ (`lwjgl-sdl` + LWJGL 3.4.3) | Runtime packs published; emulator/device run pending |
-| Real ARM64 16 KB-page device | Pending |
+| MC 1.20.1 Fabric + Sodium Plus / Forge 47.4.32 | MobileGlues 与 Krypton GL4ES 均可到达标题画面并正常渲染 |
+| MC 1.21.8 Fabric 0.20.1 / 1.21.1 NeoForge 21.1.268 | MobileGlues / Krypton 均可到达标题画面，声音引擎正常 |
+| MC 1.20.2 / 1.20.4 / 26.1 / 26.2 原版 | JRE 17/25 + LWJGL 3.3.3/3.4.1 可到达标题画面 |
+| `.mrpack` + 运行库下载 | 从干净运行库目录完整安装并启动 |
+| `:openbridge` Fabric mod 集成 | 显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG 抓拍 |
+| MC 26.3+（`lwjgl-sdl` + LWJGL 3.4.3） | 运行库包已发布；模拟器/真机运行验证待做 |
+| 真实 ARM64 16 KB 页设备 | 待验证 |
 
-The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no physical 16 KB-page device matrix has been run yet.
+arm64 运行时 manifest 已通过 16 KB 对齐静态审计；尚未在真实 16 KB 页设备上跑完整矩阵。
 
 ---
 
-## Build & Test
+## 构建与测试
 
-**Prerequisites:** Rust 1.97+ with `aarch64-linux-android` target, Android NDK 27 (`27.0.12077973`), CMake `3.22.1`, JDK 17/21, Android SDK 37.
+**环境要求：** Rust 1.97+（含 `aarch64-linux-android` target）、Android NDK 27（`27.0.12077973`）、CMake `3.22.1`、JDK 17/21、Android SDK 37。
 
 ```bash
-# Rust checks and tests (host-native)
+# Rust 检查与测试（宿主机原生运行）
 cd rust
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Cross-compile libopencore.so for arm64-v8a (API 29+)
+# 交叉编译 arm64-v8a（API 29+）的 libopencore.so
 cargo ndk -t arm64-v8a -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi
 ```
 
 ```bash
-# Purity gate (Kotlin budget, ABI/sdk checks, license audit, fmt/clippy/test)
+# Purity gate（Kotlin 行数预算、ABI/sdk 检查、许可证审计、fmt/clippy/test）
 bash scripts/gate_core_purity.sh
 
-# Build the sample app and release AAR
+# 构建 sample 与 release AAR
 ./gradlew :sample:assembleDebug :opencore:assembleRelease
 ```
 
-Local `x86_64` emulator builds (release stays `arm64-v8a` only):
+本地 `x86_64` 模拟器开发（发布产物仍只保留 `arm64-v8a`）：
 
 ```bash
 rustup target add x86_64-linux-android
@@ -161,15 +163,15 @@ rustup target add x86_64-linux-android
 ./gradlew -PopencoreDevX64=true :sample:assembleDebug :opencore:assembleRelease
 ```
 
-### Running the sample
+### 运行 sample
 
-Configure a runtime mirror in `local.properties` (gitignored):
+在 `local.properties`（已 gitignore）中配置运行时镜像：
 
 ```properties
 opencore.runtimeManifestUrl=https://your-mirror.example.com/runtime/manifest.json
 ```
 
-The sample can also be driven over `adb`:
+也可以通过 `adb` 启动 sample：
 
 ```bash
 adb shell am start -n io.opencore.sample/.MainActivity \
@@ -181,10 +183,10 @@ adb shell am start -n io.opencore.sample/.MainActivity \
 
 ---
 
-## Runtime Pack Licenses
+## 运行库许可证
 
-The AAR itself bundles no JRE, LWJGL, renderer or native-game binaries. Optional runtime packs downloaded by hosts retain their own licenses, including MobileGlues (LGPL-2.1), GL4ES/NG-GL4ES (MIT), ANGLE (BSD-3-Clause), Mesa/Zink/Turnip (MIT), SDL3 (zlib), OpenAL and JNA (LGPL), and OpenJDK (GPLv2 with Classpath Exception).
+AAR 本身不包含任何 JRE、LWJGL、渲染器或游戏 native 二进制。宿主按需下载的可选运行库保留各自许可证，包括 MobileGlues（LGPL-2.1）、GL4ES/NG-GL4ES（MIT）、ANGLE（BSD-3-Clause）、Mesa/Zink/Turnip（MIT）、SDL3（zlib）、OpenAL/JNA（LGPL）以及 OpenJDK（GPLv2 with Classpath Exception）。
 
-## License
+## 许可证
 
 [Apache License 2.0](LICENSE)
