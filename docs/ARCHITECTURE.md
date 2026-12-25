@@ -53,6 +53,15 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 
 ---
 
+## Future Work (Deferred Roadmap)
+
+- **Custom renderer packs**: extend `Renderer.Custom` and runtime-manifest metadata so third-party renderer `.so` packs can declare their OpenGL library name, environment flags, and ABI/version requirements (the built-in matrix currently selects only MobileGlues / GL4ES-Krypton / ANGLE / Zink / Turnip).
+- **Own renderer library exploration**: evaluate a clean-room or permissively licensed renderer (OpenGL→GLES translator, EGL/GLES interception layer for MC-specific optimizations, or a Vulkan-backed path reusing MIT Mesa / BSD-3 ANGLE). Keep renderer binaries as independent external runtime packs with clear license notices: MobileGlues LGPL-2.1, GL4ES/NG-GL4ES MIT, ANGLE BSD-3-Clause, Zink/Turnip Mesa MIT, SDL3 zlib.
+- **MC-specific Java optimization mod/agent**: explore a standalone Fabric/Forge/NeoForge mod or `-javaagent` (injected via `LaunchConfig.jvmArgs`) for chunk meshing, render submission, GC/memory, and startup optimizations, with its own license and distribution.
+- **26.3+ runtime**: add a LWJGL 3.4.3 + `lwjgl-sdl` / SDL3 windowing pack to preserve the no-upper-version-limit goal beyond 26.2.
+
+---
+
 ## Local Verification Commands
 
 ```bash

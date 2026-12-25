@@ -74,6 +74,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for architecture decisions, mod
 | **R1** | Rust engine: async downloader, parallel extractor, 1.20.1+ Mojang/Fabric/Forge/NeoForge/`.mrpack` resolution, CAS runtime packs, `LaunchPlan` compiler & benchmarks | Done |
 | **R2** | JNI FFI orchestration, clean-room `JNI_CreateJavaVM` / EGL ES3 / input / TTS bridge, isolated `:opencore_processor` Forge/NeoForge processor runner (zero `execv()`), `:opencore-compose` `MinecraftSurface`, live MC 1.20.1 Fabric (MobileGlues & GL4ES) & Forge 47.4.32 E2E verified (`1080p`, `>90s` zero FATAL) | Done |
 | **R3** | Multi-renderer fallback matrix, touch/keyboard polish, MC 1.21.1 + NeoForge 21.1.268 E2E and 1.0 API lock done; remaining: standard runtime manifest publication and downstream launcher integration | In Progress |
+| **Future** | Custom renderer manifest metadata + self-developed renderer library exploration; MC-specific Java optimization mod/agent; 26.3+ LWJGL 3.4.3/SDL3 runtime; Maven Central publication (`cn.songxukeji`) | Deferred |
 
 ## Running the Sample App
 
