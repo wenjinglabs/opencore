@@ -9,6 +9,10 @@ plugins {
 group = "io.opencore"
 version = "1.0.0"
 
+// Local dev builds may include x86_64 (for native x86_64 emulators) with
+// -PopencoreDevX64=true. Release publication stays arm64-v8a only by default.
+val includeDevX64 = providers.gradleProperty("opencoreDevX64").orNull?.toBoolean() ?: false
+
 android {
     namespace = "io.opencore.core"
     compileSdk = 37
@@ -18,8 +22,12 @@ android {
         minSdk = 29
         consumerProguardFiles("proguard-rules.pro")
         ndk {
-            // ADR-2/ADR-8：仅支持 arm64-v8a
-            abiFilters += listOf("arm64-v8a")
+            // Release baseline: arm64-v8a only (ADR-2/ADR-8); dev opt-in adds x86_64.
+            abiFilters += if (includeDevX64) {
+                listOf("arm64-v8a", "x86_64")
+            } else {
+                listOf("arm64-v8a")
+            }
         }
     }
 
@@ -45,6 +53,13 @@ android {
     publishing {
         singleVariant("release") {
             withSourcesJar()
+        }
+    }
+    packaging {
+        jniLibs {
+            if (!includeDevX64) {
+                excludes += "**/x86_64/**"
+            }
         }
     }
 }

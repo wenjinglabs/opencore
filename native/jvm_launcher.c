@@ -228,12 +228,18 @@ static void preload_jre_and_runtime_libraries(const char *jre_home) {
 }
 
 static int is_binary_translated_abi(void) {
+#if defined(__aarch64__)
     char bridge[PROP_VALUE_MAX];
     memset(bridge, 0, sizeof(bridge));
     if (__system_property_get("ro.dalvik.vm.native.bridge", bridge) <= 0) {
         return 0;
     }
     return bridge[0] != '\0' && strcmp(bridge, "0") != 0;
+#else
+    /* Native x86_64 builds run directly on x86_64 hosts/emulators even when
+     * the device advertises an arm64 translation bridge for arm64 APKs. */
+    return 0;
+#endif
 }
 
 static void describe_java_exception(JNIEnv *jvm_env) {

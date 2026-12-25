@@ -21,7 +21,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Highlights
 
 - **Rust Core Engine (`rust/opencore-engine`)**: `tokio` + `reqwest`/`rustls` HTTP/2 async multi-source downloads, streaming single-pass SHA-1/SHA-256 verification, HTTP Range resume, atomic `0444` writes, native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, and full `.mrpack` installation (base game + Fabric/Forge/NeoForge loader + pack files/overrides).
-- **Modern Hard Cut**: Targets **Minecraft 1.20.1+** (Java 17/21/25, LWJGL 3.3/3.4, Fabric / Forge 1.20.1+ / NeoForge) and **Android 10+ `arm64-v8a`** only — zero legacy baggage.
+- **Modern Hard Cut**: Targets **Minecraft 1.20.1+** (Java 17/21/25, LWJGL 3.3/3.4, Fabric / Forge 1.20.1+ / NeoForge) and **Android 10+** — release artifacts stay **`arm64-v8a`** only, with an opt-in local dev build adding native `x86_64` for faster emulator testing (`-PopencoreDevX64=true`).
 - **Tiny AAR (`1.69 MiB`, Target `< 5 MB`)**: External JREs, Android LWJGL, renderers (MobileGlues / GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store. Requested renderers are switched on demand and fall back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`) when a pack is unavailable. A 24-hour manifest cache plus a blob `(size, mtime)` verification cache keep warm launches off the network and avoid re-hashing tens of megabytes on every launch; `RuntimePacks.prefetchAll` loads the manifest once and downloads unique missing blobs concurrently, and the JNI layer shares one Tokio runtime and HTTP client across calls.
 - **Stable 1.0 API (`docs/API.md`)**: Public `io.opencore.core` / `io.opencore.compose` surface is frozen for 1.x semver; hosts configure runtime-pack mirrors at runtime.
 - **Ultra-Thin Pure Kotlin Shell (`1,124` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
@@ -32,11 +32,11 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.69 MiB`** (`1,769,766` bytes) |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.69 MiB`** (`1,769,975` bytes) |
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,124`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
-| Core Rust test suite (`cargo test`) | `< 3 s` | **`82` tests passing in `~0.2 s`** |
+| Core Rust test suite (`cargo test`) | `< 3 s` | **`83` tests passing in `~0.2 s`** |
 | Warm store launch prep (tap -> GameActivity) | faster cold/warm launch | **`~0.25 s` on Houdini emulator (was `~14.2 s`; first cache write `~0.45 s`)** |
 | MC 1.21.8 Fabric JVM startup (Houdini emulator, `-Xint`) | faster game startup | **`-XX:-BytecodeVerificationRemote` saves ~3–5 s (`Environment` +59–60 s -> +55–57 s, `OpenAL` +75 s -> +70–72 s)** |
 | Live MC 1.20.1 + Fabric 0.20.1 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues & GL4ES (`1920x1080`, `60 FPS`, `>108s` zero FATAL)** |
@@ -49,7 +49,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | Module | Artifact Role |
 |---|---|
 | `rust/opencore-engine` | Host-testable pure Rust core engine (zero Android SDK dependency) |
-| `rust/opencore-ffi` | Thin JNI layer compiled to `arm64-v8a` `libopencore.so` |
+| `rust/opencore-ffi` | Thin JNI layer compiled to `libopencore.so` (`arm64-v8a` release, opt-in dev `x86_64`) |
 | `native/` | Clean-room C11 runtime bridge (`libopencore_bridge.so`, TTS shim, external LWJGL3 ABI shim) |
 | `:opencore` | Pure Kotlin public API (`io.opencore.core`), `Flow`/`suspend` bindings, `FliteTts` |
 | `:opencore-compose` | Optional `MinecraftSurface` composable & edge-to-edge cutout fullscreen helper |
@@ -79,6 +79,15 @@ Then cross-compile Rust and build `:sample`:
 ```bash
 (cd rust && cargo ndk -t arm64-v8a -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi)
 ./gradlew :sample:assembleDebug
+```
+
+For local x86_64 emulator development (release publication stays arm64-only by
+default; do not publish this dev AAR):
+
+```bash
+rustup target add x86_64-linux-android
+(cd rust && cargo ndk -t arm64-v8a -t x86_64 -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi)
+./gradlew -PopencoreDevX64=true :opencore:assembleRelease :opencore:publishReleasePublicationToMavenLocal
 ```
 
 You can also pass a manifest URL and renderer at launch via `adb`:

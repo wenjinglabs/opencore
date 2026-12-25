@@ -880,7 +880,7 @@ async fn prepare_forge_install_from_installer_jar_with_id(
     profile.validate()?;
     let version_entry = profile.json.as_deref().unwrap_or("/version.json");
     let forge_version_json = read_zip_entry_string(installer_jar, version_entry)?;
-    let target = PlatformTarget::android_arm64();
+    let target = PlatformTarget::android_native();
     let mut plan = build_forge_install_plan(
         base_version_json,
         &forge_version_json,
@@ -1078,7 +1078,7 @@ async fn resolve_and_install_prepare_with_instance_id(
         .clone()
         .ok_or_else(|| OrchestratorError::Invalid("version has no assetIndex".to_string()))?;
     let asset_index_json = downloader.fetch_text(&asset_index_ref.url).await?;
-    let target = PlatformTarget::android_arm64();
+    let target = PlatformTarget::android_native();
     let root = Path::new(&request.root);
     let preferred_java = version
         .java_major_version()
@@ -1324,7 +1324,7 @@ pub async fn resolve_and_install_with_runner(
         .clone()
         .ok_or_else(|| OrchestratorError::Invalid("version has no assetIndex".to_string()))?;
     let asset_index_json = downloader.fetch_text(&asset_index_ref.url).await?;
-    let target = PlatformTarget::android_arm64();
+    let target = PlatformTarget::android_native();
     let loader = request
         .loader
         .as_deref()
@@ -1731,6 +1731,7 @@ fn discover_android_runtime_overlay(
             lwjgl_jars = jars;
         }
         push_dir(dir.join("natives").join("arm64-v8a"));
+        push_dir(dir.join("natives").join("x86_64"));
         push_dir(dir);
         break;
     }

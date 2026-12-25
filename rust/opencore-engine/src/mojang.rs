@@ -128,6 +128,23 @@ impl PlatformTarget {
         }
     }
 
+    pub fn android_x86_64() -> Self {
+        Self {
+            os: OsName::Android,
+            arch: Arch::X86_64,
+            os_version: None,
+            features: BTreeSet::new(),
+        }
+    }
+
+    pub fn android_native() -> Self {
+        if cfg!(target_arch = "x86_64") {
+            Self::android_x86_64()
+        } else {
+            Self::android_arm64()
+        }
+    }
+
     pub fn linux_x86_64() -> Self {
         Self {
             os: OsName::Linux,

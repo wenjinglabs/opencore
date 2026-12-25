@@ -283,17 +283,38 @@ impl RuntimePackCatalog {
 
         register(
             RuntimePackId::Jre17,
-            &["java/jre17/universal.tar.xz", "java/jre17/bin-arm64.tar.xz"],
+            &[
+                "java/jre17/universal.tar.xz",
+                if cfg!(target_arch = "x86_64") {
+                    "java/jre17/bin-x86_64.tar.xz"
+                } else {
+                    "java/jre17/bin-arm64.tar.xz"
+                },
+            ],
             &[],
         )?;
         register(
             RuntimePackId::Jre21,
-            &["java/jre21/universal.tar.xz", "java/jre21/bin-arm64.tar.xz"],
+            &[
+                "java/jre21/universal.tar.xz",
+                if cfg!(target_arch = "x86_64") {
+                    "java/jre21/bin-x86_64.tar.xz"
+                } else {
+                    "java/jre21/bin-arm64.tar.xz"
+                },
+            ],
             &[],
         )?;
         register(
             RuntimePackId::Jre25,
-            &["java/jre25/universal.tar.xz", "java/jre25/bin-arm64.tar.xz"],
+            &[
+                "java/jre25/universal.tar.xz",
+                if cfg!(target_arch = "x86_64") {
+                    "java/jre25/bin-x86_64.tar.xz"
+                } else {
+                    "java/jre25/bin-arm64.tar.xz"
+                },
+            ],
             &[],
         )?;
         register(RuntimePackId::Lwjgl33, &["lwjgl/3.3.3"], &[])?;
@@ -1095,6 +1116,31 @@ mod tests {
             r#"{"packs":[{"id":"jre-21","files":[{"path":"a","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1,"urls":[]}]}]}"#
         )
         .is_err());
+    }
+
+    #[test]
+    fn flat_manifest_uses_target_arch_jre_bin_part() {
+        let bin_key = if cfg!(target_arch = "x86_64") {
+            "java/jre21/bin-x86_64.tar.xz"
+        } else {
+            "java/jre21/bin-arm64.tar.xz"
+        };
+        let hash = "a".repeat(64);
+        let flat = format!(
+            r#"{{
+              "java/jre21/universal.tar.xz": {{"path":"blobs/{hash}","size":1,"sha256":"{hash}"}},
+              "{bin_key}": {{"path":"blobs/{hash}","size":1,"sha256":"{hash}"}}
+            }}"#
+        );
+        let catalog =
+            RuntimePackCatalog::parse_with_base(&flat, Some("https://mirror.example.com")).unwrap();
+        let spec = catalog.get(RuntimePackId::Jre21).unwrap();
+        assert_eq!(spec.files.len(), 2);
+        assert!(spec.files.iter().any(|file| file.path == bin_key));
+        assert_eq!(
+            spec.files[0].urls[0],
+            format!("https://mirror.example.com/blobs/{hash}")
+        );
     }
 
     #[test]
