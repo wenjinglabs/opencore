@@ -109,6 +109,83 @@ Optional `:opencore-controls` artifact (hosts can use it independently of
   import `io.opencore.controls.GameControlsOverlay` and depend on
   `io.opencore:opencore-controls`.
 
+## openbridge dynamic capability modules
+
+Optional `:openbridge` artifact (`io.opencore:openbridge:1.0.0`), its pure-Java
+API jar (`io.opencore:openbridge-api:1.0.0`), and dynamically downloaded module
+artifacts let Minecraft mods use Android capabilities without shipping large
+implementations in the APK.
+
+- Host runtime (`io.opencore.openbridge.OpenBridgeRuntime`):
+  - `initialize(context)` loads `libopenbridge.so` and installs the host provider.
+  - `configureSources(vararg urls)` configures manifest mirrors in priority order.
+  - `prepare(vararg capabilities)` fetches the manifest (24 h disk cache with
+    stale fallback), verifies and caches each artifact as a read-only `0444`
+    file under `<filesDir>/openbridge/modules/<id>/<version>/`, then loads dex
+    modules with `DexClassLoader` and attaches them to the host.
+  - `setPermissionRequester(PermissionRequester?)` routes runtime permission
+    requests to the host Activity/UI.
+  - `gameJvmArgs()` returns JVM arguments that install the openbridge Java agent
+    (and expose the API jar to Fabric) in the game JVM. Append them to
+    `LaunchConfig.jvmArgs` after calling `prepare` in the game process.
+  - `isAvailable(capability)`, `loadedCapabilities()`, `loadedModules()`,
+    `invalidateManifest()`, `shutdown()`.
+- Mod API (`io.opencore.openbridge.OpenBridge`):
+  - `isAvailable(capability)`
+  - `displayInfo(): DisplayInfo`
+  - `openSensors(listener, vararg types): SensorHandle`
+  - `install/uninstall(BridgeProvider)` for tests or custom hosts.
+  - Capability ids: `display`, `sensors`, `input`, `audio`, `camera`, `media`,
+    `system` (the current dynamic module implements `display` and `sensors`).
+  - The API jar is pure Java 8 with no Android imports. When openbridge is not
+    present, `isAvailable` returns `false` and feature calls throw
+    `BridgeException` (`NOT_AVAILABLE`, `MODULE_MISSING`, `DOWNLOAD_FAILED`,
+    `INVALID_MANIFEST`, `LOAD_FAILED`, `DEVICE_UNSUPPORTED`,
+    `PERMISSION_DENIED`).
+- Module contract:
+  - `BridgeModule.attach(ModuleHost)` / `detach()`.
+  - `ModuleHost.platformContext()` (Android `Context` as `Object`),
+    `registerHandler(capability, handler)` / `unregisterHandler(capability)`,
+    and `requestPermissions(permissions, callback)`.
+  - Capability handlers: `DisplayHandler.displayInfo()`,
+    `SensorHandler.openSensors(listener, types...)`.
+- Manifest format (`format = 1`, `api = 1`), served by the host mirror:
+  ```json
+  {
+    "format": 1,
+    "api": 1,
+    "modules": [{
+      "id": "sensors",
+      "version": "1.0.0",
+      "entry": "io.opencore.openbridge.sensors.SensorsModule",
+      "capabilities": ["display", "sensors"],
+      "permissions": [],
+      "artifacts": [{
+        "kind": "dex",
+        "path": "openbridge-sensors-1.0.0.jar",
+        "sha256": "<64 lowercase hex>",
+        "size": 4803
+      }]
+    }]
+  }
+  ```
+  Artifact `kind` is `dex` (a jar containing `classes.dex`) or `native` (must
+  declare `abi`). Paths are relative to the manifest URL, must be relative and
+  traversal-free, and are checked for exact size and SHA-256 before loading.
+- Bundled dynamic module source `:openbridge-sensors` exposes Android display
+  metadata and sensors (`ACCELEROMETER`, `GYROSCOPE`, `MAGNETIC_FIELD`,
+  `ROTATION_VECTOR`, `GRAVITY`, `LINEAR_ACCELERATION`, `LIGHT`, `PROXIMITY`,
+  `PRESSURE`). Build its runtime dex jar with
+  `./gradlew :openbridge-sensors:buildDynamicModule`
+  (`openbridge-sensors/build/outputs/openbridge/openbridge-sensors-1.0.0.jar`).
+  Sensors require no runtime permission; camera/microphone/location modules
+  will require the host APK to declare permissions ahead of time and route
+  runtime requests through `setPermissionRequester`.
+- Verification note: the Fabric 1.21.8 client path was validated end-to-end on a
+  native x86_64 emulator: a test mod observed `display=true sensors=true`,
+  `1080x1920 @ 60 Hz`, received accelerometer/gravity samples, and closed the
+  subscription. Forge/NeoForge module exposure still needs a regression pass.
+
 ## Events
 
 `CoreEvent`: `Notice(message, severity)`, `MirrorFallback(failedSource, usingSource)`, `RuntimePackMissing(pack)`.

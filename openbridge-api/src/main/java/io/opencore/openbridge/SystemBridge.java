@@ -1,0 +1,94 @@
+package io.opencore.openbridge;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+
+/**
+ * Raw-type facade loaded by the system class loader. Mod class loaders (Fabric
+ * Knot, Forge) can call these methods reflectively without sharing API class
+ * identities or loading the native library into their own class loader.
+ */
+public final class SystemBridge {
+    private static final Map<Integer, SensorHandle> HANDLES =
+            new ConcurrentHashMap<Integer, SensorHandle>();
+    private static final AtomicInteger NEXT_HANDLE = new AtomicInteger(0);
+
+    private SystemBridge() {}
+
+    public static boolean isAvailable(String capability) {
+        return OpenBridge.isAvailable(capability);
+    }
+
+    public static float[] displayInfo() {
+        try {
+            DisplayInfo info = OpenBridge.displayInfo();
+            List<Float> rates = info.getSupportedRefreshRatesHz();
+            float[] data = new float[5 + rates.size()];
+            data[0] = info.getWidthPx();
+            data[1] = info.getHeightPx();
+            data[2] = info.getDensityDpi();
+            data[3] = info.getRefreshRateHz();
+            data[4] = rates.size();
+            for (int i = 0; i < rates.size(); i++) {
+                data[5 + i] = rates.get(i);
+            }
+            return data;
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
+    public static int openSensors(int[] typeOrdinals, final Consumer<Object[]> callback) {
+        if (callback == null) {
+            return -1;
+        }
+        final SensorType[] allTypes = SensorType.values();
+        List<SensorType> types = new ArrayList<SensorType>();
+        if (typeOrdinals != null) {
+            for (int ordinal : typeOrdinals) {
+                if (ordinal < 0 || ordinal >= allTypes.length) {
+                    return -1;
+                }
+                types.add(allTypes[ordinal]);
+            }
+        }
+        final int handleId = NEXT_HANDLE.incrementAndGet();
+        try {
+            SensorHandle handle = OpenBridge.openSensors(
+                    new SensorListener() {
+                        @Override
+                        public void onSensorChanged(SensorSample sample) {
+                            try {
+                                callback.accept(new Object[] {
+                                        Integer.valueOf(sample.getType().ordinal()),
+                                        Long.valueOf(sample.getTimestampNanos()),
+                                        sample.copyValues(),
+                                });
+                            } catch (Throwable ignored) {
+                                // A mod listener must never break the sensor thread.
+                            }
+                        }
+                    },
+                    types.toArray(new SensorType[0]));
+            HANDLES.put(handleId, handle);
+            return handleId;
+        } catch (Throwable error) {
+            return -1;
+        }
+    }
+
+    public static void closeSensors(int handle) {
+        SensorHandle active = HANDLES.remove(handle);
+        if (active != null) {
+            try {
+                active.close();
+            } catch (Throwable ignored) {
+                // Best effort close.
+            }
+        }
+    }
+}

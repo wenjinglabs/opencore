@@ -28,4 +28,7 @@ rootProject.name = "opencore"
 include(":opencore")
 include(":opencore-compose")
 include(":opencore-controls")
+include(":openbridge-api")
+include(":openbridge")
+include(":openbridge-sensors")
 include(":sample")

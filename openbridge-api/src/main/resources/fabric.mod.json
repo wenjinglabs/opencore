@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "openbridge",
+  "version": "1.0.0",
+  "name": "OpenBridge API",
+  "description": "Clean-room Android capability bridge API for Minecraft mods.",
+  "authors": ["opencore"],
+  "license": "Apache-2.0",
+  "environment": "*"
+}

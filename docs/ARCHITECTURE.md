@@ -18,6 +18,8 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | **Android Kotlin Shell** | `:opencore` (`1,049` LOC, target `< 1,500`) | Public `io.opencore.core` API (`Flow` / `suspend`), JNI forwarding, internal `:opencore_processor` Binder service, `Context` / `Surface` / `TextToSpeech` handoff | Any UI (`Activity`, `Toast`, `Compose` including `compose.runtime`), OkHttp, Ktor, Room, KSP, Gson, Apache Commons |
 | **Optional Compose UI** | `:opencore-compose` | `MinecraftSurface` (`SurfaceView` + touch/key/gamepad input forwarding + edge-to-edge cutout fullscreen + navigation bar safe area); deprecated `GameControlsOverlay` forwarding alias | Reverse coupling into `:opencore` |
 | **Optional Controls UI** | `:opencore-controls` | `io.opencore.controls.GameControlsOverlay` (on-screen WASD/action buttons, mouse buttons, inventory/Escape/chat, IME text bar); depends on `:opencore` + Compose Foundation/UI, independent from `:opencore-compose` | Reverse coupling into `:opencore`; host-specific Miuix/Material components |
+| **Optional Mobile Bridge** | `:openbridge` + `:openbridge-api` | Small Android host runtime + native `libopenbridge.so` relay (`DexClassLoader` dynamic modules, SHA-256 read-only artifact cache, manifest mirror with 24 h cache, permission broker, HotSpot/ART dual-JVM relay) and pure-Java mod API (`OpenBridge`, display/sensor handles); dynamic modules are downloaded on demand | Any Android types in `openbridge-api`; large capability SDKs inside the APK |
+| **Dynamic Bridge Modules** | `:openbridge-sensors` | Source module built into a tiny dex-jar (`openbridge-sensors-1.0.0.jar`) providing `display` + `sensors` capabilities; downloaded/loaded at runtime, never bundled in the base AAR | Being a compile/runtime dependency of `:openbridge` or the host APK |
 
 ---
 
@@ -30,6 +32,9 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
 | Core unit test suite (`cargo test`) | **< 3 s** | **`83` tests in `~0.2 s`** |
 | `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,124` lines** |
+| `:openbridge` Release AAR (`arm64-v8a`) | tiny host runtime, modules downloaded on demand | **`70,127` bytes** |
+| `:openbridge-api` agent/API jar | pure Java, no Android imports | **`21,629` bytes** |
+| `openbridge-sensors` dynamic dex module | downloaded at runtime, not in APK | **`4,803` bytes** |
 
 ---
 
@@ -42,7 +47,8 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 5. **Android Runtime Overlay in `LaunchPlan`**: `launch.rs` / `orchestrator.rs` replaces desktop `org.lwjgl` jars with extracted Android LWJGL jars (excluding legacy `lwjgl-lwjglx.jar` to prevent JPMS split packages under Forge `BootstrapLauncher`), deduplicates Forge runtime libraries by Maven `(group/artifact, classifier)` while excluding processor-only jars and obfuscated vanilla client jars, consolidates `-Djava.library.path=` / `-Djna.library.path=` / `-Dorg.lwjgl.librarypath=`, sets `-Djna.boot.library.path=` + `-Djna.nounpack=true` so JNA loads Android Bionic `libjnidispatch.so` instead of desktop glibc binaries, and injects renderer-specific environment variables. Renderer selection validates that the extracted pack contains at least one `.so` and, unless `allowRendererFallback` is disabled, falls back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`), recording the resolved id in `OPENCORE_RENDERER`/`LIBGL_NAME`; `RuntimePacks.prefetchRenderer(...)` mirrors the same fallback order when fetching packs on demand.
 6. **First-Class Clean-Room Android TTS Bridge**: Exports the four C symbols expected by Minecraft's `NarratorLinux` JNA binding (`int flite_init()`, `register_cmu_us_kal16`, `flite_text_to_speech`, `delete_wave`) across `libflite.so`, `libfliteWrapper.so`, and `libflite_cmu_us_kal16.so`, forwarding spoken text through `FliteTts` to Android's system `TextToSpeech` with zero third-party Flite source.
 7. **Zero Embedded Secrets or Hardcoded Private Mirrors**: No OAuth client IDs, API keys, tokens, or private CDN URLs are hardcoded in the repository; all mirrors and credentials are injected by the host application at runtime.
-8. **Local Purity Gate**: `scripts/gate_core_purity.sh` enforces Kotlin shell purity, line budget, `minSdk = 29` / `arm64-v8a`, Apache-2.0 license compliance across the entire `cargo metadata --locked` dependency graph, `cargo fmt`, `cargo clippy -D warnings`, and `cargo test`.
+8. **Dynamic Mobile Capability Bridge (openbridge)**: `:openbridge` keeps only a small host runtime, `libopenbridge.so`, and the pure-Java `openbridge-api` agent jar in the APK; Android capabilities are separate dex-jar modules resolved from a host-configured manifest mirror, verified by SHA-256/size, cached as read-only `0444` files, and loaded with `DexClassLoader`. The game JVM talks to the ART-side host through `libopenbridge.so` without sharing JNI environments: cross-VM calls attach the current thread to the target VM, and the mod-class-loader API copy (Fabric/Forge isolation) reaches the system-loader provider through JDK-only types (`SystemBridge`/reflection) so native libraries and API classes are never loaded into a second class loader. The first module, `openbridge-sensors`, provides display metadata and sensor streams and is only 4.8 KB.
+9. **Local Purity Gate**: `scripts/gate_core_purity.sh` enforces Kotlin shell purity, line budget, `minSdk = 29` / `arm64-v8a`, Apache-2.0 license compliance across the entire `cargo metadata --locked` dependency graph, `cargo fmt`, `cargo clippy -D warnings`, and `cargo test`.
 
 ---
 
@@ -63,5 +69,5 @@ cargo test --manifest-path rust/Cargo.toml
 
 # Purity & license gate + Android builds
 bash scripts/gate_core_purity.sh
-./gradlew :opencore:assembleRelease :opencore:test :opencore-compose:assembleRelease :opencore-controls:assembleRelease :sample:assembleDebug
+./gradlew :opencore:assembleRelease :opencore:test :opencore-compose:assembleRelease :opencore-controls:assembleRelease :openbridge-api:test :openbridge:assembleRelease :openbridge-sensors:buildDynamicModule :sample:assembleDebug
 ```
