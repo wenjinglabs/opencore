@@ -28,6 +28,8 @@ pub enum MrpackError {
     UnsupportedMinecraftVersion(String),
     #[error("unsafe file path in mrpack: {0}")]
     UnsafePath(String),
+    #[error("disallowed mrpack download URL: {0}")]
+    DisallowedDownloadUrl(String),
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -190,9 +192,9 @@ impl MrpackIndex {
                 )));
             }
             for url in &file.downloads {
-                if !(url.starts_with("https://") || url.starts_with("http://")) {
-                    return Err(MrpackError::Invalid(format!(
-                        "unsupported download URL for {}: {url}",
+                if !is_allowed_mrpack_download_url(url) {
+                    return Err(MrpackError::DisallowedDownloadUrl(format!(
+                        "{}: {url}",
                         file.path
                     )));
                 }
@@ -249,6 +251,29 @@ impl MrpackIndex {
         }
         Ok(invalid)
     }
+}
+
+fn is_allowed_mrpack_download_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        // Local mock servers are used by the crate's integration tests only.
+        #[cfg(test)]
+        if url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:") {
+            return true;
+        }
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = authority
+        .rsplit('@')
+        .next()
+        .unwrap_or_default()
+        .split(':')
+        .next()
+        .unwrap_or_default();
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "cdn.modrinth.com" | "cdn-raw.modrinth.com"
+    )
 }
 
 fn file_matches_local(path: &Path, file: &MrpackFile) -> bool {
@@ -485,6 +510,14 @@ mod tests {
                 "\"downloads\": [\"https://cdn.modrinth.com/data/example.jar\"]",
                 "\"downloads\": []",
             ),
+            INDEX.replace(
+                "\"downloads\": [\"https://cdn.modrinth.com/data/example.jar\"]",
+                "\"downloads\": [\"https://cdn.modrinth.com.evil.example/example.jar\"]",
+            ),
+            INDEX.replace(
+                "\"downloads\": [\"https://cdn.modrinth.com/data/example.jar\"]",
+                "\"downloads\": [\"http://cdn.modrinth.com/data/example.jar\"]",
+            ),
         ];
         for (index, json) in cases.into_iter().enumerate() {
             assert!(
@@ -502,6 +535,18 @@ mod tests {
             ),
             Err(MrpackError::UnsupportedMinecraftVersion(_))
         ));
+        assert!(matches!(
+            MrpackIndex::parse(&INDEX.replace(
+                "\"downloads\": [\"https://cdn.modrinth.com/data/example.jar\"]",
+                "\"downloads\": [\"https://cdn.modrinth.com.evil.example/example.jar\"]"
+            )),
+            Err(MrpackError::DisallowedDownloadUrl(_))
+        ));
+        assert!(MrpackIndex::parse(&INDEX.replace(
+            "\"downloads\": [\"https://cdn.modrinth.com/data/example.jar\"]",
+            "\"downloads\": [\"https://cdn-raw.modrinth.com/data/example.jar\"]"
+        ))
+        .is_ok());
     }
 
     #[test]
