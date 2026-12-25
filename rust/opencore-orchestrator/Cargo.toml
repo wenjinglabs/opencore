@@ -4,27 +4,23 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Install and launch orchestration across Minecraft, loaders and runtime packs."
+description = "Facade combining opencore installation and launch preparation."
 
 [dependencies]
+opencore-install = { workspace = true }
+opencore-launch-prepare = { workspace = true }
+opencore-orchestrator-types = { workspace = true }
+
+[dev-dependencies]
 opencore-download = { workspace = true }
 opencore-extract = { workspace = true }
 opencore-instance = { workspace = true }
 opencore-launch = { workspace = true }
 opencore-loaders = { workspace = true }
 opencore-mojang = { workspace = true }
-opencore-mrpack = { workspace = true }
-opencore-runtime = { workspace = true }
-tokio = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
-zip = { workspace = true }
-thiserror = { workspace = true }
-
-[dev-dependencies]
 opencore-mrpack = { workspace = true, features = ["test-localhost-urls"] }
-tokio = { workspace = true }
 serde_json = { workspace = true }
 sha1 = { workspace = true }
 sha2 = { workspace = true }
+tokio = { workspace = true }
 zip = { workspace = true }

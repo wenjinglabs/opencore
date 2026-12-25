@@ -9,6 +9,13 @@ members = [
     "opencore-loaders",
     "opencore-mrpack",
     "opencore-runtime",
+    "opencore-java",
+    "opencore-overlay",
+    "opencore-runtime-packs",
+    "opencore-orchestrator-types",
+    "opencore-processors",
+    "opencore-install",
+    "opencore-launch-prepare",
     "opencore-orchestrator",
     "opencore-engine",
     "opencore-ffi",
@@ -29,6 +36,13 @@ opencore-mojang = { path = "opencore-mojang" }
 opencore-loaders = { path = "opencore-loaders" }
 opencore-mrpack = { path = "opencore-mrpack" }
 opencore-runtime = { path = "opencore-runtime" }
+opencore-java = { path = "opencore-java" }
+opencore-overlay = { path = "opencore-overlay" }
+opencore-runtime-packs = { path = "opencore-runtime-packs" }
+opencore-orchestrator-types = { path = "opencore-orchestrator-types" }
+opencore-processors = { path = "opencore-processors" }
+opencore-install = { path = "opencore-install" }
+opencore-launch-prepare = { path = "opencore-launch-prepare" }
 opencore-orchestrator = { path = "opencore-orchestrator" }
 opencore-engine = { path = "opencore-engine" }
 tokio = { version = "1.55.0", features = [

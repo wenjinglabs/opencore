@@ -1,0 +1,191 @@
+//! Launch plan preparation from installed instance metadata.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use opencore_instance::InstanceScanner;
+pub use opencore_java::{default_java_major, discover_extracted_java, mc_version_at_least};
+use opencore_launch::{
+    apply_android_runtime_overlay, compile_launch_plan, AccountInfo, LaunchPlan,
+};
+use opencore_orchestrator_types::{LaunchProfileFile, OrchestratorError};
+pub use opencore_overlay::discover_android_runtime_overlay;
+pub use opencore_runtime_packs::{
+    ensure_runtime_pack, ensure_runtime_pack_from_sources, ensure_runtime_packs_from_sources,
+    RuntimePackEnsureResult,
+};
+
+/// JSON request used by the Kotlin shell to compile a launch plan from an installed instance.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchPrepareRequest {
+    pub root: String,
+    pub version_id: String,
+    pub account: AccountInfo,
+    pub native_library_dir: String,
+    #[serde(default)]
+    pub java_binary: Option<String>,
+    #[serde(default)]
+    pub renderer: Option<String>,
+    #[serde(default = "default_true")]
+    pub allow_renderer_fallback: bool,
+    #[serde(default)]
+    pub runtime_root: Option<String>,
+    #[serde(default)]
+    pub extra_jvm_args: Vec<String>,
+    #[serde(default)]
+    pub extra_game_args: Vec<String>,
+    #[serde(default)]
+    pub extra_env: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    pub memory_mb: Option<u32>,
+    #[serde(default)]
+    pub resolution: Option<(u32, u32)>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Compiles a [`LaunchPlan`] from the files persisted by the installer,
+/// automatically applying extracted Android runtime packs (JRE, LWJGL, renderer,
+/// OpenAL, SDL3, JNA, libjsound) when present under `<runtime_root>/extracted/`.
+pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, OrchestratorError> {
+    let root = Path::new(&request.root);
+    let runtime_root = request
+        .runtime_root
+        .as_deref()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("runtime"));
+    let scanner = InstanceScanner::new(root);
+    let metadata = scanner.load(&request.version_id)?.ok_or_else(|| {
+        OrchestratorError::Invalid(format!("instance not found: {}", request.version_id))
+    })?;
+    let instance_dir = root.join("instances").join(&request.version_id);
+    let profile_json = fs::read_to_string(instance_dir.join("launch-profile.json"))?;
+    let profile: LaunchProfileFile = serde_json::from_str(&profile_json)?;
+    if profile.classpath.is_empty() {
+        return Err(OrchestratorError::Invalid(
+            "instance launch-profile has an empty classpath".to_string(),
+        ));
+    }
+    let classpath: Vec<String> = profile
+        .classpath
+        .iter()
+        .map(|relative| instance_dir.join(relative).to_string_lossy().into_owned())
+        .collect();
+    let game_directory = instance_dir.join(".minecraft");
+    let preferred_java = profile
+        .java_major
+        .or_else(|| default_java_major(&metadata.mc_version));
+    let java_binary = request
+        .java_binary
+        .clone()
+        .or_else(|| {
+            discover_extracted_java(&runtime_root, preferred_java)
+                .map(|path| path.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| {
+            runtime_root
+                .join("jre-21/bin/java")
+                .to_string_lossy()
+                .into_owned()
+        });
+    let mut inputs = opencore_launch::LaunchInputs {
+        java_binary: java_binary.clone(),
+        main_class: profile.main_class,
+        classpath,
+        jvm_args: profile.jvm_args,
+        game_args: profile.game_args,
+        game_directory: game_directory.to_string_lossy().into_owned(),
+        assets_root: game_directory.join("assets").to_string_lossy().into_owned(),
+        assets_index_name: profile.assets_index_name,
+        libraries_directory: game_directory
+            .join("libraries")
+            .to_string_lossy()
+            .into_owned(),
+        natives_directory: instance_dir.join("natives").to_string_lossy().into_owned(),
+        native_library_dir: request.native_library_dir.clone(),
+        version_name: request.version_id.clone(),
+        version_type: metadata.loader.unwrap_or_else(|| "release".to_string()),
+        account: request.account.clone(),
+        launcher_name: "opencore".to_string(),
+        launcher_version: env!("CARGO_PKG_VERSION").to_string(),
+        memory_mb: request.memory_mb,
+        resolution: request.resolution,
+        extra_jvm_args: request.extra_jvm_args.clone(),
+        extra_game_args: request.extra_game_args.clone(),
+        extra_env: request.extra_env.clone(),
+    };
+
+    let jna_version = profile.classpath.iter().find_map(|entry| {
+        let file_name = Path::new(entry).file_name()?.to_str()?;
+        let version = file_name.strip_prefix("jna-")?.strip_suffix(".jar")?;
+        if !version.starts_with(|ch: char| ch.is_ascii_digit()) {
+            return None;
+        }
+        Some(version.to_string())
+    });
+    let prefer_lwjgl_34 = mc_version_at_least(&metadata.mc_version, "26.1");
+    if let Some(overlay) = discover_android_runtime_overlay(
+        &runtime_root,
+        Path::new(&java_binary),
+        request.renderer.as_deref(),
+        request.allow_renderer_fallback,
+        jna_version.as_deref(),
+        prefer_lwjgl_34,
+    ) {
+        if let Some(bin_dir) = Path::new(&java_binary).parent() {
+            let jre_home = if bin_dir.file_name().and_then(|n| n.to_str()) == Some("bin") {
+                bin_dir.parent().unwrap_or(bin_dir)
+            } else {
+                bin_dir
+            };
+            inputs
+                .extra_env
+                .entry("JAVA_HOME".to_string())
+                .or_insert_with(|| jre_home.to_string_lossy().into_owned());
+        }
+        inputs
+            .extra_env
+            .entry("HOME".to_string())
+            .or_insert_with(|| game_directory.to_string_lossy().into_owned());
+        let tmp_dir = instance_dir.join("tmp");
+        let _ = fs::create_dir_all(&tmp_dir);
+        let tmp_dir_str = tmp_dir.to_string_lossy().into_owned();
+        inputs
+            .extra_env
+            .entry("TMPDIR".to_string())
+            .or_insert_with(|| tmp_dir_str.clone());
+        if !inputs
+            .jvm_args
+            .iter()
+            .chain(inputs.extra_jvm_args.iter())
+            .any(|arg| arg.starts_with("-Djava.io.tmpdir="))
+        {
+            inputs
+                .extra_jvm_args
+                .push(format!("-Djava.io.tmpdir={tmp_dir_str}"));
+        }
+        if inputs.memory_mb.is_none() {
+            inputs.memory_mb = Some(1024);
+        }
+        let main_lower = inputs.main_class.to_ascii_lowercase();
+        if (main_lower.contains("bootstraplauncher") || main_lower.contains("modlauncher"))
+            && !inputs
+                .jvm_args
+                .iter()
+                .chain(inputs.extra_jvm_args.iter())
+                .any(|arg| arg.contains("fml.earlyprogresswindow"))
+        {
+            inputs
+                .extra_jvm_args
+                .push("-Dfml.earlyprogresswindow=false".to_string());
+        }
+        apply_android_runtime_overlay(&mut inputs, &overlay);
+    }
+
+    Ok(compile_launch_plan(&inputs)?)
+}

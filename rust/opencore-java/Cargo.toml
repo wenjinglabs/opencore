@@ -1,0 +1,10 @@
+﻿[package]
+name = "opencore-java"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Minecraft Java version requirements and extracted runtime JRE discovery."
+
+[dependencies]
+

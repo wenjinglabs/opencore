@@ -1,0 +1,20 @@
+[package]
+name = "opencore-orchestrator-types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared orchestration error and protocol types."
+
+[dependencies]
+opencore-download = { workspace = true }
+opencore-extract = { workspace = true }
+opencore-instance = { workspace = true }
+opencore-launch = { workspace = true }
+opencore-loaders = { workspace = true }
+opencore-mojang = { workspace = true }
+opencore-mrpack = { workspace = true }
+opencore-runtime = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

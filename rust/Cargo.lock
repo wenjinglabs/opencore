@@ -727,6 +727,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "opencore-install"
+version = "1.0.0"
+dependencies = [
+ "opencore-download",
+ "opencore-extract",
+ "opencore-instance",
+ "opencore-java",
+ "opencore-loaders",
+ "opencore-mojang",
+ "opencore-mrpack",
+ "opencore-orchestrator-types",
+ "opencore-processors",
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
 name = "opencore-instance"
 version = "1.0.0"
 dependencies = [
@@ -736,12 +754,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "opencore-java"
+version = "1.0.0"
+
+[[package]]
 name = "opencore-launch"
 version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.24",
+]
+
+[[package]]
+name = "opencore-launch-prepare"
+version = "1.0.0"
+dependencies = [
+ "opencore-instance",
+ "opencore-java",
+ "opencore-launch",
+ "opencore-orchestrator-types",
+ "opencore-overlay",
+ "opencore-runtime-packs",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -785,6 +821,27 @@ version = "1.0.0"
 dependencies = [
  "opencore-download",
  "opencore-extract",
+ "opencore-install",
+ "opencore-instance",
+ "opencore-launch",
+ "opencore-launch-prepare",
+ "opencore-loaders",
+ "opencore-mojang",
+ "opencore-mrpack",
+ "opencore-orchestrator-types",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tokio",
+ "zip",
+]
+
+[[package]]
+name = "opencore-orchestrator-types"
+version = "1.0.0"
+dependencies = [
+ "opencore-download",
+ "opencore-extract",
  "opencore-instance",
  "opencore-launch",
  "opencore-loaders",
@@ -793,11 +850,24 @@ dependencies = [
  "opencore-runtime",
  "serde",
  "serde_json",
- "sha1",
- "sha2",
  "thiserror 2.0.24",
- "tokio",
- "zip",
+]
+
+[[package]]
+name = "opencore-overlay"
+version = "1.0.0"
+dependencies = [
+ "opencore-launch",
+]
+
+[[package]]
+name = "opencore-processors"
+version = "1.0.0"
+dependencies = [
+ "opencore-loaders",
+ "opencore-mrpack",
+ "opencore-orchestrator-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -811,6 +881,16 @@ dependencies = [
  "sha2",
  "thiserror 2.0.24",
  "tokio",
+]
+
+[[package]]
+name = "opencore-runtime-packs"
+version = "1.0.0"
+dependencies = [
+ "opencore-download",
+ "opencore-extract",
+ "opencore-orchestrator-types",
+ "opencore-runtime",
 ]
 
 [[package]]

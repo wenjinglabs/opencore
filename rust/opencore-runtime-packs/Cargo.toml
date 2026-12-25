@@ -1,0 +1,13 @@
+[package]
+name = "opencore-runtime-packs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Runtime pack acquisition (single and batch) with manifest caching."
+
+[dependencies]
+opencore-download = { workspace = true }
+opencore-extract = { workspace = true }
+opencore-orchestrator-types = { workspace = true }
+opencore-runtime = { workspace = true }

@@ -1,9 +1,15 @@
 use super::*;
+use opencore_download::Downloader;
 use opencore_extract::ExtractOptions;
+use opencore_instance::InstanceMetadata;
+use opencore_launch::AccountInfo;
 use opencore_loaders::LoaderDistribution;
+use opencore_loaders::ResolvedProcessor;
 use opencore_mojang::PlatformTarget;
 use std::collections::BTreeMap;
+use std::fs::{self, File};
 use std::io::Write;
+use std::path::Path;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};

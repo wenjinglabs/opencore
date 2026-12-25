@@ -1,0 +1,13 @@
+[package]
+name = "opencore-processors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Forge/NeoForge installer processor execution and output verification."
+
+[dependencies]
+opencore-loaders = { workspace = true }
+opencore-mrpack = { workspace = true }
+opencore-orchestrator-types = { workspace = true }
+serde_json = { workspace = true }

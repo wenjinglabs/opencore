@@ -1,0 +1,21 @@
+[package]
+name = "opencore-install"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Minecraft, loader and modpack installation orchestration."
+
+[dependencies]
+opencore-download = { workspace = true }
+opencore-extract = { workspace = true }
+opencore-instance = { workspace = true }
+opencore-java = { workspace = true }
+opencore-loaders = { workspace = true }
+opencore-mojang = { workspace = true }
+opencore-mrpack = { workspace = true }
+opencore-orchestrator-types = { workspace = true }
+opencore-processors = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+zip = { workspace = true }

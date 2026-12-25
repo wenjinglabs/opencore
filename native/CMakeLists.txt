@@ -7,14 +7,28 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 # Android 15+ 16 KB page-size devices require ELF PT_LOAD alignment >= 16 KB.
 add_link_options("-Wl,-z,max-page-size=16384")
 
+# Compile-time OBJECT modules for the single runtime bridge library.
+# Keeping one shared object at runtime avoids Android JNI load-order and APK
+# size regressions while still enforcing per-module compilation boundaries.
+function(opencore_bridge_object target)
+    add_library(${target} OBJECT ${ARGN})
+    target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+endfunction()
+
+opencore_bridge_object(opencore_jni jni_bridge.c)
+opencore_bridge_object(opencore_jvm jvm_launcher.c)
+opencore_bridge_object(opencore_surface surface_bridge.c)
+opencore_bridge_object(opencore_egl egl_glfw_bridge.c)
+opencore_bridge_object(opencore_input input_bridge.c)
+
 add_library(opencore_bridge SHARED
-    jni_bridge.c
-    jvm_launcher.c
-    surface_bridge.c
-    input_bridge.c
-    egl_glfw_bridge.c
+    $<TARGET_OBJECTS:opencore_jni>
+    $<TARGET_OBJECTS:opencore_jvm>
+    $<TARGET_OBJECTS:opencore_surface>
+    $<TARGET_OBJECTS:opencore_egl>
+    $<TARGET_OBJECTS:opencore_input>
 )
-target_compile_options(opencore_bridge PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(opencore_bridge android EGL GLESv3 log dl)
 
 # Clean-room Android GLFW C API layer for official LWJGL runtime jars

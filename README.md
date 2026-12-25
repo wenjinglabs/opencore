@@ -22,7 +22,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 - **Rust Core Engine (`rust/opencore-engine`)**: `tokio` + `reqwest`/`rustls` HTTP/2 async multi-source downloads, streaming single-pass SHA-1/SHA-256/SHA-512 verification, HTTP Range resume, atomic `0444` writes, native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, and full `.mrpack` installation (base game + Fabric/Forge/NeoForge loader + pack files/overrides; size + SHA-1 + SHA-512 verification, Modrinth CDN download allowlist, and valid-file skip on reinstall).
 - **Modern Hard Cut**: Targets **Minecraft 1.20.1+** (Java 17/21/25, LWJGL 3.3/3.4, Fabric / Forge 1.20.1+ / NeoForge) and **Android 10+** — release artifacts stay **`arm64-v8a`** only, with an opt-in local dev build adding native `x86_64` for faster emulator testing (`-PopencoreDevX64=true`). Version-matched packs cover 1.20.1 through 26.2 (JRE 17/21/25 and LWJGL 3.3.3/3.4.1).
-- **Tiny AAR (`1.65 MiB`, Target `< 5 MB`)**: External JREs, official Maven Central LWJGL jars plus the clean-room Android GLFW layer, renderers (MobileGlues / Krypton GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store. Requested renderers are switched on demand and fall back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`) when a pack is unavailable. A 24-hour manifest cache plus a blob `(size, mtime)` verification cache keep warm launches off the network and avoid re-hashing tens of megabytes on every launch; `RuntimePacks.prefetchAll` loads the manifest once and downloads unique missing blobs concurrently, and the JNI layer shares one Tokio runtime and HTTP client across calls.
+- **Tiny AAR (`1.68 MiB`, Target `< 5 MB`)**: External JREs, official Maven Central LWJGL jars plus the clean-room Android GLFW layer, renderers (MobileGlues / Krypton GL4ES / ANGLE / Zink / Turnip), OpenAL, JNA, and `libjsound` are downloaded on demand from host-configured manifests into a read-only SHA-256 CAS store. Requested renderers are switched on demand and fall back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`) when a pack is unavailable. A 24-hour manifest cache plus a blob `(size, mtime)` verification cache keep warm launches off the network and avoid re-hashing tens of megabytes on every launch; `RuntimePacks.prefetchAll` loads the manifest once and downloads unique missing blobs concurrently, and the JNI layer shares one Tokio runtime and HTTP client across calls.
 - **Dynamic Mobile Bridge (`:openbridge`)**: A 97 KB host runtime plus a 41 KB pure-Java mod API jar exposes Android capabilities to Minecraft mods; modules are SHA-256 verified, cached read-only and loaded on demand with `DexClassLoader`. First-party dynamic modules stay tiny (`display` 1.9 KB, `sensors` 4.0 KB, `input` 2.0 KB, `audio` 3.8 KB, `camera` 5.3 KB) and were verified end-to-end from a Fabric 1.21.8 mod on an R8-minified host, including runtime `RECORD_AUDIO`/`CAMERA` permission dialogs, live microphone PCM, and Camera2 JPEG capture. Hosts can enable R8 shrinking plus compressed dex/native packaging to cut a Compose launcher release APK from ~27.5 MB to ~3.12 MB (4.66 MB before dex compression). All APK-bundled arm64 native libraries and the published arm64 runtime pack ELFs are 16 KB-page aligned (static audit: 175 ELFs, 0 non-aligned; no real 16 KB-page ARM64 device runtime test yet).
 - **Stable 1.0 API (`docs/API.md`)**: Public `io.opencore.core` / `io.opencore.compose` surface is frozen for 1.x semver; hosts configure runtime-pack mirrors at runtime.
 - **Ultra-Thin Pure Kotlin Shell (`1,124` LOC)**: `:opencore` contains zero Android UI (no Activity / Toast / Compose) and zero heavy JVM libraries (no OkHttp / Ktor / Room / KSP / Gson / Apache Commons).
@@ -33,7 +33,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Metric | Gate Target | Current Measured |
 |---|---|---|
-| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.65 MiB`** (`1,728,873` bytes) |
+| `:opencore` Release AAR (`arm64-v8a`) | `< 5 MB` | **`1.68 MiB`** (`1,758,550` bytes) |
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,124`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
@@ -57,10 +57,17 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | `rust/opencore-instance` | Instance metadata scanning and layout helpers |
 | `rust/opencore-launch` | Deterministic `LaunchPlan` compiler and Android runtime overlay |
 | `rust/opencore-runtime` | CAS runtime pack catalog, blob verification, prefetch and manifest cache |
-| `rust/opencore-orchestrator` | Install and launch orchestration across Minecraft, loaders and runtime packs |
+| `rust/opencore-java` | Minecraft Java version requirements and extracted runtime JRE discovery |
+| `rust/opencore-overlay` | Android runtime overlay discovery (LWJGL jars, renderer matrix, native dirs, JNA selection) |
+| `rust/opencore-runtime-packs` | Single/batch runtime pack acquisition and manifest cache |
+| `rust/opencore-orchestrator-types` | Shared orchestration error and protocol types (`OrchestratorError`, `LaunchProfileFile`) |
+| `rust/opencore-processors` | Forge/NeoForge processor runner trait, external runner, output verification and finalization |
+| `rust/opencore-install` | Vanilla/Fabric/Forge/NeoForge/`.mrpack` install plans, resolution and execution |
+| `rust/opencore-launch-prepare` | Launch preparation from installed instance metadata using runtime overlays |
+| `rust/opencore-orchestrator` | Compatibility facade re-exporting install and launch-preparation crates |
 | `rust/opencore-engine` | Facade crate re-exporting all engine crates (zero Android SDK dependency; preserves single import path) |
-| `rust/opencore-ffi` | Thin JNI layer compiled to `libopencore.so` (`arm64-v8a` release, opt-in dev `x86_64`) |
-| `native/` | Clean-room C11 runtime bridge (`libopencore_bridge.so`, `libopencore_glfw.so` standard GLFW 3.4 layer, TTS shim) |
+| `rust/opencore-ffi` | Thin JNI layer split into `encode` / `launch` / `install` / `runtime` / `jni_util` modules, compiled to `libopencore.so` (`arm64-v8a` release, opt-in dev `x86_64`) |
+| `native/` | Clean-room C11 runtime bridge compiled as CMake OBJECT modules (`opencore_jni`, `opencore_jvm`, `opencore_surface`, `opencore_egl`, `opencore_input`) linked into `libopencore_bridge.so`, plus `libopencore_glfw.so` standard GLFW 3.4 layer and TTS shim |
 | `:opencore` | Pure Kotlin public API (`io.opencore.core`), `Flow`/`suspend` bindings, `FliteTts` |
 | `:opencore-compose` | Optional `MinecraftSurface` composable & edge-to-edge cutout fullscreen helper |
 | `:opencore-controls` | Optional on-screen touch controls + IME bar library (`io.opencore.controls.GameControlsOverlay`) |

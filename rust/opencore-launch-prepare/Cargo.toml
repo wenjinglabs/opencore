@@ -1,0 +1,17 @@
+[package]
+name = "opencore-launch-prepare"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Launch plan preparation from installed instance metadata."
+
+[dependencies]
+opencore-java = { workspace = true }
+opencore-instance = { workspace = true }
+opencore-launch = { workspace = true }
+opencore-orchestrator-types = { workspace = true }
+opencore-overlay = { workspace = true }
+opencore-runtime-packs = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

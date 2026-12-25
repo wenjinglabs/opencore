@@ -1,0 +1,10 @@
+[package]
+name = "opencore-overlay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Android runtime overlay discovery across extracted runtime packs."
+
+[dependencies]
+opencore-launch = { workspace = true }
