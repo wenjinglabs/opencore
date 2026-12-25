@@ -38,6 +38,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
 | Core Rust test suite (`cargo test`) | `< 3 s` | **`80` tests passing in `~0.2 s`** |
 | Warm store launch prep (tap -> GameActivity) | faster cold/warm launch | **`~0.25 s` on Houdini emulator (was `~14.2 s`; first cache write `~0.45 s`)** |
+| MC 1.21.8 Fabric JVM startup (Houdini emulator, `-Xint`) | faster game startup | **`-XX:-BytecodeVerificationRemote` saves ~3–5 s (`Environment` +59–60 s -> +55–57 s, `OpenAL` +75 s -> +70–72 s)** |
 | Live MC 1.20.1 + Fabric 0.20.1 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues & GL4ES (`1920x1080`, `60 FPS`, `>108s` zero FATAL)** |
 | Live MC 1.20.1 + Forge 47.4.32 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues (`1920x1080`, in-process `:opencore_processor` zero `execv()`, `>118s` zero FATAL)** |
 | Live MC 1.21.1 + NeoForge 21.1.268 E2E (`arm64-v8a`) | `1080p`, 90s no FATAL | **Verified on MobileGlues + JRE 21 + JNA 5.14 (`1920x1080`, 6/6 processors, Narrator load OK, `>2min` zero FATAL)** |

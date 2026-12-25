@@ -73,6 +73,11 @@ manifest URLs at runtime.
 - `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), gameDirectory = null, extraEnv = emptyMap())`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
+  - Startup recommendation for hosts whose jars are locally trusted and
+    SHA-verified: pass `jvmArgs = listOf("-XX:+UnlockDiagnosticVMOptions",
+    "-XX:-BytecodeVerificationRemote")`. It skips remote bytecode verification
+    of classpath jars and measurably shortens Fabric/Minecraft class-loading
+    startup; unknown flags are ignored by `JNI_CreateJavaVM` on newer JREs.
 - `LaunchHandle`: `state: StateFlow<LaunchState>`, `logs: SharedFlow<String>`,
   `attachSurface(surface?)`, `requestExit()`, `kill()`. The game JVM is embedded
   in the hosting process; `requestExit()`/`kill()` end that process, so hosts
