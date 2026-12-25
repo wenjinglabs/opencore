@@ -37,7 +37,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | `:opencore` Kotlin shell size | `< 1,500` LOC | **`1,124`** LOC |
 | Peak heap during 36 MB concurrent download | `< 32 MB` | **`~7.1 MB`** |
 | Cold 64-instance scan | `< 50 ms` | **`~2.9 ms`** |
-| Core Rust test suite (`cargo test`) | `< 3 s` | **`86` tests passing in `~0.2 s`** |
+| Core Rust test suite (`cargo test`) | `< 3 s` | **`87` tests passing in `~0.2 s`** |
 | Warm store launch prep (tap -> GameActivity) | faster cold/warm launch | **`~0.25 s` on Houdini emulator (was `~14.2 s`; first cache write `~0.45 s`)** |
 | MC 1.21.8 Fabric JVM startup (Houdini emulator, `-Xint`) | faster game startup | **`-XX:-BytecodeVerificationRemote` saves ~3–5 s (`Environment` +59–60 s -> +55–57 s, `OpenAL` +75 s -> +70–72 s)** |
 | Live MC 1.20.1 + Fabric/Forge 47.4.32 (`x86_64` emulator) | title + rendering | **Verified on clean LWJGL 3.3.3+5 + `libopencore_glfw` with MobileGlues and Krypton GL4ES (title screen, `Sound engine started`, swap#60)** |

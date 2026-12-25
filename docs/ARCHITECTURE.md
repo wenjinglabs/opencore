@@ -30,7 +30,7 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | `:opencore` Release AAR size | **< 5 MB** | **`1.65 MiB`** (`1,728,873` bytes, `arm64-v8a` only) |
 | Peak heap during concurrent downloads | **< 32 MB** | **`~7.1 MB`** (36 MB benchmark in `r1d_bench.rs`) |
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
-| Core unit test suite (`cargo test`) | **< 3 s** | **`86` tests in `~0.2 s`** |
+| Core unit test suite (`cargo test`) | **< 3 s** | **`87` tests in `~0.2 s`** |
 | `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,124` lines** |
 | `:openbridge` Release AAR (`arm64-v8a`) | tiny host runtime, modules downloaded on demand | **`97,352` bytes** |
 | `:openbridge-api` agent/API jar | pure Java, no Android imports | **`40,901` bytes** |

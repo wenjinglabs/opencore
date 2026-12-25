@@ -126,8 +126,15 @@ pub fn compile_launch_plan(inputs: &LaunchInputs) -> Result<LaunchPlan, LaunchPl
     vars.insert("resolution_height", height);
 
     let mut jvm_args = Vec::new();
+    let has_explicit_xmx = inputs
+        .jvm_args
+        .iter()
+        .chain(inputs.extra_jvm_args.iter())
+        .any(|arg| arg.starts_with("-Xmx"));
     if let Some(memory_mb) = inputs.memory_mb {
-        jvm_args.push(format!("-Xmx{memory_mb}m"));
+        if !has_explicit_xmx {
+            jvm_args.push(format!("-Xmx{memory_mb}m"));
+        }
     }
     for template in &inputs.jvm_args {
         jvm_args.push(expand_placeholders(template, &vars)?);
@@ -575,6 +582,20 @@ mod tests {
             plan.env.get("TMPDIR").map(String::as_str),
             Some("/data/opencore/instances/1.20.1-fabric/tmp")
         );
+    }
+
+    #[test]
+    fn explicit_xmx_overrides_default_memory_argument() {
+        let mut inputs = sample_inputs();
+        inputs.memory_mb = Some(1024);
+        inputs.jvm_args.push("-Xmx2048m".to_string());
+        let plan = compile_launch_plan(&inputs).unwrap();
+        let xmx: Vec<&String> = plan
+            .jvm_args
+            .iter()
+            .filter(|arg| arg.starts_with("-Xmx"))
+            .collect();
+        assert_eq!(xmx, vec!["-Xmx2048m"]);
     }
 
     #[test]
