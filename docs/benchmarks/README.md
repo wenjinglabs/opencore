@@ -96,3 +96,46 @@ adb shell dumpsys meminfo "$PID"
 One run per OpenLauncher test build with the same save, 6-chunk render distance, simulation distance 5, VSync off, uncapped FPS and a 1,024 MiB heap. [SurfaceFlinger presentation intervals](../ARCHITECTURE.md#x86_64-performance-checks) cover about 10 seconds of camera movement. Game PSS is the median over stationary and pan samples. The combined peak uses simultaneous launcher and game samples.
 
 Renderer and heap policy changed together, and host load varied. The result cannot isolate a single change. See the preceding section for the cross-launcher measurements.
+
+<a id="core-memory"></a>
+
+## 只更换 OpenCore 的单轮对照 / Core-only paired run
+
+The Vanilla Experience 7.28 · Minecraft 1.21.8 · Fabric 0.16.14 · Android 14 · LDPlayer 14 · x86_64 · 2 GB · 6 vCPU · 240 Hz
+
+| 指标 / Metric | 基线 / Baseline | 新策略 / Adaptive |
+|---|---:|---:|
+| 点击到标题 / Tap to title (s) | 30.19 | 31.63 |
+| 点击到进世界 / Tap to join (s) | 38.05 | 38.89 |
+| 静止 / Stationary (FPS) | 161.90 | 167.09 |
+| 转视角 / Pan (FPS) | 180.74 | 161.44 |
+| 转视角 1% Low (FPS) | 44.23 | 53.58 |
+| 转视角 P95 / P99 (ms) | 8.33 / 12.50 | 12.50 / 16.67 |
+| 最长转视角帧间隔 / Longest pan interval (ms) | 50.00 | 41.67 |
+| 转视角 ≥25 ms 的帧间隔 / Pan intervals ≥25 ms | 22 | 4 |
+| 转视角 GC 停顿合计 / Pan GC pauses (ms) | 128.135 | 48.339 |
+| 转视角 G1 重新标记 / Pan G1 remark pauses | 7 | 0 |
+| 转视角年轻代回收时已提交堆中位数 / Median committed heap at young GC during pan (MiB) | 472 | 508 |
+| 游戏进程 PSS 中位数 / Median game PSS (MiB) | 1,004.5 | 1,022.1 |
+| 游戏与启动器合计 PSS 中位数 / Median combined PSS (MiB) | 1,075.3 | 1,089.7 |
+| 全程合计 PSS 采样峰值 / Sampled combined peak (MiB) | 1,158.3 | 1,178.7 |
+
+**结果**　长停顿减少，1% Low 提高。平均转视角帧率、P95、P99、进世界用时和内存占用均变差。两轮宿主机负载不同，不能把差异完全归因于 Core。
+
+**Outcome**　The longest stalls were less frequent and the 1% low improved. Average pan FPS, P95, P99, join time and memory usage regressed. Host load varied, so this pair cannot isolate the effect of the Core changes.
+
+| 转视角片段 / Pan segment | FPS 前 → 后 | 宿主机平均 CPU / Host CPU | 宿主机最低可用内存 / Min available (MiB) | ≥25 ms |
+|---|---:|---:|---:|---:|
+| 1 | 179.72 → 192.61 | 43.5% → 42.3% | 5,184 → 1,477 | 8 → 0 |
+| 2 | 178.01 → 157.84 | 47.7% → 61.0% | 4,032 → 1,368 | 10 → 0 |
+| 3 | 184.51 → 134.04 | 47.7% → 68.2% | 3,820 → 1,264 | 4 → 4 |
+
+**条件**　每版进世界一次。对比 OpenCore `e87c7a6` 与 `8389219`，两版使用同一个 OpenLauncher `6654ec8` 测试宿主、同一包名、同一份启动前数据。核对 152 个模组 JAR、135 份配置、存档、启动参数文件和游戏选项的哈希。Java 21、Krypton GL4ES、1920 × 1080、视距 6、模拟距离 5、关闭垂直同步，帧率不限。宿主两次均显式指定 1,024 MiB 堆上限，启用 BALANCED 和 compactHeap。实测覆盖小堆调优。未指定上限时的自动预算由独立测试覆盖。
+
+**口径**　从发出开始游戏的点击指令计时。标题页包含纹理加载后的固定 4.8 秒等待，进世界以本地服务器登入日志为准。两轮均开启相同的 GC 诊断。三段转视角在同一次游戏内连续采样，合计 29.63 / 29.56 秒、5,356 / 4,772 个实际呈现间隔。仅合并各段内部间隔。按总帧数与总时间求平均 FPS，1% Low 取最慢 1% 帧间隔平均值的倒数，帧数向上取整。长帧按毫秒保留两位小数后计数。GC 统计按停顿结束时间落入采样窗口的事件计算。游戏内 PSS 为静止与转视角阶段的 62 个同步采样点中位数，全程峰值包含保存退出。
+
+**Controls and timing**　One launch per build, same host APK sources and restored inputs. Only the Core DEX and native library changed. The host used the same explicit 1,024 MiB heap ceiling, BALANCED with compactHeap, Java 21, Krypton GL4ES, 1080p, distances 6/5, VSync off and uncapped FPS. Automated tests cover the separate automatic ceiling path. Launch timings start with the play tap command. Title detection includes a fixed 4.8 s wait after atlas loading. Join ends at the local server login log.
+
+**Sampling**　Three pan windows in a single session per build. FPS pools 5,356 / 4,772 presented intervals over 29.63 / 29.56 seconds, excluding gaps between windows. The 1% low uses the mean duration of the slowest 1% of intervals rounded up in count. Long intervals are counted after rounding to 0.01 ms. Both runs logged GC pauses with the same options. Pauses are assigned by end timestamp. In-game PSS uses 62 paired samples per build. The peak includes saving and exiting.
+
+[输入哈希、帧间隔分布与内存采样 / Hashes, interval histograms and memory samples](core-memory-x64.json)
