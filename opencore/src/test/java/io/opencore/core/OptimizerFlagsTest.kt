@@ -40,4 +40,26 @@ class OptimizerFlagsTest {
         assertEquals(1, g1.count { it.startsWith("-XX:MaxGCPauseMillis=") })
         assertEquals(1, g1.count { it.startsWith("-XX:GCTimeRatio=") })
     }
+
+    @Test fun compactHeapIsOptInAndRespectsCollectorAndSizingOverrides() {
+        val marker = "-Dopencore.optimizer.compactHeap=true"
+        fun flags(heap: Int? = 1024, abi: String = "x86_64", host: List<String> = listOf(marker),
+                  profile: OptimizerProfile = OptimizerProfile.BALANCED) =
+            Optimizer.merge(Optimizer.compactFlags(profile, abi, heap, host), host).dropLast(host.size)
+        assertEquals(listOf("-XX:MaxNewSize=96m", "-XX:+UseStringDeduplication"), flags())
+        assertEquals(flags(), flags(768))
+        assertEquals(flags(), flags(896))
+        for (heap in listOf(null, 512, 1280)) assertTrue(flags(heap).isEmpty())
+        assertTrue(flags(abi = "other").isEmpty())
+        assertTrue(flags(host = emptyList()).isEmpty())
+        for (profile in listOf(OptimizerProfile.COMPAT, OptimizerProfile.PERFORMANCE)) {
+            assertTrue(flags(profile = profile).isEmpty())
+        }
+        for (arg in listOf("-Xmn128m", "-Xmx2g", "-XX:MaxHeapSize=2g", "-XX:NewRatio=2", "-XX:NewSize=32m",
+            "-XX:MaxNewSize=128m", "-XX:G1NewSizePercent=10", "-XX:G1MaxNewSizePercent=30",
+            "-XX:+UseSerialGC", "-XX:-UseG1GC", "-Dopencore.optimizer.compactHeap=false")) {
+            assertTrue(arg, flags(host = listOf(marker, arg)).isEmpty())
+        }
+        assertEquals(listOf("-XX:MaxNewSize=96m"), flags(host = listOf(marker, "-XX:-UseStringDeduplication")))
+    }
 }

@@ -390,8 +390,8 @@ private class LaunchHandleImpl(
             val account = config.account
             val rendererKey = config.renderer.key
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
-            val extraJvmArgs = mergeOptimizerAndHostArgs(config, context).toMutableList()
             val platformAbi = Native.nativeAbi()
+            val extraJvmArgs = mergeOptimizerAndHostArgs(config, context, platformAbi).toMutableList()
             if (platformAbi == "x86_64" &&
                 (config.renderer == Renderer.MobileGlues || config.renderer == Renderer.Gl4es) &&
                 File("/system/lib64/libfastpipe.so").exists() &&
@@ -473,13 +473,14 @@ private class LaunchHandleImpl(
         }
     }
 
-    private fun mergeOptimizerAndHostArgs(config: LaunchConfig, context: Context): List<String> {
+    private fun mergeOptimizerAndHostArgs(config: LaunchConfig, context: Context, abi: String): List<String> {
         val optimizer = config.optimizer ?: return config.jvmArgs
         val host = config.jvmArgs
         if (host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }) {
             return host
         }
-        return Optimizer.merge(Optimizer.jvmArgs(context, optimizer), host)
+        val compact = Optimizer.compactFlags(optimizer.profile, abi, config.memoryMb, host)
+        return Optimizer.merge(Optimizer.jvmArgs(context, optimizer) + compact, host)
     }
 
     private fun decodePlan(values: Array<String>): DecodedPlan {

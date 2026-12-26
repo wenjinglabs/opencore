@@ -210,6 +210,12 @@ manifest URLs at runtime.
     Unsupported or incomplete management data is skipped. No GC is requested.
     With the native x86_64 bridge, `BALANCED` requests a 30 ms G1 pause target,
     `GCTimeRatio=6` and heap free ratios of 15–35 percent.
+    Hosts can opt in with `-Dopencore.optimizer.compactHeap=true` in
+    `LaunchConfig.jvmArgs`. For x86_64 BALANCED launches with a 768–1024 MiB
+    `memoryMb` limit, this caps G1 young generation growth at 96 MiB and
+    enables string deduplication. Explicit maximum heap, young generation
+    sizing or another collector bypasses these additions. An explicit
+    deduplication flag takes precedence. The maximum heap is unchanged.
     Other ABIs retain the 50 ms target
     and VM default ratios. Targets are hints. A smaller live footprint can
     involve more frequent collections. The maximum heap stays unchanged.
