@@ -65,6 +65,26 @@ class MultiplayerTest {
         PreparedRoom(room, listOf("-javaagent:room.jar"))
     }
 
+    @Test fun routingIsExplicitAndSessionScoped() = runBlocking {
+        val selected = mutableListOf<RoomMode>()
+        val provider = object : RoutedMultiplayerProvider {
+            override fun forHosting(mode: RoomMode) = MultiplayerProvider { _, _ ->
+                selected += mode
+                PreparedRoom(FakeRoom())
+            }
+            override fun open(target: GameTarget, request: RoomRequest): PreparedRoom = error("unexpected fallback")
+        }
+        val direct = core.multiplayer(provider, RoomMode.P2P)
+        val relay = core.multiplayer(provider, RoomMode.RELAY)
+        assertTrue(selected.isEmpty())
+        val first = relay.createRoom(config, host)
+        val second = direct.createRoom(config, host)
+        assertNotSame(first.room, second.room)
+        assertEquals(listOf(RoomMode.RELAY, RoomMode.P2P), selected)
+        first.requestExit()
+        second.requestExit()
+    }
+
     @Test fun invitationIsBoundedCopiedAndRedacted() {
         val bytes = "secret".toByteArray()
         val invitation = RoomInvitation(bytes)

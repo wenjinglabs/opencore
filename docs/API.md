@@ -20,7 +20,7 @@ login is enabled by the host (the library never ships an OAuth client).
 
 ## Optional multiplayer capability
 
-Add `io.opencore:opencore-multiplayer-api:1.0.0` and import
+Add `io.opencore:opencore-multiplayer-api:1.1.0` and import
 `io.opencore.multiplayer.*`. Ordinary `OpenCore.launch` calls are unchanged.
 There is no default network implementation or automatic loading of plugins.
 Create the capability in the game process with a trusted `MultiplayerProvider`.
@@ -61,6 +61,26 @@ crashing the game releases the room. Use process-owned resources for abrupt
 process death. Keep an application-level reference during the launch handoff.
 Opening a world to LAN can also expose the game's own port. Closing a provider
 only stops the connections it manages.
+
+Version 1.1 adds optional routing without changing the original provider or
+request types. A `RoutedMultiplayerProvider` can select LAN, P2P with relay
+fallback, or relay only. The host chooses the mode before launch. Request
+explicit consent before P2P because it can expose the host's public IP and
+request a temporary router mapping. The provider obtains any needed credentials
+privately at publication. Guests open a checked invitation as before.
+
+```kotlin
+val rooms = core.multiplayer(provider, RoomMode.P2P)
+val handle = rooms.createRoom(config, RoomRequest.Host("127.0.0.1"))
+val route = (handle.room as? RoutedMultiplayerRoom)?.route
+// After the player opens a world to LAN and confirms its port:
+handle.room.publishLan(confirmedPort)
+```
+
+Observe `RoomRoute.stage` for setup and reconnects. Show `directPeers` and
+`relayPeers` for the actual path of connected players. A listening socket or
+successful probe only indicates readiness. `relayRttMs` measures the control
+connection to the relay. Connection counts can include status queries.
 
 For a local build, run `./gradlew :opencore-multiplayer-api:test
 :opencore-multiplayer-api:assembleRelease`. Publish both `:opencore` and
