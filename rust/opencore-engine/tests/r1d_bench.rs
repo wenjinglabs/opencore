@@ -126,7 +126,7 @@ struct StreamingServer {
 
 impl StreamingServer {
     async fn start(file_count: usize, file_size: u64) -> Self {
-        Self::start_profile(file_count, file_size, 0, false).await
+        Self::start_profile(file_count, file_size, 0, false, false).await
     }
 
     async fn start_profile(
@@ -134,6 +134,7 @@ impl StreamingServer {
         file_size: u64,
         slow_stride: usize,
         chunked: bool,
+        paced: bool,
     ) -> Self {
         static CHUNK: [u8; 64 * 1024] = [0x5a; 64 * 1024];
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -192,15 +193,37 @@ impl StreamingServer {
                         socket.write_all(b"0\r\n\r\n").await.unwrap();
                         return;
                     }
-                    let head = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Length: {file_size}\r\nConnection: close\r\n\r\n"
-                    );
+                    let range = text.lines().find_map(|line| {
+                        let (key, value) = line.split_once(':')?;
+                        if file_count != 1 || !key.eq_ignore_ascii_case("range") {
+                            return None;
+                        }
+                        let (a, b) = value.trim().strip_prefix("bytes=")?.split_once('-')?;
+                        Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?))
+                    });
+                    let (head, mut remaining) = if let Some((start, end)) = range {
+                        assert!(start <= end && end < file_size);
+                        let size = end - start + 1;
+                        (format!("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{file_size}\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n"), size)
+                    } else {
+                        (format!("HTTP/1.1 200 OK\r\nContent-Length: {file_size}\r\nConnection: close\r\n\r\n"), file_size)
+                    };
                     if socket.write_all(head.as_bytes()).await.is_err() {
                         return;
                     }
-                    let mut remaining = file_size;
+                    if paced {
+                        let active = counter.active.fetch_add(1, Ordering::Relaxed) + 1;
+                        counter.peak.fetch_max(active, Ordering::Relaxed);
+                    }
                     while remaining > 0 {
                         let n = remaining.min(CHUNK.len() as u64) as usize;
+                        if paced {
+                            // Same per-request pacing for both single-file cases.
+                            tokio::time::sleep(Duration::from_millis(3)).await;
+                            if remaining == n as u64 {
+                                counter.active.fetch_sub(1, Ordering::Relaxed);
+                            }
+                        }
                         if socket.write_all(&CHUNK[..n]).await.is_err() {
                             return;
                         }
@@ -331,9 +354,15 @@ async fn profile_transfer_workloads() {
         ("assets", 1024, 1024, 8, 0),
         ("bulk", 8, 16 * 1024 * 1024, 8, 0),
         ("chunked", 8, 2 * 1024 * 1024, 8, 0),
+        ("single_stream", 1, 16 * 1024 * 1024, 1, 0),
+        ("segmented", 1, 16 * 1024 * 1024, 4, 0),
+        ("local_stream", 1, 64 * 1024 * 1024, 1, 0),
+        ("local_ranges", 1, 64 * 1024 * 1024, 4, 0),
     ] {
+        let paced = matches!(label, "single_stream" | "segmented");
         let server =
-            StreamingServer::start_profile(count, size, slow_stride, label == "chunked").await;
+            StreamingServer::start_profile(count, size, slow_stride, label == "chunked", paced)
+                .await;
         let dir = test_dir(label);
         let digest = hex_lower(&Sha256::digest(vec![0x5a; size as usize]));
         let downloader = Downloader::new(DownloaderConfig {
@@ -372,6 +401,10 @@ async fn profile_transfer_workloads() {
         assert_eq!(fs::read_dir(&dir).unwrap().count(), count);
         let delayed_peak = server.delayed.peak.load(Ordering::Relaxed);
         assert!(delayed_peak <= slots);
+        if paced {
+            assert_eq!(delayed_peak, slots);
+            assert!(peak < 32 * 1024 * 1024);
+        }
         if slow_stride == 1 {
             assert!(delayed_peak >= slots.min(2));
         }

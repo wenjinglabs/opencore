@@ -74,6 +74,35 @@ libjvm.so before invoking the isolated `:opencore_processor` process.
 Only completed instances are listed. An interrupted repair leaves the files
 on disk for retry and hides the incomplete instance from the list.
 
+## File transfers
+
+`Native.nativeDownloadFile(url, destination, expectedSize, digest, maxBytes, progress)`
+runs on the calling thread. Call it from a background worker. Validate the URL
+against the host's approved origins first. This entry point never follows
+redirects. Pass an absolute local file path, a positive byte limit, zero for an
+unknown size and an empty string for an unknown digest. A supplied digest must
+be a hexadecimal SHA-1, SHA-256 or SHA-512 value. Only one job may use a path
+at a time.
+
+`FileProgress.update(written: Long, total: Long, lanes: Int): Boolean` runs on
+the calling thread. It reports contiguous file bytes including a resumed
+prefix, zero for an unknown total and the selected parallelism. Return false
+to cancel or throw to propagate a host exception. A restart can reset the
+offset. A successful return means that a nonempty file passed the size and
+digest checks and was atomically published. A host file remains writable.
+
+Files of at least 8 MiB can use up to four concurrent HTTP ranges when spare
+slots and either a digest or a strong ETag are available. If the server
+ignores the request, the downloader consumes its full response. If range
+metadata changes, it retries once without ranges. Keep `destination.part` for
+resume with a digest or remove it after cancellation. A transfer without a
+digest starts fresh on the next call.
+
+The Rust `Downloader::for_resources()` client shares the original client's
+request budget and disables redirects. `Downloader::download_limited` accepts
+a byte limit and a per-call `DownloadProgress`. The default `Downloader` still
+publishes read-only core files.
+
 ## Runtime packs
 
 - `RuntimePacks.configureSources(vararg urls)` sets host mirrors in priority order.

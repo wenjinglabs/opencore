@@ -18,7 +18,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ("libopencore_sdl.so", "libopencore_glfw.so", "libopencore_bridge.so")
 CASES = ("sdl_clock", "input_burst", "display_rate")
-WORKLOADS = ("serial", "parallel", "mixed", "assets", "bulk", "chunked")
+WORKLOADS = ("serial", "parallel", "mixed", "assets", "bulk", "chunked", "single_stream", "segmented", "local_stream", "local_ranges")
 
 
 def build_cases(archive: Path, out: Path) -> None:
@@ -73,7 +73,7 @@ def summarize(logs: list[str]) -> None:
             raise SystemExit(f"Missing {label} result.")
         medians = [statistics.median(float(row[i]) for row in rows) for i in (1, 2, 3)]
         concurrency = ""
-        if label in ("serial", "parallel"):
+        if label in ("serial", "parallel", "single_stream", "segmented"):
             peaks = [int(row[5]) for row in rows]
             concurrency = f", peak pending {min(peaks)}..{max(peaks)} of {rows[0][4]} slots"
         print(f"{label} ({len(rows)} runs): {medians[0]:.2f} ms, "

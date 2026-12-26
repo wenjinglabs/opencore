@@ -193,7 +193,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareMrpackInstall<'
 
 // Run on the original JNI caller thread. No JNIEnv or local reference is
 // shared with the Tokio pool. Dropping the future also drops in-flight HTTP work.
-async fn observe<T>(
+pub(crate) async fn observe<T>(
     work: impl std::future::Future<Output = T>,
     mut active: impl FnMut() -> bool,
 ) -> Option<T> {

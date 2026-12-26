@@ -149,7 +149,24 @@ sample. The older `-PopencoreDevX64=true` still adds x86_64 alongside the
 production ABI. If both are given, the single-ABI option takes priority.
 
 - Download slots refill on completion. `download_many` restores input order.
-  The installer uses `download_batch` to keep only retryable requests. The
+  Files and ranges draw from one semaphore per downloader family (eight
+  permits by default). Each file waits for one permit and tries to reserve
+  extras without waiting. Single transfers can discover the size from the
+  first bounded GET. Unsized batches keep one stream per file.
+- At 8 MiB and above the first range becomes real data. Files up to 32 MiB
+  with a known size use 1 MiB ranges. Larger or unsized files use 2 MiB.
+  At most four slices per file are active or waiting for an earlier slice.
+  Tokio tasks validate identity encoding, byte bounds, total length and body
+  size. A strong ETag is sent back in
+  [If-Range](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5).
+  A digest is required to split an untagged file or reuse an old prefix
+  across concurrent requests. A broken slice gets one transport retry.
+- Only the ordered writer owns the file and incremental hashes. It recycles
+  buffers, syncs the completed file and never creates sparse holes or shard
+  files. Cancellation drops the task set. Only the contiguous prefix can be
+  reused. A damaged prefix gets one fresh download. Equality of size alone
+  never authorizes committing an existing partial file.
+- The installer uses `download_batch` to keep only retryable requests. The
   manual benchmark includes the loopback server in its process-wide peak
   allocation measurement. Run each workload in isolation and compare medians.
   The repair profile compares planning 2,048 missing entries with and without
@@ -177,7 +194,11 @@ production ABI. If both are given, the single-ABI option takes priority.
   waits 100 ms before each response and counts simultaneous pending requests.
   Both runs use two Tokio workers. The first limits the batch to one file and the
   second uses the default concurrency. These results describe overlap across files.
-  Public CDN speeds and single-file transfers are separate measurements.
+  `single_stream` and `segmented` compare one 16 MiB file at one and four
+  slots. The test server waits 3 ms per 64 KiB per request and checks peak
+  concurrency. `local_stream` and `local_ranges` repeat the comparison on
+  64 MiB without artificial delays. Both pairs include SHA-256 verification
+  and durable file writes. Public CDN speeds depend on the source and link.
 
 - To measure presented FPS, first enter a world and let nearby chunks load.
   Keep the same view, graphics settings and display mode in both runs. Menus can

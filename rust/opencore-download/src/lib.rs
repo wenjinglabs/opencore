@@ -9,11 +9,15 @@ use std::sync::{
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use reqwest::header::{CONTENT_RANGE, RANGE};
+use reqwest::header::{ACCEPT_ENCODING, RANGE};
 use reqwest::StatusCode;
 use sha1::{Digest as _, Sha1};
 use sha2::{Sha256, Sha512};
 use tokio::io::{AsyncWriteExt, BufWriter};
+
+mod ranges;
+
+use tokio::sync::Semaphore;
 
 const DEFAULT_MAX_CONCURRENCY: usize = 8;
 const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -23,7 +27,7 @@ const COALESCE_BYTES: usize = 32 * 1024;
 /// Tunables for [`Downloader`].
 #[derive(Debug, Clone)]
 pub struct DownloaderConfig {
-    /// Maximum number of files downloaded concurrently by [`Downloader::download_many`].
+    /// Shared concurrency budget for file requests and their parallel ranges.
     pub max_concurrency: usize,
     pub connect_timeout: Duration,
     pub user_agent: String,
@@ -137,23 +141,104 @@ type Completion = (
     Result<DownloadResult, DownloadError>,
 );
 
+/// Snapshot of one transfer, including any verified or resumable prefix.
+#[derive(Default)]
+pub struct DownloadProgress {
+    done: AtomicU64,
+    total: AtomicU64,
+    lanes: std::sync::atomic::AtomicUsize,
+}
+
+impl DownloadProgress {
+    /// (contiguous bytes written, total if known, transfer parallelism).
+    pub fn snapshot(&self) -> (u64, u64, usize) {
+        (
+            self.done.load(Ordering::Relaxed),
+            self.total.load(Ordering::Relaxed),
+            self.lanes.load(Ordering::Relaxed).max(1),
+        )
+    }
+}
+
+struct Transfer<'a> {
+    counter: Option<&'a AtomicU64>,
+    progress: Option<&'a DownloadProgress>,
+    limit: u64,
+    probe_unknown: bool,
+}
+
+impl Transfer<'_> {
+    fn start(
+        &self,
+        offset: u64,
+        total: Option<u64>,
+        lanes: usize,
+    ) -> Result<(), SourceFailureKind> {
+        if offset > self.limit || total.is_some_and(|size| size > self.limit) {
+            return Err(too_large());
+        }
+        if let Some(progress) = self.progress {
+            progress.done.store(offset, Ordering::Relaxed);
+            progress.total.store(total.unwrap_or(0), Ordering::Relaxed);
+            progress.lanes.store(lanes, Ordering::Relaxed);
+        }
+        Ok(())
+    }
+
+    fn written(&self, bytes: u64) {
+        if let Some(counter) = self.counter {
+            counter.fetch_add(bytes, Ordering::Relaxed);
+        }
+        if let Some(progress) = self.progress {
+            progress.done.fetch_add(bytes, Ordering::Relaxed);
+        }
+    }
+}
+
+fn too_large() -> SourceFailureKind {
+    SourceFailureKind::Protocol("file exceeds download limit".into())
+}
+
 /// Async downloader sharing one HTTP/2 connection-pooled client.
 #[derive(Clone)]
 pub struct Downloader {
     client: reqwest::Client,
     config: DownloaderConfig,
     counter: Option<Arc<AtomicU64>>,
+    slots: Arc<Semaphore>,
+    direct: bool,
 }
 
 impl Downloader {
     pub fn new(config: DownloaderConfig) -> Result<Self, DownloadError> {
-        let client = reqwest::Client::builder()
+        Self::build(config, false)
+    }
+
+    /// For allowlisted URLs supplied by the host. Never follows redirects,
+    /// and keeps host-owned files writable after atomic publication.
+    pub fn for_resources(&self) -> Result<Self, DownloadError> {
+        let mut strict = Self::build(self.config.clone(), true)?;
+        strict.slots = self.slots.clone();
+        Ok(strict)
+    }
+
+    fn build(config: DownloaderConfig, direct: bool) -> Result<Self, DownloadError> {
+        let mut builder = reqwest::Client::builder()
             .user_agent(config.user_agent.clone())
             .connect_timeout(config.connect_timeout)
+            .read_timeout(Duration::from_secs(60));
+        if direct {
+            builder = builder.redirect(reqwest::redirect::Policy::none());
+        }
+        let client = builder
             .build()
             .map_err(|err| DownloadError::Client(err.to_string()))?;
         Ok(Self {
             client,
+            slots: Arc::new(Semaphore::new(
+                config.max_concurrency.clamp(1, Semaphore::MAX_PERMITS),
+            )),
+            direct,
             config,
             counter: None,
         })
@@ -174,12 +259,27 @@ impl Downloader {
         &self,
         request: DownloadRequest,
     ) -> Result<DownloadResult, DownloadError> {
-        self.download_ref(&request).await
+        self.download_inner(&request, u64::MAX, None, true).await
     }
 
-    async fn download_ref(
+    /// Limit the response even when its size is not announced. Use one
+    /// progress object per call and a unique destination per active job.
+    pub async fn download_limited(
+        &self,
+        request: DownloadRequest,
+        limit: u64,
+        progress: &DownloadProgress,
+    ) -> Result<DownloadResult, DownloadError> {
+        self.download_inner(&request, limit, Some(progress), true)
+            .await
+    }
+
+    async fn download_inner(
         &self,
         request: &DownloadRequest,
+        limit: u64,
+        progress: Option<&DownloadProgress>,
+        probe_unknown: bool,
     ) -> Result<DownloadResult, DownloadError> {
         if request.sources.is_empty() {
             return Err(DownloadError::NoSources);
@@ -189,12 +289,21 @@ impl Downloader {
                 tokio::fs::create_dir_all(parent).await?;
             }
         }
+        let _slot = self
+            .slots
+            .acquire()
+            .await
+            .expect("private download semaphore");
         let part = part_path(&request.destination);
+        let transfer = Transfer {
+            counter: self.counter.as_deref(),
+            progress,
+            limit,
+            probe_unknown,
+        };
         let mut failures = Vec::new();
         for url in &request.sources {
-            match download_from_source(&self.client, url, request, &part, self.counter.as_deref())
-                .await
-            {
+            match download_from_source(self, url, request, &part, &transfer).await {
                 Ok(result) => return Ok(result),
                 Err(kind) => failures.push(SourceFailure {
                     url: url.clone(),
@@ -207,6 +316,11 @@ impl Downloader {
 
     /// Fetches a small text document (e.g. JSON manifests) through the shared client.
     pub async fn fetch_text(&self, url: &str) -> Result<String, DownloadError> {
+        let _slot = self
+            .slots
+            .acquire()
+            .await
+            .expect("private download semaphore");
         let failure = |kind: SourceFailureKind| DownloadError::AllSourcesFailed {
             failures: vec![SourceFailure {
                 url: url.to_string(),
@@ -237,9 +351,11 @@ impl Downloader {
         &self,
         requests: Vec<DownloadRequest>,
     ) -> impl futures_util::Stream<Item = Completion> + '_ {
+        // Avoid speculative range requests for batches of unsized metadata.
+        let single = requests.len() == 1;
         futures_util::stream::iter(requests.into_iter().enumerate())
             .map(move |(index, request)| async move {
-                let result = self.download_ref(&request).await;
+                let result = self.download_inner(&request, u64::MAX, None, single).await;
                 (index, request, result)
             })
             .buffer_unordered(self.config.max_concurrency.max(1))
@@ -307,55 +423,118 @@ impl Downloader {
 }
 
 async fn download_from_source(
-    client: &reqwest::Client,
+    downloader: &Downloader,
     url: &str,
     request: &DownloadRequest,
     part: &Path,
-    counter: Option<&AtomicU64>,
+    transfer: &Transfer<'_>,
 ) -> Result<DownloadResult, SourceFailureKind> {
-    // A stale or oversized `.part` can trigger 416; restart once from scratch.
-    for fresh_attempt in 0..2 {
-        let existing_len = match tokio::fs::metadata(part).await {
-            Ok(meta) if meta.is_file() => meta.len(),
-            _ => 0,
-        };
-        let mut builder = client.get(url);
-        if existing_len > 0 {
-            builder = builder.header(RANGE, format!("bytes={existing_len}-"));
-        }
-        let response = builder
-            .send()
+    transfer.start(0, request.expected_size, 1)?;
+    let has_digest = request.expected_sha1.is_some()
+        || request.expected_sha256.is_some()
+        || request.expected_sha512.is_some();
+    // A previous unverified host transfer has no persisted entity validator.
+    let prefix = if !downloader.direct || has_digest {
+        tokio::fs::metadata(part)
             .await
-            .map_err(|err| SourceFailureKind::Transport(err.to_string()))?;
-        let status = response.status();
+            .ok()
+            .filter(|m| m.is_file())
+            .map_or(0, |m| m.len())
+    } else {
+        0
+    };
 
-        if status == StatusCode::RANGE_NOT_SATISFIABLE && existing_len > 0 && fresh_attempt == 0 {
-            remove_file_if_exists(part).await.map_err(io_failure)?;
-            continue;
-        }
-
-        let append = match status {
-            StatusCode::PARTIAL_CONTENT => {
-                let header = response.headers().get(CONTENT_RANGE);
-                validate_content_range(header, existing_len)?;
-                true
-            }
-            StatusCode::OK => false,
-            other => {
-                return Err(SourceFailureKind::Http {
-                    status: other.as_u16(),
-                })
-            }
+    // At most one fresh, non-ranged GET after a stale prefix or server
+    // inconsistency. A 200 response to the first probe is already that GET.
+    'attempt: for attempt in 0..2 {
+        let offset = if attempt == 0
+            && prefix <= transfer.limit
+            && request.expected_size.is_none_or(|n| prefix <= n)
+        {
+            prefix
+        } else {
+            0
         };
-        let resumed_from = if append { existing_len } else { 0 };
-
         let mut hasher = StreamingHasher::new(
             request.expected_sha1.is_some(),
             request.expected_sha256.is_some(),
             request.expected_sha512.is_some(),
         );
-        let downloaded = write_body(response, part, resumed_from, &mut hasher, counter).await?;
-        let total = resumed_from + downloaded;
+        let plan = if offset > 0 && has_digest && request.expected_size == Some(offset) {
+            // An interruption between the final write and rename need not
+            // force a redownload. Verify the entire part before publishing.
+            hash_existing_part(part, offset, &mut hasher).await?;
+            transfer.start(offset, Some(offset), 1)?;
+            ranges::Outcome::Finished(offset)
+        } else if attempt == 0 {
+            ranges::try_parallel(
+                downloader,
+                url,
+                request,
+                part,
+                offset,
+                &mut hasher,
+                transfer,
+            )
+            .await?
+        } else {
+            ranges::Outcome::Single(None)
+        };
+        let (resumed_from, total) = match plan {
+            ranges::Outcome::Restart => continue,
+            ranges::Outcome::Finished(size) => (offset, size),
+            ranges::Outcome::Single(response) => {
+                let from_probe = response.is_some();
+                let response = match response {
+                    Some(response) => response,
+                    None => {
+                        let mut builder = downloader
+                            .client
+                            .get(url)
+                            .header(ACCEPT_ENCODING, "identity");
+                        if offset > 0 {
+                            builder = builder.header(RANGE, format!("bytes={offset}-"));
+                        }
+                        builder.send().await.map_err(transport)?
+                    }
+                };
+                let (start, announced) = match response.status() {
+                    StatusCode::PARTIAL_CONTENT if offset > 0 || from_probe => {
+                        let Some(total) =
+                            ranges::validate(&response, offset, u64::MAX, request.expected_size)
+                        else {
+                            continue;
+                        };
+                        (offset, Some(total))
+                    }
+                    StatusCode::RANGE_NOT_SATISFIABLE if offset > 0 => {
+                        remove_file_if_exists(part).await.map_err(io_failure)?;
+                        continue;
+                    }
+                    StatusCode::OK => (0, response.content_length()),
+                    status => {
+                        return Err(SourceFailureKind::Http {
+                            status: status.as_u16(),
+                        })
+                    }
+                };
+                transfer.start(start, announced.or(request.expected_size), 1)?;
+                let written = write_body(response, part, start, &mut hasher, transfer).await?;
+                let total = start + written;
+                if let Some(expected) = announced.filter(|size| *size != total) {
+                    let _ = tokio::fs::remove_file(part).await;
+                    return Err(SourceFailureKind::SizeMismatch {
+                        expected,
+                        actual: total,
+                    });
+                }
+                (start, total)
+            }
+        };
+        if downloader.direct && total == 0 {
+            let _ = tokio::fs::remove_file(part).await;
+            return Err(SourceFailureKind::Protocol("empty resource".into()));
+        }
         if let Some(expected) = request.expected_size {
             if total != expected {
                 let _ = tokio::fs::remove_file(part).await;
@@ -376,6 +555,11 @@ async fn download_from_source(
                 let actual = actual.unwrap_or_default();
                 if !actual.eq_ignore_ascii_case(expected) {
                     let _ = tokio::fs::remove_file(part).await;
+                    if resumed_from > 0 {
+                        // A damaged cached prefix cannot be repaired by
+                        // downloading its suffix again. Retry once from zero.
+                        continue 'attempt;
+                    }
                     return Err(SourceFailureKind::ChecksumMismatch {
                         expected: expected.to_string(),
                         actual: actual.to_string(),
@@ -384,13 +568,26 @@ async fn download_from_source(
             }
         }
 
+        if resumed_from == total && total > 0 {
+            tokio::fs::OpenOptions::new()
+                .write(true)
+                .open(part)
+                .await
+                .map_err(io_failure)?
+                .sync_all()
+                .await
+                .map_err(io_failure)?;
+        }
+
         // No await between making the part read-only and committing it: dropping
         // the install future must not strand a read-only, unresumable part.
         #[cfg(windows)]
         if request.destination.is_file() {
             clear_readonly(&request.destination).map_err(io_failure)?;
         }
-        set_readonly_0444(part).map_err(io_failure)?;
+        if !downloader.direct {
+            set_readonly_0444(part).map_err(io_failure)?;
+        }
         if let Err(err) = std::fs::rename(part, &request.destination) {
             let _ = clear_readonly(part);
             return Err(io_failure(err));
@@ -412,12 +609,16 @@ async fn download_from_source(
     ))
 }
 
+fn transport(err: reqwest::Error) -> SourceFailureKind {
+    SourceFailureKind::Transport(err.without_url().to_string())
+}
+
 async fn write_body(
     response: reqwest::Response,
     part: &Path,
     resumed_from: u64,
     hasher: &mut StreamingHasher,
-    counter: Option<&AtomicU64>,
+    transfer: &Transfer<'_>,
 ) -> Result<u64, SourceFailureKind> {
     let length = response.content_length();
     let mut stream = response.bytes_stream();
@@ -445,9 +646,7 @@ async fn write_body(
                 .await
                 .map_err(|e| SourceFailureKind::LocalIo(e.to_string()))?
                 .map_err(io_failure)?;
-                if let Some(counter) = counter {
-                    counter.fetch_add(bytes, Ordering::Relaxed);
-                }
+                transfer.written(bytes);
                 return Ok(bytes);
             }
             first => first,
@@ -488,12 +687,14 @@ async fn write_body(
                 return Err(SourceFailureKind::Transport(error.to_string()));
             }
         };
+        if chunk.len() as u64 > transfer.limit - resumed_from - downloaded {
+            output.flush().await.map_err(io_failure)?;
+            return Err(too_large());
+        }
         output.write_all(&chunk).await.map_err(io_failure)?;
         hasher.update(&chunk);
         downloaded += chunk.len() as u64;
-        if let Some(counter) = counter {
-            counter.fetch_add(chunk.len() as u64, Ordering::Relaxed);
-        }
+        transfer.written(chunk.len() as u64);
     }
     output.flush().await.map_err(io_failure)?;
     let file = output.into_inner();
@@ -506,6 +707,7 @@ fn requested_hash(expected: Option<&String>, actual: Option<String>) -> Option<S
     expected.map(|_| actual.unwrap_or_default())
 }
 
+#[derive(Default)]
 struct StreamingHasher {
     sha1: Option<Sha1>,
     sha256: Option<Sha256>,
@@ -565,29 +767,6 @@ async fn hash_existing_part(
         }
         hasher.update(&buffer[..read]);
         remaining -= read as u64;
-    }
-    Ok(())
-}
-
-fn validate_content_range(
-    header: Option<&reqwest::header::HeaderValue>,
-    expected_start: u64,
-) -> Result<(), SourceFailureKind> {
-    let raw = header
-        .and_then(|value| value.to_str().ok())
-        .ok_or_else(|| SourceFailureKind::Protocol("missing Content-Range".to_string()))?;
-    let range = raw
-        .strip_prefix("bytes ")
-        .ok_or_else(|| SourceFailureKind::Protocol(format!("bad Content-Range: {raw}")))?;
-    let start = range
-        .split('-')
-        .next()
-        .and_then(|value| value.parse::<u64>().ok())
-        .ok_or_else(|| SourceFailureKind::Protocol(format!("bad Content-Range: {raw}")))?;
-    if start != expected_start {
-        return Err(SourceFailureKind::Protocol(format!(
-            "Content-Range starts at {start}, expected {expected_start}"
-        )));
     }
     Ok(())
 }
@@ -665,6 +844,7 @@ fn clear_readonly(path: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    mod parallel;
     use super::*;
     use std::collections::{HashMap, HashSet};
     use std::net::SocketAddr;
@@ -676,7 +856,8 @@ mod tests {
 
     #[derive(Clone, Default)]
     struct MockRoute {
-        body: Vec<u8>,
+        body: Arc<Vec<u8>>,
+        bounded: parallel::Behavior,
         status: Option<u16>,
         ignore_range: bool,
         delay_ms: u64,
@@ -688,7 +869,7 @@ mod tests {
     impl MockRoute {
         fn ok(body: impl Into<Vec<u8>>) -> Self {
             Self {
-                body: body.into(),
+                body: Arc::new(body.into()),
                 ..Self::default()
             }
         }
@@ -721,6 +902,7 @@ mod tests {
         routes: Mutex<HashMap<String, MockRoute>>,
         dropped_once: Mutex<HashSet<String>>,
         range_headers: Mutex<Vec<String>>,
+        conditional: AtomicUsize,
         request_paths: Mutex<Vec<String>>,
         active: AtomicUsize,
         max_active: AtomicUsize,
@@ -833,7 +1015,7 @@ mod tests {
         if let Some(status) = route.status {
             return write_status_only(socket, status).await;
         }
-        if let Some(gate) = route.gate {
+        if let Some(gate) = &route.gate {
             gate.notified().await;
         }
         if route.delay_ms > 0 {
@@ -841,6 +1023,9 @@ mod tests {
         }
         if let Some(range) = headers.get("range") {
             shared.range_headers.lock().unwrap().push(range.clone());
+            if !route.ignore_range && !range.ends_with('-') {
+                return parallel::respond(socket, shared, headers, &route, range).await;
+            }
         }
         if let Some(after) = route.drop_once_after {
             let first = shared.dropped_once.lock().unwrap().insert(path.to_string());

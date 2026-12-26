@@ -14,8 +14,8 @@ pub use opencore_orchestrator as orchestrator;
 pub use opencore_runtime as runtime;
 
 pub use opencore_download::{
-    DownloadError, DownloadRequest, DownloadResult, Downloader, DownloaderConfig, SourceFailure,
-    SourceFailureKind,
+    DownloadError, DownloadProgress, DownloadRequest, DownloadResult, Downloader, DownloaderConfig,
+    SourceFailure, SourceFailureKind,
 };
 pub use opencore_extract::{
     apply_mrpack_overrides, extract_archive, extract_mrpack, extract_tar_xz, extract_zip,

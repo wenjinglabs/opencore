@@ -8,6 +8,7 @@ mod install;
 mod jni_util;
 mod launch;
 mod runtime;
+mod transfer;
 
 pub use encode::{encode_instance, encode_plan, encode_prepared_install};
 

@@ -2,6 +2,11 @@ package io.opencore.core
 
 import android.view.Surface
 
+fun interface FileProgress {
+    /** Return false to cancel. Total is zero until known. */
+    fun update(written: Long, total: Long, lanes: Int): Boolean
+}
+
 /**
  * Low-level JNI bridge. Loaded once per process; engine work stays in Rust
  * (`libopencore.so`) and the clean-room native launch/surface/input bridge
@@ -33,6 +38,11 @@ object Native {
     external fun nativeCompileLaunchPlan(inputJson: String): Array<String>
     external fun nativeScanInstances(root: String): Array<String>
     external fun nativeInstanceJars(instanceDir: String): Array<String>
+    /** Blocking, no redirects. Validate the source URL before calling. */
+    external fun nativeDownloadFile(
+        url: String, destination: String, expectedSize: Long, digest: String,
+        maxBytes: Long, progress: FileProgress,
+    )
     external fun nativeInstall(requestJson: String): String
     external fun nativePrepareSession(
         root: String,
