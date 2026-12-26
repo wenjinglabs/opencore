@@ -50,6 +50,7 @@ kotlin {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     api(project(":opencore"))
     implementation(project(":opencore-controls"))
     implementation(platform(libs.androidx.compose.bom))

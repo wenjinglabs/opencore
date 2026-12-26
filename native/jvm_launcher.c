@@ -288,6 +288,25 @@ static void bind_system_class_loader(JNIEnv *jvm_env) {
     (*jvm_env)->DeleteLocalRef(jvm_env, thread_cls);
 }
 
+/* Cache the host's AWT mode before client mods have a chance to change
+ * java.awt.headless while configuring desktop look and feel. Otherwise
+ * AWT may try to load X11 and leave ImageIO unusable for saved world icons.
+ * Minimal JREs may omit java.desktop altogether. */
+static void initialize_awt_mode(JNIEnv *env) {
+    jclass graphics = (*env)->FindClass(env, "java/awt/GraphicsEnvironment");
+    if (graphics) {
+        jmethodID is_headless = (*env)->GetStaticMethodID(env, graphics, "isHeadless", "()Z");
+        if (is_headless) {
+            jboolean headless = (*env)->CallStaticBooleanMethod(env, graphics, is_headless);
+            if (!(*env)->ExceptionCheck(env)) {
+                __android_log_print(ANDROID_LOG_INFO, TAG, "AWT headless=%d", headless);
+            }
+        }
+        (*env)->DeleteLocalRef(env, graphics);
+    }
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+}
+
 static void *jvm_main_thread(void *arg) {
     JvmThreadArgs *ctx = (JvmThreadArgs *)arg;
     JavaVM *jvm = NULL;
@@ -318,6 +337,7 @@ static void *jvm_main_thread(void *arg) {
         exit_jvm_thread(NULL);
     }
     bind_system_class_loader(jvm_env);
+    initialize_awt_mode(jvm_env);
 
     char *slash_class = strdup(ctx->main_class);
     if (slash_class == NULL) {

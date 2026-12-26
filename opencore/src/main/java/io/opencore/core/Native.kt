@@ -79,6 +79,8 @@ object Native {
     external fun nativeTuneRenderThread(): Int
     external fun nativeInputKey(keycode: Int, action: Int): Int
     external fun nativeInputPointer(x: Float, y: Float, action: Int): Int
+    external fun nativeIsPointerGrabbed(): Boolean
+    external fun nativeInputLook(dx: Float, dy: Float): Int
     external fun nativeInputMouseButton(button: Int, action: Int): Int
     external fun nativeInputChar(codePoint: Int): Int
     external fun nativePendingInputCount(): Int

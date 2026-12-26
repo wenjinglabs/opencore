@@ -74,6 +74,14 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputPointer(
     return push_event(event);
 }
 
+JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputLook(
+    JNIEnv *env, jobject thiz, jfloat dx, jfloat dy) {
+    (void)env;
+    (void)thiz;
+    OcInputEvent event = {OC_INPUT_LOOK, 0, 2, dx, dy};
+    return push_event(event);
+}
+
 JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeInputMouseButton(
     JNIEnv *env, jobject thiz, jint button, jint action) {
     (void)env;

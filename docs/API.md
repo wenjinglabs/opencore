@@ -108,6 +108,10 @@ manifest URLs at runtime.
 - `LaunchConfig(account, versionId, renderer = Renderer.Angle, allowRendererFallback = true, jvmArgs = emptyList(), memoryMb = null, renderScale = 1.0f, gameDirectory = null, extraEnv = emptyMap(), optimizer = null)`
   - `allowRendererFallback = false` fails strictly on an unavailable renderer
     pack instead of substituting the next usable matrix entry.
+  - On x86_64 Fastpipe emulators, MobileGlues and GL4ES skip zero-length
+    shader and program log reads. An explicit `-Dorg.lwjgl.opengl.libname=...`
+    overrides this adapter. The JVM caches its initial AWT headless mode
+    before mods load so desktop look-and-feel changes cannot break save icons.
   - `gameDirectory` overrides the JVM working directory and the game's
     `--gameDir`. The core creates this directory if needed. Assets and libraries
     still come from the installed instance. Existing saves and mods are not copied.
@@ -149,7 +153,13 @@ Optional `:opencore-compose` artifact:
 
 - `MinecraftSurface(handle, modifier, avoidBottomGestureBar = true)` — provides
   the `SurfaceView` and forwards touch, keyboard, Unicode char, and pointer
-  events to the native bridge.
+  events to the native bridge. Menus receive absolute pointer events. When
+  the game grabs the pointer, each finger drag starts a fresh camera gesture.
+  Use the separate mine and use buttons for mouse actions.
+- For custom input surfaces, `Native.nativeIsPointerGrabbed()` reports the
+  current GLFW or SDL relative mouse mode. `Native.nativeInputLook(dx, dy)`
+  enqueues a relative motion (kind 5, in pixels) and returns the pending
+  event count. Ignore gestures after capture ends.
 - `enableCutoutFullscreen(activity)` — edge-to-edge cutout fullscreen helper.
 
 Optional `:opencore-controls` artifact (hosts can use it independently of
@@ -159,6 +169,10 @@ Optional `:opencore-controls` artifact (hosts can use it independently of
   — on-screen touch controls (WASD, sprint/sneak/jump, mine/use mouse buttons,
   inventory, Escape, chat) plus an IME text bar forwarding committed input to
   the game. Stack it after `MinecraftSurface` in a `Box`.
+- `io.opencore.controls.AdaptiveGameControlsOverlay(modifier)` shows the full
+  controls while playing and a compact toolbar in menus. Expanding a menu
+  keeps the gameplay visibility preference intact. Hosts can keep using
+  `GameControlsOverlay` for manual visibility.
 - Compatibility: the old `io.opencore.compose.GameControlsOverlay` remains as a
   deprecated forwarding alias in `:opencore-compose` for 1.x; new code should
   import `io.opencore.controls.GameControlsOverlay` and depend on

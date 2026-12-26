@@ -59,3 +59,10 @@ target_link_libraries(fliteWrapper log)
 add_library(flite_cmu_us_kal16 SHARED tts_bridge.c)
 target_compile_options(flite_cmu_us_kal16 PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(flite_cmu_us_kal16 log)
+
+# Fastpipe guest graphics on the x86_64 test runner only.
+if(ANDROID_ABI STREQUAL "x86_64")
+    add_library(opencore_gl_log SHARED gl_log.c)
+    target_compile_options(opencore_gl_log PRIVATE -Wall -Wextra -Werror)
+    target_link_libraries(opencore_gl_log dl log)
+endif()

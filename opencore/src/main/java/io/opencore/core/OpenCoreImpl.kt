@@ -392,7 +392,14 @@ private class LaunchHandleImpl(
                 is Renderer.Custom -> r.id
             }
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
-            val extraJvmArgs = mergeOptimizerAndHostArgs(config, context)
+            val extraJvmArgs = mergeOptimizerAndHostArgs(config, context).toMutableList()
+            if (Build.SUPPORTED_ABIS.firstOrNull() == "x86_64" &&
+                (config.renderer == Renderer.MobileGlues || config.renderer == Renderer.Gl4es) &&
+                File("/system/lib64/libfastpipe.so").exists() &&
+                extraJvmArgs.none { it.startsWith("-Dorg.lwjgl.opengl.libname=") }
+            ) {
+                extraJvmArgs += "-Dorg.lwjgl.opengl.libname=libopencore_gl_log.so"
+            }
             val renderScale = config.renderScale.takeIf { it.isFinite() }?.coerceIn(0.5f, 1f) ?: 1f
             val launchEnv = if (renderScale < 1f) {
                 config.extraEnv + ("OPENCORE_RENDER_SCALE" to renderScale.toString())

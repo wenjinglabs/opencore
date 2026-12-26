@@ -70,7 +70,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,377 LOC)
+:opencore (Kotlin API 壳，1,386 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -107,8 +107,8 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` release AAR（`arm64-v8a`） | **1.76 MiB**（`1,847,938` 字节） |
-| `:opencore` Kotlin 壳 | **1,377** 行（预算 `< 1,500`） |
+| `:opencore` release AAR（`arm64-v8a`） | **1.76 MiB**（`1,849,175` 字节） |
+| `:opencore` Kotlin 壳 | **1,386** 行（预算 `< 1,500`） |
 | Rust 核心测试 | **92** 条全部通过，耗时 `~0.2 s` |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |

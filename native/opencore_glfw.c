@@ -503,7 +503,12 @@ void glfwPollEvents(void) {
     int n = opencore_input_drain(batch, 64);
     for (int i = 0; i < n; i++) {
         const OcInputEvent *ev = &batch[i];
-        if (ev->kind == 2) {
+        if (ev->kind == OC_INPUT_LOOK) {
+            double x, y;
+            if (opencore_glfw_move_cursor(ev->x, ev->y, &x, &y) && win->cursor_pos_cb) {
+                win->cursor_pos_cb((GLFWwindow *)win, x, y);
+            }
+        } else if (ev->kind == 2) {
             float px = 0.0f;
             float py = 0.0f;
             opencore_surface_map_pointer(ev->x, ev->y, &px, &py);

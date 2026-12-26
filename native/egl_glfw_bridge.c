@@ -520,6 +520,27 @@ void opencore_glfw_set_grabbing(int grabbing) {
     __android_log_print(ANDROID_LOG_DEBUG, TAG, "pointer grab=%d", g_grabbing);
 }
 
+JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeIsPointerGrabbed(
+    JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    pthread_mutex_lock(&g_input_cb_lock);
+    int grabbed = g_grabbing;
+    pthread_mutex_unlock(&g_input_cb_lock);
+    return grabbed ? JNI_TRUE : JNI_FALSE;
+}
+
+int opencore_glfw_move_cursor(float dx, float dy, double *x, double *y) {
+    pthread_mutex_lock(&g_input_cb_lock);
+    int grabbed = g_grabbing;
+    if (grabbed) {
+        *x = (g_cursor_x += dx);
+        *y = (g_cursor_y += dy);
+    }
+    pthread_mutex_unlock(&g_input_cb_lock);
+    return grabbed;
+}
+
 void opencore_glfw_pump_events(long long window) {
     OcInputEvent batch[64];
     int n = opencore_input_drain(batch, 64);
@@ -543,7 +564,10 @@ void opencore_glfw_pump_events(long long window) {
 
     for (int i = 0; i < n; i++) {
         const OcInputEvent *ev = &batch[i];
-        if (ev->kind == 2) {
+        if (ev->kind == OC_INPUT_LOOK) {
+            double x, y;
+            if (pos_cb && opencore_glfw_move_cursor(ev->x, ev->y, &x, &y)) pos_cb(target, x, y);
+        } else if (ev->kind == 2) {
             float px = 0.0f;
             float py = 0.0f;
             opencore_surface_map_pointer(ev->x, ev->y, &px, &py);

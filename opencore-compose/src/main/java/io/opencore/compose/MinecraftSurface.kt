@@ -68,6 +68,10 @@ private class MinecraftSurfaceView(
     context: Context,
     private val handle: LaunchHandle,
 ) : SurfaceView(context), SurfaceHolder.Callback {
+    private val touch = SurfaceTouch(
+        pointer = { x, y, action -> Native.nativeInputPointer(x, y, action) },
+        look = { dx, dy -> Native.nativeInputLook(dx, dy) },
+    )
     private var primaryPointerId = MotionEvent.INVALID_POINTER_ID
 
     init {
@@ -93,22 +97,23 @@ private class MinecraftSurfaceView(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                primaryPointerId = event.getPointerId(0)
-                Native.nativeInputPointer(event.x, event.y, MotionEvent.ACTION_DOWN)
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val index = event.findPointerIndex(primaryPointerId)
-                if (index >= 0) {
-                    Native.nativeInputPointer(event.getX(index), event.getY(index), MotionEvent.ACTION_MOVE)
-                }
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val index = event.findPointerIndex(primaryPointerId)
-                if (index >= 0) {
-                    Native.nativeInputPointer(event.getX(index), event.getY(index), event.actionMasked)
-                }
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN) {
+            primaryPointerId = event.getPointerId(0)
+            val finger = event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+            touch.down(event.x, event.y, finger && Native.nativeIsPointerGrabbed())
+        } else if (primaryPointerId != MotionEvent.INVALID_POINTER_ID) {
+            val index = event.findPointerIndex(primaryPointerId)
+            val grabbed = Native.nativeIsPointerGrabbed()
+            if (action == MotionEvent.ACTION_CANCEL || index < 0) {
+                touch.end(event.x, event.y, true, grabbed)
+                primaryPointerId = MotionEvent.INVALID_POINTER_ID
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                touch.move(event.getX(index), event.getY(index), grabbed)
+            } else if (action == MotionEvent.ACTION_UP ||
+                (action == MotionEvent.ACTION_POINTER_UP && index == event.actionIndex)
+            ) {
+                touch.end(event.getX(index), event.getY(index), false, grabbed)
                 primaryPointerId = MotionEvent.INVALID_POINTER_ID
             }
         }

@@ -70,7 +70,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,377 LOC)
+:opencore (Kotlin API shell, 1,386 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -107,8 +107,8 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` release AAR (`arm64-v8a`) | **1.76 MiB** (`1,847,938` bytes) |
-| `:opencore` Kotlin shell | **1,377** lines (budget `< 1,500`) |
+| `:opencore` release AAR (`arm64-v8a`) | **1.76 MiB** (`1,849,175` bytes) |
+| `:opencore` Kotlin shell | **1,386** lines (budget `< 1,500`) |
 | Rust core tests | **92** passing in `~0.2 s` |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |

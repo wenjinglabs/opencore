@@ -6,8 +6,10 @@
 
 #include <jni.h>
 
+enum { OC_INPUT_LOOK = 5 };
+
 typedef struct {
-    int kind; /* 1 = key, 2 = pointer, 3 = char */
+    int kind; /* 1 = key, 2 = pointer, 3 = char, 4 = button, 5 = camera delta */
     int code;
     int action;
     float x;
@@ -65,5 +67,6 @@ void opencore_glfw_get_cursor(double *x, double *y);
 void opencore_glfw_set_cursor(double x, double y);
 int opencore_glfw_set_input_ready(int ready);
 void opencore_glfw_set_grabbing(int grabbing);
+int opencore_glfw_move_cursor(float dx, float dy, double *x, double *y);
 
 #endif

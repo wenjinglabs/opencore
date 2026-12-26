@@ -333,6 +333,12 @@ static void pump_input_events(void) {
                 g_key_state[scancode] = (uint8_t)(down ? 1 : 0);
             }
             push_key_event(scancode, keycode, mods, down, repeat);
+        } else if (ev->kind == OC_INPUT_LOOK) {
+            if (g_window.relative_mouse) {
+                g_mouse_x += ev->x;
+                g_mouse_y += ev->y;
+                push_mouse_motion(g_mouse_x, g_mouse_y, ev->x, ev->y);
+            }
         } else if (ev->kind == 2) {
             float nx = 0.0f;
             float ny = 0.0f;
@@ -566,7 +572,10 @@ EXPORT bool SDL_SetWindowMouseGrab(SdlWindow *window, bool grabbed) {
 }
 
 EXPORT bool SDL_SetWindowRelativeMouseMode(SdlWindow *window, bool enabled) {
-    if (window != NULL) window->relative_mouse = enabled ? 1 : 0;
+    if (window != NULL) {
+        window->relative_mouse = enabled ? 1 : 0;
+        opencore_glfw_set_grabbing(window->relative_mouse);
+    }
     return true;
 }
 

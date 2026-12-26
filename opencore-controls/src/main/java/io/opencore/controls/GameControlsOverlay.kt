@@ -46,7 +46,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalConfiguration
 import io.opencore.core.Native
+import kotlinx.coroutines.delay
 
 private object AndroidKeys {
     const val A = 29
@@ -77,7 +80,31 @@ fun GameControlsOverlay(
     modifier: Modifier = Modifier,
     initiallyVisible: Boolean = true,
 ) {
-    var visible by remember { mutableStateOf(initiallyVisible) }
+    Controls(modifier, initiallyVisible, null)
+}
+
+/** Show the full layout during play and a compact toolbar in menus. */
+@Composable
+fun AdaptiveGameControlsOverlay(modifier: Modifier = Modifier) {
+    var grabbed by remember { mutableStateOf(Native.nativeIsPointerGrabbed()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { grabbed = Native.nativeIsPointerGrabbed() }
+            delay(100)
+        }
+    }
+    Controls(modifier, true, grabbed)
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boolean?) {
+    val chinese = LocalConfiguration.current.locales[0].language == "zh"
+    fun label(zh: String, en: String) = if (chinese) zh else en
+    var full by remember { mutableStateOf(initiallyVisible) }
+    var menuExpanded by remember(grabbed) { mutableStateOf(false) }
+    val inMenu = grabbed == false
+    val visible = if (inMenu) menuExpanded else full
     var imeOpen by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue("")) }
     var committed by remember { mutableStateOf("") }
@@ -111,14 +138,17 @@ fun GameControlsOverlay(
             Modifier.align(Alignment.TopEnd).padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (visible) {
-                TapControl("Key", size = 42.dp) { openIme() }
-                TapControl("Hide", size = 42.dp) {
-                    closeIme()
-                    visible = false
+            if (!imeOpen) {
+                if (inMenu && !visible) {
+                    TapControl(label("返回", "Esc"), size = 42.dp) { tapKey(AndroidKeys.ESCAPE) }
                 }
-            } else {
-                TapControl("Show", size = 46.dp) { visible = true }
+                if (visible || inMenu) {
+                    TapControl(label("键盘", "Key"), size = 42.dp) { openIme() }
+                }
+                val toggle = if (visible) label("收起", "Hide") else label("展开", "Show")
+                TapControl(toggle, size = 42.dp) {
+                    if (inMenu) menuExpanded = !menuExpanded else full = !full
+                }
             }
         }
 
@@ -161,7 +191,7 @@ fun GameControlsOverlay(
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (field.text.isEmpty()) {
                                 BasicText(
-                                    "Type into game…",
+                                    label("输入游戏文字…", "Type into game…"),
                                     style = TextStyle(
                                         color = Color.White.copy(alpha = .5f),
                                         fontSize = 14.sp,
@@ -172,7 +202,7 @@ fun GameControlsOverlay(
                         }
                     },
                 )
-                TapControl("Send", size = 40.dp) {
+                TapControl(label("发送", "Send"), size = 40.dp) {
                     tapKey(AndroidKeys.ENTER)
                     closeIme()
                 }
@@ -186,7 +216,11 @@ fun GameControlsOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                HoldKeyControl("W", AndroidKeys.W, size = 54.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HoldKeyControl(label("疾跑", "Run"), AndroidKeys.CTRL_LEFT, size = 48.dp)
+                    HoldKeyControl("W", AndroidKeys.W, size = 54.dp)
+                    HoldKeyControl(label("潜行", "Sneak"), AndroidKeys.SHIFT_LEFT, size = 48.dp)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     HoldKeyControl("A", AndroidKeys.A, size = 54.dp)
                     HoldKeyControl("S", AndroidKeys.S, size = 54.dp)
@@ -200,9 +234,9 @@ fun GameControlsOverlay(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TapControl("Esc", size = 42.dp) { tapKey(AndroidKeys.ESCAPE) }
-                    TapControl("Inv", size = 42.dp) { tapKey(AndroidKeys.E) }
-                    TapControl("Chat", size = 42.dp) {
+                    TapControl(label("菜单", "Esc"), size = 42.dp) { tapKey(AndroidKeys.ESCAPE) }
+                    TapControl(label("背包", "Inv"), size = 42.dp) { tapKey(AndroidKeys.E) }
+                    TapControl(label("聊天", "Chat"), size = 42.dp) {
                         tapKey(AndroidKeys.T)
                         openIme()
                     }
@@ -211,11 +245,9 @@ fun GameControlsOverlay(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HoldKeyControl("Run", AndroidKeys.CTRL_LEFT, size = 42.dp)
-                    HoldKeyControl("Sneak", AndroidKeys.SHIFT_LEFT, size = 46.dp)
-                    HoldKeyControl("Jump", AndroidKeys.SPACE, size = 58.dp)
-                    HoldMouseControl("Mine", 0, size = 58.dp)
-                    HoldMouseControl("Use", 1, size = 58.dp)
+                    HoldKeyControl(label("跳跃", "Jump"), AndroidKeys.SPACE, size = 58.dp)
+                    HoldMouseControl(label("破坏", "Mine"), 0, size = 58.dp)
+                    HoldMouseControl(label("使用", "Use"), 1, size = 58.dp)
                 }
             }
         }
