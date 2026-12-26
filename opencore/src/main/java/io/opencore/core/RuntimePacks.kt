@@ -28,8 +28,8 @@ interface RuntimePacks {
     val status: StateFlow<Map<PackId, PackState>>
 
     /**
-     * Replaces the source list. Earlier entries win; the built-in defaults are
-     * appended automatically when not present.
+     * Replaces the source list in priority order. With no sources, reads a
+     * host-provided `files/runtime/packs.json` backed by local verified blobs.
      */
     fun configureSources(vararg urls: String)
 

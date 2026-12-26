@@ -27,6 +27,8 @@ object Native {
         logSink?.invoke(line)
     }
 
+    /** ABI of the loaded bridge, including on devices with binary translation. */
+    external fun nativeAbi(): String
     external fun nativeVersion(): String
     external fun nativeCompileLaunchPlan(inputJson: String): Array<String>
     external fun nativeScanInstances(root: String): Array<String>

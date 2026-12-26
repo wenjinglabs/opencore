@@ -49,7 +49,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 | **JVM 优化 Agent** | 可选的内置 `:opencore-optimizer` Java agent（`LaunchConfig.optimizer`），安全应用启动/渲染/线程池调优默认值——关闭 LWJGL 检查、AWT headless、按 CPU 调整 `ForkJoinPool` 并行度——且绝不覆盖宿主显式设置的 `-D` 属性。 |
 | **Native 运行时桥** | 洁净室 C11 实现：通过公开 JNI Invocation API 进程内启动 HotSpot（`dlopen libjvm.so → JNI_CreateJavaVM`）、隔离的 Forge/NeoForge processor 进程、EGL ES3 surface 桥、Android 标准 GLFW 3.4 C API 层（`libopencore_glfw.so`）、Minecraft 26.3+ 的洁净室 SDL3 兼容层（`libopencore_sdl.so`）、输入环形缓冲，以及 `NarratorLinux` → Android `TextToSpeech` 兼容层。 |
 | **可选模块** | `:opencore-compose`（`MinecraftSurface`）、`:opencore-controls`（触控 + 输入法栏）、`:opencore-optimizer`（Java agent）、`:openbridge` + 动态 dex 模块（显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG）。 |
-| **许可证合规** | Apache-2.0 核心，零 GPL/AGPL/LGPL 源码或 crate。外部运行库二进制单独下载，并保留各自许可证。 |
+| **依赖审查** | 核心采用 Apache-2.0。门禁核对 Cargo 锁定依赖的许可证表达式和随包声明，宿主单独选择运行库。 |
 
 ---
 
@@ -137,7 +137,7 @@ arm64 运行时 manifest 已通过 16 KB 对齐静态审计；尚未在真实 16
 
 ## 构建与测试
 
-**环境要求：** Rust 1.97+（含 `aarch64-linux-android` target）、Android NDK 27（`27.0.12077973`）、CMake `3.22.1`、JDK 17/21、Android SDK 37。
+**环境要求：** Python 3.11+, `cargo-ndk`, Rust 1.97+（含 `aarch64-linux-android` target）、Android NDK 27（`27.0.12077973`）、CMake `3.22.1`、JDK 17/21、Android SDK 37。
 
 ```bash
 # Rust 检查与测试（宿主机原生运行）
@@ -146,8 +146,8 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# 交叉编译 arm64-v8a（API 29+）的 libopencore.so
-cargo ndk -t arm64-v8a -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi
+cd ..
+# Gradle 会通过 cargo-ndk 将 Rust 库交叉编译到构建目录。
 ```
 
 ```bash
@@ -162,7 +162,6 @@ bash scripts/gate_core_purity.sh
 
 ```bash
 rustup target add x86_64-linux-android
-(cd rust && cargo ndk -t arm64-v8a -t x86_64 -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi)
 ./gradlew -PopencoreDevX64=true :sample:assembleDebug :opencore:assembleRelease
 ```
 
@@ -188,7 +187,9 @@ adb shell am start -n io.opencore.sample/.MainActivity \
 
 ## 运行库许可证
 
-AAR 本身不包含任何 JRE、LWJGL、渲染器或游戏 native 二进制。宿主按需下载的可选运行库保留各自许可证，包括 MobileGlues（LGPL-2.1）、GL4ES/NG-GL4ES（MIT）、ANGLE（BSD-3-Clause）、Mesa/Zink/Turnip（MIT）、SDL3（zlib）、OpenAL/JNA（LGPL）以及 OpenJDK（GPLv2 with Classpath Exception）。LWJGL 3.4.3 运行包内含官方 LWJGL jars（BSD-3-Clause）、SPIRV-Cross（Apache-2.0）与 libffi（MIT）。
+AAR 内含 Android 桥、Rust 引擎和优化器，游戏运行库由宿主单独获取。从 Git 工作区运行 Release 构建或 `:opencore:check` 时，会自动执行 `python scripts/audit_licenses.py`，核对锁定依赖的许可信息与 `assets/opencore/THIRD_PARTY_NOTICES.txt`。变更依赖并完成审查后，运行 `python scripts/audit_licenses.py --write` 更新声明。源码标记检查无法证明每一行代码的来源。
+
+运行库可能包含 OpenJDK（GPLv2，标注适用的部分带 Classpath Exception）、MobileGlues（LGPL-2.1）、OpenAL Soft（LGPL）、JNA（Apache-2.0 或 LGPL）、LWJGL（BSD-3-Clause）等。Android 运行包可能修改桌面版 Java 绑定。分发时请逐项核对实际版本的许可文件、源码提供方式及库替换机制。宿主负责配置下载源和本地清单。
 
 ## 许可证
 

@@ -71,7 +71,24 @@ on disk for retry and hides the incomplete instance from the list.
 
 ## Runtime packs
 
-- `RuntimePacks.configureSources(vararg urls)` — host mirrors in priority order
+- `RuntimePacks.configureSources(vararg urls)` sets host mirrors in priority order.
+  Pass no URLs to use a host-provided `files/runtime/packs.json`. Each offline
+  flat entry has a logical key and an object with `path` equal to
+  `blobs/<sha256>`, `size` in bytes and a lowercase `sha256` digest. Store the
+  verified content in `files/runtime/blobs/<sha256>` before publishing the
+  catalog atomically. Offline entries have no network fallback. A remote
+  manifest with the same relative path resolves it against its own base URL.
+  Only accept executable packs from a trusted source with user approval.
+- `Native.nativeAbi()` returns the ABI of the loaded bridge (`arm64-v8a` or
+  `x86_64`). Use this value to select the matching runtime manifest even
+  when the device advertises a different preferred ABI.
+- `MinecraftRelease.parse("1.21.8").requiredPacks` selects Java, LWJGL, OpenAL,
+  JNA and Java Sound before launch. Compare releases numerically with
+  `MinecraftRelease(1, 20, 5)`. Qualifiers are ignored and missing numbers
+  default to zero. Use the game metadata to validate actual version ids.
+- `Renderer.key` and `Renderer.fromKey(key)` preserve the built-in renderer
+  selection across processes. Custom renderer ids retain their case and
+  hosts supply any custom metadata separately.
 - `RuntimePacks.prefetch(pack)` rechecks the extraction index, even for
   `PackState.Ready`. Missing or truncated files are restored from verified
   cached blobs when possible. Changing sources resets status. Offline manifest

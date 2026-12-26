@@ -35,6 +35,8 @@ pub enum RuntimeError {
     InvalidSha256(String),
     #[error("runtime pack not in catalog: {0:?}")]
     PackNotInCatalog(RuntimePackId),
+    #[error("missing or corrupt offline runtime file {0}, reimport the local archive")]
+    OfflineFileUnavailable(String),
 }
 
 /// All supported runtime pack identifiers (JREs, LWJGL, renderers and native libs).
@@ -224,7 +226,9 @@ impl RuntimePackCatalog {
 
     /// Parses either standard `packs.json` or a flat key-value runtime manifest
     /// (e.g. `https://mirror.example.com/runtime/manifest.json`), resolving
-    /// relative URLs against `base_url` when supplied.
+    /// relative URLs against `base_url` when supplied. Flat entries without a
+    /// base may name an existing local blob as `blobs/<sha256>`. These never
+    /// fall back to a remote source or read a user-supplied filesystem path.
     pub fn parse_with_base(json: &str, base_url: Option<&str>) -> Result<Self, RuntimeError> {
         let value: serde_json::Value = serde_json::from_str(json)?;
         let Some(object) = value.as_object() else {
@@ -703,6 +707,9 @@ impl CasStore {
                     set_readonly_0444(&path)?;
                     report.repaired_permissions += 1;
                 }
+                BlobState::Corrupted(_) | BlobState::Missing if file.urls.is_empty() => {
+                    return Err(RuntimeError::OfflineFileUnavailable(file.path.clone()));
+                }
                 BlobState::Corrupted(_) | BlobState::Missing => {
                     remove_file_force(&path).await?;
                     let request = DownloadRequest::new(path, file.urls.clone())
@@ -768,6 +775,11 @@ impl CasStore {
                             Ok(()) => BlobOutcome::Repaired,
                             Err(err) => BlobOutcome::Failed(err.to_string()),
                         }
+                    }
+                    Ok(BlobState::Corrupted(_) | BlobState::Missing) if file.urls.is_empty() => {
+                        BlobOutcome::Failed(
+                            RuntimeError::OfflineFileUnavailable(file.path.clone()).to_string(),
+                        )
                     }
                     Ok(BlobState::Corrupted(_) | BlobState::Missing) => {
                         if let Err(err) = remove_file_force(&path).await {
@@ -1096,17 +1108,21 @@ fn flat_entry_to_pack_file(
             "empty manifest key: {key}"
         )));
     }
-    let url = resolve_manifest_url(&entry.path, base_url).ok_or_else(|| {
-        RuntimeError::InvalidManifest(format!(
-            "cannot resolve flat manifest entry {key} -> {} without base URL",
-            entry.path
-        ))
-    })?;
+    let urls = if base_url.is_none() && entry.path == format!("blobs/{sha256}") {
+        Vec::new()
+    } else {
+        vec![resolve_manifest_url(&entry.path, base_url).ok_or_else(|| {
+            RuntimeError::InvalidManifest(format!(
+                "cannot resolve flat manifest entry {key} -> {} without base URL",
+                entry.path
+            ))
+        })?]
+    };
     Ok(RuntimePackFile {
         path: key.to_string(),
         sha256,
         size: entry.size,
-        urls: vec![url],
+        urls,
     })
 }
 
@@ -1321,6 +1337,64 @@ mod tests {
             r#"{"packs":[{"id":"jre-21","files":[{"path":"a","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1,"urls":[]}]}]}"#
         )
         .is_err());
+    }
+
+    #[tokio::test]
+    async fn offline_flat_manifest_uses_only_exact_local_blobs() {
+        let dir = TestDir::new();
+        let store = CasStore::new(dir.root.join("runtime"));
+        let data = b"local sound library";
+        let hash = sha256_hex(data);
+        let flat = serde_json::json!({
+            "game/libopenal.so": {"path": format!("blobs/{hash}"), "size": data.len(), "sha256": hash},
+        }).to_string();
+        for invalid in [
+            "blobs/elsewhere",
+            "../blobs/file",
+            "/tmp/local",
+            "file:///tmp/local",
+        ] {
+            let bad = flat.replace(&format!("blobs/{hash}"), invalid);
+            assert!(RuntimePackCatalog::parse(&bad).is_err());
+        }
+        let catalog = RuntimePackCatalog::parse(&flat).unwrap();
+        let pack = RuntimePackId::Openal;
+        assert!(catalog.get(pack.clone()).unwrap().files[0].urls.is_empty());
+        let downloader = Downloader::with_default_config().unwrap();
+        let err = store
+            .ensure_pack(&catalog, pack.clone(), &downloader)
+            .await
+            .unwrap_err();
+        assert!(matches!(err, RuntimeError::OfflineFileUnavailable(_)));
+        let path = store.blob_path(&hash).unwrap();
+        fs::write(&path, b"bad").unwrap();
+        let results = store
+            .ensure_and_extract_packs_batch(
+                &catalog,
+                std::slice::from_ref(&pack),
+                &downloader,
+                &ExtractOptions::default(),
+            )
+            .await;
+        assert!(results[0]
+            .as_ref()
+            .unwrap_err()
+            .contains("offline runtime file"));
+        assert_eq!(fs::read(&path).unwrap(), b"bad");
+        fs::write(&path, data).unwrap();
+        set_readonly_0444(&path).unwrap();
+        let results = store
+            .ensure_and_extract_packs_batch(
+                &catalog,
+                &[pack],
+                &downloader,
+                &ExtractOptions::default(),
+            )
+            .await;
+        let (report, output) = results[0].as_ref().unwrap();
+        assert_eq!(report.downloaded, 0);
+        assert_eq!(report.reused, 1);
+        assert_eq!(fs::read(output.join("libopenal.so")).unwrap(), data);
     }
 
     #[test]

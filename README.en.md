@@ -49,7 +49,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 | **JVM optimizer** | Optional bundled `:opencore-optimizer` Java agent (`LaunchConfig.optimizer`) applies safe startup/render/thread-pool defaults — LWJGL checks off, headless AWT, CPU-aware `ForkJoinPool` parallelism — without overriding host `-D` properties. |
 | **Native runtime bridge** | Clean-room C11: in-process HotSpot launch via the public JNI Invocation API (`dlopen libjvm.so → JNI_CreateJavaVM`), isolated Forge/NeoForge processor process, EGL ES3 surface bridge, standard GLFW 3.4 C API on Android (`libopencore_glfw.so`), clean-room SDL3 compatibility layer for Minecraft 26.3+ (`libopencore_sdl.so`), input ring buffer and `NarratorLinux` → Android `TextToSpeech` shim. |
 | **Optional modules** | `:opencore-compose` (`MinecraftSurface`), `:opencore-controls` (touch controls + IME bar), `:opencore-optimizer` (Java agent), `:openbridge` + dynamic dex modules (display, sensors, input/haptics, microphone, Camera2). |
-| **Clean licensing** | Apache-2.0 core with zero GPL/AGPL/LGPL source or crates. External runtime binaries are downloaded separately and keep their own licenses. |
+| **Dependency review** | Apache-2.0 core. The build checks locked Cargo license expressions and packages reviewed notices. Hosts select runtime packs separately. |
 
 ---
 
@@ -137,7 +137,7 @@ The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no p
 
 ## Build & Test
 
-**Prerequisites:** Rust 1.97+ with `aarch64-linux-android` target, Android NDK 27 (`27.0.12077973`), CMake `3.22.1`, JDK 17/21, Android SDK 37.
+**Prerequisites:** Python 3.11+, `cargo-ndk`, Rust 1.97+ with `aarch64-linux-android` target, Android NDK 27 (`27.0.12077973`), CMake `3.22.1`, JDK 17/21, Android SDK 37.
 
 ```bash
 # Rust checks and tests (host-native)
@@ -146,8 +146,8 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Cross-compile libopencore.so for arm64-v8a (API 29+)
-cargo ndk -t arm64-v8a -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi
+cd ..
+# Gradle cross-compiles Rust into the build directory via cargo-ndk.
 ```
 
 ```bash
@@ -162,7 +162,6 @@ Local `x86_64` emulator builds (release stays `arm64-v8a` only):
 
 ```bash
 rustup target add x86_64-linux-android
-(cd rust && cargo ndk -t arm64-v8a -t x86_64 -P 29 -o ../opencore/src/main/jniLibs build --release -p opencore-ffi)
 ./gradlew -PopencoreDevX64=true :sample:assembleDebug :opencore:assembleRelease
 ```
 
@@ -188,7 +187,9 @@ adb shell am start -n io.opencore.sample/.MainActivity \
 
 ## Runtime Pack Licenses
 
-The AAR itself bundles no JRE, LWJGL, renderer or native-game binaries. Optional runtime packs downloaded by hosts retain their own licenses, including MobileGlues (LGPL-2.1), GL4ES/NG-GL4ES (MIT), ANGLE (BSD-3-Clause), Mesa/Zink/Turnip (MIT), SDL3 (zlib), OpenAL and JNA (LGPL), and OpenJDK (GPLv2 with Classpath Exception). The LWJGL 3.4.3 runtime bundle also ships official LWJGL jars (BSD-3-Clause), SPIRV-Cross (Apache-2.0) and libffi (MIT).
+The AAR contains the Android bridge, the Rust engine and the optimizer agent. Hosts obtain game runtimes separately. Release builds and `:opencore:check` run `python scripts/audit_licenses.py` in the Git checkout to check the lockfile metadata and `assets/opencore/THIRD_PARTY_NOTICES.txt`. After reviewing a dependency change, regenerate the asset with `python scripts/audit_licenses.py --write`. The source marker check cannot establish the provenance of every line.
+
+A runtime can include OpenJDK (GPLv2 with the Classpath Exception where designated), MobileGlues (LGPL-2.1), OpenAL Soft (LGPL), JNA (Apache-2.0 or LGPL), LWJGL (BSD-3-Clause) and other native libraries. An Android pack may modify the desktop Java bindings. Check the actual build, license files, source availability and replacement mechanism before distributing it. The host controls its mirrors and local catalog.
 
 ## License
 

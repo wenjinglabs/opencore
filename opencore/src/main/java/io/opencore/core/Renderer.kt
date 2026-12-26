@@ -32,6 +32,21 @@ data class RendererMetadata(
  * [RuntimePacks]); the AAR itself bundles none of them.
  */
 sealed interface Renderer {
+    /** Stable key for a host preference or game process handoff. */
+    val key: String
+        get() = if (this is Custom) id else builtIns.entries.first { it.value == this }.key
+
+    companion object {
+        private val builtIns by lazy {
+            mapOf(
+                "mobileglues" to MobileGlues, "gl4es" to Gl4es, "angle" to Angle,
+                "zink" to Zink, "turnip" to Turnip,
+            )
+        }
+
+        /** Custom ids retain their case. Supply custom metadata separately. */
+        fun fromKey(key: String): Renderer = builtIns[key.lowercase()] ?: Custom(key)
+    }
 
     /** MobileGlues (GLES/Vulkan translation). */
     data object MobileGlues : Renderer

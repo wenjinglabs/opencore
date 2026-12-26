@@ -1,7 +1,14 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.provider.Property
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.bundling.Jar
@@ -19,6 +26,59 @@ version = "1.0.0"
 // Local dev builds may include x86_64 (for native x86_64 emulators) with
 // -PopencoreDevX64=true. Release publication stays arm64-v8a only by default.
 val includeDevX64 = providers.gradleProperty("opencoreDevX64").orNull?.toBoolean() ?: false
+
+// Generate JNI inputs under build/. A stale manual copy in src/main/jniLibs
+// must never shadow a newer engine or enter a published AAR.
+abstract class BuildRustAndroid @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:InputFiles abstract val sources: ConfigurableFileCollection
+    @get:Input abstract val x64: Property<Boolean>
+    @get:Input abstract val ndkRevision: Property<String>
+    @get:Internal abstract val ndk: DirectoryProperty
+    @get:Internal abstract val workspace: DirectoryProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun build() {
+        val targets = if (x64.get()) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a")
+        val output = outputDir.get().asFile
+        exec.exec {
+            workingDir(workspace.get().asFile)
+            environment("ANDROID_NDK_HOME", ndk.get().asFile.absolutePath)
+            commandLine(listOf("cargo", "ndk") + targets.flatMap { listOf("-t", it) } +
+                listOf("-P", "29", "-o", output.absolutePath, "build", "--locked", "--release", "-p", "opencore-ffi"))
+        }
+        for (abi in targets) check(output.resolve("$abi/libopencore.so").length() > 0)
+    }
+}
+
+val engineNdk = "27.0.12077973"
+val rustAndroid = tasks.register<BuildRustAndroid>("buildRustAndroid") {
+    val rust = rootProject.layout.projectDirectory.dir("rust")
+    workspace.set(rust)
+    sources.from(rust.asFileTree.matching {
+        include("Cargo.lock", "**/Cargo.toml", "**/*.rs", "**/.cargo/config.toml", "**/src/**")
+        exclude("target/**")
+    })
+    x64.set(includeDevX64)
+    ndkRevision.set(engineNdk)
+    ndk.set(androidComponents.sdkComponents.ndkDirectory)
+    outputDir.set(layout.buildDirectory.dir("generated/rustJni/" + if (includeDevX64) "dev" else "arm64"))
+}
+
+// Check the actual checkout before creating a release. The scanner discovers
+// new and untracked source files, so this task must not reuse cached results.
+val verifyCoreLicenses = tasks.register<Exec>("verifyCoreLicenses") {
+    group = "verification"
+    description = "Validate the workspace licenses, bundled notices and source markers."
+    val python = providers.gradleProperty("opencorePython")
+        .orElse(if (File.separatorChar == '\\') "python" else "python3")
+    workingDir(rootProject.projectDir)
+    commandLine(python.get(), "-B", "scripts/audit_licenses.py")
+}
+
+tasks.matching { it.name == "preReleaseBuild" || it.name == "check" }.configureEach {
+    dependsOn(verifyCoreLicenses)
+}
 
 // Bundle the pure-Java optimization agent as an asset; the JVM game process
 // needs a real jar path for -javaagent, not Android dex classes.
@@ -44,6 +104,7 @@ val syncOptimizerAsset = tasks.register<SyncOptimizerAgentJar>("syncOptimizerAge
 
 androidComponents {
     onVariants { variant ->
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(rustAndroid, BuildRustAndroid::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(
             syncOptimizerAsset,
             SyncOptimizerAgentJar::outputDir,
@@ -54,7 +115,9 @@ androidComponents {
 android {
     namespace = "io.opencore.core"
     compileSdk = 37
-    ndkVersion = "27.0.12077973"
+    ndkVersion = engineNdk
+    val androidSources: NamedDomainObjectCollection<out com.android.build.api.dsl.AndroidSourceSet> = sourceSets
+    androidSources.getByName("main").jniLibs.directories.clear()
 
     defaultConfig {
         minSdk = 29

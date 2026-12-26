@@ -31,25 +31,12 @@ import io.opencore.core.ModLoader
 import io.opencore.core.OpenCore
 import io.opencore.core.OptimizerConfig
 import io.opencore.core.OptimizerProfile
+import io.opencore.core.MinecraftRelease
 import io.opencore.core.Renderer
 import io.opencore.core.RuntimePacks
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private fun mcVersionAtLeast(version: String, threshold: String): Boolean {
-        fun parts(value: String) = value
-            .substringBefore('-').substringBefore('+').split('.')
-            .map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
-        val left = parts(version)
-        val right = parts(threshold)
-        for (index in 0 until maxOf(left.size, right.size)) {
-            val a = left.getOrElse(index) { 0 }
-            val b = right.getOrElse(index) { 0 }
-            if (a != b) return a > b
-        }
-        return true
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableCutoutFullscreen(this)
@@ -83,23 +70,7 @@ class MainActivity : ComponentActivity() {
                     selected
                 }
                 report("renderer ready: $resolved")
-                val java = when {
-                    mcVersionAtLeast(mcVersion, "26.1") -> RuntimePacks.PackId.JRE_25
-                    mcVersionAtLeast(mcVersion, "1.20.5") -> RuntimePacks.PackId.JRE_21
-                    else -> RuntimePacks.PackId.JRE_17
-                }
-                val lwjgl = when {
-                    mcVersionAtLeast(mcVersion, "26.3") -> RuntimePacks.PackId.LWJGL_3_4_3
-                    mcVersionAtLeast(mcVersion, "26.1") -> RuntimePacks.PackId.LWJGL_3_4
-                    else -> RuntimePacks.PackId.LWJGL_3_3
-                }
-                val packs = listOf(
-                    java,
-                    lwjgl,
-                    RuntimePacks.PackId.OPENAL,
-                    RuntimePacks.PackId.JNA,
-                    RuntimePacks.PackId.LIBJSOUND,
-                )
+                val packs = MinecraftRelease.parse(mcVersion).requiredPacks
                 for (pack in packs) {
                     report("prefetching $pack...")
                     core.runtimePacks.prefetch(pack)

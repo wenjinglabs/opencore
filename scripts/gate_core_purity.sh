@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # opencore 门禁脚本（本地执行，ADR-9）：
 #   1. :opencore Kotlin 壳纯净度（零 UI / 零重型 JVM 依赖 / 仅 arm64-v8a / minSdk 29 / < 1500 行）
-#   2. Apache-2.0 净室合规（LICENSE、workspace license、cargo metadata 全依赖零 GPL/AGPL/LGPL）
+#   2. Apache-2.0 净室合规（LICENSE、workspace license、cargo metadata 许可证逐项核对）
 #   3. Rust workspace 的 fmt / clippy / test
 set -euo pipefail
 
@@ -131,28 +131,11 @@ else
     if [ -z "$PYTHON_BIN" ]; then
       fail_gate "python not found in PATH for Rust license audit"
     else
-      if ! cargo metadata --manifest-path "$RUST_MANIFEST" --format-version 1 --locked | "$PYTHON_BIN" -c '
-import json, re, sys
-meta = json.load(sys.stdin)
-copyleft = re.compile(r"\b(A?L?GPL|SSPL|EUPL|CC-BY-SA|MPL)\b", re.I)
-bad = []
-for p in meta.get("packages", []):
-    lic = (p.get("license") or "").strip()
-    if not lic:
-        # Allow license-file only if explicitly reviewed; reject unknown by default.
-        if not p.get("license_file"):
-            bad.append((p["name"], p["version"], "<missing>"))
-        continue
-    # SPDX OR expressions: pass if at least one OR branch has no copyleft token.
-    branches = [b.strip() for b in re.split(r"\bOR\b", lic)]
-    if not any(not copyleft.search(b) for b in branches):
-        bad.append((p["name"], p["version"], lic))
-if bad:
-    for item in bad:
-        print(f"Forbidden copyleft/unknown crate license: {item[0]} {item[1]} -> {item[2]}", file=sys.stderr)
-    sys.exit(1)
-'; then
-        fail_gate "Rust dependency graph contains forbidden copyleft/unknown license (Apache-2.0 clean-room policy)"
+      if ! "$PYTHON_BIN" -B "$ROOT/scripts/test_audit_licenses.py"; then
+        fail_gate "License audit self-tests failed"
+      fi
+      if ! "$PYTHON_BIN" "$ROOT/scripts/audit_licenses.py"; then
+        fail_gate "Review dependency licenses, source markers and packaged notices"
       fi
     fi
     if ! cargo fmt --manifest-path "$RUST_MANIFEST" --all --check; then

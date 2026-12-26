@@ -155,10 +155,10 @@ static void *open_first(const char *const *paths, int count) {
     return NULL;
 }
 
-static void preload_optional(const char *jre_home, const char *rel_path) {
+static void *preload_optional(const char *jre_home, const char *rel_path) {
     char full[1200];
     snprintf(full, sizeof(full), "%s/%s", jre_home, rel_path);
-    (void)dlopen(full, RTLD_LAZY | RTLD_GLOBAL);
+    return dlopen(full, RTLD_LAZY | RTLD_GLOBAL);
 }
 
 static void preload_from_ld_path(const char *ld_path, const char *soname) {
@@ -222,26 +222,31 @@ static void preload_jre_and_runtime_libraries(const char *jre_home) {
     const char *ld_path = getenv("LD_LIBRARY_PATH");
     preload_from_ld_path(ld_path, "libc++_shared.so");
     preload_from_ld_path(ld_path, "libopenal.so");
-    preload_from_ld_path(ld_path, "libjsound.so");
+    /* Prefer Java Sound from the same JRE. Older split packs need a fallback. */
+    if (preload_optional(jre_home, "lib/libjsound.so") == NULL) {
+        preload_from_ld_path(ld_path, "libjsound.so");
+    }
     preload_from_ld_path(ld_path, "libjnidispatch.so");
     /* Do NOT preload renderer .so (e.g. libgl4es_114.so) before an EGLContext
      * exists; LWJGL loads it on the render thread after eglMakeCurrent. */
 }
 
-static int is_binary_translated_abi(void) {
+enum NativeBridge { BRIDGE_NONE, BRIDGE_HOUDINI, BRIDGE_OTHER };
+
+static enum NativeBridge native_bridge(void) {
 #if defined(__aarch64__)
-    char bridge[PROP_VALUE_MAX];
-    memset(bridge, 0, sizeof(bridge));
-    if (__system_property_get("ro.dalvik.vm.native.bridge", bridge) <= 0) {
-        return 0;
+    char bridge[PROP_VALUE_MAX] = {0};
+    if (__system_property_get("ro.dalvik.vm.native.bridge", bridge) > 0 &&
+        bridge[0] != '\0' && strcmp(bridge, "0") != 0) {
+        return strstr(bridge, "houdini") ? BRIDGE_HOUDINI : BRIDGE_OTHER;
     }
-    return bridge[0] != '\0' && strcmp(bridge, "0") != 0;
-#else
-    /* Native x86_64 builds run directly on x86_64 hosts/emulators even when
-     * the device advertises an arm64 translation bridge for arm64 APKs. */
-    return 0;
 #endif
+    /* A native x86_64 build may run on a host advertising an ARM bridge. */
+    return BRIDGE_NONE;
 }
+
+static const char process_mode[] = "-Djdk.lang.Process.launchMechanism";
+static const char houdini_process_option[] = "-Djdk.lang.Process.launchMechanism=FORK";
 
 static void describe_java_exception(JNIEnv *jvm_env) {
     jthrowable ex = (*jvm_env)->ExceptionOccurred(jvm_env);
@@ -546,6 +551,7 @@ static jint launch_game_jvm(
     int has_unlock_diag = 0;
     int has_implicit_null = 0;
     int has_xint = 0;
+    int has_process_mode = 0;
     int has_win_width = 0;
     int has_win_height = 0;
     for (jsize i = 0; i < raw_jvm_count; i++) {
@@ -566,6 +572,10 @@ static jint launch_game_jvm(
         if (strstr(raw_jvm[i], "UnlockDiagnosticVMOptions") != NULL) has_unlock_diag = 1;
         if (strstr(raw_jvm[i], "ImplicitNullChecks") != NULL) has_implicit_null = 1;
         if (strcmp(raw_jvm[i], "-Xint") == 0) has_xint = 1;
+        if (strncmp(raw_jvm[i], process_mode, sizeof(process_mode) - 1) == 0 &&
+            (raw_jvm[i][sizeof(process_mode) - 1] == '=' || raw_jvm[i][sizeof(process_mode) - 1] == '\0')) {
+            has_process_mode = 1;
+        }
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowWidth=", 23) == 0) has_win_width = 1;
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowHeight=", 24) == 0) has_win_height = 1;
         owned_opts[opt_count] = strdup(raw_jvm[i]);
@@ -599,7 +609,8 @@ static jint launch_game_jvm(
         options[opt_count].optionString = owned_opts[opt_count];
         opt_count++;
     }
-    if (is_binary_translated_abi()) {
+    enum NativeBridge bridge = native_bridge();
+    if (bridge != BRIDGE_NONE) {
         /*
          * Binary translators (e.g. Houdini / libndk_translation on x86_64)
          * report zva_length == 0 (aborting in MacroAssembler::zero_blocks) and
@@ -618,6 +629,14 @@ static jint launch_game_jvm(
         }
         if (!has_block_zeroing) {
             owned_opts[opt_count] = strdup("-XX:-UseBlockZeroing");
+            options[opt_count].optionString = owned_opts[opt_count];
+            opt_count++;
+        }
+        /* Under Houdini the translated jspawnhelper aborts in Android fdsan.
+         * Using the JDK's fork mode also avoids subsequent SIGSEGV exits
+         * on the game's download threads. Respect explicit host settings. */
+        if (bridge == BRIDGE_HOUDINI && !has_process_mode) {
+            owned_opts[opt_count] = strdup(houdini_process_option);
             options[opt_count].optionString = owned_opts[opt_count];
             opt_count++;
         }
@@ -1020,7 +1039,8 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeRunProcessors(
     owned_opts[opt_count] = strdup(home_buf);
     options[opt_count].optionString = owned_opts[opt_count];
     opt_count++;
-    if (is_binary_translated_abi()) {
+    enum NativeBridge bridge = native_bridge();
+    if (bridge != BRIDGE_NONE) {
         owned_opts[opt_count] = strdup("-XX:+UnlockDiagnosticVMOptions");
         options[opt_count].optionString = owned_opts[opt_count];
         opt_count++;
@@ -1030,6 +1050,11 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeRunProcessors(
         owned_opts[opt_count] = strdup("-XX:-UseBlockZeroing");
         options[opt_count].optionString = owned_opts[opt_count];
         opt_count++;
+        if (bridge == BRIDGE_HOUDINI) {
+            owned_opts[opt_count] = strdup(houdini_process_option);
+            options[opt_count].optionString = owned_opts[opt_count];
+            opt_count++;
+        }
     }
 
     int saved_out = dup(STDOUT_FILENO);

@@ -14,6 +14,18 @@ static JavaVM *g_vm = NULL;
 static jclass g_native_class = NULL;
 static jmethodID g_on_log = NULL;
 
+/* A translated ARM process can run on a device preferring x86_64. */
+JNIEXPORT jstring JNICALL Java_io_opencore_core_Native_nativeAbi(JNIEnv *env, jobject instance) {
+    (void)instance;
+#if defined(__aarch64__)
+    return (*env)->NewStringUTF(env, "arm64-v8a");
+#elif defined(__x86_64__)
+    return (*env)->NewStringUTF(env, "x86_64");
+#else
+#error Unsupported OpenCore Android ABI
+#endif
+}
+
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     if (g_vm != NULL) {

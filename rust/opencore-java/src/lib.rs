@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 
 pub fn default_java_major(mc_version: &str) -> Option<u32> {
-    let mut parts = mc_version.split('.');
+    let release = mc_version.split(['-', '+']).next()?;
+    let mut parts = release.split('.');
     let major: u32 = parts.next()?.parse().ok()?;
     if major > 1 {
         return Some(25);
@@ -67,4 +68,24 @@ pub fn discover_extracted_java(
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::default_java_major;
+
+    #[test]
+    fn release_qualifiers_do_not_change_java_selection() {
+        for (release, expected) in [
+            ("1.20.4+build", 17),
+            ("1.20.5-rc1", 21),
+            ("1.20.10", 21),
+            ("1.21-pre2", 21),
+            ("26.1-snapshot-2", 25),
+            ("26.3+test", 25),
+        ] {
+            assert_eq!(default_java_major(release), Some(expected), "{release}");
+        }
+        assert_eq!(default_java_major("unknown"), None);
+    }
 }

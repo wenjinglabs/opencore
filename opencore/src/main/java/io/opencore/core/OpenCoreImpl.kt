@@ -383,17 +383,11 @@ private class LaunchHandleImpl(
     private suspend fun run() {
         try {
             val account = config.account
-            val rendererKey = when (val r = config.renderer) {
-                Renderer.Gl4es -> "gl4es"
-                Renderer.MobileGlues -> "mobileglues"
-                Renderer.Angle -> "angle"
-                Renderer.Zink -> "zink"
-                Renderer.Turnip -> "turnip"
-                is Renderer.Custom -> r.id
-            }
+            val rendererKey = config.renderer.key
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
             val extraJvmArgs = mergeOptimizerAndHostArgs(config, context).toMutableList()
-            if (Build.SUPPORTED_ABIS.firstOrNull() == "x86_64" &&
+            val platformAbi = Native.nativeAbi()
+            if (platformAbi == "x86_64" &&
                 (config.renderer == Renderer.MobileGlues || config.renderer == Renderer.Gl4es) &&
                 File("/system/lib64/libfastpipe.so").exists() &&
                 extraJvmArgs.none { it.startsWith("-Dorg.lwjgl.opengl.libname=") }
@@ -422,7 +416,7 @@ private class LaunchHandleImpl(
                     "nativeLibraryDir" to Json.str(context.applicationInfo.nativeLibraryDir),
                     "renderer" to Json.str(rendererKey),
                     "rendererMetadata" to rendererMetadataJson(optimizerRequested),
-                    "platformAbi" to Json.str(Build.SUPPORTED_ABIS.firstOrNull() ?: ""),
+                    "platformAbi" to Json.str(platformAbi),
                     "androidApi" to Build.VERSION.SDK_INT.toString(),
                     "allowRendererFallback" to (if (config.allowRendererFallback) "true" else "false"),
                     "extraJvmArgs" to Json.array(extraJvmArgs),
