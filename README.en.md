@@ -12,7 +12,7 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
 [![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-92%20passing-brightgreen)](#build--test)
+[![Tests](https://img.shields.io/badge/tests-106%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -70,7 +70,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,386 LOC)
+:opencore (Kotlin API shell, 1,458 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -108,8 +108,8 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 | Metric | Value |
 |---|---|
 | `:opencore` release AAR (`arm64-v8a`) | **1.77 MiB** (`1,852,707` bytes) |
-| `:opencore` Kotlin shell | **1,386** lines (budget `< 1,500`) |
-| Rust core tests | **95** passing |
+| `:opencore` Kotlin shell | **1,458** lines (budget `< 1,500`) |
+| Rust core tests | **106** passing |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |
@@ -162,8 +162,10 @@ Local `x86_64` emulator builds (release stays `arm64-v8a` only):
 
 ```bash
 rustup target add x86_64-linux-android
-./gradlew -PopencoreDevX64=true :sample:assembleDebug :opencore:assembleRelease
+./gradlew -PopencoreDevX64Only=true :sample:assembleDebug :opencore:assembleRelease
 ```
+
+For local dual-ABI builds, use `-PopencoreDevX64=true`. See the [transfer and native checks](docs/ARCHITECTURE.md#x86_64-performance-checks).
 
 ### Running the sample
 

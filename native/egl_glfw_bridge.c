@@ -16,7 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <unistd.h>
 
 #define TAG "opencore-egl"
 #define FRAME_STATS_WINDOW 300
@@ -249,9 +248,9 @@ int opencore_egl_init(void) {
     return 1;
 }
 
-static void bind_window_surface(OcEglContext *ctx) {
+static int bind_window_surface(OcEglContext *ctx) {
     if (ctx == NULL || !ctx->is_main || g_display == EGL_NO_DISPLAY || g_config == NULL) {
-        return;
+        return 0;
     }
     unsigned long long gen = 0;
     int w = 0;
@@ -263,11 +262,11 @@ static void bind_window_surface(OcEglContext *ctx) {
             ctx->is_pbuffer = 1;
             ctx->bound_gen = gen;
         }
-        return;
+        return 0;
     }
     if (ctx->surface != EGL_NO_SURFACE && !ctx->is_pbuffer && ctx->bound_gen == gen) {
         opencore_surface_release(win);
-        return;
+        return 1;
     }
 
     if (ctx->surface != EGL_NO_SURFACE) {
@@ -294,7 +293,7 @@ static void bind_window_surface(OcEglContext *ctx) {
         ctx->surface = create_pbuffer_surface(g_display, g_config, w > 0 ? w : 1280, h > 0 ? h : 720);
         ctx->is_pbuffer = 1;
         ctx->bound_gen = gen;
-        return;
+        return ctx->surface != EGL_NO_SURFACE;
     }
     ctx->surface = surf;
     ctx->bound_window = win;
@@ -304,6 +303,7 @@ static void bind_window_surface(OcEglContext *ctx) {
         ANDROID_LOG_INFO, TAG,
         "bound EGLWindowSurface (%dx%d buffer, scale %.2f)",
         w, h, opencore_surface_render_scale());
+    return 1;
 }
 
 void *opencore_egl_create_context(void *share_ctx) {
@@ -313,9 +313,7 @@ void *opencore_egl_create_context(void *share_ctx) {
 
     /* Wait briefly for Compose SurfaceView to attach on cold launch. */
     if (share_ctx == NULL) {
-        for (int tries = 0; tries < 150 && opencore_surface_window() == NULL; tries++) {
-            usleep(20000);
-        }
+        opencore_surface_wait(3000);
     }
 
     EGLContext share = share_ctx != NULL ? ((OcEglContext *)share_ctx)->context : EGL_NO_CONTEXT;
@@ -384,17 +382,18 @@ void opencore_egl_swap_buffers(void *handle) {
     }
     OcEglContext *ctx = (OcEglContext *)handle;
     if (ctx->is_main) {
-        /* A detached SurfaceView leaves the previous EGL surface invalid.
-         * Keep the context alive, but do not swap a destroyed native window.
-         * Poll at a low rate so the game can still process quit requests. */
-        if (opencore_surface_window() == NULL) {
-            usleep(100000);
-            return;
-        }
-        unsigned long long prev_gen = ctx->bound_gen;
-        bind_window_surface(ctx);
-        if (ctx->bound_gen != prev_gen && t_current_ctx == ctx) {
-            eglMakeCurrent(g_display, ctx->surface, ctx->surface, ctx->context);
+        /* Wake immediately on attach, but keep the background wait bounded
+         * so the game can process quit requests while the surface is absent. */
+        unsigned long long gen = opencore_surface_wait(100);
+        if (gen == 0) return;
+        if (ctx->bound_gen != gen || ctx->is_pbuffer || ctx->surface == EGL_NO_SURFACE) {
+            if (!bind_window_surface(ctx)) return;
+            if (t_current_ctx == ctx &&
+                !eglMakeCurrent(g_display, ctx->surface, ctx->surface, ctx->context)) {
+                ctx->bound_gen = 0; /* Retry on the next swap. */
+                __android_log_print(ANDROID_LOG_WARN, TAG, "rebind failed: 0x%x", eglGetError());
+                return;
+            }
         }
     }
     if (ctx->surface != EGL_NO_SURFACE) {

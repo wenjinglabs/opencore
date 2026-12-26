@@ -94,6 +94,11 @@ private class InstallerImpl(private val context: Context, private val packs: Run
 
     override fun installModpack(mrpack: File): Flow<InstallEvent> = prepare("", mrpack)
 
+    override fun installModpack(mrpack: File, instanceId: String): Flow<InstallEvent> {
+        require(instanceId.isNotBlank())
+        return prepare(instanceId, mrpack)
+    }
+
     private fun prepare(payload: String, archive: File?): Flow<InstallEvent> = channelFlow {
         val phase = if (archive == null) InstallEvent.Phase.LIBRARIES else InstallEvent.Phase.MODPACK
         if (archive == null) send(InstallEvent.Progress(InstallEvent.Phase.MANIFEST, null, 0, null))
@@ -474,20 +479,7 @@ private class LaunchHandleImpl(
         if (host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }) {
             return host
         }
-        val filtered = Optimizer.jvmArgs(context, optimizer).filterNot { arg ->
-            if (arg.startsWith("-javaagent:")) {
-                return@filterNot false
-            }
-            val key = arg.substringBefore('=')
-            host.any { existing ->
-                if (key.startsWith("-XX:+Use") && key.endsWith("GC")) {
-                    existing.startsWith("-XX:+Use") && existing.endsWith("GC")
-                } else {
-                    existing == key || existing.startsWith("$key=")
-                }
-            }
-        }
-        return filtered + host
+        return Optimizer.merge(Optimizer.jvmArgs(context, optimizer), host)
     }
 
     private fun decodePlan(values: Array<String>): DecodedPlan {

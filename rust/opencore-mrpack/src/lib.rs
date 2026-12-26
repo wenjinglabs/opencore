@@ -172,7 +172,7 @@ impl MrpackIndex {
 
         let mut files = Vec::new();
         let mut seen = HashSet::new();
-        for file in raw.files {
+        for mut file in raw.files {
             if file.env.as_ref().and_then(|env| env.client.as_deref()) == Some("unsupported") {
                 continue;
             }
@@ -201,16 +201,14 @@ impl MrpackIndex {
             }
             let sha1 = file
                 .hashes
-                .get("sha1")
-                .cloned()
+                .remove("sha1")
                 .filter(|value| !value.is_empty())
                 .ok_or_else(|| {
                     MrpackError::Invalid(format!("missing sha1 hash for {}", file.path))
                 })?;
             let sha512 = file
                 .hashes
-                .get("sha512")
-                .cloned()
+                .remove("sha512")
                 .filter(|value| !value.is_empty());
             files.push(MrpackFile {
                 path,
@@ -236,6 +234,25 @@ impl MrpackIndex {
         self.files
             .iter()
             .map(|file| file.download_request(instance_dir))
+            .collect()
+    }
+
+    /// Plan a repair in manifest order. Consume the index so each missing
+    /// file's mirrors and hashes can be moved directly to its download job.
+    pub fn into_missing_requests(self, instance_dir: &Path) -> Vec<DownloadRequest> {
+        self.files
+            .into_iter()
+            .filter_map(|file| {
+                let destination = instance_dir.join(&file.path);
+                if file_matches_local(&destination, &file) {
+                    return None;
+                }
+                let mut request =
+                    DownloadRequest::new(destination, file.downloads).with_sha1(file.sha1);
+                request.expected_sha512 = file.sha512;
+                request.expected_size = file.size;
+                Some(request)
+            })
             .collect()
     }
 
@@ -278,52 +295,78 @@ fn is_allowed_mrpack_download_url(url: &str) -> bool {
 }
 
 fn file_matches_local(path: &Path, file: &MrpackFile) -> bool {
-    if let Some(expected_size) = file.size {
-        match std::fs::metadata(path) {
-            Ok(meta) if meta.is_file() && meta.len() == expected_size => {}
-            _ => return false,
+    let Ok(input) = File::open(path) else {
+        return false;
+    };
+    if let Some(size) = file.size {
+        if !input
+            .metadata()
+            .is_ok_and(|m| m.is_file() && m.len() == size)
+        {
+            return false;
         }
     }
-    match sha1_file_hex(path) {
-        Ok(actual) if actual.eq_ignore_ascii_case(&file.sha1) => {}
-        _ => return false,
-    }
-    if let Some(expected_sha512) = &file.sha512 {
-        match sha512_file_hex(path) {
-            Ok(actual) if actual.eq_ignore_ascii_case(expected_sha512) => {}
-            _ => return false,
+    let mut sha1 = Sha1::new();
+    let mut sha512 = file.sha512.as_ref().map(|_| Sha512::new());
+    let read = read_blocks(input, |bytes| {
+        sha1.update(bytes);
+        if let Some(extra) = &mut sha512 {
+            extra.update(bytes);
         }
+        Ok(())
+    });
+    read.is_ok_and(|n| file.size.is_none_or(|size| size == n))
+        && hex_lower(&sha1.finalize()).eq_ignore_ascii_case(&file.sha1)
+        && sha512
+            .zip(file.sha512.as_ref())
+            .is_none_or(|(extra, expected)| {
+                hex_lower(&extra.finalize()).eq_ignore_ascii_case(expected)
+            })
+}
+
+fn read_blocks(
+    mut input: impl Read,
+    mut consume: impl FnMut(&[u8]) -> io::Result<()>,
+) -> io::Result<u64> {
+    let mut buffer = [0u8; 64 * 1024];
+    let mut total = 0;
+    loop {
+        let read = match input.read(&mut buffer) {
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            other => other?,
+        };
+        if read == 0 {
+            return Ok(total);
+        }
+        consume(&buffer[..read])?;
+        total += read as u64;
     }
-    true
+}
+
+/// Copy a stream while computing the SHA-1 of the bytes written.
+/// The caller owns the destination and decides whether to commit the copy.
+pub fn copy_with_sha1(input: impl Read, mut output: impl io::Write) -> io::Result<(u64, String)> {
+    let mut hasher = Sha1::new();
+    let size = read_blocks(input, |bytes| {
+        output.write_all(bytes)?;
+        hasher.update(bytes);
+        Ok(())
+    })?;
+    Ok((size, hex_lower(&hasher.finalize())))
 }
 
 /// Computes the lowercase hex SHA-1 of a file by streaming it.
 pub fn sha1_file_hex(path: &Path) -> Result<String, MrpackError> {
-    let mut file = File::open(path)?;
-    let mut hasher = Sha1::new();
-    let mut buffer = [0u8; 64 * 1024];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex_lower(&hasher.finalize()))
+    Ok(copy_with_sha1(File::open(path)?, io::sink())?.1)
 }
 
 /// Computes the lowercase hex SHA-512 of a file by streaming it.
 pub fn sha512_file_hex(path: &Path) -> Result<String, MrpackError> {
-    let mut file = File::open(path)?;
     let mut hasher = Sha512::new();
-    let mut buffer = [0u8; 64 * 1024];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
+    read_blocks(File::open(path)?, |bytes| {
+        hasher.update(bytes);
+        Ok(())
+    })?;
     Ok(hex_lower(&hasher.finalize()))
 }
 
@@ -433,6 +476,36 @@ mod tests {
     }
 
     #[test]
+    fn repair_moves_missing_files_and_preserves_order_and_both_hashes() {
+        let dir = TestDir::new();
+        let mut index = MrpackIndex::parse(INDEX).unwrap();
+        let mut valid = index.files[0].clone();
+        valid.path = PathBuf::from("ok.jar");
+        valid.size = Some(4);
+        valid.sha1 = sha1_hex(b"good");
+        valid.sha512 = Some(hex_lower(&Sha512::digest(b"good")));
+        fs::write(dir.root.join(&valid.path), b"good").unwrap();
+        let mut bad = valid.clone();
+        bad.path = PathBuf::from("bad.jar");
+        bad.sha512 = Some("0".repeat(128));
+        fs::write(dir.root.join(&bad.path), b"good").unwrap();
+        index.files.push(valid);
+        index.files.push(bad);
+        let mirror = index.files[0].downloads[0].as_ptr();
+        let expected = index.download_requests(&dir.root);
+        let planned = index.into_missing_requests(&dir.root);
+        assert_eq!(planned.len(), 2);
+        assert_eq!(planned[0].sources[0].as_ptr(), mirror);
+        for (actual, target) in planned.iter().zip([&expected[0], &expected[2]]) {
+            assert_eq!(actual.destination, target.destination);
+            assert_eq!(actual.sources, target.sources);
+            assert_eq!(actual.expected_sha1, target.expected_sha1);
+            assert_eq!(actual.expected_sha512, target.expected_sha512);
+            assert_eq!(actual.expected_size, target.expected_size);
+        }
+    }
+
+    #[test]
     fn verifies_existing_mrpack_files_by_sha1() {
         let dir = TestDir::new();
         let payload = b"mod bytes";
@@ -494,6 +567,39 @@ mod tests {
             sha512_file_hex(&instance.join("mods/a.jar")).unwrap().len(),
             128
         );
+    }
+
+    #[test]
+    fn verifies_both_digests_on_multiblock_files_and_rejects_any_change() {
+        let dir = TestDir::new();
+        let bytes: Vec<_> = (0..162_737).map(|i| (i % 251) as u8).collect();
+        let path = dir.root.join("shared.jar");
+        std::fs::write(&path, &bytes).unwrap();
+        let mut file = MrpackFile {
+            path: "shared.jar".into(),
+            sha1: sha1_hex(&bytes).to_uppercase(),
+            sha512: Some(hex_lower(&Sha512::digest(&bytes)).to_uppercase()),
+            downloads: vec![],
+            size: Some(bytes.len() as u64),
+        };
+        assert!(file_matches_local(&path, &file));
+        file.size = Some(1);
+        assert!(!file_matches_local(&path, &file));
+        file.size = None;
+        assert!(file_matches_local(&path, &file));
+        file.sha1 = "0".repeat(40);
+        assert!(!file_matches_local(&path, &file));
+    }
+
+    #[test]
+    fn copy_hash_only_succeeds_for_a_complete_write() {
+        let input = vec![23; 150_000];
+        let mut small_sink = [0; 100];
+        assert!(copy_with_sha1(input.as_slice(), &mut small_sink[..]).is_err());
+        let mut sink = Vec::new();
+        let result = copy_with_sha1(input.as_slice(), &mut sink).unwrap();
+        assert_eq!(sink, input);
+        assert_eq!(result, (input.len() as u64, sha1_hex(&input)));
     }
 
     #[test]

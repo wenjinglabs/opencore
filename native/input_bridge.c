@@ -8,6 +8,8 @@
 #include <pthread.h>
 
 #define OC_INPUT_CAPACITY 256
+/* Stay within one consumer poll after a burst without changing normal gestures. */
+#define OC_MOTION_BACKLOG 32
 
 static OcInputEvent g_events[OC_INPUT_CAPACITY];
 static int g_head = 0;
@@ -15,9 +17,27 @@ static int g_tail = 0;
 static int g_count = 0;
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
+/* A relative turn accumulates while an absolute move replaces the last
+ * coordinate. Never merge across an input boundary (press, key, text, up). */
+static int merge_motion(OcInputEvent event) {
+    if (g_count < OC_MOTION_BACKLOG) return 0;
+    OcInputEvent *last = &g_events[(g_tail + OC_INPUT_CAPACITY - 1) % OC_INPUT_CAPACITY];
+    if (event.kind != last->kind) return 0;
+    if (event.kind == OC_INPUT_LOOK) {
+        last->x += event.x;
+        last->y += event.y;
+        return 1;
+    }
+    if (event.kind == 2 && event.action == 2 && last->action == 2) {
+        *last = event;
+        return 1;
+    }
+    return 0;
+}
+
 static int push_event(OcInputEvent event) {
     pthread_mutex_lock(&g_lock);
-    if (g_count < OC_INPUT_CAPACITY) {
+    if (!merge_motion(event) && g_count < OC_INPUT_CAPACITY) {
         g_events[g_tail] = event;
         g_tail = (g_tail + 1) % OC_INPUT_CAPACITY;
         g_count++;

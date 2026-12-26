@@ -12,7 +12,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
 [![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-92%20passing-brightgreen)](#构建与测试)
+[![Tests](https://img.shields.io/badge/tests-106%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -70,7 +70,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,386 LOC)
+:opencore (Kotlin API 壳，1,458 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -108,8 +108,8 @@ rust/  (18 个 crate 的 workspace)
 | 指标 | 数值 |
 |---|---|
 | `:opencore` release AAR（`arm64-v8a`） | **1.77 MiB**（`1,852,707` 字节） |
-| `:opencore` Kotlin 壳 | **1,386** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **95** 条全部通过 |
+| `:opencore` Kotlin 壳 | **1,458** 行（预算 `< 1,500`） |
+| Rust 核心测试 | **106** 条全部通过 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
@@ -162,8 +162,10 @@ bash scripts/gate_core_purity.sh
 
 ```bash
 rustup target add x86_64-linux-android
-./gradlew -PopencoreDevX64=true :sample:assembleDebug :opencore:assembleRelease
+./gradlew -PopencoreDevX64Only=true :sample:assembleDebug :opencore:assembleRelease
 ```
+
+上面的命令只构建 x86_64。本地双架构构建可用 `-PopencoreDevX64=true`。详见[下载和原生性能验证](docs/ARCHITECTURE.md#x86_64-performance-checks)。
 
 ### 运行 sample
 

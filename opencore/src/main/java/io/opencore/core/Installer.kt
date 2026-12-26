@@ -17,6 +17,10 @@ interface Installer {
     /** Installs a Modrinth modpack (`.mrpack`) into an isolated instance directory. */
     fun installModpack(mrpack: File): Flow<InstallEvent>
 
+    /** Uses a host-selected instance ID without changing the archive or its pack name. */
+    fun installModpack(mrpack: File, instanceId: String): Flow<InstallEvent> =
+        throw UnsupportedOperationException("Custom instance IDs are not supported by this installer")
+
     fun listInstalled(): List<InstalledVersion>
 
     fun remove(versionId: String)

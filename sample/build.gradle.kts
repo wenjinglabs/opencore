@@ -28,6 +28,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+        if (providers.gradleProperty("opencoreDevX64Only").orNull.toBoolean()) {
+            ndk { abiFilters += "x86_64" }
+        }
         buildConfigField("String", "RUNTIME_MANIFEST_URL", "\"$runtimeManifestUrl\"")
     }
     buildTypes {

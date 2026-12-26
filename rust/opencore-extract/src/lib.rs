@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 use std::fs::{self, File};
-use std::io::{self, BufWriter, Write};
+use std::io::{self, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -473,7 +473,8 @@ pub fn apply_mrpack_overrides(
             .by_index(entry.index)
             .map_err(|err| ExtractError::Archive(err.to_string()))?;
         let mut writer = BufWriter::new(open_entry_file(destination, &entry.path)?);
-        let written = io::copy(&mut source, &mut writer)?;
+        let expected = source.size();
+        let written = copy_override(&mut source, &mut writer, expected)?;
         writer.flush()?;
         drop(writer);
         apply_unix_mode(
@@ -501,6 +502,19 @@ struct ZipEntryMeta {
     is_dir: bool,
     #[allow(dead_code)]
     size: u64,
+}
+
+fn copy_override(
+    source: &mut impl Read,
+    writer: &mut impl Write,
+    expected: u64,
+) -> Result<u64, ExtractError> {
+    let written = io::copy(&mut source.take(expected), writer)?;
+    // Check for an overrun and force the ZIP reader to verify the final CRC.
+    if written != expected || source.read(&mut [0])? != 0 {
+        return Err(ExtractError::Archive("invalid override length".into()));
+    }
+    Ok(written)
 }
 
 fn run_zip_worker(
@@ -974,6 +988,17 @@ mod tests {
         let mut writer = lzma_rust2::XzWriter::new(file, lzma_rust2::XzOptions::default()).unwrap();
         writer.write_all(&tar_bytes).unwrap();
         writer.finish().unwrap();
+    }
+
+    #[test]
+    fn overrides_must_match_declared_length() {
+        for (expected, valid) in [(0, false), (2, false), (3, true), (4, false)] {
+            let mut output = Vec::new();
+            let result = copy_override(&mut &b"abc"[..], &mut output, expected);
+            assert_eq!(result.is_ok(), valid);
+            assert_eq!(output, b"abc"[..(expected as usize).min(3)]);
+        }
+        assert_eq!(copy_override(&mut &b""[..], &mut Vec::new(), 0).unwrap(), 0);
     }
 
     #[test]

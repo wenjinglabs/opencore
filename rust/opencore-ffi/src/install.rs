@@ -2,8 +2,10 @@
 
 use jni::objects::JValue;
 use opencore_engine::{
-    orchestrator::ensure_android_processor_java, DownloadError, OrchestratorError, RuntimeError,
-    SourceFailureKind,
+    orchestrator::{
+        ensure_android_processor_java, resolve_and_install_mrpack_prepare_with_options,
+    },
+    DownloadError, OrchestratorError, RuntimeError, SourceFailureKind,
 };
 use std::path::Path;
 use std::sync::{
@@ -259,7 +261,15 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareSession<'local>
                 parsed.root = root.to_string_lossy().into_owned();
                 resolve_and_install_prepare(&parsed, &downloader).await?
             } else {
-                resolve_and_install_mrpack_prepare(Path::new(&archive), root, &downloader).await?
+                // Archive sessions use the optional payload for the host's instance ID.
+                resolve_and_install_mrpack_prepare_with_options(
+                    Path::new(&archive),
+                    root,
+                    &downloader,
+                    None,
+                    (!request.is_empty()).then_some(request.as_str()),
+                )
+                .await?
             };
             ensure_android_processor_java(&mut prepared, root, &sources, &downloader).await?;
             Ok::<_, OrchestratorError>(prepared)

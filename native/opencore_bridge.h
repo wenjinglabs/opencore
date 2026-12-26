@@ -31,6 +31,7 @@ void opencore_emit_log(const char *line);
 
 /* Thread-safe surface handoff helpers for the render thread / EGL bridge. */
 void *opencore_surface_window(void);
+unsigned long long opencore_surface_wait(int timeout_ms);
 void *opencore_surface_acquire(unsigned long long *gen_out, int *width_out, int *height_out);
 void opencore_surface_release(void *window);
 int opencore_surface_width(void);

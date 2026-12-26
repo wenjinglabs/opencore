@@ -138,7 +138,7 @@ pub async fn ensure_android_processor_java(
 }
 
 fn validate_instance_id(id: &str) -> Result<(), OrchestratorError> {
-    if id.is_empty()
+    if id.trim().is_empty()
         || id == "."
         || id == ".."
         || id.contains('/')
@@ -526,12 +526,10 @@ fn reuse_game_file(file: &PlannedFile, roots: &[PathBuf], dest: &Path) -> bool {
         let Ok(mut copy) = File::create_new(dest) else {
             return false;
         };
-        let copied =
-            File::open(path).and_then(|source| std::io::copy(&mut source.take(size), &mut copy));
+        let copied = File::open(path)
+            .and_then(|source| opencore_mrpack::copy_with_sha1(source.take(size), &mut copy));
         drop(copy);
-        if copied.is_ok_and(|n| n == size)
-            && sha1_file_hex(dest).is_ok_and(|actual| actual.eq_ignore_ascii_case(hash))
-        {
+        if copied.is_ok_and(|(n, actual)| n == size && actual.eq_ignore_ascii_case(hash)) {
             let _ = opencore_download::set_readonly_0444(dest);
             return true;
         }
@@ -588,37 +586,32 @@ async fn install_files(
         .filter_map(|dir| dir.canonicalize().ok())
         .take(12)
         .collect();
-    let mut requests = Vec::with_capacity(plan.files.len());
+    let mut requests = Vec::with_capacity(plan.files.len().min(256));
     let mut skipped_files = 0usize;
     let mut skipped_bytes = 0u64;
     for file in &plan.files {
         let destination = instance_dir.join(&file.path);
-        if destination.is_file() {
-            if let Ok(meta) = fs::metadata(&destination) {
-                if file.url.is_empty() {
-                    skipped_files += 1;
-                    skipped_bytes += meta.len();
-                    continue;
-                }
-                let size_ok = file.size.is_none_or(|expected| meta.len() == expected);
-                let sha_ok = match &file.sha1 {
-                    Some(expected) => sha1_file_hex(&destination)
-                        .map(|actual| actual.eq_ignore_ascii_case(expected))
-                        .unwrap_or(false),
-                    None => file.size.is_some(),
-                };
-                if size_ok && sha_ok {
-                    skipped_files += 1;
-                    skipped_bytes += meta.len();
-                    continue;
-                }
+        let metadata = fs::metadata(&destination).ok();
+        if let Some(meta) = metadata.as_ref().filter(|meta| meta.is_file()) {
+            let size_ok = file.size.is_none_or(|expected| meta.len() == expected);
+            if file.url.is_empty()
+                || (size_ok
+                    && match &file.sha1 {
+                        Some(expected) => sha1_file_hex(&destination)
+                            .is_ok_and(|actual| actual.eq_ignore_ascii_case(expected)),
+                        None => file.size.is_some(),
+                    })
+            {
+                skipped_files += 1;
+                skipped_bytes += meta.len();
+                continue;
             }
         }
         if file.url.is_empty() {
             continue;
         }
         if !siblings.is_empty()
-            && !destination.exists()
+            && metadata.is_none()
             && reuse_game_file(file, &siblings, &destination)
         {
             skipped_files += 1;
@@ -638,47 +631,8 @@ async fn install_files(
         }
         requests.push(request);
     }
-    let mut pending = requests;
-    let mut bytes = skipped_bytes;
-    let mut downloaded = skipped_files;
-    let mut last_error: Option<DownloadError> = None;
-    for attempt in 0..3 {
-        if pending.is_empty() {
-            break;
-        }
-        let batch = std::mem::take(&mut pending);
-        let results = downloader.download_many(batch.clone()).await;
-        let mut retryable = Vec::new();
-        for (req, result) in batch.into_iter().zip(results) {
-            match result {
-                Ok(ok) => {
-                    downloaded += 1;
-                    bytes += ok.bytes;
-                }
-                Err(err) => {
-                    let is_transport = matches!(
-                        &err,
-                        DownloadError::AllSourcesFailed { failures }
-                            if failures
-                                .iter()
-                                .all(|f| matches!(f.kind, opencore_download::SourceFailureKind::Transport(_)))
-                    );
-                    if is_transport && attempt < 2 {
-                        retryable.push(req);
-                    } else {
-                        last_error = Some(err);
-                    }
-                }
-            }
-        }
-        if let Some(err) = last_error {
-            return Err(err.into());
-        }
-        pending = retryable;
-    }
-    if let Some(err) = last_error {
-        return Err(err.into());
-    }
+    let downloaded = skipped_files + requests.len();
+    let bytes = skipped_bytes + downloader.download_batch(requests, 2).await?;
 
     fs::write(
         instance_dir.join("launch-profile.json"),
@@ -698,34 +652,34 @@ fn read_mrpack_index(archive: &Path) -> Result<MrpackIndex, OrchestratorError> {
     let mut index_file = zip
         .by_name("modrinth.index.json")
         .map_err(|err| OrchestratorError::Mrpack(MrpackError::Invalid(err.to_string())))?;
-    let mut json = String::new();
-    index_file.read_to_string(&mut json)?;
+    let declared = index_file.size();
+    // Do not trust a compressed entry to end at its advertised size.
+    let mut json = String::with_capacity(declared.min(4 * 1024 * 1024) as usize);
+    let actual = index_file
+        .by_ref()
+        .take(declared.saturating_add(1))
+        .read_to_string(&mut json)?;
+    if actual as u64 != declared {
+        return Err(OrchestratorError::Invalid(
+            "invalid mrpack index length".into(),
+        ));
+    }
     Ok(MrpackIndex::parse(&json)?)
 }
 
 /// Installs a Modrinth `.mrpack`: downloads SHA-1 verified files, applies overrides
 /// and writes instance metadata.
 async fn apply_mrpack_contents(
-    index: &MrpackIndex,
+    index: MrpackIndex,
     archive: &Path,
     game_dir: &Path,
     downloader: &Downloader,
     extract_options: &ExtractOptions,
 ) -> Result<(usize, u64, ExtractReport), OrchestratorError> {
     fs::create_dir_all(game_dir)?;
-    let invalid: std::collections::HashSet<PathBuf> =
-        index.verify_existing_files(game_dir)?.into_iter().collect();
-    let requests: Vec<_> = index
-        .files
-        .iter()
-        .filter(|file| invalid.contains(&file.path))
-        .map(|file| file.download_request(game_dir))
-        .collect();
+    let requests = index.into_missing_requests(game_dir);
     let download_count = requests.len();
-    let mut bytes = 0u64;
-    for result in downloader.download_many(requests).await {
-        bytes += result?.bytes;
-    }
+    let bytes = downloader.download_batch(requests, 0).await?;
     let overrides = apply_mrpack_overrides(archive, game_dir, extract_options)?;
     Ok((download_count, bytes, overrides))
 }
@@ -756,13 +710,13 @@ pub async fn install_mrpack(
     let instance_dir = root.join("instances").join(&index.version_id);
     let game_dir = instance_dir.join(".minecraft");
     begin_install(&instance_dir)?;
-    let (download_count, bytes, overrides) =
-        apply_mrpack_contents(&index, archive, &game_dir, downloader, extract_options).await?;
     let metadata = mrpack_instance_metadata(&index);
+    let (download_count, bytes, overrides) =
+        apply_mrpack_contents(index, archive, &game_dir, downloader, extract_options).await?;
     publish_instance(&instance_dir, &metadata, false)?;
 
     Ok(InstallReport {
-        id: index.version_id,
+        id: metadata.id,
         instance_dir: instance_dir.to_string_lossy().into_owned(),
         files: download_count + overrides.files,
         bytes: bytes + overrides.bytes,
@@ -1170,7 +1124,33 @@ pub async fn resolve_and_install_mrpack_prepare(
     root: &Path,
     downloader: &Downloader,
 ) -> Result<PreparedInstall, OrchestratorError> {
-    let template = RemoteInstallRequest {
+    resolve_and_install_mrpack_prepare_with_options(archive, root, downloader, None, None).await
+}
+
+pub async fn resolve_and_install_mrpack_prepare_with_template(
+    archive: &Path,
+    root: &Path,
+    downloader: &Downloader,
+    request: RemoteInstallRequest,
+) -> Result<PreparedInstall, OrchestratorError> {
+    resolve_and_install_mrpack_prepare_with_options(archive, root, downloader, Some(request), None)
+        .await
+}
+
+/// Keep the original archive intact when a host needs its own collision-free instance ID.
+pub async fn resolve_and_install_mrpack_prepare_with_options(
+    archive: &Path,
+    root: &Path,
+    downloader: &Downloader,
+    template: Option<RemoteInstallRequest>,
+    instance_id: Option<&str>,
+) -> Result<PreparedInstall, OrchestratorError> {
+    let mut index = read_mrpack_index(archive)?;
+    if let Some(id) = instance_id {
+        index.version_id = id.to_owned();
+    }
+    validate_instance_id(&index.version_id)?;
+    let mut request = template.unwrap_or_else(|| RemoteInstallRequest {
         root: root.to_string_lossy().into_owned(),
         mc_version: String::new(),
         loader: None,
@@ -1182,18 +1162,7 @@ pub async fn resolve_and_install_mrpack_prepare(
         neoforge_versions_url: default_neoforge_versions_url(),
         forge_installer_url: None,
         java_binary: None,
-    };
-    resolve_and_install_mrpack_prepare_with_template(archive, root, downloader, template).await
-}
-
-pub async fn resolve_and_install_mrpack_prepare_with_template(
-    archive: &Path,
-    root: &Path,
-    downloader: &Downloader,
-    mut request: RemoteInstallRequest,
-) -> Result<PreparedInstall, OrchestratorError> {
-    let index = read_mrpack_index(archive)?;
-    validate_instance_id(&index.version_id)?;
+    });
     let (loader, loader_version) = match &index.loader {
         opencore_mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
         opencore_mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
@@ -1208,15 +1177,15 @@ pub async fn resolve_and_install_mrpack_prepare_with_template(
             .await?;
     let instance_dir = PathBuf::from(&prepared.instance_dir);
     let game_dir = instance_dir.join(".minecraft");
+    let metadata = mrpack_instance_metadata(&index);
     apply_mrpack_contents(
-        &index,
+        index,
         archive,
         &game_dir,
         downloader,
         &ExtractOptions::default(),
     )
     .await?;
-    let metadata = mrpack_instance_metadata(&index);
     publish_instance(
         &instance_dir,
         &metadata,

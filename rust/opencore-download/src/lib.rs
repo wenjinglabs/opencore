@@ -13,11 +13,12 @@ use reqwest::header::{CONTENT_RANGE, RANGE};
 use reqwest::StatusCode;
 use sha1::{Digest as _, Sha1};
 use sha2::{Sha256, Sha512};
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncWriteExt, BufWriter};
 
 const DEFAULT_MAX_CONCURRENCY: usize = 8;
 const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const PART_SUFFIX: &str = ".part";
+const COALESCE_BYTES: usize = 32 * 1024;
 
 /// Tunables for [`Downloader`].
 #[derive(Debug, Clone)]
@@ -130,6 +131,12 @@ pub struct DownloadResult {
     pub resumed_from: u64,
 }
 
+type Completion = (
+    usize,
+    DownloadRequest,
+    Result<DownloadResult, DownloadError>,
+);
+
 /// Async downloader sharing one HTTP/2 connection-pooled client.
 #[derive(Clone)]
 pub struct Downloader {
@@ -167,6 +174,13 @@ impl Downloader {
         &self,
         request: DownloadRequest,
     ) -> Result<DownloadResult, DownloadError> {
+        self.download_ref(&request).await
+    }
+
+    async fn download_ref(
+        &self,
+        request: &DownloadRequest,
+    ) -> Result<DownloadResult, DownloadError> {
         if request.sources.is_empty() {
             return Err(DownloadError::NoSources);
         }
@@ -178,7 +192,7 @@ impl Downloader {
         let part = part_path(&request.destination);
         let mut failures = Vec::new();
         for url in &request.sources {
-            match download_from_source(&self.client, url, &request, &part, self.counter.as_deref())
+            match download_from_source(&self.client, url, request, &part, self.counter.as_deref())
                 .await
             {
                 Ok(result) => return Ok(result),
@@ -217,20 +231,78 @@ impl Downloader {
             .map_err(|err| failure(SourceFailureKind::Transport(err.to_string())))
     }
 
+    /// Yield a completion as soon as a slot is free, even if an earlier
+    /// request is still running. Dropping this stream cancels in-flight work.
+    fn completions(
+        &self,
+        requests: Vec<DownloadRequest>,
+    ) -> impl futures_util::Stream<Item = Completion> + '_ {
+        futures_util::stream::iter(requests.into_iter().enumerate())
+            .map(move |(index, request)| async move {
+                let result = self.download_ref(&request).await;
+                (index, request, result)
+            })
+            .buffer_unordered(self.config.max_concurrency.max(1))
+    }
+
     /// Downloads multiple files concurrently (bounded by `max_concurrency`),
     /// returning results in the same order as `requests`.
     pub async fn download_many(
         &self,
         requests: Vec<DownloadRequest>,
     ) -> Vec<Result<DownloadResult, DownloadError>> {
-        let concurrency = self.config.max_concurrency.max(1);
-        futures_util::stream::iter(requests.into_iter().map(|request| {
-            let downloader = self.clone();
-            async move { downloader.download(request).await }
-        }))
-        .buffered(concurrency)
-        .collect()
-        .await
+        let mut results: Vec<_> = (0..requests.len()).map(|_| None).collect();
+        let mut jobs = self.completions(requests);
+        while let Some((index, _, result)) = jobs.next().await {
+            results[index] = Some(result);
+        }
+        results
+            .into_iter()
+            .map(|item| item.expect("one result per request"))
+            .collect()
+    }
+
+    /// Total verified file bytes, including any resumed prefixes. Retain only
+    /// transport failures for retry, never a second copy of the entire batch.
+    /// Finish the current pass before returning the first permanent error in
+    /// input order. Mirror failures of any other kind are not retried.
+    pub async fn download_batch(
+        &self,
+        mut requests: Vec<DownloadRequest>,
+        mut transport_retries: u8,
+    ) -> Result<u64, DownloadError> {
+        let mut bytes = 0;
+        loop {
+            let mut jobs = self.completions(requests);
+            let mut retry = Vec::new();
+            let mut failed: Option<(usize, DownloadError)> = None;
+            while let Some((index, request, result)) = jobs.next().await {
+                match result {
+                    Ok(done) => bytes += done.bytes,
+                    Err(DownloadError::AllSourcesFailed { failures })
+                        if transport_retries > 0
+                            && failures
+                                .iter()
+                                .all(|f| matches!(f.kind, SourceFailureKind::Transport(_))) =>
+                    {
+                        retry.push((index, request));
+                    }
+                    Err(error) if failed.as_ref().is_none_or(|(first, _)| index < *first) => {
+                        failed = Some((index, error));
+                    }
+                    Err(_) => {}
+                }
+            }
+            if let Some((_, error)) = failed {
+                return Err(error);
+            }
+            if retry.is_empty() {
+                return Ok(bytes);
+            }
+            retry.sort_unstable_by_key(|(index, _)| *index);
+            requests = retry.into_iter().map(|(_, request)| request).collect();
+            transport_retries -= 1;
+        }
     }
 }
 
@@ -282,39 +354,7 @@ async fn download_from_source(
             request.expected_sha256.is_some(),
             request.expected_sha512.is_some(),
         );
-        let mut file = if append && resumed_from > 0 {
-            let file = tokio::fs::OpenOptions::new()
-                .append(true)
-                .open(part)
-                .await
-                .map_err(io_failure)?;
-            hash_existing_part(part, resumed_from, &mut hasher).await?;
-            file
-        } else {
-            tokio::fs::OpenOptions::new()
-                .create(true)
-                .write(true)
-                .truncate(true)
-                .open(part)
-                .await
-                .map_err(io_failure)?
-        };
-
-        let mut downloaded = 0u64;
-        let mut stream = response.bytes_stream();
-        while let Some(chunk) = stream.next().await {
-            let chunk = chunk.map_err(|err| SourceFailureKind::Transport(err.to_string()))?;
-            file.write_all(&chunk).await.map_err(io_failure)?;
-            hasher.update(&chunk);
-            downloaded += chunk.len() as u64;
-            if let Some(counter) = counter {
-                counter.fetch_add(chunk.len() as u64, Ordering::Relaxed);
-            }
-        }
-        file.flush().await.map_err(io_failure)?;
-        file.sync_all().await.map_err(io_failure)?;
-        drop(file);
-
+        let downloaded = write_body(response, part, resumed_from, &mut hasher, counter).await?;
         let total = resumed_from + downloaded;
         if let Some(expected) = request.expected_size {
             if total != expected {
@@ -370,6 +410,96 @@ async fn download_from_source(
     Err(SourceFailureKind::Protocol(
         "range not satisfiable after restart".to_string(),
     ))
+}
+
+async fn write_body(
+    response: reqwest::Response,
+    part: &Path,
+    resumed_from: u64,
+    hasher: &mut StreamingHasher,
+    counter: Option<&AtomicU64>,
+) -> Result<u64, SourceFailureKind> {
+    let length = response.content_length();
+    let mut stream = response.bytes_stream();
+    // Many assets arrive in one HTTP frame. Keep that frame, and perform the
+    // open, write and durable sync in one blocking job. Partial frames still
+    // go through the resumable streaming writer below.
+    let first = if resumed_from == 0 && matches!(length, Some(1..=16384)) {
+        match stream.next().await {
+            Some(Ok(data)) if Some(data.len() as u64) == length => {
+                if let Some(tail) = stream.next().await {
+                    tail.map_err(|e| SourceFailureKind::Transport(e.to_string()))?;
+                    return Err(SourceFailureKind::Protocol(
+                        "bytes after content length".into(),
+                    ));
+                }
+                let bytes = data.len() as u64;
+                hasher.update(&data);
+                let path = part.to_owned();
+                tokio::task::spawn_blocking(move || {
+                    use std::io::Write;
+                    let mut file = std::fs::File::create(path)?;
+                    file.write_all(&data)?;
+                    file.sync_all()
+                })
+                .await
+                .map_err(|e| SourceFailureKind::LocalIo(e.to_string()))?
+                .map_err(io_failure)?;
+                if let Some(counter) = counter {
+                    counter.fetch_add(bytes, Ordering::Relaxed);
+                }
+                return Ok(bytes);
+            }
+            first => first,
+        }
+    } else {
+        None
+    };
+    let file = if resumed_from > 0 {
+        let file = tokio::fs::OpenOptions::new()
+            .append(true)
+            .open(part)
+            .await
+            .map_err(io_failure)?;
+        hash_existing_part(part, resumed_from, hasher).await?;
+        file
+    } else {
+        tokio::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .open(part)
+            .await
+            .map_err(io_failure)?
+    };
+
+    // Coalesce fragmented, unknown-length HTTP bodies before dispatching
+    // blocking file writes. Fixed-length bodies retain the direct fast path.
+    let capacity = if length.is_none() { COALESCE_BYTES } else { 0 };
+    let mut output = BufWriter::with_capacity(capacity, file);
+    let mut downloaded = 0u64;
+    let mut stream = futures_util::stream::iter(first).chain(stream);
+    while let Some(chunk) = stream.next().await {
+        let chunk = match chunk {
+            Ok(chunk) => chunk,
+            Err(error) => {
+                // A mirror or retry must see the full resumable prefix.
+                output.flush().await.map_err(io_failure)?;
+                return Err(SourceFailureKind::Transport(error.to_string()));
+            }
+        };
+        output.write_all(&chunk).await.map_err(io_failure)?;
+        hasher.update(&chunk);
+        downloaded += chunk.len() as u64;
+        if let Some(counter) = counter {
+            counter.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+        }
+    }
+    output.flush().await.map_err(io_failure)?;
+    let file = output.into_inner();
+    file.sync_all().await.map_err(io_failure)?;
+    drop(file);
+    Ok(downloaded)
 }
 
 fn requested_hash(expected: Option<&String>, actual: Option<String>) -> Option<String> {
@@ -550,7 +680,9 @@ mod tests {
         status: Option<u16>,
         ignore_range: bool,
         delay_ms: u64,
+        gate: Option<Arc<tokio::sync::Notify>>,
         drop_once_after: Option<usize>,
+        chunked: bool,
     }
 
     impl MockRoute {
@@ -701,6 +833,9 @@ mod tests {
         if let Some(status) = route.status {
             return write_status_only(socket, status).await;
         }
+        if let Some(gate) = route.gate {
+            gate.notified().await;
+        }
         if route.delay_ms > 0 {
             tokio::time::sleep(Duration::from_millis(route.delay_ms)).await;
         }
@@ -710,14 +845,26 @@ mod tests {
         if let Some(after) = route.drop_once_after {
             let first = shared.dropped_once.lock().unwrap().insert(path.to_string());
             if first {
-                let head = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                    route.body.len()
-                );
-                socket.write_all(head.as_bytes()).await?;
+                let body = &route.body[..after.min(route.body.len())];
+                let framing = if route.chunked {
+                    format!(
+                        "Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n{:x}\r\n",
+                        body.len()
+                    )
+                } else {
+                    format!(
+                        "Content-Length: {}\r\nConnection: close\r\n\r\n",
+                        route.body.len()
+                    )
+                };
                 socket
-                    .write_all(&route.body[..after.min(route.body.len())])
+                    .write_all(format!("HTTP/1.1 200 OK\r\n{framing}").as_bytes())
                     .await?;
+                socket.write_all(body).await?;
+                if route.chunked {
+                    // Close before the required terminal zero-length chunk.
+                    socket.write_all(b"\r\n").await?;
+                }
                 socket.flush().await?;
                 return Ok(());
             }
@@ -1036,6 +1183,57 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn small_incomplete_first_frame_is_resumable_and_counted_once() {
+        let server = MockServer::start().await;
+        let body = vec![41; 4096];
+        server.route("/small", MockRoute::ok(body.clone()).drop_first_after(736));
+        let dir = TestDir::new();
+        let dest = dir.path("small.bin");
+        let counter = Arc::new(AtomicU64::new(0));
+        let downloader = Downloader::with_default_config()
+            .unwrap()
+            .with_byte_counter(counter.clone());
+        let request = DownloadRequest::new(&dest, [server.url("/small")])
+            .with_sha256(sha256_hex(&body))
+            .with_expected_size(body.len() as u64);
+        assert_eq!(
+            downloader.download_batch(vec![request], 1).await.unwrap(),
+            4096
+        );
+        assert_eq!(server.range_headers(), ["bytes=736-"]);
+        assert_eq!(counter.load(Ordering::Relaxed), 4096);
+        assert_eq!(std::fs::read(dest).unwrap(), body);
+    }
+
+    #[tokio::test]
+    async fn interrupted_chunked_response_flushes_buffer_before_range_retry() {
+        let server = MockServer::start().await;
+        let body = vec![71u8; 40_000];
+        server.route(
+            "/chunks",
+            MockRoute {
+                chunked: true,
+                ..MockRoute::ok(body.clone()).drop_first_after(4097)
+            },
+        );
+        let dir = TestDir::new();
+        let dest = dir.path("chunks.bin");
+        let downloader = Downloader::with_default_config().unwrap();
+        let request = || {
+            DownloadRequest::new(&dest, [server.url("/chunks")])
+                .with_sha256(sha256_hex(&body))
+                .with_expected_size(body.len() as u64)
+        };
+        assert!(downloader.download(request()).await.is_err());
+        assert!(!dest.exists());
+        assert_eq!(std::fs::read(part_path(&dest)).unwrap(), body[..4097]);
+        let result = downloader.download(request()).await.unwrap();
+        assert_eq!(result.resumed_from, 4097);
+        assert_eq!(server.range_headers(), ["bytes=4097-"]);
+        assert_eq!(std::fs::read(dest).unwrap(), body);
+    }
+
+    #[tokio::test]
     async fn resumes_partial_download_with_range() {
         let server = MockServer::start().await;
         let body: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
@@ -1182,6 +1380,92 @@ mod tests {
             "expected concurrent requests, max_active={}",
             server.max_active()
         );
+    }
+
+    #[tokio::test]
+    async fn a_slow_first_request_does_not_block_a_free_slot() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let gate = Arc::new(tokio::sync::Notify::new());
+        server.route(
+            "/slow",
+            MockRoute {
+                gate: Some(gate.clone()),
+                ..MockRoute::ok(b"a".to_vec())
+            },
+        );
+        server.route("/fast", MockRoute::ok(b"b".to_vec()));
+        server.route("/next", MockRoute::ok(b"c".to_vec()));
+        let downloader = Downloader::new(DownloaderConfig {
+            max_concurrency: 2,
+            ..DownloaderConfig::default()
+        })
+        .unwrap();
+        let requests = ["slow", "fast", "next"]
+            .map(|id| DownloadRequest::new(dir.path(id), [server.url(&format!("/{id}"))]));
+        let release_first = async {
+            // The third file must be published before the first can complete.
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while !dir.path("next").is_file() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("idle slot blocked behind the first file");
+            assert!(!dir.path("slow").exists());
+            gate.notify_one();
+        };
+        let (results, ()) = tokio::join!(downloader.download_many(requests.into()), release_first);
+        assert_eq!(results.len(), 3);
+        for (result, id) in results.into_iter().zip(["slow", "fast", "next"]) {
+            assert_eq!(result.unwrap().path, dir.path(id));
+        }
+        assert!(server.max_active() <= 2);
+    }
+
+    #[tokio::test]
+    async fn batch_retries_only_interrupted_transfers_and_counts_complete_files_once() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let body = vec![0x2d; 120_000];
+        server.route("/a", MockRoute::ok(b"ok".to_vec()));
+        server.route("/b", MockRoute::ok(body.clone()).drop_first_after(50_000));
+        let counter = Arc::new(AtomicU64::new(0));
+        let downloader = Downloader::with_default_config()
+            .unwrap()
+            .with_byte_counter(counter.clone());
+        let requests = vec![
+            DownloadRequest::new(dir.path("a"), [server.url("/a")]),
+            DownloadRequest::new(dir.path("b"), [server.url("/b")]).with_sha256(sha256_hex(&body)),
+        ];
+        assert_eq!(
+            downloader.download_batch(requests, 2).await.unwrap(),
+            120_002
+        );
+        assert_eq!(std::fs::read(dir.path("b")).unwrap(), body);
+        assert_eq!(counter.load(Ordering::Relaxed), 120_002);
+        assert_eq!(server.range_headers().len(), 1);
+        assert_eq!(server.shared.request_paths.lock().unwrap().len(), 3);
+        assert_eq!(downloader.download_batch(vec![], 2).await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn batch_keeps_input_error_order_without_retrying_bad_digests_or_http_errors() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        server.route("/bad", MockRoute::ok(b"bad".to_vec()).delayed(20));
+        server.route("/missing", MockRoute::status(404));
+        let downloader = Downloader::with_default_config().unwrap();
+        let requests = vec![
+            DownloadRequest::new(dir.path("bad"), [server.url("/bad")]).with_sha1(sha1_hex(b"ok")),
+            DownloadRequest::new(dir.path("missing"), [server.url("/missing")]),
+        ];
+        let err = downloader.download_batch(requests, 2).await.unwrap_err();
+        assert!(matches!(err, DownloadError::AllSourcesFailed { failures }
+            if matches!(failures[0].kind, SourceFailureKind::ChecksumMismatch { .. })));
+        assert_eq!(server.shared.request_paths.lock().unwrap().len(), 2);
+        assert!(!dir.path("bad").exists());
+        assert!(!part_path(&dir.path("bad")).exists());
     }
 
     #[tokio::test]

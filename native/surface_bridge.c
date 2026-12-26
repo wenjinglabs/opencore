@@ -16,10 +16,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
+#include <time.h>
 
 #define TAG "opencore-surface"
 
 static pthread_mutex_t g_surface_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_surface_ready = PTHREAD_COND_INITIALIZER_MONOTONIC_NP;
 static ANativeWindow *g_window = NULL;
 static int g_phys_width = 0;
 static int g_phys_height = 0;
@@ -76,6 +78,7 @@ JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeAttachSurface(
     g_phys_width = next_w;
     g_phys_height = next_h;
     g_generation++;
+    if (next != NULL) pthread_cond_broadcast(&g_surface_ready);
     pthread_mutex_unlock(&g_surface_lock);
 
     if (prev != NULL) {
@@ -159,6 +162,28 @@ JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeSwapBuffers(
     }
     opencore_egl_swap_buffers(ctx);
     return JNI_TRUE;
+}
+
+/* Return zero on timeout. A stable generation lets the render thread reuse
+ * its existing ANativeWindow reference without acquiring another each frame. */
+unsigned long long opencore_surface_wait(int timeout_ms) {
+    pthread_mutex_lock(&g_surface_lock);
+    if (g_window == NULL && timeout_ms > 0) {
+        struct timespec deadline;
+        clock_gettime(CLOCK_MONOTONIC, &deadline);
+        deadline.tv_sec += timeout_ms / 1000;
+        deadline.tv_nsec += (timeout_ms % 1000) * 1000000L;
+        if (deadline.tv_nsec >= 1000000000L) {
+            deadline.tv_sec++;
+            deadline.tv_nsec -= 1000000000L;
+        }
+        while (g_window == NULL) {
+            if (pthread_cond_timedwait(&g_surface_ready, &g_surface_lock, &deadline) != 0) break;
+        }
+    }
+    unsigned long long generation = g_window != NULL ? g_generation : 0;
+    pthread_mutex_unlock(&g_surface_lock);
+    return generation;
 }
 
 void *opencore_surface_window(void) {

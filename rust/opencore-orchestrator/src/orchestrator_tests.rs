@@ -587,6 +587,53 @@ async fn installs_mrpack_with_base_game_loader_and_mods() {
         .iter()
         .any(|entry| entry.ends_with("fabric-loader-0.16.10.jar")));
 
+    let original = fs::read(&archive).unwrap();
+    let other = TestDir::new();
+    let template = remote_install_request(&other.0, &server, Some("fabric"));
+    for invalid in ["", " ", ".", "..", "../escape", "a/b", "a:b", r"a\b"] {
+        let result = resolve_and_install_mrpack_prepare_with_options(
+            &archive,
+            &other.0,
+            &downloader,
+            Some(template.clone()),
+            Some(invalid),
+        )
+        .await;
+        assert!(matches!(result, Err(OrchestratorError::Invalid(_))));
+    }
+    assert!(!other.0.join("instances").exists());
+    let named = resolve_and_install_mrpack_prepare_with_options(
+        &archive,
+        &other.0,
+        &downloader,
+        Some(template),
+        Some("mr-distinct"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(named.version_id, "mr-distinct");
+    let named_dir = other.0.join("instances/mr-distinct");
+    let named_info: InstanceMetadata =
+        serde_json::from_slice(&fs::read(named_dir.join("instance.json")).unwrap()).unwrap();
+    assert_eq!(named_info.id, "mr-distinct");
+    assert_eq!(named_info.name, metadata.name);
+    assert_eq!(
+        fs::read(named_dir.join(".minecraft/config/test.cfg")).unwrap(),
+        b"enabled=true"
+    );
+    assert_eq!(
+        fs::read(named_dir.join(".minecraft/mods/example.jar")).unwrap(),
+        mod_bytes
+    );
+    let mut named_launch = prepare_request(&other.0);
+    named_launch.version_id = named.version_id;
+    assert_eq!(
+        prepare_launch(&named_launch).unwrap().main_class,
+        plan.main_class
+    );
+    assert_eq!(fs::read(&archive).unwrap(), original);
+    assert!(!other.0.join("instances/pack-1.0").exists());
+
     // A failed repair must not leave an old commit record pointing to a broken pack.
     let jar = instance_dir.join(".minecraft/mods/example.jar");
     make_writable(&jar);

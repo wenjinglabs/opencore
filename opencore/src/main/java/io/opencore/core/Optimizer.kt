@@ -9,7 +9,7 @@ enum class OptimizerProfile {
     COMPAT,
     /** G1 pause target and parallel reference processing; safe default. */
     BALANCED,
-    /** Lower G1 pause target, explicit-GC suppression and fewer JIT threads. */
+    /** Performance-oriented G1 target, explicit-GC suppression and fewer JIT threads. */
     PERFORMANCE,
 }
 
@@ -81,13 +81,26 @@ object Optimizer {
             "parallelism=${config.parallelism ?: "auto"}",
             "verbose=${config.verbose}",
         ).joinToString(";")
-        val profileFlags = when (config.profile) {
+        return listOf("-javaagent:${jar.absolutePath}=$options") + flags(config.profile, Native.nativeAbi())
+    }
+
+    internal fun flags(profile: OptimizerProfile, abi: String): List<String> =
+        when (profile) {
             OptimizerProfile.COMPAT -> emptyList()
-            OptimizerProfile.BALANCED -> listOf(
-                "-XX:+UseG1GC",
-                "-XX:MaxGCPauseMillis=50",
-                "-XX:+ParallelRefProcEnabled",
-            )
+            OptimizerProfile.BALANCED -> buildList {
+                add("-XX:+UseG1GC")
+                add("-XX:+ParallelRefProcEnabled")
+                if (abi == "x86_64") {
+                    // Keep both compilation tiers and the requested maximum heap.
+                    add("-XX:MaxGCPauseMillis=30")
+                    // Reduce sudden heap growth during bursts of startup allocations.
+                    add("-XX:GCTimeRatio=6")
+                    add("-XX:MinHeapFreeRatio=15")
+                    add("-XX:MaxHeapFreeRatio=35")
+                } else {
+                    add("-XX:MaxGCPauseMillis=50")
+                }
+            }
             OptimizerProfile.PERFORMANCE -> listOf(
                 "-XX:+UseG1GC",
                 "-XX:MaxGCPauseMillis=40",
@@ -96,6 +109,27 @@ object Optimizer {
                 "-XX:CICompilerCount=2",
             )
         }
-        return listOf("-javaagent:${jar.absolutePath}=$options") + profileFlags
+
+    internal fun merge(defaults: List<String>, host: List<String>): List<String> {
+        if (host.isEmpty()) return defaults
+        val alternateGc = host.any {
+            it == "-XX:-UseG1GC" || (it.startsWith("-XX:+Use") && it.endsWith("GC") && it != "-XX:+UseG1GC")
+        }
+        val customRatio = host.any { it.startsWith("-XX:MinHeapFreeRatio=") || it.startsWith("-XX:MaxHeapFreeRatio=") }
+        return defaults.filterNot { arg ->
+            val key = arg.substringBefore('=')
+            when {
+                arg.startsWith("-javaagent:") -> false
+                // A custom endpoint may conflict with the other default (min must be <= max).
+                key.endsWith("HeapFreeRatio") -> alternateGc || customRatio
+                alternateGc && key in setOf(
+                    "-XX:+UseG1GC", "-XX:MaxGCPauseMillis", "-XX:+ParallelRefProcEnabled", "-XX:GCTimeRatio",
+                ) -> true
+                else -> host.any { existing ->
+                    existing == key || existing.startsWith("$key=") ||
+                        (key.startsWith("-XX:+") && existing == key.replaceFirst("+", "-"))
+                }
+            }
+        } + host
     }
 }

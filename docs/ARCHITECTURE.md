@@ -128,9 +128,12 @@ cargo test --manifest-path rust/Cargo.toml
 # Gradle invokes cargo-ndk with the workspace lockfile and the configured NDK.
 ./gradlew :opencore:buildRustAndroid
 
-# Optional local x86_64 dev AAR (release publication remains arm64-only)
+# Optional local emulator AAR. Keep this repository separate from production.
 rustup target add x86_64-linux-android
-./gradlew -PopencoreDevX64=true :opencore:assembleRelease :opencore:publishReleasePublicationToMavenLocal
+./gradlew -PopencoreDevX64Only=true -Dmaven.repo.local="$HOME/.m2/opencore-x64" :opencore:assembleRelease :opencore:publishReleasePublicationToMavenLocal
+
+# Manual loopback transfer workloads, including file verification and sync
+cargo test --manifest-path rust/Cargo.toml --locked --release -p opencore-engine --test r1d_bench profile_transfer_workloads -- --ignored --nocapture --test-threads=1
 
 # Purity & license gate + Android builds
 bash scripts/gate_core_purity.sh
@@ -138,3 +141,35 @@ bash scripts/gate_core_purity.sh
 python scripts/package_openbridge.py
 python scripts/check_elf_16k.py opencore/build/outputs/aar/opencore-release.aar openbridge/build/outputs/aar/openbridge-release.aar <apk-or-runtime-dir>
 ```
+
+### x86_64 performance checks
+
+Use `-PopencoreDevX64Only=true` for an emulator-only core, OpenBridge and
+sample. The older `-PopencoreDevX64=true` still adds x86_64 alongside the
+production ABI. If both are given, the single-ABI option takes priority.
+
+- Download slots refill on completion. `download_many` restores input order.
+  The installer uses `download_batch` to keep only retryable requests. The
+  manual benchmark includes the loopback server in its process-wide peak
+  allocation measurement. Run each workload in isolation and compare medians.
+  The repair profile compares planning 2,048 missing entries with and without
+  reusing owned file metadata. Its first pair warms filesystem caches.
+- The SDL clock and event timestamps share a monotonic origin. Check the
+  frame rate before the first touch as well as after it. The native bridge
+  merges adjacent motion only when the queue has at least 32 entries.
+  Window attachment wakes the render thread. A detached window still permits
+  quit processing every 100 ms.
+- Run the packaged clock and input tests from the repository root. Set
+  `ANDROID_NDK_HOME`, put `adb` on PATH and set `ANDROID_SERIAL` to the
+  emulator serial shown by `adb devices`. The optional transfer runs require `cargo-ndk` and the
+  `x86_64-linux-android` Rust target. The script does not install an app.
+
+  ```sh
+  python scripts/check_x64.py opencore/build/outputs/aar/opencore-release.aar --serial "$ANDROID_SERIAL" --transfer-runs 5
+  ```
+
+- To run manually, link `native/tests/sdl_clock.c` and `native/tests/input_burst.c` separately
+  with the packaged `libopencore_sdl.so` and `libopencore_bridge.so` using
+  the NDK x86_64 Android compiler at API 29 or later. Run each executable on
+  the emulator with those libraries in `LD_LIBRARY_PATH`. They check timer
+  units, event order, button releases and net camera movement.

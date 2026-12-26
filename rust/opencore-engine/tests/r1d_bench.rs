@@ -118,6 +118,15 @@ struct StreamingServer {
 
 impl StreamingServer {
     async fn start(file_count: usize, file_size: u64) -> Self {
+        Self::start_profile(file_count, file_size, 0, false).await
+    }
+
+    async fn start_profile(
+        file_count: usize,
+        file_size: u64,
+        slow_stride: usize,
+        chunked: bool,
+    ) -> Self {
         static CHUNK: [u8; 64 * 1024] = [0x5a; 64 * 1024];
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -145,6 +154,26 @@ impl StreamingServer {
                         return;
                     };
                     if index >= file_count {
+                        return;
+                    }
+                    if slow_stride > 0 && index.is_multiple_of(slow_stride) {
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                    }
+                    if chunked {
+                        // Make HTTP frames small, independently of TCP packet coalescing.
+                        const HEADER: &[u8] = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+                        let mut block = Vec::new();
+                        for _ in 0..32 {
+                            block.extend_from_slice(b"800\r\n");
+                            block.extend_from_slice(&CHUNK[..2048]);
+                            block.extend_from_slice(b"\r\n");
+                        }
+                        assert_eq!(file_size % 65536, 0);
+                        socket.write_all(HEADER).await.unwrap();
+                        for _ in 0..file_size / 65536 {
+                            socket.write_all(&block).await.unwrap();
+                        }
+                        socket.write_all(b"0\r\n\r\n").await.unwrap();
                         return;
                     }
                     let head = format!(
@@ -262,4 +291,129 @@ fn cold_instance_scan_stays_below_50ms() {
         elapsed < Duration::from_millis(50),
         "cold scan of {INSTANCE_COUNT} instances took {elapsed:?} (budget 50 ms)"
     );
+}
+
+/// Loopback only. Run in isolation because the allocator counters are process-wide.
+/// Each result includes destination durability and SHA-256 verification.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "manual transfer profile: run with --ignored --nocapture --test-threads=1"]
+async fn profile_transfer_workloads() {
+    for (label, count, size, slots, slow_stride) in [
+        ("mixed", 24, 4096, 4, 4),
+        ("assets", 1024, 1024, 8, 0),
+        ("bulk", 8, 16 * 1024 * 1024, 8, 0),
+        ("chunked", 8, 2 * 1024 * 1024, 8, 0),
+    ] {
+        let server =
+            StreamingServer::start_profile(count, size, slow_stride, label == "chunked").await;
+        let dir = test_dir(label);
+        let digest = hex_lower(&Sha256::digest(vec![0x5a; size as usize]));
+        let downloader = Downloader::new(DownloaderConfig {
+            max_concurrency: slots,
+            ..DownloaderConfig::default()
+        })
+        .unwrap();
+        let baseline = CURRENT.load(Ordering::SeqCst);
+        PEAK.store(baseline, Ordering::SeqCst);
+        let requests: Vec<_> = (0..count)
+            .map(|index| {
+                DownloadRequest::new(dir.join(format!("file-{index}.bin")), [server.url(index)])
+                    .with_sha256(digest.clone())
+                    .with_expected_size(size)
+            })
+            .collect();
+        let started = Instant::now();
+        let bytes: u64 = if label == "assets" {
+            downloader.download_batch(requests, 2).await.unwrap()
+        } else {
+            downloader
+                .download_many(requests)
+                .await
+                .into_iter()
+                .enumerate()
+                .map(|(index, item)| {
+                    let result = item.unwrap();
+                    assert_eq!(result.source, server.url(index));
+                    result.bytes
+                })
+                .sum()
+        };
+        let elapsed = started.elapsed();
+        let peak = PEAK.load(Ordering::SeqCst).saturating_sub(baseline);
+        assert_eq!(bytes, count as u64 * size);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), count);
+        eprintln!(
+            "[transfer] {label} count={count} bytes={bytes} elapsed_ms={:.2} peak_kib={:.1} mib_s={:.2}",
+            elapsed.as_secs_f64() * 1000.0,
+            peak as f64 / 1024.0,
+            bytes as f64 / 1048576.0 / elapsed.as_secs_f64()
+        );
+        cleanup_dir(&dir);
+    }
+}
+
+/// Compare two repair plans for the same manifest. Only metadata is read.
+#[test]
+#[ignore = "manual repair profile: run with --ignored --nocapture --test-threads=1"]
+fn profile_repair_plan() {
+    use opencore_engine::{MrpackFile, MrpackIndex, MrpackLoader};
+    use std::collections::HashSet;
+
+    const FILES: usize = 2048;
+    let dir = std::env::temp_dir().join(format!("absent-pack-{}", std::process::id()));
+    assert!(!dir.exists());
+    for run in 0..8 {
+        for pass in 0..2 {
+            let consume = (run + pass) % 2 == 0;
+            let baseline = CURRENT.load(Ordering::SeqCst);
+            PEAK.store(baseline, Ordering::SeqCst);
+            let index = MrpackIndex {
+                name: String::from("Repair"),
+                version_id: String::from("test"),
+                mc_version: String::from("1.21.8"),
+                loader: MrpackLoader::Fabric {
+                    version: String::from("0.16.10"),
+                },
+                dependencies: Default::default(),
+                files: (0..FILES)
+                    .map(|i| MrpackFile {
+                        path: PathBuf::from(format!("mods/example-{i}.jar")),
+                        sha1: "1".repeat(40),
+                        sha512: Some("2".repeat(128)),
+                        downloads: vec![format!(
+                            "https://example.invalid/versions/{i}/example-{i}.jar"
+                        )],
+                        size: Some(4096),
+                    })
+                    .collect(),
+            };
+            let start = Instant::now();
+            let requests = if consume {
+                index.into_missing_requests(&dir)
+            } else {
+                let invalid: HashSet<_> = index
+                    .verify_existing_files(&dir)
+                    .unwrap()
+                    .into_iter()
+                    .collect();
+                index
+                    .files
+                    .iter()
+                    .filter(|file| invalid.contains(&file.path))
+                    .map(|file| file.download_request(&dir))
+                    .collect()
+            };
+            let elapsed = start.elapsed();
+            let peak = PEAK.load(Ordering::SeqCst).saturating_sub(baseline);
+            assert_eq!(requests.len(), FILES);
+            assert!(requests[FILES - 1]
+                .destination
+                .ends_with("mods/example-2047.jar"));
+            eprintln!(
+                "[repair] run={run} consume={consume} elapsed_ms={:.3} peak_kib={:.1}",
+                elapsed.as_secs_f64() * 1000.0,
+                peak as f64 / 1024.0,
+            );
+        }
+    }
 }

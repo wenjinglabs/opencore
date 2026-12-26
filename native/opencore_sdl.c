@@ -113,7 +113,8 @@ static int g_display_ids[1] = {1};
 static uint8_t g_pixel_format_details[32];
 static uint8_t g_surface_storage[4][64];
 static int g_surface_next = 0;
-static uint64_t g_ticks_base_ns = 0;
+static pthread_once_t g_ticks_once = PTHREAD_ONCE_INIT;
+static uint64_t g_ticks_base_ns;
 static void *g_current_gl_context = NULL;
 
 static uint64_t monotonic_ns(void) {
@@ -121,6 +122,19 @@ static uint64_t monotonic_ns(void) {
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
+
+static void start_ticks(void) {
+    g_ticks_base_ns = monotonic_ns();
+}
+
+/* Use a single session-relative clock for SDL timers and event timestamps.
+ * Boot-relative values make a newly opened window look idle for hours. */
+EXPORT uint64_t SDL_GetTicksNS(void) {
+    pthread_once(&g_ticks_once, start_ticks);
+    return monotonic_ns() - g_ticks_base_ns;
+}
+
+EXPORT uint64_t SDL_GetTicks(void) { return SDL_GetTicksNS() / 1000000ull; }
 
 static void put_u8(uint8_t *b, int off, uint8_t v) { memcpy(b + off, &v, 1); }
 static void put_u16(uint8_t *b, int off, uint16_t v) { memcpy(b + off, &v, 2); }
@@ -144,7 +158,7 @@ static void push_window_event(uint32_t type, int data1, int data2) {
     SdlEventSlot *slot = queue_slot();
     if (slot == NULL) return;
     put_u32(slot->bytes, 0, type);
-    put_u64(slot->bytes, 8, monotonic_ns());
+    put_u64(slot->bytes, 8, SDL_GetTicksNS());
     put_u32(slot->bytes, 16, SDL_WINDOW_ID);
     put_i32(slot->bytes, 20, data1);
     put_i32(slot->bytes, 24, data2);
@@ -154,7 +168,7 @@ static void push_key_event(int scancode, int keycode, uint16_t mods, int down, i
     SdlEventSlot *slot = queue_slot();
     if (slot == NULL) return;
     put_u32(slot->bytes, 0, down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP);
-    put_u64(slot->bytes, 8, monotonic_ns());
+    put_u64(slot->bytes, 8, SDL_GetTicksNS());
     put_u32(slot->bytes, 16, SDL_WINDOW_ID);
     put_u32(slot->bytes, 20, 0);
     put_i32(slot->bytes, 24, scancode);
@@ -169,7 +183,7 @@ static void push_mouse_motion(float x, float y, float xrel, float yrel) {
     SdlEventSlot *slot = queue_slot();
     if (slot == NULL) return;
     put_u32(slot->bytes, 0, SDL_EVENT_MOUSE_MOTION);
-    put_u64(slot->bytes, 8, monotonic_ns());
+    put_u64(slot->bytes, 8, SDL_GetTicksNS());
     put_u32(slot->bytes, 16, SDL_WINDOW_ID);
     put_u32(slot->bytes, 20, 1);
     put_u32(slot->bytes, 24, g_mouse_buttons);
@@ -183,7 +197,7 @@ static void push_mouse_button(uint8_t button, int down, float x, float y) {
     SdlEventSlot *slot = queue_slot();
     if (slot == NULL) return;
     put_u32(slot->bytes, 0, down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP);
-    put_u64(slot->bytes, 8, monotonic_ns());
+    put_u64(slot->bytes, 8, SDL_GetTicksNS());
     put_u32(slot->bytes, 16, SDL_WINDOW_ID);
     put_u32(slot->bytes, 20, 1);
     put_u8(slot->bytes, 24, button);
@@ -197,7 +211,7 @@ static void push_text_input(const char *utf8) {
     SdlEventSlot *slot = queue_slot();
     if (slot == NULL) return;
     put_u32(slot->bytes, 0, SDL_EVENT_TEXT_INPUT);
-    put_u64(slot->bytes, 8, monotonic_ns());
+    put_u64(slot->bytes, 8, SDL_GetTicksNS());
     put_u32(slot->bytes, 16, SDL_WINDOW_ID);
     strncpy(slot->text, utf8, SDL_TEXT_BYTES - 1);
     slot->text[SDL_TEXT_BYTES - 1] = '\0';
@@ -318,9 +332,12 @@ static uint16_t update_mods(int keycode, int down) {
     return g_mod_state;
 }
 
-static void pump_input_events(void) {
-    OcInputEvent batch[64];
-    int count = opencore_input_drain(batch, 64);
+static int pump_input_batch(void) {
+    /* A pointer down/up emits a motion followed by a button event. Leave
+     * unconsumed input on the producer queue until both events will fit. */
+    OcInputEvent batch[SDL_EVENT_QUEUE_CAPACITY / 2];
+    int capacity = (SDL_EVENT_QUEUE_CAPACITY - g_event_count) / 2;
+    int count = opencore_input_drain(batch, capacity);
     for (int i = 0; i < count; i++) {
         const OcInputEvent *ev = &batch[i];
         if (ev->kind == 1) {
@@ -393,6 +410,13 @@ static void pump_input_events(void) {
             push_text_input(buf);
         }
     }
+    return count;
+}
+
+static void pump_input_events(void) {
+    /* A batch of relative moves while the cursor is unlocked produces no
+     * SDL events. Do not delay a queued key release behind those moves. */
+    while (pump_input_batch() > 0 && g_event_count == 0) {}
 }
 
 EXPORT const char *SDL_GetError(void) { return g_error; }
@@ -408,7 +432,7 @@ EXPORT bool SDL_SetHint(const char *name, const char *value) {
 EXPORT bool SDL_Init(uint32_t flags) {
     (void)flags;
     g_error[0] = '\0';
-    if (g_ticks_base_ns == 0) g_ticks_base_ns = monotonic_ns();
+    pthread_once(&g_ticks_once, start_ticks);
     return true;
 }
 
@@ -421,8 +445,6 @@ EXPORT bool SDL_SetLogOutputFunction(void *callback, void *userdata) {
 }
 
 EXPORT void SDL_SetLogPriorities(int priority) { (void)priority; }
-
-EXPORT uint64_t SDL_GetTicksNS(void) { return monotonic_ns(); }
 
 EXPORT int *SDL_GetDisplays(int *count) {
     if (count != NULL) *count = 1;
@@ -736,7 +758,7 @@ EXPORT bool SDL_GL_SwapWindow(SdlWindow *window) {
 }
 
 EXPORT bool SDL_PollEvent(uint8_t *event) {
-    pump_input_events();
+    if (g_event_count == 0) pump_input_events();
     if (event == NULL || g_event_count == 0) return false;
     SdlEventSlot *slot = &g_event_queue[g_event_head];
     g_event_head = (g_event_head + 1) % SDL_EVENT_QUEUE_CAPACITY;

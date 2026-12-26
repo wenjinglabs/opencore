@@ -6,6 +6,7 @@ import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.process.ExecOperations
 import javax.inject.Inject
@@ -23,15 +24,19 @@ plugins {
 group = "io.opencore"
 version = "1.0.0"
 
-// Local dev builds may include x86_64 (for native x86_64 emulators) with
-// -PopencoreDevX64=true. Release publication stays arm64-v8a only by default.
-val includeDevX64 = providers.gradleProperty("opencoreDevX64").orNull?.toBoolean() ?: false
+// Production targets ARM64. Local builds can add x86_64 or target the emulator alone.
+val x64Only = providers.gradleProperty("opencoreDevX64Only").orNull.toBoolean()
+val targetAbis = when {
+    x64Only -> listOf("x86_64")
+    providers.gradleProperty("opencoreDevX64").orNull.toBoolean() -> listOf("arm64-v8a", "x86_64")
+    else -> listOf("arm64-v8a")
+}
 
 // Generate JNI inputs under build/. A stale manual copy in src/main/jniLibs
 // must never shadow a newer engine or enter a published AAR.
 abstract class BuildRustAndroid @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:InputFiles abstract val sources: ConfigurableFileCollection
-    @get:Input abstract val x64: Property<Boolean>
+    @get:Input abstract val abis: ListProperty<String>
     @get:Input abstract val ndkRevision: Property<String>
     @get:Internal abstract val ndk: DirectoryProperty
     @get:Internal abstract val workspace: DirectoryProperty
@@ -39,7 +44,7 @@ abstract class BuildRustAndroid @Inject constructor(private val exec: ExecOperat
 
     @TaskAction
     fun build() {
-        val targets = if (x64.get()) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a")
+        val targets = abis.get()
         val output = outputDir.get().asFile
         exec.exec {
             workingDir(workspace.get().asFile)
@@ -59,10 +64,10 @@ val rustAndroid = tasks.register<BuildRustAndroid>("buildRustAndroid") {
         include("Cargo.lock", "**/Cargo.toml", "**/*.rs", "**/.cargo/config.toml", "**/src/**")
         exclude("target/**")
     })
-    x64.set(includeDevX64)
+    abis.set(targetAbis)
     ndkRevision.set(engineNdk)
     ndk.set(androidComponents.sdkComponents.ndkDirectory)
-    outputDir.set(layout.buildDirectory.dir("generated/rustJni/" + if (includeDevX64) "dev" else "arm64"))
+    outputDir.set(layout.buildDirectory.dir("generated/rustJni/" + targetAbis.joinToString("-")))
 }
 
 // Check the actual checkout before creating a release. The scanner discovers
@@ -123,12 +128,7 @@ android {
         minSdk = 29
         consumerProguardFiles("proguard-rules.pro")
         ndk {
-            // Release baseline: arm64-v8a only (ADR-2/ADR-8); dev opt-in adds x86_64.
-            abiFilters += if (includeDevX64) {
-                listOf("arm64-v8a", "x86_64")
-            } else {
-                listOf("arm64-v8a")
-            }
+            abiFilters += targetAbis
         }
     }
 
@@ -158,9 +158,8 @@ android {
     }
     packaging {
         jniLibs {
-            if (!includeDevX64) {
-                excludes += "**/x86_64/**"
-            }
+            if ("x86_64" !in targetAbis) excludes += "**/x86_64/**"
+            if (x64Only) excludes += "**/arm64-v8a/**"
         }
     }
 }

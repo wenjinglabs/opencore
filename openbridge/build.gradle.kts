@@ -14,7 +14,12 @@ plugins {
 group = "io.opencore"
 version = "1.0.0"
 
-val includeDevX64 = providers.gradleProperty("opencoreDevX64").orNull?.toBoolean() ?: false
+val x64Only = providers.gradleProperty("opencoreDevX64Only").orNull.toBoolean()
+val targetAbis = when {
+    x64Only -> listOf("x86_64")
+    providers.gradleProperty("opencoreDevX64").orNull.toBoolean() -> listOf("arm64-v8a", "x86_64")
+    else -> listOf("arm64-v8a")
+}
 
 abstract class SyncOpenBridgeAgentJar : DefaultTask() {
     @get:InputFile
@@ -54,11 +59,7 @@ android {
         minSdk = 29
         consumerProguardFiles("proguard-rules.pro")
         ndk {
-            abiFilters += if (includeDevX64) {
-                listOf("arm64-v8a", "x86_64")
-            } else {
-                listOf("arm64-v8a")
-            }
+            abiFilters += targetAbis
         }
     }
     compileOptions {
@@ -78,9 +79,8 @@ android {
     }
     packaging {
         jniLibs {
-            if (!includeDevX64) {
-                excludes += "**/x86_64/**"
-            }
+            if ("x86_64" !in targetAbis) excludes += "**/x86_64/**"
+            if (x64Only) excludes += "**/arm64-v8a/**"
         }
     }
 }

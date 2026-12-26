@@ -50,6 +50,11 @@ be logged by hosts.
   File downloads require HTTPS Modrinth CDN URLs (`cdn.modrinth.com` /
   `cdn-raw.modrinth.com`), verify file size + SHA-1 + SHA-512, and skip files
   whose existing local copy already matches on reinstall.
+- `Installer.installModpack(mrpack, instanceId)` uses a host-selected instance ID
+  in place of the author's `versionId`. The archive stays read-only. The pack
+  name, loader and file checks are unchanged. Pass a nonblank directory name
+  without path separators, a colon or NUL. The names `.` and `..` are invalid.
+  Installations with the same ID share a directory, so choose a stable unique ID.
 - `Installer.listInstalled(): List<InstalledVersion>`
 - `Installer.remove(versionId)` removes one instance. Invalid IDs, missing
   instances and symbolic link roots are ignored. Nested links are not followed.
@@ -156,8 +161,17 @@ manifest URLs at runtime.
     JVM unless the host already added that agent to `jvmArgs`. Hosts that build
     their own command line can call `Optimizer.jvmArgs(context, config)`.
     `OptimizerConfig(headless = true, lwjglNoChecks = true, parallelism = null,
-    verbose = false)`; `parallelism = null` picks a CPU-aware value, `0`
-    disables tuning and `1..64` sets `ForkJoinPool.commonPool` explicitly.
+    verbose = false)` uses the `BALANCED` profile. A null `parallelism` picks a
+    CPU-aware value, `0` disables tuning and `1..64` sets
+    `ForkJoinPool.commonPool` explicitly.
+    With the native x86_64 bridge, `BALANCED` requests a 30 ms G1 pause target,
+    `GCTimeRatio=6` and heap free ratios of 15–35 percent.
+    Other ABIs retain the 50 ms target
+    and VM default ratios. Targets are hints. A smaller live footprint can
+    involve more frequent collections. The maximum heap stays unchanged.
+    Host GC selections and pause flags take precedence. An explicit heap free
+    ratio at either end disables both default ratios. `COMPAT` adds no GC
+    flags. A null optimizer leaves the host JVM options untouched.
   - Startup recommendation for hosts whose jars are locally trusted and
     SHA-verified: pass `jvmArgs = listOf("-XX:+UnlockDiagnosticVMOptions",
     "-XX:-BytecodeVerificationRemote")`. It skips remote bytecode verification
