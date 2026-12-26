@@ -37,6 +37,35 @@ public final class Smoke implements ModuleHost {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private void checkArrays(ClassLoader loader, byte[] scalar) throws Exception {
+        if (handlers.containsKey("isa.translate.array")) throw new AssertionError("Unexpected opt-in");
+        BridgeModule arrays = (BridgeModule) loader.loadClass("io.opencore.openbridge.isa.ArrayModule")
+                .getDeclaredConstructor().newInstance();
+        arrays.attach(this);
+        BiFunction<Integer, byte[], byte[]> handler =
+                (BiFunction<Integer, byte[], byte[]>) handlers.get("isa.translate.array");
+        byte[] x = {0x48, (byte)0x89, (byte)0xd0, 0x48, (byte)0x85, (byte)0xf6,
+                0x74, 15, 0x48, (byte)0x8b, 15, 0x48, 1, (byte)0xc8,
+                0x48, (byte)0x83, (byte)0xc7, 8, 0x48, (byte)0xff, (byte)0xce,
+                0x75, (byte)0xf1, (byte)0xc3};
+        java.nio.ByteBuffer words = java.nio.ByteBuffer.allocate(36)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        for (int w : new int[]{0xaa0203e3, 0xb40000c1, 0xf9400004, 0x8b040063,
+                0x91002000, 0xf1000421, 0x54ffff81, 0xaa0303e0, 0xd65f03c0}) words.putInt(w);
+        byte[] arm = words.array();
+        if (!Arrays.equals(handler.apply(62, x), arm) || !Arrays.equals(handler.apply(183, arm), x))
+            throw new AssertionError("Array translation failed");
+        rejects(IllegalArgumentException.class, () -> translator().apply(62, x));
+        rejects(IllegalArgumentException.class, () -> handler.apply(62, scalar));
+        x[17] = 16;
+        rejects(IllegalArgumentException.class, () -> handler.apply(62, x));
+        arrays.detach();
+        rejects(IllegalStateException.class, () -> handler.apply(183, arm));
+        if (handlers.containsKey("isa.translate.array") || translator() == null)
+            throw new AssertionError("Detach affected unrelated services");
+    }
+
     public static void main(String[] args) throws Exception {
         Smoke host = new Smoke();
         Object existing = new Object();
@@ -54,6 +83,7 @@ public final class Smoke implements ModuleHost {
             if (!Arrays.equals(translate.apply(62, x64), arm64)
                     || !Arrays.equals(translate.apply(183, arm64), x64))
                 throw new AssertionError("Wrong translation");
+            host.checkArrays(loader, x64);
             // TEST + JZ skipping ADD becomes CBZ X0, +8.
             byte[] conditional = {0x48, (byte)0x89, (byte)0xf8, 0x48, (byte)0x85,
                     (byte)0xc0, 0x74, 3, 0x48, 1, (byte)0xf0, (byte)0xc3};
@@ -85,6 +115,6 @@ public final class Smoke implements ModuleHost {
         }
         if (host.handlers.size() != 1 || host.handlers.get("audio") != existing)
             throw new AssertionError("Host handler map changed");
-        System.out.println("PASS isolated module, JNI translation, validation, detach and reattach");
+        System.out.println("PASS isolated scalar and array modules, JNI translation, validation, detach and reattach");
     }
 }

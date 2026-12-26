@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Translate one little-endian u64(u64, u64) leaf function. Only the return
-//! value is observable. No memory access, external transfers or back edges.
+//! Two separate translation contracts: scalar u64(u64, u64) leaf functions
+//! and counted u64(u64*, size_t, u64) array loops. Only the latter admit
+//! memory operations or a backward edge.
 //! The library neither maps executable pages nor runs the input or output.
+mod array;
 mod branch;
 mod entry;
 mod ffi;
 
+pub use array::translate_array_into;
 use branch::Branch;
 
 pub const MAX_INPUT: usize = 4096;
@@ -31,6 +34,11 @@ pub enum Error {
         offset: usize,
     },
     MissingReturn,
+    /// More simultaneous scratch values than the target register pool.
+    RegisterPressure,
+    UninitializedRegister {
+        offset: usize,
+    },
     OutputTooSmall {
         needed: usize,
     },

@@ -21,6 +21,12 @@ extern "C" {
 int32_t ob_isa_translate(uint32_t source, const uint8_t *input, size_t len,
                          uint8_t *output, size_t capacity);
 
+/* Explicit array ABI: uint64_t f(uint64_t *data, size_t count, uint64_t seed).
+ * Same buffer contract as ob_isa_translate. No array pointers are passed
+ * here. A caller of the generated function must supply count valid elements. */
+int32_t ob_isa_translate_array(uint32_t source, const uint8_t *input, size_t len,
+                               uint8_t *output, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

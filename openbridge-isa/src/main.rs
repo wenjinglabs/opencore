@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
-use openbridge_isa::{translate_into, Isa, MAX_INPUT, MAX_OUTPUT};
+use openbridge_isa::{translate_array_into, translate_into, Isa, MAX_INPUT, MAX_OUTPUT};
 use std::io::{self, BufRead, Read, Write};
 
 fn run() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
-    let source = match (args.next().as_deref(), args.next()) {
-        (Some("x64"), None) => Isa::X64,
-        (Some("arm64"), None) => Isa::Arm64,
-        _ => return Err("usage: openbridge-isa x64|arm64".into()),
+    let (source, array) = match (args.next().as_deref(), args.next()) {
+        (Some("x64"), None) => (Isa::X64, false),
+        (Some("arm64"), None) => (Isa::Arm64, false),
+        (Some("x64-array"), None) => (Isa::X64, true),
+        (Some("arm64-array"), None) => (Isa::Arm64, true),
+        _ => return Err("usage: openbridge-isa x64|arm64|x64-array|arm64-array".into()),
+    };
+    let translate = if array {
+        translate_array_into
+    } else {
+        translate_into
     };
     let mut stdin = io::stdin().lock();
     let mut stdout = io::BufWriter::new(io::stdout().lock());
@@ -39,8 +46,8 @@ fn run() -> Result<(), String> {
         for (i, byte) in input.iter_mut().enumerate() {
             *byte = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).map_err(|e| e.to_string())?;
         }
-        let size = translate_into(source, input, &mut output)
-            .map_err(|e| format!("line {index}: {e:?}"))?;
+        let size =
+            translate(source, input, &mut output).map_err(|e| format!("line {index}: {e:?}"))?;
         for byte in &output[..size] {
             write!(stdout, "{byte:02x}").map_err(|e| e.to_string())?;
         }

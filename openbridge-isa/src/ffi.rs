@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-use super::{translate_to, Isa, MAX_INPUT};
+use super::{array, translate_to, Isa, MAX_INPUT};
 
 /// C entry point for the optional JNI module. See include/openbridge_isa.h.
 ///
@@ -14,6 +14,34 @@ pub unsafe extern "C" fn ob_isa_translate(
     output: *mut u8,
     capacity: usize,
 ) -> i32 {
+    // SAFETY: the buffer requirements are identical for both ABIs.
+    unsafe { dispatch(source, input, len, output, capacity, false) }
+}
+
+/// Optional counted array ABI. The buffers contain machine code, not data.
+///
+/// # Safety
+/// Same requirements as ob_isa_translate.
+#[no_mangle]
+pub unsafe extern "C" fn ob_isa_translate_array(
+    source: u32,
+    input: *const u8,
+    len: usize,
+    output: *mut u8,
+    capacity: usize,
+) -> i32 {
+    // SAFETY: the buffer requirements are identical for both ABIs.
+    unsafe { dispatch(source, input, len, output, capacity, true) }
+}
+
+unsafe fn dispatch(
+    source: u32,
+    input: *const u8,
+    len: usize,
+    output: *mut u8,
+    capacity: usize,
+    arrays: bool,
+) -> i32 {
     let source = match source {
         62 => Isa::X64,
         183 => Isa::Arm64,
@@ -24,11 +52,16 @@ pub unsafe extern "C" fn ob_isa_translate(
     }
     // SAFETY: the caller guarantees valid input for the bounded length.
     let input = unsafe { std::slice::from_raw_parts(input, len) };
-    translate_to(source, input, capacity, |pos, bytes| {
+    let write = |pos, bytes: &[u8]| {
         // SAFETY: translate_to preflights the total size before any writes.
         // The C buffer can be uninitialized, so avoid forming a Rust slice.
         unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), output.add(pos), bytes.len()) };
-    })
+    };
+    if arrays {
+        array::translate_to(source, input, capacity, write)
+    } else {
+        translate_to(source, input, capacity, write)
+    }
     .map_or(-1, |len| len as i32)
 }
 

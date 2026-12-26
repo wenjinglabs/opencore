@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Count allocation calls on the thread running the translation only.
-use openbridge_isa::{translate_into, Isa, MAX_OUTPUT};
+use openbridge_isa::{translate_array_into, translate_into, Isa, MAX_OUTPUT};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::hint::black_box;
@@ -54,4 +54,41 @@ fn translation_reuses_caller_storage() {
         }
     }
     assert_eq!(CALLS.with(Cell::get), before);
+}
+
+#[test]
+fn array_translation_reuses_caller_storage() {
+    let mut output = [0; MAX_OUTPUT];
+    // Test both sizes of the instruction workspace, including a noncanonical
+    // source register X17 which requires physical register assignment.
+    for count in [1u32, 64] {
+        let n = count + 1;
+        let arm: Vec<u8> = [0xaa02_03e3, 0xb400_0001 | ((n + 4) << 5), 0xf940_0011]
+            .into_iter()
+            .chain(std::iter::repeat_n(0x8b11_0063, count as usize))
+            .chain([
+                0x9100_2000,
+                0xf100_0421,
+                0x5400_0001 | ((0x80000 - n - 2) << 5),
+                0xaa03_03e0,
+                0xd65f_03c0,
+            ])
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        let mut x64 = [0; MAX_OUTPUT];
+        let len = translate_array_into(Isa::Arm64, &arm, &mut x64).unwrap();
+        let before = CALLS.with(Cell::get);
+        for _ in 0..100 {
+            for (isa, input) in [(Isa::Arm64, &arm[..]), (Isa::X64, &x64[..len])] {
+                assert!(
+                    translate_array_into(isa, black_box(input), black_box(&mut output)).is_ok()
+                );
+                assert!(
+                    translate_array_into(isa, black_box(input), black_box(&mut output[..2]))
+                        .is_err()
+                );
+            }
+        }
+        assert_eq!(CALLS.with(Cell::get), before);
+    }
 }
