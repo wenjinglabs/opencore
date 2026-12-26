@@ -26,6 +26,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "opencore"
 include(":opencore")
+include(":opencore-multiplayer-api")
 include(":opencore-compose")
 include(":opencore-controls")
 include(":opencore-optimizer")

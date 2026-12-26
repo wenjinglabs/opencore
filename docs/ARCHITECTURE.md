@@ -8,6 +8,12 @@ Downstream launchers bring their own UI and runtime pack mirrors, adding `:openc
 
 ## Layer Boundaries
 
+The optional `:opencore-multiplayer-api` module binds a supplied provider to
+one launch in the game process. It depends on the core, never the reverse.
+It owns launch option composition, cancellation and terminal-state cleanup.
+Transport, credentials, platform binaries, and game-specific adapters stay in
+the separately distributed provider. No provider is linked into the core AAR.
+
 All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS storage, instance indexing, and launch-plan compilation live in pure Rust (workspace crates under `rust/`). Kotlin and C remain strictly minimal Android/JNI glue.
 
 | Layer | Location | Responsibilities | Explicitly Forbidden |

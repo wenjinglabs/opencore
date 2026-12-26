@@ -1,6 +1,7 @@
 # opencore 1.0 Public API
 
-`io.opencore.core` and `io.opencore.compose` are the supported public API.
+The supported API includes `io.opencore.core` and the optional packages
+`io.opencore.compose` and `io.opencore.multiplayer`.
 Starting with 1.0, the API follows semantic versioning: breaking signature or
 behaviour changes require a major version bump; additive changes may land in
 minor versions. `:opencore` remains a thin Kotlin/JNI shell over the Rust engine.
@@ -16,6 +17,54 @@ minor versions. `:opencore` remains a thin Kotlin/JNI shell over the Rust engine
 
 `OpenCoreConfig.microsoftClientId` is optional and only needed when Microsoft
 login is enabled by the host (the library never ships an OAuth client).
+
+## Optional multiplayer capability
+
+Add `io.opencore:opencore-multiplayer-api:1.0.0` and import
+`io.opencore.multiplayer.*`. Ordinary `OpenCore.launch` calls are unchanged.
+There is no default network implementation or automatic loading of plugins.
+Create the capability in the game process with a trusted `MultiplayerProvider`.
+
+```kotlin
+val rooms = core.multiplayer(provider)
+val capabilities = rooms.inspect(config.versionId)
+val game = rooms.createRoom(config, RoomRequest.Host(localAddress, uplinkMbps = 4))
+// Wait until the player opens a world to LAN and confirms the local port.
+game.room.publishLan(port)
+val credential = game.room.invitation()?.export()
+// The other device supplies its own config and local provider.
+val guest = otherCore.multiplayer(otherProvider)
+    .joinRoom(otherConfig, RoomRequest.Join(RoomInvitation(receivedBytes)))
+val localPort = guest.room.status.value.localPort
+```
+
+Use `inspect(versionId, invitation)` for local compatibility checks before
+starting a game. This does not open a room or check remote reachability.
+Providers must validate invitations again at launch.
+The suspending entry points accept an installed profile ID. The provider gets
+the game version, loader ID and request, never the account or the launch config.
+Only trusted provider code can supply local Java agents, system properties
+and append-only bootstrap paths (`-Xbootclasspath/a:` with absolute Android JAR paths).
+Do not copy JVM options from invitation content. A provider must roll back
+partially opened resources if preparation fails. Preparation and launch failures
+propagate to the caller. Provider-specific errors use `RoomException.problem`.
+
+`MultiplayerHandle` also implements `LaunchHandle`. Observe `room.status` separately
+from game state. A suggested LAN port requires user confirmation. READY means
+the transport can accept a connection. The world might still be loading.
+`optimizationReady` reports local readiness. Only `optimizedPeers` counts
+connections with negotiated optimizations. Providers report cumulative bytes and sanitized
+problems. A compatibility retry requires a new connection. Invitations contain
+credentials (1 to 8192 bytes). Transfer them privately and keep them out of logs and preferences.
+`room.close()` stops sharing without stopping the game. Exiting, killing or
+crashing the game releases the room. Use process-owned resources for abrupt
+process death. Keep an application-level reference during the launch handoff.
+Opening a world to LAN can also expose the game's own port. Closing a provider
+only stops the connections it manages.
+
+For a local build, run `./gradlew :opencore-multiplayer-api:test
+:opencore-multiplayer-api:assembleRelease`. Publish both `:opencore` and
+`:opencore-multiplayer-api` to the same local Maven repository for a consuming app.
 
 ## Accounts and authentication
 
