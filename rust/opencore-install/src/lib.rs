@@ -489,6 +489,86 @@ fn begin_install(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+// Only reuse immutable game inputs with a manifest digest. Copy instead of
+// linking: a later loader, pack override or local edit must stay isolated.
+fn reuse_game_file(file: &PlannedFile, roots: &[PathBuf], dest: &Path) -> bool {
+    let (Some(hash), Some(size)) = (&file.sha1, file.size) else {
+        return false;
+    };
+    let relative = Path::new(&file.path);
+    if hash.len() != 40
+        || ![
+            ".minecraft/assets",
+            ".minecraft/versions",
+            ".minecraft/libraries",
+        ]
+        .iter()
+        .any(|dir| relative.starts_with(dir))
+        || relative
+            .components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return false;
+    }
+    for root in roots {
+        let path = root.join(relative);
+        if !fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() == size)
+            || !path.canonicalize().is_ok_and(|p| p.starts_with(root))
+        {
+            continue;
+        }
+        let Some(parent) = dest.parent() else {
+            return false;
+        };
+        if fs::create_dir_all(parent).is_err() {
+            return false;
+        }
+        let Ok(mut copy) = File::create_new(dest) else {
+            return false;
+        };
+        let copied =
+            File::open(path).and_then(|source| std::io::copy(&mut source.take(size), &mut copy));
+        drop(copy);
+        if copied.is_ok_and(|n| n == size)
+            && sha1_file_hex(dest).is_ok_and(|actual| actual.eq_ignore_ascii_case(hash))
+        {
+            let _ = opencore_download::set_readonly_0444(dest);
+            return true;
+        }
+        let _ = fs::remove_file(dest);
+    }
+    false
+}
+
+// Installer filenames are shared by different loader builds for one game
+// version. Only reuse a jar when the exact Maven release confirms its digest.
+async fn fetch_installer(
+    downloader: &Downloader,
+    url: String,
+    jar: &Path,
+) -> Result<(), DownloadError> {
+    let official = [
+        LoaderDistribution::MinecraftForge,
+        LoaderDistribution::NeoForge,
+    ]
+    .iter()
+    .any(|d| url.starts_with(d.maven_base()));
+    let mut request = DownloadRequest::new(jar, [url.clone()]);
+    if official && jar.is_file() {
+        if let Ok(text) = downloader.fetch_text(&format!("{url}.sha1")).await {
+            let hash = text.trim();
+            if hash.len() == 40 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+                if sha1_file_hex(jar).is_ok_and(|actual| actual.eq_ignore_ascii_case(hash)) {
+                    return Ok(());
+                }
+                request = request.with_sha1(hash.to_string());
+            }
+        }
+    }
+    downloader.download(request).await?;
+    Ok(())
+}
+
 async fn install_files(
     plan: &InstanceInstallPlan,
     root: &Path,
@@ -500,6 +580,14 @@ async fn install_files(
     fs::create_dir_all(instance_dir.join("natives"))?;
     fs::create_dir_all(instance_dir.join(".minecraft"))?;
 
+    let siblings: Vec<_> = fs::read_dir(root.join("instances"))?
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
+        .map(|entry| entry.path())
+        .filter(|dir| dir != &instance_dir && dir.join("instance.json").is_file())
+        .filter_map(|dir| dir.canonicalize().ok())
+        .take(12)
+        .collect();
     let mut requests = Vec::with_capacity(plan.files.len());
     let mut skipped_files = 0usize;
     let mut skipped_bytes = 0u64;
@@ -527,6 +615,18 @@ async fn install_files(
             }
         }
         if file.url.is_empty() {
+            continue;
+        }
+        if !siblings.is_empty()
+            && !destination.exists()
+            && reuse_game_file(file, &siblings, &destination)
+        {
+            skipped_files += 1;
+            skipped_bytes += file.size.unwrap_or(0);
+            // Discard stale network partials only after the replacement passed validation.
+            let mut part = destination.as_os_str().to_owned();
+            part.push(".part");
+            let _ = fs::remove_file(PathBuf::from(part));
             continue;
         }
         let mut request = DownloadRequest::new(destination, [file.url.clone()]);
@@ -1042,9 +1142,7 @@ async fn resolve_and_install_prepare_with_instance_id(
             fs::create_dir_all(&cache_dir)?;
             let installer_jar =
                 cache_dir.join(format!("{}-{}-installer.jar", loader, request.mc_version));
-            downloader
-                .download(DownloadRequest::new(&installer_jar, [installer_url]))
-                .await?;
+            fetch_installer(downloader, installer_url, &installer_jar).await?;
             let (_, prepared) = prepare_forge_install_from_installer_jar_with_id(
                 &installer_jar,
                 &version_json,
@@ -1247,9 +1345,7 @@ pub async fn resolve_and_install_with_runner(
             fs::create_dir_all(&cache_dir)?;
             let installer_jar =
                 cache_dir.join(format!("{}-{}-installer.jar", loader, request.mc_version));
-            downloader
-                .download(DownloadRequest::new(&installer_jar, [installer_url]))
-                .await?;
+            fetch_installer(downloader, installer_url, &installer_jar).await?;
             install_forge_from_installer_jar(
                 &installer_jar,
                 &version_json,
@@ -1265,5 +1361,50 @@ pub async fn resolve_and_install_with_runner(
         other => Err(OrchestratorError::Invalid(format!(
             "unknown loader: {other}"
         ))),
+    }
+}
+
+#[cfg(test)]
+mod reuse_tests {
+    use super::*;
+
+    #[test]
+    fn copies_only_verified_game_inputs_and_preserves_existing_files() {
+        let dir = std::env::temp_dir().join(format!(
+            "oc-reuse-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let roots = [dir.canonicalize().unwrap()];
+        let mut file = PlannedFile {
+            path: ".minecraft/libraries/library.jar".into(),
+            url: "https://example.org/library.jar".into(),
+            sha1: None,
+            size: Some(4),
+        };
+        let source = dir.join(&file.path);
+        let dest = dir.join("out/library.jar");
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        fs::write(&source, "good").unwrap();
+        assert!(!reuse_game_file(&file, &roots, &dest));
+        file.sha1 = Some(sha1_file_hex(&source).unwrap());
+        fs::write(&source, "evil").unwrap();
+        assert!(!reuse_game_file(&file, &roots, &dest));
+        assert!(!dest.exists());
+        fs::write(&source, "good").unwrap();
+        assert!(reuse_game_file(&file, &roots, &dest));
+        assert!(!reuse_game_file(&file, &roots, &dest));
+        fs::write(&source, "edit").unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"good");
+        file.path = ".minecraft/saves/level.dat".into();
+        let save = dir.join(&file.path);
+        fs::create_dir_all(save.parent().unwrap()).unwrap();
+        fs::write(save, "good").unwrap();
+        assert!(!reuse_game_file(&file, &roots, &dir.join("save")));
+        fs::remove_dir_all(dir).unwrap();
     }
 }

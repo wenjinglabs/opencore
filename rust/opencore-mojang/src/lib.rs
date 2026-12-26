@@ -292,7 +292,9 @@ impl Library {
             },
         };
         let url = match artifact.url.as_deref() {
-            Some(url) if !url.is_empty() => url.to_string(),
+            // Forge leaves an explicit empty URL for client artifacts built
+            // by processors. Keep the path on the classpath without fetching it.
+            Some(url) => url.to_string(),
             _ => format!("{}/{}", default_repository.trim_end_matches('/'), path),
         };
         Ok(Some(PlannedFile {
@@ -708,6 +710,27 @@ pub fn is_supported_mc_version(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn forge_generated_classpath_entry_does_not_get_a_download_url() {
+        let library: Library = serde_json::from_str(r#"{"name":"example:patched:1:client","downloads":{"artifact":{"path":"client.jar","url":"","size":123}}}"#).unwrap();
+        let resolved = library
+            .resolve(&PlatformTarget::android_native(), "https://example.org")
+            .unwrap();
+        assert_eq!(resolved[0].path, "client.jar");
+        assert_eq!(resolved[0].url, "");
+        let fallback: Library = serde_json::from_str(
+            r#"{"name":"example:patched:1","downloads":{"artifact":{"path":"base.jar"}}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            fallback
+                .resolve(&PlatformTarget::android_native(), "https://example.org")
+                .unwrap()[0]
+                .url,
+            "https://example.org/base.jar"
+        );
+    }
 
     fn sample_version_json() -> &'static str {
         r#"{

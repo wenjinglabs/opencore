@@ -697,17 +697,20 @@ fn neoforge_version_key(version: &str) -> Vec<u64> {
 /// Returns the NeoForge version prefix for an MC version (e.g. `21.1.` for 1.21.1,
 /// `21.0.` for 1.21, `47.1.` for 1.20.1 legacy).
 fn neoforge_version_prefix(mc_version: &str) -> Option<String> {
-    if mc_version == "1.20.1" {
-        return Some("47.1.".to_string());
-    }
-    let stripped = mc_version.strip_prefix("1.")?;
-    let mut parts = stripped.split('.');
-    let minor: u32 = parts.next()?.parse().ok()?;
-    let patch: u32 = parts.next().and_then(|part| part.parse().ok()).unwrap_or(0);
-    if minor < 20 {
+    let mut components = mc_version.split('.');
+    let major: u32 = components.next()?.parse().ok()?;
+    let minor: u32 = components.next()?.parse().ok()?;
+    let patch: u32 = components.next().unwrap_or("0").parse().ok()?;
+    if components.next().is_some() {
         return None;
     }
-    Some(format!("{minor}.{patch}."))
+    match major {
+        1 if (minor, patch) == (20, 1) => Some("47.1.".to_string()),
+        1 if minor >= 20 => Some(format!("{minor}.{patch}.")),
+        // Since 26.1, the full game version precedes the NeoForge build number.
+        26.. => Some(format!("{major}.{minor}.{patch}.")),
+        _ => None,
+    }
 }
 
 fn pick_highest_neoforge_version(versions: Vec<String>) -> Option<String> {
@@ -740,7 +743,7 @@ pub fn pick_neoforge_version_for_mc(
     Ok(pick_highest_neoforge_version(
         versions
             .into_iter()
-            .filter(|version| version.starts_with(&prefix))
+            .filter(|version| version.starts_with(&prefix) && !version.contains('+'))
             .collect(),
     ))
 }
@@ -748,6 +751,18 @@ pub fn pick_neoforge_version_for_mc(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn calendar_version_loader_is_scoped_to_exact_patch() {
+        let json =
+            r#"["26.2.0.91","26.2.0.94","26.2.0.101-beta","26.2.1.3","26.3.0.1-alpha+snapshot-1"]"#;
+        let pick = |mc| pick_neoforge_version_for_mc(json, mc).unwrap();
+        assert_eq!(pick("26.2").as_deref(), Some("26.2.0.94"));
+        assert_eq!(pick("26.2.1").as_deref(), Some("26.2.1.3"));
+        assert_eq!(pick("26.3"), None);
+        assert_eq!(pick("26.2-preview"), None);
+        assert_eq!(pick("26.2.1.4"), None);
+    }
     use opencore_mojang::PlatformTarget;
 
     const FABRIC_META: &str = r#"[
