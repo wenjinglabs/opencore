@@ -12,7 +12,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
 [![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-106%20passing-brightgreen)](#构建与测试)
+[![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -36,6 +36,18 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 // 可选。按当前分辨率请求最高刷新率，系统决定实际生效的模式。
 // MinecraftSurface(handle, preferHighRefreshRate = true)
 ```
+
+---
+
+## Android 启动器实测
+
+OpenCore 让宿主按游戏版本下载所需的 Java 和渲染库。以接入 OpenCore 的 **OpenLauncher** 为例，x86_64 调试版 APK 为 **14.04 MiB**，比 [FCL 1.3.5.4](https://github.com/FCL-Team/FoldCraftLauncher/releases/tag/1.3.5.4) 小 **91.5%**，比 [Zalith Launcher 2.9.3](https://github.com/ZalithLauncher/ZalithLauncher2/releases/tag/2.9.3) 小 **92.2%**。后两款正式版预装了 Java 8、17、21 和 25。例如，只玩需要 Java 21 的版本时，OpenLauncher 只下载 Java 21，无需下载其余三套 Java。首次进游戏仍需下载运行库。
+
+![三款 x86_64 启动器的安装包大小、首次打开到首帧的时间和首屏内存占用对比](docs/benchmarks/first-open.zh.svg)
+
+Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显示的页面不同，首屏数据仅反映启动器本身。游戏运行表现见下方的 [152 模组实测](#pack-benchmark)。
+
+[每轮结果和测试方法](docs/benchmarks/README.md#first-open) · [原始数据](docs/benchmarks/android-x64.json)
 
 ---
 
@@ -72,7 +84,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,458 LOC)
+:opencore (Kotlin API 壳，1,484 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -110,12 +122,22 @@ rust/  (18 个 crate 的 workspace)
 | 指标 | 数值 |
 |---|---|
 | `:opencore` release AAR（`arm64-v8a`） | **1.77 MiB**（`1,852,707` 字节） |
-| `:opencore` Kotlin 壳 | **1,458** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **106** 条全部通过 |
+| `:opencore` Kotlin 壳 | **1,484** 行（预算 `< 1,500`） |
+| Rust 核心测试 | **127** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
 | 示例 APK（`arm64-v8a`，默认未启用 R8） | **28.23 MB** 未签名，11/11 内置 ELF 16 KB 对齐 |
+
+---
+
+<a id="pack-benchmark"></a>
+
+### OpenLauncher 实测 152 模组整合包
+
+![仅比较 OpenLauncher 新旧版本，转视角从 110.0 提升到 206.8 FPS，游戏进程内存从 1023.5 降至 1000.9 MiB](docs/benchmarks/game.zh.svg)
+
+在 [The Vanilla Experience 7.28](https://modrinth.com/modpack/the-vanilla-experience/version/s0dIxtYD) 中，新版自动选择 Krypton GL4ES，同时调整了 Java 堆策略。转动视角时，P95 帧耗时从 **16.67 ms 降到 8.33 ms**。启动器和游戏的合计峰值内存变化很小，从 1,133.6 降至 1,131.7 MiB。新旧版在同一台 x86_64 模拟器各跑一轮。[测试条件与局限](docs/benchmarks/README.md#in-game)
 
 ---
 

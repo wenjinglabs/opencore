@@ -1,0 +1,904 @@
+{
+  "environment": {
+    "android": 14,
+    "emulator": "LDPlayer 14",
+    "abi": "x86_64",
+    "memoryMiB": 4096,
+    "vCPU": 6,
+    "screenPixels": [
+      1080,
+      1920
+    ],
+    "measurement": "Fresh install. MAIN / LAUNCHER, am start -W. Non-interactive. No accounts, no game."
+  },
+  "orders": [
+    [
+      "OpenLauncher",
+      "FCL",
+      "ZL2"
+    ],
+    [
+      "FCL",
+      "ZL2",
+      "OpenLauncher"
+    ],
+    [
+      "ZL2",
+      "OpenLauncher",
+      "FCL"
+    ]
+  ],
+  "launchers": {
+    "OpenLauncher": {
+      "name": "OpenLauncher",
+      "build": "local debug",
+      "source": "OpenCore d35e086, OpenLauncher 6654ec8",
+      "firstScreen": "home",
+      "id": "cn.songxu.launcher",
+      "activity": "cn.songxu.launcher.MainActivity",
+      "version": "0.2.0-clean",
+      "sha256": "6b0a87e387f1819afc599deb60a3655a76d799095b88cf1f7d2b2876f2291488",
+      "apkBytes": 14717487,
+      "bundledJavaCompressedBytes": 0,
+      "runs": [
+        {
+          "totalTimeMs": 879,
+          "foreground": "cn.songxu.launcher/cn.songxu.launcher.MainActivity",
+          "samples": [
+            {
+              "offsetS": 15.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 108811
+              },
+              "totalPssKiB": 108811
+            },
+            {
+              "offsetS": 17.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 103488
+              },
+              "totalPssKiB": 103488
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 102927
+              },
+              "totalPssKiB": 102927
+            }
+          ],
+          "medianPssKiB": 103488
+        },
+        {
+          "totalTimeMs": 762,
+          "foreground": "cn.songxu.launcher/cn.songxu.launcher.MainActivity",
+          "samples": [
+            {
+              "offsetS": 15.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 107873
+              },
+              "totalPssKiB": 107873
+            },
+            {
+              "offsetS": 17.047,
+              "processPssKiB": {
+                "cn.songxu.launcher": 101328
+              },
+              "totalPssKiB": 101328
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 101004
+              },
+              "totalPssKiB": 101004
+            }
+          ],
+          "medianPssKiB": 101328
+        },
+        {
+          "totalTimeMs": 718,
+          "foreground": "cn.songxu.launcher/cn.songxu.launcher.MainActivity",
+          "samples": [
+            {
+              "offsetS": 15.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 106929
+              },
+              "totalPssKiB": 106929
+            },
+            {
+              "offsetS": 17.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 101378
+              },
+              "totalPssKiB": 101378
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "cn.songxu.launcher": 100991
+              },
+              "totalPssKiB": 100991
+            }
+          ],
+          "medianPssKiB": 101378
+        }
+      ],
+      "medianTotalTimeMs": 762,
+      "medianPssKiB": 101378
+    },
+    "FCL": {
+      "name": "Fold Craft Launcher",
+      "build": "official release",
+      "source": "https://github.com/FCL-Team/FoldCraftLauncher/releases/tag/1.3.5.4",
+      "firstScreen": "welcome / terms",
+      "id": "com.tungsten.fcl",
+      "activity": "com.tungsten.fcl.activity.SplashActivity",
+      "version": "1.3.5.4",
+      "sha256": "578f7e3f58c03b19fbca0ab866db3d538600acd80b34d10681a3f017cb4fec49",
+      "apkBytes": 172155582,
+      "bundledJavaCompressedBytes": 103120964,
+      "runs": [
+        {
+          "totalTimeMs": 806,
+          "foreground": "com.tungsten.fcl/com.tungsten.fcl.activity.SplashActivity",
+          "samples": [
+            {
+              "offsetS": 15.047,
+              "processPssKiB": {
+                "com.tungsten.fcl": 153957
+              },
+              "totalPssKiB": 153957
+            },
+            {
+              "offsetS": 17.047,
+              "processPssKiB": {
+                "com.tungsten.fcl": 122822
+              },
+              "totalPssKiB": 122822
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "com.tungsten.fcl": 122406
+              },
+              "totalPssKiB": 122406
+            }
+          ],
+          "medianPssKiB": 122822
+        },
+        {
+          "totalTimeMs": 774,
+          "foreground": "com.tungsten.fcl/com.tungsten.fcl.activity.SplashActivity",
+          "samples": [
+            {
+              "offsetS": 15.047,
+              "processPssKiB": {
+                "com.tungsten.fcl": 158877
+              },
+              "totalPssKiB": 158877
+            },
+            {
+              "offsetS": 17.031,
+              "processPssKiB": {
+                "com.tungsten.fcl": 127761
+              },
+              "totalPssKiB": 127761
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "com.tungsten.fcl": 127325
+              },
+              "totalPssKiB": 127325
+            }
+          ],
+          "medianPssKiB": 127761
+        },
+        {
+          "totalTimeMs": 585,
+          "foreground": "com.tungsten.fcl/com.tungsten.fcl.activity.SplashActivity",
+          "samples": [
+            {
+              "offsetS": 15.032,
+              "processPssKiB": {
+                "com.tungsten.fcl": 133835
+              },
+              "totalPssKiB": 133835
+            },
+            {
+              "offsetS": 17.032,
+              "processPssKiB": {
+                "com.tungsten.fcl": 126749
+              },
+              "totalPssKiB": 126749
+            },
+            {
+              "offsetS": 19.032,
+              "processPssKiB": {
+                "com.tungsten.fcl": 126324
+              },
+              "totalPssKiB": 126324
+            }
+          ],
+          "medianPssKiB": 126749
+        }
+      ],
+      "medianTotalTimeMs": 774,
+      "medianPssKiB": 126749
+    },
+    "ZL2": {
+      "name": "Zalith Launcher",
+      "build": "official release",
+      "source": "https://github.com/ZalithLauncher/ZalithLauncher2/releases/tag/2.9.3",
+      "firstScreen": "welcome / terms",
+      "id": "com.movtery.zalithlauncher.v2",
+      "activity": "com.movtery.zalithlauncher.ui.activities.SplashActivity",
+      "version": "2.9.3",
+      "sha256": "2cfdbb3dbbd184dae5aeb86f3e6c0ef7826f73d3bd2e9215c58acf0b8dc0bfbf",
+      "apkBytes": 189651492,
+      "bundledJavaCompressedBytes": 103078069,
+      "runs": [
+        {
+          "totalTimeMs": 506,
+          "foreground": "com.movtery.zalithlauncher.v2/com.movtery.zalithlauncher.ui.activities.SplashActivity",
+          "samples": [
+            {
+              "offsetS": 15.047,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 75365
+              },
+              "totalPssKiB": 75365
+            },
+            {
+              "offsetS": 17.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 74031
+              },
+              "totalPssKiB": 74031
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 74045
+              },
+              "totalPssKiB": 74045
+            }
+          ],
+          "medianPssKiB": 74045
+        },
+        {
+          "totalTimeMs": 701,
+          "foreground": "com.movtery.zalithlauncher.v2/com.movtery.zalithlauncher.ui.activities.SplashActivity",
+          "samples": [
+            {
+              "offsetS": 15.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 80460
+              },
+              "totalPssKiB": 80460
+            },
+            {
+              "offsetS": 17.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 79079
+              },
+              "totalPssKiB": 79079
+            },
+            {
+              "offsetS": 19.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 79115
+              },
+              "totalPssKiB": 79115
+            }
+          ],
+          "medianPssKiB": 79115
+        },
+        {
+          "totalTimeMs": 703,
+          "foreground": "com.movtery.zalithlauncher.v2/com.movtery.zalithlauncher.ui.activities.SplashActivity",
+          "samples": [
+            {
+              "offsetS": 15.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 79157
+              },
+              "totalPssKiB": 79157
+            },
+            {
+              "offsetS": 17.031,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 78017
+              },
+              "totalPssKiB": 78017
+            },
+            {
+              "offsetS": 19.047,
+              "processPssKiB": {
+                "com.movtery.zalithlauncher.v2": 77702
+              },
+              "totalPssKiB": 77702
+            }
+          ],
+          "medianPssKiB": 78017
+        }
+      ],
+      "medianTotalTimeMs": 701,
+      "medianPssKiB": 78017
+    }
+  },
+  "openLauncherOnly": {
+    "environment": {
+      "android": 14,
+      "abi": "x86_64",
+      "memMiB": 2048,
+      "cores": 6,
+      "screen": "1920x1080",
+      "hz": 240,
+      "vsync": false,
+      "unlimited": true,
+      "renderDistance": 6,
+      "simulationDistance": 5,
+      "heapMiB": 1024,
+      "seedLevelSha256": "83aa610e13f35db4d4f7a13d894cd32c264932de7a1785decf2cf7d1ba1e83fb",
+      "optionsSha256": "4cae6cdf2de85485227caae658f234f0cb7b6be0f1cc647b09123b530c81826c"
+    },
+    "pack": {
+      "id": "s0dIxtYD",
+      "version": "1.21.8-7.28",
+      "loader": "0.16.14",
+      "mc": "1.21.8",
+      "pack_sha512": "77001194487fcee8885cefd8676bebe64d7fafae974ed41260b8bcb873d13f9af11fce34f86e9492e6a72815c1a04f6be8e9e9b455e4d19217c3cfa6578ee122",
+      "jars": 152,
+      "overrides": 135,
+      "launch_classpath_entries": 78,
+      "verified_files": 287
+    },
+    "measurement": "One run per build. Same save and options. Independent of launcher comparison. Android SurfaceFlinger intervals. PSS in MiB.",
+    "before": {
+      "sha256": "0609bf08dbd3f2b0f4e52290ca6fed182c628f3aec8199f69fcaa9cb16c12f27",
+      "renderer": "mobileglues",
+      "still": {
+        "fps": 106.83,
+        "seconds": 10.97,
+        "frames": 1172,
+        "p95Ms": 16.67,
+        "p99Ms": 16.67,
+        "longestMs": 58.33,
+        "over50": 1,
+        "over100": 0,
+        "over250": 0,
+        "gaps": 0,
+        "missingSamples": 0
+      },
+      "swipe": {
+        "fps": 110.0,
+        "seconds": 9.95,
+        "frames": 1094,
+        "p95Ms": 16.67,
+        "p99Ms": 20.83,
+        "longestMs": 37.5,
+        "over50": 0,
+        "over100": 0,
+        "over250": 0,
+        "gaps": 0,
+        "missingSamples": 0
+      },
+      "host": {
+        "still": {
+          "cpu": 25.2,
+          "availMB": 5467
+        },
+        "swipe": {
+          "cpu": 34.0,
+          "availMB": 5363
+        }
+      },
+      "combined": 1090.7,
+      "peak": 1133.6,
+      "join": 37.48,
+      "title": 31.14,
+      "game": 1023.5,
+      "postGCpeak": 398,
+      "gcPercent": 1.098,
+      "memorySamples": [
+        [
+          38.234,
+          "stationary",
+          72.43,
+          864.15
+        ],
+        [
+          39.281,
+          "stationary",
+          69.53,
+          994.33
+        ],
+        [
+          40.25,
+          "stationary",
+          69.53,
+          1026.04
+        ],
+        [
+          41.203,
+          "stationary",
+          69.07,
+          1033.55
+        ],
+        [
+          42.063,
+          "stationary",
+          69.07,
+          1037.44
+        ],
+        [
+          42.969,
+          "stationary",
+          69.07,
+          1034.08
+        ],
+        [
+          43.875,
+          "stationary",
+          69.07,
+          1035.52
+        ],
+        [
+          44.734,
+          "stationary",
+          69.07,
+          1032.85
+        ],
+        [
+          45.656,
+          "stationary",
+          69.06,
+          1037.27
+        ],
+        [
+          46.531,
+          "stationary",
+          67.23,
+          1033.44
+        ],
+        [
+          47.391,
+          "stationary",
+          67.23,
+          1026.79
+        ],
+        [
+          48.297,
+          "stationary",
+          67.19,
+          1025.72
+        ],
+        [
+          49.203,
+          "stationary",
+          67.19,
+          1024.28
+        ],
+        [
+          50.078,
+          "stationary",
+          67.19,
+          1024.74
+        ],
+        [
+          50.969,
+          "stationary",
+          67.19,
+          1025.33
+        ],
+        [
+          51.906,
+          "stationary",
+          67.18,
+          1025.25
+        ],
+        [
+          52.766,
+          "stationary",
+          67.19,
+          1020.84
+        ],
+        [
+          53.625,
+          "stationary",
+          67.19,
+          1021.03
+        ],
+        [
+          54.484,
+          "stationary",
+          67.19,
+          1022.06
+        ],
+        [
+          55.359,
+          "stationary",
+          67.19,
+          1027.09
+        ],
+        [
+          56.25,
+          "stationary",
+          67.19,
+          1021.63
+        ],
+        [
+          57.125,
+          "stationary",
+          67.18,
+          1022.73
+        ],
+        [
+          57.984,
+          "stationary",
+          67.18,
+          1013.68
+        ],
+        [
+          58.859,
+          "swipe",
+          67.17,
+          1014.5
+        ],
+        [
+          59.766,
+          "swipe",
+          67.17,
+          1026.54
+        ],
+        [
+          60.641,
+          "swipe",
+          67.17,
+          1030.69
+        ],
+        [
+          61.5,
+          "swipe",
+          67.17,
+          1026.1
+        ],
+        [
+          62.422,
+          "swipe",
+          67.17,
+          1015.95
+        ],
+        [
+          63.297,
+          "swipe",
+          67.17,
+          1017.47
+        ],
+        [
+          64.156,
+          "swipe",
+          67.17,
+          1018.59
+        ],
+        [
+          65.031,
+          "swipe",
+          67.15,
+          1018.87
+        ],
+        [
+          65.906,
+          "swipe",
+          66.42,
+          1020.02
+        ],
+        [
+          66.781,
+          "swipe",
+          66.42,
+          1015.88
+        ],
+        [
+          67.672,
+          "swipe",
+          66.42,
+          1019.32
+        ],
+        [
+          68.563,
+          "swipe",
+          66.42,
+          1012.68
+        ],
+        [
+          69.453,
+          "swipe",
+          66.43,
+          1012.88
+        ]
+      ],
+      "memoryColumns": [
+        "elapsed seconds",
+        "phase",
+        "launcher PSS MiB",
+        "game PSS MiB"
+      ]
+    },
+    "after": {
+      "sha256": "529894ba8d45307adba4a5bf17c9cb116501966de5d3e830633963c78f6cced7",
+      "renderer": "gl4es",
+      "still": {
+        "fps": 210.32,
+        "seconds": 10.78,
+        "frames": 2268,
+        "p95Ms": 8.33,
+        "p99Ms": 8.33,
+        "longestMs": 33.33,
+        "over50": 0,
+        "over100": 0,
+        "over250": 0,
+        "gaps": 0,
+        "missingSamples": 0
+      },
+      "swipe": {
+        "fps": 206.76,
+        "seconds": 9.87,
+        "frames": 2040,
+        "p95Ms": 8.33,
+        "p99Ms": 12.5,
+        "longestMs": 41.67,
+        "over50": 0,
+        "over100": 0,
+        "over250": 0,
+        "gaps": 0,
+        "missingSamples": 0
+      },
+      "host": {
+        "still": {
+          "cpu": 25.8,
+          "availMB": 5396
+        },
+        "swipe": {
+          "cpu": 31.3,
+          "availMB": 5098
+        }
+      },
+      "combined": 1070.9,
+      "peak": 1131.7,
+      "join": 36.09,
+      "title": 29.62,
+      "game": 1000.9,
+      "postGCpeak": 380,
+      "gcPercent": 1.261,
+      "memorySamples": [
+        [
+          36.953,
+          "stationary",
+          75.62,
+          836.04
+        ],
+        [
+          37.875,
+          "stationary",
+          73.09,
+          926.99
+        ],
+        [
+          38.797,
+          "stationary",
+          71.43,
+          976.63
+        ],
+        [
+          39.766,
+          "stationary",
+          70.63,
+          999.49
+        ],
+        [
+          40.672,
+          "stationary",
+          70.64,
+          1007.47
+        ],
+        [
+          41.547,
+          "stationary",
+          70.15,
+          1001.45
+        ],
+        [
+          42.438,
+          "stationary",
+          70.15,
+          1006.34
+        ],
+        [
+          43.313,
+          "stationary",
+          70.15,
+          1001.65
+        ],
+        [
+          44.172,
+          "stationary",
+          70.15,
+          1002.85
+        ],
+        [
+          45.094,
+          "stationary",
+          70.14,
+          1010.72
+        ],
+        [
+          45.985,
+          "stationary",
+          70.14,
+          996.9
+        ],
+        [
+          46.844,
+          "stationary",
+          70.15,
+          1003.14
+        ],
+        [
+          47.719,
+          "stationary",
+          70.14,
+          995.36
+        ],
+        [
+          48.594,
+          "stationary",
+          70.13,
+          993.34
+        ],
+        [
+          49.469,
+          "stationary",
+          70.13,
+          997.68
+        ],
+        [
+          50.344,
+          "stationary",
+          70.13,
+          997.17
+        ],
+        [
+          51.203,
+          "stationary",
+          70.13,
+          989.82
+        ],
+        [
+          52.078,
+          "stationary",
+          70.13,
+          987.93
+        ],
+        [
+          52.938,
+          "stationary",
+          70.13,
+          994.26
+        ],
+        [
+          53.797,
+          "stationary",
+          70.13,
+          991.35
+        ],
+        [
+          54.672,
+          "stationary",
+          70.13,
+          1008.91
+        ],
+        [
+          55.547,
+          "stationary",
+          70.13,
+          1012.08
+        ],
+        [
+          56.422,
+          "stationary",
+          69.78,
+          992.16
+        ],
+        [
+          57.282,
+          "swipe",
+          69.78,
+          990.0
+        ],
+        [
+          58.157,
+          "swipe",
+          69.77,
+          1011.13
+        ],
+        [
+          59.11,
+          "swipe",
+          69.78,
+          1008.61
+        ],
+        [
+          60.016,
+          "swipe",
+          69.77,
+          1016.08
+        ],
+        [
+          60.907,
+          "swipe",
+          69.78,
+          1014.14
+        ],
+        [
+          61.782,
+          "swipe",
+          69.77,
+          999.94
+        ],
+        [
+          62.657,
+          "swipe",
+          69.78,
+          1012.49
+        ],
+        [
+          63.516,
+          "swipe",
+          69.78,
+          1015.97
+        ],
+        [
+          64.422,
+          "swipe",
+          69.77,
+          1016.13
+        ],
+        [
+          65.313,
+          "swipe",
+          69.77,
+          1007.3
+        ],
+        [
+          66.188,
+          "swipe",
+          69.2,
+          1012.38
+        ],
+        [
+          67.094,
+          "swipe",
+          69.21,
+          1000.28
+        ],
+        [
+          67.969,
+          "swipe",
+          69.21,
+          997.46
+        ]
+      ],
+      "memoryColumns": [
+        "elapsed seconds",
+        "phase",
+        "launcher PSS MiB",
+        "game PSS MiB"
+      ]
+    }
+  }
+}

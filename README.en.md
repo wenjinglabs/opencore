@@ -12,7 +12,7 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
 [![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-106%20passing-brightgreen)](#build--test)
+[![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -36,6 +36,18 @@ MinecraftSurface(handle) // from optional :opencore-compose
 // Optional. Ask Android for the highest rate at the current resolution.
 // MinecraftSurface(handle, preferHighRefreshRate = true)
 ```
+
+---
+
+## Android launcher benchmarks
+
+OpenCore lets a host app download Java and graphics runtimes when a game needs them. **OpenLauncher**, the host tested here, ships a **14.04 MiB** x86_64 debug APK. Its initial download was **91.5% smaller** than [FCL 1.3.5.4](https://github.com/FCL-Team/FoldCraftLauncher/releases/tag/1.3.5.4) and **92.2% smaller** than [Zalith Launcher 2.9.3](https://github.com/ZalithLauncher/ZalithLauncher2/releases/tag/2.9.3). Both release APKs include Java 8, 17, 21 and 25. A player who only needs Java 21 can skip the other three runtimes. First play still requires runtime downloads.
+
+![Three x86_64 APKs compared by download size, time to first frame and first-screen PSS](docs/benchmarks/first-open.en.svg)
+
+Zalith reached its first frame fastest and used the least memory on its welcome screen. The apps display different screens. These timing and memory measurements cover the launcher only. For game performance, see the [152-mod test](#pack-benchmark).
+
+[Results and method](docs/benchmarks/README.md#first-open) · [Raw measurements](docs/benchmarks/android-x64.json)
 
 ---
 
@@ -72,7 +84,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,458 LOC)
+:opencore (Kotlin API shell, 1,484 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -110,12 +122,22 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 | Metric | Value |
 |---|---|
 | `:opencore` release AAR (`arm64-v8a`) | **1.77 MiB** (`1,852,707` bytes) |
-| `:opencore` Kotlin shell | **1,458** lines (budget `< 1,500`) |
-| Rust core tests | **106** passing |
+| `:opencore` Kotlin shell | **1,484** lines (budget `< 1,500`) |
+| Rust core tests | **127** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |
 | Sample APK (`arm64-v8a`, R8 disabled by default) | **28.23 MB** unsigned, 11/11 bundled ELF 16 KB aligned |
+
+---
+
+<a id="pack-benchmark"></a>
+
+### A 152-mod pack in OpenLauncher
+
+![Only OpenLauncher builds, camera pan 110.0 to 206.8 FPS and game PSS 1023.5 to 1000.9 MiB](docs/benchmarks/game.en.svg)
+
+In [The Vanilla Experience 7.28](https://modrinth.com/modpack/the-vanilla-experience/version/s0dIxtYD), the updated build selected Krypton GL4ES and adjusted the JVM heap policy. P95 frame time during camera movement fell from **16.67 to 8.33 ms**. Combined peak PSS barely changed (1,133.6 to 1,131.7 MiB). Each build ran once on the same x86_64 emulator. [Test conditions and limitations](docs/benchmarks/README.md#in-game)
 
 ---
 

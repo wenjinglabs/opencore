@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="517" viewBox="0 0 1080 517" role="img" aria-labelledby="title summary">
+<title id="title">152 个模组，同一存档下的帧率与内存</title>
+<desc id="summary">OpenLauncher 版本 / 转动视角 ↑ / 帧耗时 P95 ↓ / 游戏进程 PSS ↓; 调整前 110.0 FPS, 16.67 ms, 1023.5 MiB; 调整后 206.8 FPS, 8.33 ms, 1000.9 MiB</desc>
+<g font-family="Segoe UI, Inter, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect x="0" y="0" width="1080.00" height="517" rx="20" fill="#F7FAFC"/>
+<rect x="0" y="0" width="1080.00" height="152" rx="20" fill="#132940"/>
+<rect x="0" y="125" width="1080.00" height="27" rx="0" fill="#132940"/>
+<rect x="36" y="26" width="12.00" height="12" rx="3" fill="#60E5BD"/>
+<text x="60" y="39" text-anchor="start" font-size="18" font-weight="700" fill="#83EDD2">OPENLAUNCHER    /    内部对照</text>
+<text x="1043" y="39" text-anchor="end" font-size="19" font-weight="500" fill="#D5E7F1">Android 14    ·    x86_64    ·    2 GB</text>
+<text x="35" y="88" text-anchor="start" font-size="36" font-weight="700" fill="#FFFFFF">152 个模组，同一存档下的帧率与内存</text>
+<text x="36" y="126" text-anchor="start" font-size="20" font-weight="400" fill="#DBE8F1">The Vanilla Experience 7.28    /    Minecraft 1.21.8    /    Fabric 0.16.14</text>
+<text x="36" y="193" text-anchor="start" font-size="21" font-weight="600" fill="#455E75">OpenLauncher 版本</text>
+<text x="312" y="193" text-anchor="start" font-size="21" font-weight="600" fill="#455E75">转动视角 ↑</text>
+<text x="565" y="193" text-anchor="start" font-size="21" font-weight="600" fill="#455E75">帧耗时 P95 ↓</text>
+<text x="820" y="193" text-anchor="start" font-size="21" font-weight="600" fill="#455E75">游戏进程 PSS ↓</text>
+<text x="36" y="249" text-anchor="start" font-size="25" font-weight="700" fill="#132940">调整前</text>
+<text x="36" y="279" text-anchor="start" font-size="18" font-weight="400" fill="#455E75">MobileGlues</text>
+<text x="312" y="252" text-anchor="start" font-size="26" font-weight="700" fill="#132940">110.0 FPS</text>
+<rect x="312" y="270" width="211.00" height="10" rx="5" fill="#DDE6ED"/>
+<rect x="312" y="270" width="105.50" height="10" rx="5" fill="#607D9B"/>
+<text x="565" y="252" text-anchor="start" font-size="26" font-weight="700" fill="#132940">16.67 ms</text>
+<rect x="565" y="270" width="211.00" height="10" rx="5" fill="#DDE6ED"/>
+<rect x="565" y="270" width="195.41" height="10" rx="5" fill="#607D9B"/>
+<text x="820" y="252" text-anchor="start" font-size="26" font-weight="700" fill="#132940">1,023.5 MiB</text>
+<rect x="820" y="270" width="211.00" height="10" rx="5" fill="#DDE6ED"/>
+<rect x="820" y="270" width="196.33" height="10" rx="5" fill="#607D9B"/>
+<rect x="17" y="305" width="1046.00" height="93" rx="11" fill="#DBF4EE"/>
+<text x="36" y="344" text-anchor="start" font-size="25" font-weight="700" fill="#00766B">调整后</text>
+<text x="36" y="374" text-anchor="start" font-size="18" font-weight="400" fill="#455E75">Krypton GL4ES</text>
+<text x="312" y="347" text-anchor="start" font-size="26" font-weight="700" fill="#00766B">206.8 FPS</text>
+<rect x="312" y="365" width="211.00" height="10" rx="5" fill="#C5E4DD"/>
+<rect x="312" y="365" width="198.30" height="10" rx="5" fill="#00766B"/>
+<text x="565" y="347" text-anchor="start" font-size="26" font-weight="700" fill="#00766B">8.33 ms</text>
+<rect x="565" y="365" width="211.00" height="10" rx="5" fill="#C5E4DD"/>
+<rect x="565" y="365" width="97.65" height="10" rx="5" fill="#00766B"/>
+<text x="820" y="347" text-anchor="start" font-size="26" font-weight="700" fill="#00766B">1,000.9 MiB</text>
+<rect x="820" y="365" width="211.00" height="10" rx="5" fill="#C5E4DD"/>
+<rect x="820" y="365" width="191.99" height="10" rx="5" fill="#00766B"/>
+<rect x="36" y="419" width="1008.00" height="1" rx="0" fill="#C9D8E1"/>
+<text x="36" y="459" text-anchor="start" font-size="19" font-weight="600" fill="#132940">原生 1080p，视距 6，帧率不限，Java 堆上限 1,024 MiB。新旧版本各跑一轮。</text>
+<text x="36" y="492" text-anchor="start" font-size="19" font-weight="400" fill="#455E75">同时调整了渲染器和堆策略。这组数据仅比较 OpenLauncher 两个版本。</text>
+</g></svg>
