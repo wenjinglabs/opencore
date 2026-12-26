@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: Apache-2.0
+use openbridge_isa::{translate_into, Isa, MAX_INPUT, MAX_OUTPUT};
+use std::io::{self, BufRead, Read, Write};
+
+fn run() -> Result<(), String> {
+    let mut args = std::env::args().skip(1);
+    let source = match (args.next().as_deref(), args.next()) {
+        (Some("x64"), None) => Isa::X64,
+        (Some("arm64"), None) => Isa::Arm64,
+        _ => return Err("usage: openbridge-isa x64|arm64".into()),
+    };
+    let mut stdin = io::stdin().lock();
+    let mut stdout = io::BufWriter::new(io::stdout().lock());
+    let mut line = String::with_capacity(2 * MAX_INPUT + 2);
+    let mut input = [0; MAX_INPUT];
+    let mut output = [0; MAX_OUTPUT];
+    for index in 1_u64.. {
+        line.clear();
+        let n = stdin
+            .by_ref()
+            .take((2 * MAX_INPUT + 3) as u64)
+            .read_line(&mut line)
+            .map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        let hex = line.strip_suffix('\n').unwrap_or(&line);
+        let hex = hex.strip_suffix('\r').unwrap_or(hex);
+        if hex.is_empty()
+            || hex.len() > MAX_INPUT * 2
+            || hex.len() & 1 != 0
+            || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return Err(format!(
+                "line {index}: expected 1..={MAX_INPUT} bytes in hex"
+            ));
+        }
+        let input = &mut input[..hex.len() / 2];
+        for (i, byte) in input.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).map_err(|e| e.to_string())?;
+        }
+        let size = translate_into(source, input, &mut output)
+            .map_err(|e| format!("line {index}: {e:?}"))?;
+        for byte in &output[..size] {
+            write!(stdout, "{byte:02x}").map_err(|e| e.to_string())?;
+        }
+        writeln!(stdout).map_err(|e| e.to_string())?;
+    }
+    stdout.flush().map_err(|e| e.to_string())
+}
+
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}

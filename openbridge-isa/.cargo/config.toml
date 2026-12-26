@@ -1,0 +1,3 @@
+# The parent repo ignores build/ even after this module is reverted.
+[build]
+target-dir = "build/cargo"

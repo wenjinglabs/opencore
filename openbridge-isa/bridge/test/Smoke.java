@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+import io.opencore.openbridge.BridgeModule;
+import io.opencore.openbridge.ModuleHost;
+import java.io.File;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BiFunction;
+
+public final class Smoke implements ModuleHost {
+    private final Map<String, Object> handlers = new HashMap<>();
+
+    @Override public Object platformContext() { throw new AssertionError("Unexpected context request"); }
+    @Override public void requestPermissions(String[] names, PermissionResult result) {
+        throw new AssertionError("Unexpected permission request");
+    }
+    @Override public void registerHandler(String key, Object value) {
+        if (handlers.putIfAbsent(key, value) != null) throw new AssertionError(key);
+    }
+    @Override public void unregisterHandler(String key) {
+        if (handlers.remove(key) == null) throw new AssertionError(key);
+    }
+
+    @SuppressWarnings("unchecked")
+    private BiFunction<Integer, byte[], byte[]> translator() {
+        return (BiFunction<Integer, byte[], byte[]>) handlers.get("isa.translate");
+    }
+
+    private static void rejects(Class<? extends RuntimeException> type, Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("Expected " + type);
+        } catch (RuntimeException e) {
+            if (!type.isInstance(e)) throw e;
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Smoke host = new Smoke();
+        Object existing = new Object();
+        host.registerHandler("audio", existing);
+        URL url = new File(args[0]).toURI().toURL();
+        // Only openbridge-api is shared with the host, like a downloaded module.
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{url}, Smoke.class.getClassLoader())) {
+            Class<?> entry = loader.loadClass("io.opencore.openbridge.isa.IsaModule");
+            if (entry.getClassLoader() != loader) throw new AssertionError("Module on host path");
+            BridgeModule module = (BridgeModule) entry.getDeclaredConstructor().newInstance();
+            module.attach(host);
+            BiFunction<Integer, byte[], byte[]> translate = host.translator();
+            byte[] x64 = {0x48, (byte)0x89, (byte)0xf8, 0x48, 1, (byte)0xf0, (byte)0xc3};
+            byte[] arm64 = {0, 0, 1, (byte)0x8b, (byte)0xc0, 3, 0x5f, (byte)0xd6};
+            if (!Arrays.equals(translate.apply(62, x64), arm64)
+                    || !Arrays.equals(translate.apply(183, arm64), x64))
+                throw new AssertionError("Wrong translation");
+            rejects(IllegalArgumentException.class, () -> translate.apply(0, x64));
+            rejects(IllegalArgumentException.class, () -> translate.apply(183, x64));
+            rejects(IllegalArgumentException.class, () -> translate.apply(62, new byte[4097]));
+            rejects(NullPointerException.class, () -> translate.apply(62, null));
+            module.detach();
+            module.detach();
+            module.attach(host);
+            rejects(IllegalStateException.class, () -> translate.apply(62, x64));
+            if (!Arrays.equals(host.translator().apply(62, x64), arm64))
+                throw new AssertionError("Reattach failed");
+            module.detach();
+        }
+        if (host.handlers.size() != 1 || host.handlers.get("audio") != existing)
+            throw new AssertionError("Host handler map changed");
+        System.out.println("PASS isolated module, JNI translation, validation, detach and reattach");
+    }
+}

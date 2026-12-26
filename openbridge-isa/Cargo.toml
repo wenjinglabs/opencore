@@ -1,0 +1,16 @@
+[package]
+name = "openbridge-isa"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Experimental translation of a small x86-64 and AArch64 leaf-function subset"
+
+# Opt in by building this manifest. Keep the main Rust workspace independent.
+[workspace]
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[profile.release]
+panic = "abort"
