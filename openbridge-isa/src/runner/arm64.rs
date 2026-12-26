@@ -6,20 +6,18 @@ use super::{Cpu, Memory};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Reg(u8);
 
-const ZR: Reg = Reg(32); // Reg(31) is SP.
+// Reg(31) is SP. Place ZR one past the array so the bounds check
+// also handles reads as zero and discarded writes.
+const ZR: Reg = Reg(32);
 
 impl Reg {
     fn get(self, cpu: &Cpu) -> u64 {
-        if self == ZR {
-            0
-        } else {
-            cpu.regs[self.0 as usize]
-        }
+        cpu.regs.get(self.0 as usize).copied().unwrap_or(0)
     }
 
     fn put(self, cpu: &mut Cpu, value: u64) {
-        if self != ZR {
-            cpu.regs[self.0 as usize] = value;
+        if let Some(slot) = cpu.regs.get_mut(self.0 as usize) {
+            *slot = value;
         }
     }
 }
@@ -41,6 +39,25 @@ enum Operand {
 }
 
 impl Operand {
+    // ALU consumers truncate to the instruction width, so shifts by
+    // zero need no work even if the upper half of Xm is nonzero.
+    fn shift(reg: Reg, kind: u8, amount: u8) -> Self {
+        if amount == 0 {
+            Self::Reg(reg)
+        } else {
+            Self::Shift(reg, kind, amount)
+        }
+    }
+
+    fn extend(reg: Reg, option: u8, amount: u8) -> Self {
+        // Unshifted UXTX and SXTX already have the desired width.
+        if amount == 0 && option & 3 == 3 {
+            Self::Reg(reg)
+        } else {
+            Self::Extend(reg, option, amount)
+        }
+    }
+
     fn read(self, cpu: &Cpu, bits: u32) -> u64 {
         match self {
             Self::Imm(n) => n,
@@ -82,7 +99,7 @@ enum Op {
     Svc,
     Branch {
         target: Operand,
-        cond: u8,
+        cond: Condition,
         link: bool,
     },
     TestBranch {
@@ -91,10 +108,12 @@ enum Op {
         nonzero: bool,
     },
     Move(u64),
+    Copy(Reg),
     Keep {
         value: u64,
         shift: u8,
     },
+    AddImm(u64),
     Add {
         rhs: Operand,
         sub: bool,
@@ -103,7 +122,7 @@ enum Op {
     Compare {
         rhs: Operand,
         sub: bool,
-        cond: u8,
+        cond: Condition,
         fallback: u8,
     },
     Logic {
@@ -117,7 +136,7 @@ enum Op {
     },
     Select {
         rm: Reg,
-        cond: u8,
+        cond: Condition,
         invert: bool,
         increment: bool,
     },
@@ -192,7 +211,7 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
     let mut rd = reg(0);
     let mut rn = reg(5);
     let rm = reg(16);
-    let cond = field(12, 4) as u8;
+    let cond = Condition::decode(field(12, 4) as u8);
     let kind = field(29, 2) as u8;
     let shift = field(22, 2) as u8;
     let amount = field(10, 6);
@@ -204,20 +223,20 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
         // B / BL
         Branch {
             target: Imm(relative(0, 26)),
-            cond: 14,
+            cond: Condition::ALWAYS,
             link: bit(31),
         }
     } else if matches!(w & 0xffff_fc1f, 0xd61f_0000 | 0xd63f_0000 | 0xd65f_0000) {
         // BR / BLR / RET
         Branch {
             target: Operand::Reg(rn),
-            cond: 14,
+            cond: Condition::ALWAYS,
             link: bit(21),
         }
     } else if w & 0xff00_0010 == 0x5400_0000 {
         Branch {
             target: Imm(relative(5, 19)),
-            cond: field(0, 4) as u8,
+            cond: Condition::decode(field(0, 4) as u8),
             link: false,
         }
     } else if w & 0x7e00_0000 == 0x3400_0000 {
@@ -272,17 +291,21 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
             if shift != 0 || field(10, 3) > 4 {
                 return None;
             }
-            Operand::Extend(rm, field(13, 3) as u8, field(10, 3) as u8)
+            Operand::extend(rm, field(13, 3) as u8, field(10, 3) as u8)
         } else {
             if shift == 3 || amount >= bits {
                 return None;
             }
-            Operand::Shift(rm, shift, amount as u8)
+            Operand::shift(rm, shift, amount as u8)
         };
-        Add {
-            rhs,
-            sub: bit(30),
-            flags: bit(29),
+        // Fold subtraction into the immediate only when NZCV is preserved.
+        match rhs {
+            Imm(n) if !bit(29) => AddImm(if bit(30) { n.wrapping_neg() } else { n }),
+            _ => Add {
+                rhs,
+                sub: bit(30),
+                flags: bit(29),
+            },
         }
     } else if w & 0x3fe0_0410 == 0x3a40_0000 {
         // CCMP / CCMN
@@ -314,10 +337,14 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
             invert: false,
         }
     } else if w & 0x1f00_0000 == 0x0a00_0000 && amount < bits {
-        Logic {
-            rhs: Operand::Shift(rm, shift, amount as u8),
-            kind,
-            invert: bit(21),
+        if kind == 1 && rn == ZR && !bit(21) && amount == 0 {
+            Copy(rm) // MOV (register) is an alias for ORR.
+        } else {
+            Logic {
+                rhs: Operand::shift(rm, shift, amount as u8),
+                kind,
+                invert: bit(21),
+            }
         }
     } else if w & 0x7f80_0000 == 0x5300_0000 {
         // UBFM, including LSL / LSR / UBFX aliases.
@@ -377,7 +404,7 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
     } else if w & 0x3fa0_4c00 == 0x3820_4800 {
         let option = ((w >> 13) & 7) as u8;
         let shift = if w & 4096 != 0 { scale as u8 } else { 0 };
-        (1 << scale, Operand::Extend(rm, option, shift), Offset, None)
+        (1 << scale, Operand::extend(rm, option, shift), Offset, None)
     } else {
         return None;
     };
@@ -394,23 +421,35 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
     })
 }
 
-// NZCV in the low nibble, matching the fallback immediate in CCMP/CCMN.
-fn condition(flags: u64, code: u8) -> bool {
-    let n = flags & 8 != 0;
-    let z = flags & 4 != 0;
-    let c = flags & 2 != 0;
-    let v = flags & 1 != 0;
-    let pass = match code >> 1 {
-        0 => z,
-        1 => c,
-        2 => n,
-        3 => v,
-        4 => c && !z,
-        5 => n == v,
-        6 => !z && n == v,
-        _ => return true, // AL and NV
-    };
-    pass != (code & 1 != 0)
+// Bit i tells whether this condition holds for NZCV = i. Combine the
+// individual flag masks at decode time, including the inverted conditions.
+#[derive(Clone, Copy, Debug)]
+struct Condition(u16);
+
+impl Condition {
+    const ALWAYS: Self = Self(u16::MAX);
+
+    fn decode(code: u8) -> Self {
+        const N: u16 = 0xff00;
+        const Z: u16 = 0xf0f0;
+        const C: u16 = 0xcccc;
+        const V: u16 = 0xaaaa;
+        let pass = match code >> 1 {
+            0 => Z,
+            1 => C,
+            2 => N,
+            3 => V,
+            4 => C & !Z,
+            5 => !(N ^ V),
+            6 => !Z & !(N ^ V),
+            _ => return Self::ALWAYS, // AL and NV
+        };
+        Self(if code & 1 != 0 { !pass } else { pass })
+    }
+
+    fn matches(self, flags: u64) -> bool {
+        self.0 & (1 << (flags & 15)) != 0
+    }
 }
 
 fn nz(value: u64, bits: u32) -> u64 {
@@ -442,7 +481,7 @@ impl Inst {
             Op::Nop => return Ok(false),
             Op::Svc => return Ok(true),
             Op::Branch { target, cond, link } => {
-                if condition(cpu.flags, cond) {
+                if cond.matches(cpu.flags) {
                     let dest = target.read(cpu, 64); // BLR X30 reads the old link.
                     if link {
                         cpu.regs[30] = cpu.pc;
@@ -462,6 +501,8 @@ impl Inst {
                 return Ok(false);
             }
             Op::Move(value) => value,
+            Op::Copy(rm) => rm.get(cpu),
+            Op::AddImm(n) => rn.get(cpu).wrapping_add(n),
             Op::Keep { value, shift } => (rd.get(cpu) & !(0xffff << shift)) | value,
             Op::Add { rhs, sub, flags } => {
                 let (value, nzcv) = arithmetic(rn.get(cpu), rhs.read(cpu, bits), bits, sub);
@@ -476,7 +517,7 @@ impl Inst {
                 cond,
                 fallback,
             } => {
-                cpu.flags = if condition(cpu.flags, cond) {
+                cpu.flags = if cond.matches(cpu.flags) {
                     arithmetic(rn.get(cpu), rhs.read(cpu, bits), bits, sub).1
                 } else {
                     u64::from(fallback)
@@ -512,7 +553,7 @@ impl Inst {
                 invert,
                 increment,
             } => {
-                if condition(cpu.flags, cond) {
+                if cond.matches(cpu.flags) {
                     rn.get(cpu)
                 } else {
                     let other = rm.get(cpu);
@@ -618,9 +659,75 @@ mod tests {
                         true,
                     ];
                     for (code, pass) in expected.into_iter().enumerate() {
-                        assert_eq!(condition(flags, code as u8), pass);
+                        assert_eq!(Condition::decode(code as u8).matches(flags), pass);
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn all_conditions_for_every_ccmp_fallback() {
+        // Conditional compares can produce any NZCV nibble, including
+        // combinations that subtraction alone cannot generate.
+        for flags in 0..16 {
+            let n = flags & 8 != 0;
+            let z = flags & 4 != 0;
+            let c = flags & 2 != 0;
+            let v = flags & 1 != 0;
+            let expected = [
+                z,
+                !z,
+                c,
+                !c,
+                n,
+                !n,
+                v,
+                !v,
+                c && !z,
+                !c || z,
+                n == v,
+                n != v,
+                !z && n == v,
+                z || n != v,
+                true,
+                true,
+            ];
+            for (code, pass) in expected.into_iter().enumerate() {
+                assert_eq!(Condition::decode(code as u8).matches(flags), pass);
+            }
+        }
+    }
+
+    #[test]
+    fn simplified_operands_preserve_width_and_flags() {
+        let mut cpu = Cpu {
+            flags: 0xb,
+            ..Cpu::default()
+        };
+        let mut mem = Memory::default();
+        cpu.regs[2] = 17;
+        for (sf, bits) in [(0, 32), (1 << 31, 64)] {
+            for value in [0, 1, 0x1234_5678_8000_0001, u64::MAX] {
+                cpu.regs[1] = value;
+                for (op, sub) in [(0x1140_0420, false), (0x5140_0420, true)] {
+                    step(&mut cpu, &mut mem, sf | op).unwrap(); // add/sub r0,r1,#1,lsl #12
+                    assert_eq!(cpu.regs[0], arithmetic(value, 4096, bits, sub).0);
+                }
+                for shift in 0..4 {
+                    // ORR r0,ZR,r1 with each shift type and amount zero.
+                    step(&mut cpu, &mut mem, sf | 0x2a01_03e0 | (shift << 22)).unwrap();
+                    assert_eq!(cpu.regs[0], value & mask(bits));
+                    // EOR r0,r2,r1 still uses the ALU path.
+                    step(&mut cpu, &mut mem, sf | 0x4a01_0040 | (shift << 22)).unwrap();
+                    assert_eq!(cpu.regs[0], (17 ^ value) & mask(bits));
+                }
+                for op in [0x8b21_6040, 0x8b21_e040] {
+                    // add x0,x2,x1,uxtx/sxtx
+                    step(&mut cpu, &mut mem, op).unwrap();
+                    assert_eq!(cpu.regs[0], value.wrapping_add(17));
+                }
+                assert_eq!(cpu.flags, 0xb);
             }
         }
     }

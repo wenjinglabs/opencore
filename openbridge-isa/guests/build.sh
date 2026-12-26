@@ -3,9 +3,13 @@
 # Run with Zig 0.14.1. Different compiler releases can change the ISA subset used.
 set -euo pipefail
 source_file=""
-if (( $# )); then
+output=custom
+if [[ $# == 1 && $1 == --large-image ]]; then
+    source_file=validation/large_image.c
+    output=large-image
+elif (( $# )); then
     if [[ $# != 1 || $1 != *.c || ! -f $1 ]]; then
-        echo "usage: bash guests/build.sh [PROGRAM.c]" >&2
+        echo "usage: bash guests/build.sh [PROGRAM.c | --large-image]" >&2
         exit 2
     fi
     case "$1" in
@@ -22,7 +26,7 @@ build() {
         -fno-vectorize -fno-slp-vectorize -fno-stack-protector -fno-builtin
         -fno-sanitize=all -nostdlib -fno-pie -no-pie -static -Wall -Wextra -Werror)
     if [[ -n "$source_file" ]]; then
-        "${ZIG:-zig}" cc "${flags[@]}" -Iguests "guests/$1.S" "$source_file" -o "$dir/custom"
+        "${ZIG:-zig}" cc "${flags[@]}" -Iguests "guests/$1.S" "$source_file" -o "$dir/$output"
         return
     fi
     for name in cat upper wc echo; do

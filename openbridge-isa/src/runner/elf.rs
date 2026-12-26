@@ -2,7 +2,11 @@
 //! Minimal static Linux process image. Addresses are offsets into owned regions,
 //! never host pointers. No executable mappings or external loader are needed.
 use super::{Cpu, Isa};
-use std::ffi::OsString;
+use std::{
+    cell::Cell,
+    ffi::OsString,
+    io::{self, Read, Seek, SeekFrom},
+};
 
 const X: u32 = 1;
 const W: u32 = 2;
@@ -19,23 +23,29 @@ struct Region {
     data: Vec<u8>,
 }
 
+impl Region {
+    #[inline]
+    fn contains(&self, addr: u64, n: usize, flags: u32) -> bool {
+        addr >= self.start
+            && addr < self.end
+            && n as u64 <= self.end - addr
+            && self.flags & flags == flags
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Memory {
     regions: Vec<Region>,
+    last_data: Cell<usize>,
     pub(super) mapped: usize,
 }
 
 impl Memory {
-    fn map(&mut self, start: u64, len: usize, flags: u32, data: &[u8]) -> Result<(), String> {
+    fn map(&mut self, start: u64, len: usize, flags: u32) -> Result<&mut [u8], String> {
         let end = start
             .checked_add(len as u64)
             .ok_or("segment address overflow")?;
-        if len == 0
-            || len > IMAGE_LIMIT - self.mapped
-            || data.len() > len
-            || start < 4096
-            || end > STACK_TOP
-        {
+        if len == 0 || len > IMAGE_LIMIT - self.mapped || start < 4096 || end > STACK_TOP {
             return Err("invalid guest region or image exceeds 64 MiB".into());
         }
         if self.regions.iter().any(|s| start < s.end && s.start < end) {
@@ -44,33 +54,45 @@ impl Memory {
         if flags & (W | X) == (W | X) {
             return Err("writable executable segment is unsupported".into());
         }
-        let mut bytes = vec![0; len];
-        bytes[..data.len()].copy_from_slice(data);
         self.regions.push(Region {
             start,
             end,
             flags,
-            data: bytes,
+            data: vec![0; len],
         });
         self.mapped += len;
-        Ok(())
+        Ok(&mut self.regions.last_mut().unwrap().data)
     }
 
     #[cfg(test)]
     pub(super) fn for_test(start: u64, len: usize) -> Self {
         let mut mem = Self::default();
-        mem.map(start, len, R | W, &[]).unwrap();
+        mem.map(start, len, R | W).unwrap();
         mem
     }
 
     #[inline]
     fn locate(&self, addr: u64, n: usize, flags: u32) -> Result<(usize, usize), String> {
+        // Guest regions never move in the list. Check permissions and the
+        // entire access on every hit, even after a change of access width.
+        if flags != X {
+            let i = self.last_data.get();
+            if let Some(r) = self.regions.get(i) {
+                if r.contains(addr, n, flags) {
+                    return Ok((i, (addr - r.start) as usize));
+                }
+            }
+        }
+        self.search(addr, n, flags)
+    }
+
+    #[inline(never)]
+    fn search(&self, addr: u64, n: usize, flags: u32) -> Result<(usize, usize), String> {
         for (i, r) in self.regions.iter().enumerate() {
-            if addr >= r.start
-                && addr < r.end
-                && n as u64 <= r.end - addr
-                && r.flags & flags == flags
-            {
+            if r.contains(addr, n, flags) {
+                if flags != X {
+                    self.last_data.set(i);
+                }
                 return Ok((i, (addr - r.start) as usize));
             }
         }
@@ -85,11 +107,13 @@ impl Memory {
         Ok(&tail[..max.min(tail.len())])
     }
 
+    #[inline]
     pub(super) fn read(&self, addr: u64, n: usize) -> Result<&[u8], String> {
         let (i, offset) = self.locate(addr, n, R)?;
         Ok(&self.regions[i].data[offset..offset + n])
     }
 
+    #[inline]
     pub(super) fn writable(&mut self, addr: u64, n: usize) -> Result<&mut [u8], String> {
         let (i, offset) = self.locate(addr, n, W)?;
         Ok(&mut self.regions[i].data[offset..offset + n])
@@ -120,7 +144,7 @@ impl Memory {
     fn stack(&mut self, args: &[OsString], entry: u64) -> Result<u64, String> {
         // Leave at least half the stack for the program. No host environment.
         let base = STACK_TOP - STACK_SIZE as u64;
-        self.map(base, STACK_SIZE, R | W, &[])?;
+        self.map(base, STACK_SIZE, R | W)?;
         let mut top = STACK_TOP;
         if args.len() > 4096 {
             return Err("too many arguments".into());
@@ -162,11 +186,33 @@ fn u64at(p: &[u8], i: usize) -> u64 {
     u64::from_le_bytes(p[i..i + 8].try_into().unwrap())
 }
 
-pub(super) fn load(file: &[u8], args: &[OsString]) -> Result<(Isa, Cpu, Memory), String> {
-    if file.len() > FILE_LIMIT {
+fn read_at(
+    file: &mut (impl Read + Seek),
+    offset: u64,
+    dest: &mut [u8],
+    what: &str,
+) -> Result<(), String> {
+    file.seek(SeekFrom::Start(offset))
+        .and_then(|_| file.read_exact(dest))
+        .map_err(|e| match e.kind() {
+            io::ErrorKind::UnexpectedEof => format!("truncated {what}"),
+            _ => format!("reading {what}: {e}"),
+        })
+}
+
+// Keep only the ELF header table in scratch memory. Load segment bytes
+// directly into their final regions and ignore sections outside PT_LOAD.
+pub(super) fn load(
+    mut file: impl Read + Seek,
+    args: &[OsString],
+) -> Result<(Isa, Cpu, Memory), String> {
+    let file_len = file.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
+    if file_len > FILE_LIMIT as u64 {
         return Err("ELF file exceeds 16 MiB".into());
     }
-    let h = file.get(..64).ok_or("truncated ELF header")?;
+    let mut header = [0; 64];
+    read_at(&mut file, 0, &mut header, "ELF header")?;
+    let h = &header;
     if &h[..7] != b"\x7fELF\x02\x01\x01"
         || !matches!(h[7], 0 | 3)
         || u32at(h, 20) != 1
@@ -183,15 +229,17 @@ pub(super) fn load(file: &[u8], args: &[OsString]) -> Result<(Isa, Cpu, Memory),
         _ => return Err("unsupported ELF architecture".into()),
     };
     let entry = u64at(h, 24);
-    let phoff = usize::try_from(u64at(h, 32)).map_err(|_| "invalid program header offset")?;
+    let phoff = u64at(h, 32);
     let count = usize::from(u16at(h, 56));
     if u16at(h, 54) != 56 || !(1..=64).contains(&count) || phoff < 64 {
         return Err("invalid program header table".into());
     }
-    let headers = file
-        .get(phoff..)
-        .and_then(|b| b.get(..count * 56))
-        .ok_or("truncated program header table")?;
+    let table_size = count * 56;
+    if phoff > file_len || table_size as u64 > file_len - phoff {
+        return Err("truncated program header table".into());
+    }
+    let mut headers = vec![0; table_size];
+    read_at(&mut file, phoff, &mut headers, "program header table")?;
     let mut mem = Memory::default();
     for p in headers.as_chunks::<56>().0 {
         let flags = u32at(p, 4);
@@ -210,8 +258,8 @@ pub(super) fn load(file: &[u8], args: &[OsString]) -> Result<(Isa, Cpu, Memory),
         let memsz = u64at(p, 40);
         let align = u64at(p, 48);
         if filesz > memsz
-            || offset > file.len() as u64
-            || filesz > file.len() as u64 - offset
+            || offset > file_len
+            || filesz > file_len - offset
             || memsz > IMAGE_LIMIT as u64
         {
             return Err("invalid PT_LOAD size or file range".into());
@@ -222,12 +270,15 @@ pub(super) fn load(file: &[u8], args: &[OsString]) -> Result<(Isa, Cpu, Memory),
         if memsz == 0 {
             continue;
         }
-        mem.map(
-            start,
-            memsz as usize,
-            flags,
-            &file[offset as usize..(offset + filesz) as usize],
-        )?;
+        let region = mem.map(start, memsz as usize, flags)?;
+        if filesz != 0 {
+            read_at(
+                &mut file,
+                offset,
+                &mut region[..filesz as usize],
+                "PT_LOAD segment",
+            )?;
+        }
     }
     if isa == Isa::Arm64 && entry & 3 != 0 {
         return Err("misaligned arm64 ELF entry".into());

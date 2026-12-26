@@ -69,3 +69,17 @@ python3 -B validation/run_guests.py
 ```
 
 The second command uses Python 3.9+ to check both sets of compiled ELF files, including binary data, argument handling, read boundaries and error paths. To check a different build, pass `--runner PATH --guests DIR` with `x64/` and `arm64/` under that directory.
+
+## Measure speed and memory
+
+The release build uses one code generation unit and full link-time optimization. Allow extra build time. The interpreter counts instructions per block and stores the fall-through address at decode time. It skips unobserved x64 flag calculations and precomputes ARM64 condition masks. Regular ELF files are read directly into their final segments. Non-seekable input still uses a bounded buffer.
+
+Run these commands from `openbridge-isa/` on macOS or Linux after building the examples. The optional large-image fixture adds two 12 MiB files under `build/guests` and preserves existing `custom` programs.
+
+```sh
+python3 -B validation/bench_guests.py
+bash guests/build.sh --large-image
+python3 -B validation/bench_guests.py --large-image --runs 15 --baseline /path/to/previous/openbridge-isa
+```
+
+The benchmark alternates the two binaries, verifies the output and instruction count, then reports median elapsed time including startup and maximum child RSS in KiB. For a single build omit `--baseline`. The stream benchmarks use 1 MiB of input. The large-image test reads the first and last bytes of a file-backed data segment and prints `AZ`. See [measurements and methodology](../README.md#性能与内存) for the Apple Silicon results.

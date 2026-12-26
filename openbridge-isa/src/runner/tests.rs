@@ -38,13 +38,22 @@ fn image(isa: Isa, code: &[u8]) -> Vec<u8> {
     f
 }
 
+fn load_bytes(bytes: &[u8], args: &[OsString]) -> Result<(Isa, Cpu, Memory), String> {
+    elf::load(io::Cursor::new(bytes), args)
+}
+
 fn status(isa: Isa, code: &[u8], budget: u64) -> Result<u8, String> {
     let mut io = Io {
         input: &mut io::empty(),
         output: &mut io::sink(),
         error: &mut io::sink(),
     };
-    run_image(image(isa, code), &["sample".into()], &mut io, budget, false)
+    run_image(
+        load_bytes(&image(isa, code), &["sample".into()])?,
+        &mut io,
+        budget,
+        false,
+    )
 }
 
 #[test]
@@ -83,7 +92,7 @@ fn process_stack_layout_and_argument_limits() {
     let args = ["test".into(), "".into(), "你好".into()];
     for (isa, slot) in [(Isa::X64, 4), (Isa::Arm64, 31)] {
         let f = image(isa, &[0; 4]);
-        let (_, cpu, mem) = elf::load(&f, &args).unwrap();
+        let (_, cpu, mem) = load_bytes(&f, &args).unwrap();
         let sp = cpu.regs[slot];
         let word = |i: u64| mem.load(sp + i * 8, 8).unwrap();
         assert_eq!(sp % 16, 0);
@@ -98,15 +107,15 @@ fn process_stack_layout_and_argument_limits() {
             [0, 0, 6, 4096, 9, PC, 0, 0]
         );
         assert!(mem.fetch(sp, 1).is_err());
-        assert!(elf::load(&f, &["bad\0arg".into()]).is_err());
-        assert!(elf::load(&f, &vec![OsString::new(); 4097]).is_err());
-        assert!(elf::load(&f, &[OsString::from("x".repeat(1 << 19))]).is_err());
+        assert!(load_bytes(&f, &["bad\0arg".into()]).is_err());
+        assert!(load_bytes(&f, &vec![OsString::new(); 4097]).is_err());
+        assert!(load_bytes(&f, &[OsString::from("x".repeat(1 << 19))]).is_err());
     }
 }
 
 #[test]
 fn enforces_permissions_and_region_bounds() {
-    let (_, _, mut mem) = elf::load(&image(Isa::X64, &[0x90]), &[]).unwrap();
+    let (_, _, mut mem) = load_bytes(&image(Isa::X64, &[0x90]), &[]).unwrap();
     assert_eq!(mem.mapped, (1 << 20) + 4096 + 1);
     assert_eq!(mem.fetch(PC, 15).unwrap(), [0x90]);
     assert!(mem.store(PC, 1, 42).is_err());
@@ -123,7 +132,7 @@ fn enforces_permissions_and_region_bounds() {
 fn rejects_invalid_images_before_execution() {
     let valid = image(Isa::Arm64, &[0; 4]);
     for end in [0, 63, 64, DATA_HEADER + 55, 4095, 4099] {
-        assert!(elf::load(&valid[..end], &[]).is_err());
+        assert!(load_bytes(&valid[..end], &[]).is_err());
     }
     for (offset, byte) in [
         (4, 1),
@@ -148,14 +157,14 @@ fn rejects_invalid_images_before_execution() {
         let mut bad = valid.clone();
         bad[offset] = byte;
         assert!(
-            elf::load(&bad, &[]).is_err(),
+            load_bytes(&bad, &[]).is_err(),
             "offset {offset}, byte {byte}"
         );
     }
     let mut bad = valid;
     bad[DATA_HEADER..DATA_HEADER + 4].copy_from_slice(&0x6474_e551u32.to_le_bytes());
     bad[DATA_HEADER + 4] = 7;
-    assert!(elf::load(&bad, &[]).is_err());
+    assert!(load_bytes(&bad, &[]).is_err());
 }
 
 #[test]
@@ -185,4 +194,73 @@ fn binary_io_short_transfers_and_errno() {
     assert_eq!(call(64, 1, u64::MAX, 0), 0);
     assert_eq!(output, b"abc\0");
     assert_eq!(error, b"bc");
+}
+
+#[test]
+fn loads_only_headers_and_file_backed_segments() {
+    struct Source {
+        inner: io::Cursor<Vec<u8>>,
+        bytes_read: usize,
+    }
+    impl io::Seek for Source {
+        fn seek(&mut self, pos: io::SeekFrom) -> io::Result<u64> {
+            self.inner.seek(pos)
+        }
+    }
+    impl Read for Source {
+        fn read(&mut self, dest: &mut [u8]) -> io::Result<usize> {
+            let n = self.inner.read(dest)?;
+            self.bytes_read += n;
+            Ok(n)
+        }
+    }
+
+    let mut f = image(Isa::X64, &[0x90]);
+    f[DATA_HEADER + 8..DATA_HEADER + 16].copy_from_slice(&8192u64.to_le_bytes());
+    f[DATA_HEADER + 32] = 3;
+    f.resize(8192, 0);
+    f.extend_from_slice(b"abc");
+    f.resize(1 << 20, 0xff);
+    let mut source = Source {
+        inner: io::Cursor::new(f),
+        bytes_read: 0,
+    };
+    let (_, _, mut mem) = elf::load(&mut source, &[]).unwrap();
+    assert_eq!(source.bytes_read, 64 + 2 * 56 + 1 + 3);
+    assert_eq!(mem.read(DATA, 4).unwrap(), b"abc\0");
+    assert_eq!(mem.read(PC, 1).unwrap(), &[0x90]);
+    assert!(mem.store(PC, 1, 0).is_err()); // a cached read cannot grant writes
+    assert_eq!(mem.load(DATA + 4095, 1).unwrap(), 0);
+    assert!(mem.load(DATA + 4095, 2).is_err());
+    assert!(mem.fetch(DATA, 1).is_err());
+    assert!(mem.read(u64::MAX, 1).is_err());
+}
+
+#[test]
+fn partial_blocks_report_the_faulting_pc_and_exact_count() {
+    // NOP, load through a null pointer, NOP, syscall. The final two
+    // instructions are decoded but must never execute or consume budget.
+    let x64 = [0x90, 0x48, 0x8b, 0x00, 0x90, 0x0f, 0x05];
+    let arm64 = [0xd503201fu32, 0xf9400002, 0xd503201f, 0xd4000001]
+        .map(u32::to_le_bytes)
+        .concat();
+    for (isa, code, address) in [
+        (Isa::X64, &x64[..], "0x400001"),
+        (Isa::Arm64, &arm64[..], "0x400004"),
+    ] {
+        for (budget, done, reason) in [(1, 1, "instruction limit"), (4, 2, "access at 0x0")] {
+            let mut stderr = vec![];
+            let mut streams = Io {
+                input: &mut io::empty(),
+                output: &mut io::sink(),
+                error: &mut stderr,
+            };
+            let state = load_bytes(&image(isa, code), &[]).unwrap();
+            let err = run_image(state, &mut streams, budget, true).unwrap_err();
+            assert!(err.contains(reason) && err.contains(address), "{err}");
+            let line = String::from_utf8(stderr).unwrap();
+            assert!(line.contains(&format!(" instructions={done} ")), "{line}");
+            assert!(line.contains(" syscalls=0 "));
+        }
+    }
 }

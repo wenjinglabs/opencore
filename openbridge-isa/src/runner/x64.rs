@@ -4,6 +4,8 @@
 use super::{Cpu, Memory};
 
 const RSP: usize = 4;
+// Preserve the SIB no-index encoding. REX.X extends it to register R12.
+const NO_INDEX: u8 = 4;
 const CF: u64 = 1;
 const PF: u64 = 1 << 2;
 const AF: u64 = 1 << 4;
@@ -22,7 +24,7 @@ enum Base {
 #[derive(Clone, Copy, Debug)]
 struct Address {
     base: Base,
-    index: Option<u8>,
+    index: u8,
     shift: u8,
     disp: i32,
 }
@@ -34,7 +36,11 @@ impl Address {
             Base::Rip => cpu.pc, // already advanced past any immediate
             Base::Zero => 0,
         };
-        let index = self.index.map_or(0, |r| cpu.regs[r as usize] << self.shift);
+        let index = if self.index == NO_INDEX {
+            0
+        } else {
+            cpu.regs[self.index as usize] << self.shift
+        };
         base.wrapping_add(index)
             .wrapping_add_signed(self.disp as i64)
     }
@@ -45,7 +51,9 @@ enum Arg {
     Reg(u8),
     High(u8), // AH..BH, only without a REX prefix
     Mem(Address),
-    Imm(u64),
+    // Only MOV can have an immediate wider than 32 bits. Keep that literal
+    // in its own opcode so both operands here stay compact.
+    Imm(i32),
 }
 
 fn mask(size: u8) -> u64 {
@@ -57,32 +65,34 @@ fn signed(value: u64, size: u8) -> i64 {
     ((value << n) as i64) >> n
 }
 
+fn write_reg(cpu: &mut Cpu, r: u8, size: u8, value: u64) {
+    // A 32-bit destination clears the upper half of its register.
+    let slot = &mut cpu.regs[r as usize];
+    let value = value & mask(size);
+    *slot = if size >= 4 {
+        value
+    } else {
+        (*slot & !mask(size)) | value
+    };
+}
+
 impl Arg {
     fn read(self, cpu: &Cpu, mem: &Memory, size: u8) -> Result<u64, String> {
         let value = match self {
             Self::Reg(r) => cpu.regs[r as usize],
             Self::High(r) => cpu.regs[r as usize] >> 8,
-            Self::Imm(v) => v,
+            Self::Imm(v) => v as u64,
             Self::Mem(addr) => return mem.load(addr.resolve(cpu), size as usize),
         };
         Ok(value & mask(size))
     }
 
     fn write(self, cpu: &mut Cpu, mem: &mut Memory, size: u8, value: u64) -> Result<(), String> {
-        let value = value & mask(size);
         match self {
-            Self::Reg(r) => {
-                // A 32-bit destination clears the upper half of its register.
-                let slot = &mut cpu.regs[r as usize];
-                *slot = if size >= 4 {
-                    value
-                } else {
-                    (*slot & !mask(size)) | value
-                };
-            }
+            Self::Reg(r) => write_reg(cpu, r, size, value),
             Self::High(r) => {
                 let slot = &mut cpu.regs[r as usize];
-                *slot = (*slot & !0xff00) | (value << 8);
+                *slot = (*slot & !0xff00) | ((value & 0xff) << 8);
             }
             Self::Mem(addr) => mem.store(addr.resolve(cpu), size as usize, value)?,
             Self::Imm(_) => unreachable!("immediate destination"),
@@ -122,8 +132,9 @@ impl Alu {
 #[derive(Clone, Copy, Debug)]
 enum Op {
     Mov(u8, Arg, Arg),
+    MovAbs(u8, u64),
     Movzx(u8, Arg, u8, Arg),
-    Lea(u8, Arg, Address),
+    Lea(u8, u8, Address),
     Binary(u8, Alu, Arg, Arg),
     Mul(u8, Arg),
     Shr(u8, Arg, u8),
@@ -136,6 +147,28 @@ enum Op {
     Branch(u8, u64),
     Syscall,
     Nop,
+    // Block-local specializations for common register operands.
+    NoFlags(u8, Alu, u8, Source),
+    Compare(u8, u8, Source, u64),
+    SetReg(u8, u8),
+    Copy(u8, u8, u8, u8),
+    Load(u8, u8, u8, Address),
+    Store(u8, Address, u8),
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Source {
+    Reg(u8),
+    Imm(i32),
+}
+
+impl Source {
+    fn read(self, cpu: &Cpu) -> u64 {
+        match self {
+            Self::Reg(r) => cpu.regs[r as usize],
+            Self::Imm(n) => n as u64,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -167,7 +200,7 @@ impl Decoder<'_> {
     // instead sign-extends its one-byte immediate to the operand width.
     fn narrow_imm(&mut self, size: u8) -> Option<Arg> {
         let n = size.min(4);
-        Some(Arg::Imm(signed(self.imm(n)?, n) as u64))
+        Some(Arg::Imm(signed(self.imm(n)?, n) as i32))
     }
 
     // Resolve a direct branch once when its block is decoded.
@@ -197,13 +230,12 @@ impl Decoder<'_> {
         if mode == 3 {
             return Some((reg, self.reg(rm | ext, size)));
         }
-        let mut index = None;
+        let mut index = NO_INDEX;
         let mut shift = 0;
         let base = if rm == 4 {
             let sib = self.byte()?;
             shift = sib >> 6;
-            let i = ((sib >> 3) & 7) | ((self.rex & 2) << 2);
-            index = (i != 4).then_some(i); // REX.X makes 100 select R12
+            index = ((sib >> 3) & 7) | ((self.rex & 2) << 2);
             if mode == 0 && sib & 7 == 5 {
                 Base::Zero
             } else {
@@ -301,13 +333,17 @@ impl Decoder<'_> {
                 let (r, Arg::Mem(address)) = self.modrm(wide)? else {
                     return None;
                 };
-                Lea(wide, Arg::Reg(r), address)
+                Lea(wide, r, address)
             }
             0x90 if self.rex & 1 == 0 => Nop,
             0xa8 | 0xa9 => Binary(size, Alu::Test, Arg::Reg(0), self.narrow_imm(size)?),
             0xb0..=0xbf => {
                 let n = if code < 0xb8 { 1 } else { wide };
-                Mov(n, self.reg(embedded, n), Arg::Imm(self.imm(n)?))
+                if n == 8 {
+                    MovAbs(embedded, self.imm(n)?)
+                } else {
+                    Mov(n, self.reg(embedded, n), self.narrow_imm(n)?)
+                }
             }
             0xc0 | 0xc1 | 0xd0 | 0xd1 => {
                 let (group, dst) = self.modrm(size)?;
@@ -378,15 +414,21 @@ fn sign_zero_parity(v: u64, size: u8) -> u64 {
 }
 
 impl Alu {
-    fn eval(self, a: u64, b: u64, size: u8, flags: u64) -> (u64, u64) {
+    fn apply(self, a: u64, b: u64) -> u64 {
         use Alu::*;
-        let result = match self {
+        match self {
             Add | Inc => a.wrapping_add(b),
             Sub | Dec | Cmp => a.wrapping_sub(b),
             Or => a | b,
             And | Test => a & b,
             Xor => a ^ b,
-        } & mask(size);
+        }
+    }
+
+    #[inline]
+    fn eval(self, a: u64, b: u64, size: u8, flags: u64) -> (u64, u64) {
+        use Alu::*;
+        let result = self.apply(a, b) & mask(size);
         let mut f = (flags & !STATUS) | sign_zero_parity(result, size);
         if matches!(self, Add | Inc | Sub | Dec | Cmp) {
             let add = matches!(self, Add | Inc);
@@ -409,18 +451,13 @@ impl Alu {
 
 // Jcc and SETcc share the same four-bit condition encoding. The low bit
 // negates the predicate selected by the three higher bits.
+const CC_FLAGS: [u64; 8] = [OF, CF, ZF, CF | ZF, SF, PF, SF | OF, SF | OF | ZF];
 fn condition(cc: u8, flags: u64) -> bool {
-    let less = (flags & SF != 0) != (flags & OF != 0);
-    let yes = match cc >> 1 {
-        0 => flags & OF != 0,
-        1 => flags & CF != 0,
-        2 => flags & ZF != 0,
-        3 => flags & (CF | ZF) != 0,
-        4 => flags & SF != 0,
-        5 => flags & PF != 0,
-        6 => less,
-        7 => less || flags & ZF != 0,
-        _ => unreachable!(),
+    let yes = if cc < 12 {
+        flags & CC_FLAGS[(cc >> 1) as usize] != 0
+    } else {
+        let less = (flags & SF != 0) != (flags & OF != 0);
+        less || (cc >= 14 && flags & ZF != 0)
     };
     yes ^ (cc & 1 != 0)
 }
@@ -440,6 +477,49 @@ fn pop(cpu: &mut Cpu, mem: &Memory) -> Result<u64, String> {
 }
 
 impl Inst {
+    pub(super) fn optimize(steps: &mut [(Self, u64)]) {
+        use Arg::*;
+        use Op::*;
+        // All flags are observable at the next block or syscall. Inside a
+        // block SETcc reads a subset, and INC/DEC leave carry untouched.
+        // Keep memory operands in place even for dead compares: they can fault.
+        let mut live = STATUS;
+        for (inst, _) in steps.iter_mut().rev() {
+            inst.0 = match inst.0 {
+                Binary(size, op, dst, src) => {
+                    let needed = live;
+                    live = match op {
+                        Alu::Inc | Alu::Dec => live & CF,
+                        _ => 0,
+                    };
+                    let Reg(d) = dst else { continue };
+                    let rhs = match src {
+                        Reg(r) => Source::Reg(r),
+                        Imm(n) => Source::Imm(n),
+                        _ => continue,
+                    };
+                    match op {
+                        Alu::Cmp | Alu::Test if needed == 0 => Nop,
+                        Alu::Cmp => Compare(size, d, rhs, needed),
+                        _ if needed == 0 => NoFlags(size, op, d, rhs),
+                        _ => continue,
+                    }
+                }
+                Set(cc, dst) => {
+                    live |= CC_FLAGS[(cc >> 1) as usize];
+                    let Reg(r) = dst else { continue };
+                    SetReg(cc, r)
+                }
+                Mov(size, Reg(d), Reg(s)) => Copy(size, d, size, s),
+                Movzx(size, Reg(d), from, Reg(s)) => Copy(size, d, from, s),
+                Mov(size, Reg(d), Mem(addr)) => Load(size, d, size, addr),
+                Movzx(size, Reg(d), from, Mem(addr)) => Load(size, d, from, addr),
+                Mov(size, Mem(addr), Reg(s)) => Store(size, addr, s),
+                _ => continue,
+            };
+        }
+    }
+
     pub(super) fn ends_block(&self) -> bool {
         use Op::*;
         matches!(self.0, Call(_) | Ret | Jump(_) | Branch(..) | Syscall)
@@ -448,9 +528,33 @@ impl Inst {
     pub(super) fn execute(&self, cpu: &mut Cpu, mem: &mut Memory) -> Result<bool, String> {
         use Op::*;
         match self.0 {
+            MovAbs(dst, v) => cpu.regs[dst as usize] = v,
+            NoFlags(size, op, d, src) => {
+                // For these operations the low bits depend only on low
+                // input bits. Truncate once when writing the result.
+                let value = op.apply(cpu.regs[d as usize], src.read(cpu));
+                write_reg(cpu, d, size, value);
+            }
+            Compare(size, d, src, needed) => {
+                let a = cpu.regs[d as usize] & mask(size);
+                let b = src.read(cpu) & mask(size);
+                cpu.flags = if needed & !(CF | ZF) == 0 {
+                    (cpu.flags & !STATUS) | (u64::from(a < b) * CF) | (u64::from(a == b) * ZF)
+                } else {
+                    Alu::Cmp.eval(a, b, size, cpu.flags).1
+                };
+            }
+            SetReg(cc, r) => write_reg(cpu, r, 1, u64::from(condition(cc, cpu.flags))),
+            Copy(size, d, from, s) => write_reg(cpu, d, size, cpu.regs[s as usize] & mask(from)),
+            Load(size, d, from, addr) => {
+                write_reg(cpu, d, size, mem.load(addr.resolve(cpu), from as usize)?)
+            }
+            Store(size, addr, s) => {
+                mem.store(addr.resolve(cpu), size as usize, cpu.regs[s as usize])?
+            }
             Mov(size, dst, src) => dst.write(cpu, mem, size, src.read(cpu, mem, size)?)?,
             Movzx(size, dst, from, src) => dst.write(cpu, mem, size, src.read(cpu, mem, from)?)?,
-            Lea(size, dst, addr) => dst.write(cpu, mem, size, addr.resolve(cpu))?,
+            Lea(size, dst, addr) => write_reg(cpu, dst, size, addr.resolve(cpu)),
             Binary(size, op, dst, src) => {
                 let a = dst.read(cpu, mem, size)?;
                 let b = src.read(cpu, mem, size)?;
@@ -524,6 +628,94 @@ mod tests {
         inst.execute(cpu, mem).unwrap()
     }
 
+    fn compare_block(mut code: &[u8], a: u64, b: u64) -> Result<(), String> {
+        let mut original = Vec::new();
+        let mut pc = 0;
+        while !code.is_empty() {
+            let (inst, len) = decode(pc, code)?;
+            pc += len as u64;
+            original.push((inst, pc));
+            code = &code[len..];
+        }
+        let mut optimized = original.clone();
+        Inst::optimize(&mut optimized);
+        let initial = || {
+            let mut cpu = Cpu {
+                flags: 0x203,
+                ..Cpu::default()
+            };
+            cpu.regs[..4].copy_from_slice(&[a, b, u64::MAX, 0x1000]);
+            (cpu, Memory::for_test(0x1000, 8))
+        };
+        let (mut slow, mut mem) = initial();
+        let (mut fast, mut other) = initial();
+        for ((op, next_pc), (new, new_pc)) in original.into_iter().zip(optimized) {
+            assert_eq!(new_pc, next_pc);
+            slow.pc = next_pc;
+            fast.pc = new_pc;
+            let result = op.execute(&mut slow, &mut mem);
+            assert_eq!(new.execute(&mut fast, &mut other), result, "{new:?}");
+            assert_eq!(slow.regs, fast.regs, "{new:?}");
+            assert_eq!(slow.pc, fast.pc);
+            assert_eq!(mem.load(0x1000, 8), other.load(0x1000, 8));
+            result?;
+        }
+        assert_eq!(slow.flags, fast.flags);
+        Ok(())
+    }
+
+    #[test]
+    fn optimized_flags_across_setcc_and_inc() {
+        for cc in 0..16 {
+            for a in [0, 1, 0x7f, 0x80, 0x81, u64::MAX] {
+                compare_block(
+                    &[
+                        0x3c,
+                        0x80, // cmp al,128
+                        0x0f,
+                        0x90 | cc,
+                        0xc1, // setcc cl
+                        0x48,
+                        0x01,
+                        0xc8, // add rax,rcx
+                        0x48,
+                        0xff,
+                        0xc2, // inc rdx preserves carry
+                        0x0f,
+                        5, // syscall observes all flags
+                    ],
+                    a,
+                    0xff00,
+                )
+                .unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn optimized_partial_writes_and_faults() {
+        compare_block(
+            &[
+                0x04, 0xff, // add al,-1
+                0x66, 0x01, 0xc8, // add ax,cx
+                0x88, 0x03, // mov [rbx],al
+                0x8a, 0x0b, // mov cl,[rbx]
+                0x0f, 0xb6, 0xc1, // movzx eax,cl
+                0x0f, 0xb6, 0x13, // movzx edx,[rbx]
+                0x31, 0xd0, // xor eax,edx
+                0x48, 0x39, 0xc8, // cmp rax,rcx
+                0x75, 0x10, // jne
+            ],
+            0x1234_ffff_8000,
+            u64::MAX,
+        )
+        .unwrap();
+
+        // Even when its flags are dead, a memory compare must still fault.
+        let error = compare_block(&[0x38, 0x43, 8, 0x31, 0xc0], 0, 0).unwrap_err();
+        assert!(error.contains("0x1008"));
+    }
+
     #[test]
     fn all_byte_comparisons() {
         for a in 0..=255 {
@@ -547,6 +739,10 @@ mod tests {
     fn partial_registers_and_flags() {
         let mut cpu = Cpu::default();
         let mut mem = Memory::default();
+        step(&mut cpu, &mut mem, &[0x49, 0xb8, 1, 2, 3, 4, 5, 6, 7, 0x80]);
+        assert_eq!(cpu.regs[8], 0x8007_0605_0403_0201);
+        step(&mut cpu, &mut mem, &[0x41, 0xb8, 1, 2, 3, 0x80]);
+        assert_eq!(cpu.regs[8], 0x8003_0201);
         cpu.regs[0] = u64::MAX;
         step(&mut cpu, &mut mem, &[0xb4, 0x7f]); // mov ah,127
         assert_eq!(cpu.regs[0], u64::MAX - 0x8000);

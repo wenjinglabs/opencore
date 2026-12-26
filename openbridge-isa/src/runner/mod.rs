@@ -124,17 +124,21 @@ trait Instruction: Copy {
     const WIDTH: usize;
     fn decode(pc: u64, bytes: &[u8]) -> Result<(Self, usize), String>;
     fn terminal(&self) -> bool;
+    fn optimize(_steps: &mut [(Self, u64)]) {}
     fn step(&self, cpu: &mut Cpu, memory: &mut Memory) -> Result<bool, String>;
 }
 
 macro_rules! decoder {
-    ($module:ident,$isa:ident,$width:literal) => {
+    ($module:ident, $isa:ident, $width:literal $(, $opt:path)?) => {
         impl Instruction for $module::Inst {
             const ISA: Isa = Isa::$isa;
             const WIDTH: usize = $width;
             fn decode(pc: u64, bytes: &[u8]) -> Result<(Self, usize), String> {
                 $module::decode(pc, bytes)
             }
+            $(fn optimize(steps: &mut [(Self, u64)]) {
+                $opt(steps);
+            })?
             fn terminal(&self) -> bool {
                 self.ends_block()
             }
@@ -144,18 +148,19 @@ macro_rules! decoder {
         }
     };
 }
-decoder!(x64, X64, 15);
+decoder!(x64, X64, 15, x64::Inst::optimize);
 decoder!(arm64, Arm64, 4);
 
 struct Block<I> {
     start: u64,
-    steps: Vec<(I, u8)>,
+    // Save the fall-through PC with each instruction. It is also the base
+    // for RIP-relative operands and the return address for calls.
+    steps: Vec<(I, u64)>,
 }
 
 impl<I: Instruction> Block<I> {
     fn fill(&mut self, start: u64, memory: &Memory) -> Result<(), String> {
         self.steps.clear();
-        self.steps.reserve_exact(MAX_BLOCK);
         self.start = start;
         let mut pc = start;
         for _ in 0..MAX_BLOCK {
@@ -170,12 +175,19 @@ impl<I: Instruction> Block<I> {
             if size == 0 || size > I::WIDTH {
                 return Err(format!("invalid instruction length at {pc:#x}"));
             }
-            self.steps.push((op, size as u8));
+            // Keep short blocks small. Reuse the slot across evictions,
+            // capping the last doubling at the maximum block size.
+            let len = self.steps.len();
+            if len == self.steps.capacity() && len > MAX_BLOCK / 2 {
+                self.steps.reserve_exact(MAX_BLOCK - len);
+            }
+            pc += size as u64;
+            self.steps.push((op, pc));
             if op.terminal() {
                 break;
             }
-            pc += size as u64;
         }
+        I::optimize(&mut self.steps);
         Ok(())
     }
 }
@@ -211,44 +223,41 @@ fn execute<I: Instruction>(
         } else {
             stats.hits += 1;
         }
-        for &(op, width) in &block.steps {
+        // A block ends at its first branch or syscall. Charge the valid
+        // prefix once, even when the budget expires mid-block.
+        let count = (limit - stats.steps).min(block.steps.len() as u64);
+        stats.steps += count;
+        let mut ops = block.steps[..count as usize].iter();
+        while let Some((op, next)) = ops.next() {
             let at = cpu.pc;
-            if stats.steps == limit {
-                return Err(format!("instruction limit {limit} reached at {at:#x}"));
-            }
-            stats.steps += 1;
-            cpu.pc += u64::from(width);
-            if op
-                .step(&mut cpu, mem)
-                .map_err(|e| format!("at {at:#x}: {e}"))?
-            {
-                stats.syscalls += 1;
-                if let Some(code) = io
-                    .syscall(I::ISA, &mut cpu, mem)
-                    .map_err(|e| format!("at {at:#x}: {e}"))?
-                {
-                    return Ok(code);
+            cpu.pc = *next;
+            match op.step(&mut cpu, mem) {
+                Ok(false) => debug_assert!(ops.len() == 0 || cpu.pc == *next),
+                Ok(true) => {
+                    debug_assert_eq!(ops.len(), 0);
+                    stats.syscalls += 1;
+                    if let Some(code) = io
+                        .syscall(I::ISA, &mut cpu, mem)
+                        .map_err(|e| format!("at {at:#x}: {e}"))?
+                    {
+                        return Ok(code);
+                    }
                 }
-                break;
-            }
-            if cpu.pc != at + u64::from(width) {
-                break;
+                Err(e) => {
+                    stats.steps -= ops.len() as u64;
+                    return Err(format!("at {at:#x}: {e}"));
+                }
             }
         }
     }
 }
 
 fn run_image(
-    file: Vec<u8>,
-    args: &[OsString],
+    (isa, cpu, mut mem): (Isa, Cpu, Memory),
     io: &mut Io<'_>,
     limit: u64,
     trace: bool,
 ) -> Result<u8, String> {
-    let (isa, cpu, mut mem) = elf::load(&file, args)?;
-    // PT_LOAD bytes have been copied into their final guest regions. Release
-    // the original ELF (including any unused sections) before the first block.
-    drop(file);
     let mut s = Stats::default();
     let result = match isa {
         Isa::X64 => execute::<x64::Inst>(cpu, &mut mem, io, limit, &mut s),
@@ -297,20 +306,21 @@ pub(super) fn run(args: impl Iterator<Item = OsString>) -> Result<u8, String> {
     let args: Vec<_> = args.collect();
     let path = args.first().ok_or(USAGE)?;
     let handle = File::open(path).map_err(|e| format!("{}: {e}", path.to_string_lossy()))?;
-    let len = handle.metadata().map_err(|e| e.to_string())?.len();
-    if len > elf::FILE_LIMIT as u64 {
-        return Err("ELF file exceeds 16 MiB".into());
-    }
-    // Keep the read bounded even if the file grows after metadata().
-    let mut data = Vec::with_capacity(len as usize + 1);
-    handle
-        .take(elf::FILE_LIMIT as u64 + 1)
-        .read_to_end(&mut data)
-        .map_err(|e| e.to_string())?;
+    let image = if handle.metadata().map_err(|e| e.to_string())?.is_file() {
+        elf::load(handle, &args)?
+    } else {
+        // Preserve support for non-seekable input such as named pipes.
+        let mut data = Vec::new();
+        handle
+            .take(elf::FILE_LIMIT as u64 + 1)
+            .read_to_end(&mut data)
+            .map_err(|e| e.to_string())?;
+        elf::load(io::Cursor::new(data), &args)?
+    };
     let mut streams = Io {
         input: &mut io::stdin().lock(),
         output: &mut io::stdout().lock(),
         error: &mut io::stderr().lock(),
     };
-    run_image(data, &args, &mut streams, limit, trace)
+    run_image(image, &mut streams, limit, trace)
 }
