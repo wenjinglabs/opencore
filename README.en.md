@@ -41,11 +41,21 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 ## Android launcher benchmarks
 
+### One pack, three launchers
+
+On a 2 GB x86_64 emulator, OpenLauncher with OpenCore joined the same save **11.82 s sooner** than FCL in this run. During the camera pan, the display presented **206.8 vs 173.8 FPS**. Median total app memory was **216.5 MiB lower**. Both recorded an 8.33 ms P95 frame time.
+
+![OpenLauncher and FCL reached the world. Android stopped Zalith for low memory before it entered.](docs/benchmarks/modpack.en.svg)
+
+Android stopped Zalith during startup and FCL after the world was saved and the title screen returned. Each app ran once. The OpenLauncher result comes from an earlier run. Host load, renderer builds and display layers differed. [Run details](docs/benchmarks/README.md#launcher-game) · [Measurements](docs/benchmarks/game-launchers-x64.json)
+
+### APK size and first open
+
 OpenCore lets a host app download Java and graphics runtimes when a game needs them. **OpenLauncher**, the host tested here, ships a **14.04 MiB** x86_64 debug APK. Its initial download was **91.5% smaller** than [FCL 1.3.5.4](https://github.com/FCL-Team/FoldCraftLauncher/releases/tag/1.3.5.4) and **92.2% smaller** than [Zalith Launcher 2.9.3](https://github.com/ZalithLauncher/ZalithLauncher2/releases/tag/2.9.3). Both release APKs include Java 8, 17, 21 and 25. A player who only needs Java 21 can skip the other three runtimes. First play still requires runtime downloads.
 
 ![Three x86_64 APKs compared by download size, time to first frame and first-screen PSS](docs/benchmarks/first-open.en.svg)
 
-Zalith reached its first frame fastest and used the least memory on its welcome screen. The apps display different screens. These timing and memory measurements cover the launcher only. For game performance, see the [152-mod test](#pack-benchmark).
+Zalith reached its first frame fastest and used the least memory on its welcome screen. The apps display different screens. These timing and memory measurements cover the launcher only. See also [the two OpenLauncher builds](#pack-benchmark).
 
 [Results and method](docs/benchmarks/README.md#first-open) · [Raw measurements](docs/benchmarks/android-x64.json)
 

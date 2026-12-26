@@ -1,0 +1,494 @@
+{
+  "profile": {
+    "android": 14,
+    "abi": "x86_64",
+    "memMiB": 2048,
+    "cores": 6,
+    "screen": "1920x1080",
+    "hz": 240,
+    "vsync": false,
+    "unlimited": true,
+    "renderDistance": 6,
+    "simulationDistance": 5,
+    "heapMiB": 1024,
+    "seedLevelSha256": "83aa610e13f35db4d4f7a13d894cd32c264932de7a1785decf2cf7d1ba1e83fb",
+    "optionsSha256": "4cae6cdf2de85485227caae658f234f0cb7b6be0f1cc647b09123b530c81826c"
+  },
+  "pack": {
+    "id": "s0dIxtYD",
+    "version": "1.21.8-7.28",
+    "loader": "0.16.14",
+    "mc": "1.21.8",
+    "pack_sha512": "77001194487fcee8885cefd8676bebe64d7fafae974ed41260b8bcb873d13f9af11fce34f86e9492e6a72815c1a04f6be8e9e9b455e4d19217c3cfa6578ee122",
+    "jars": 152,
+    "overrides": 135,
+    "launch_classpath_entries": 78,
+    "verified_files": 287
+  },
+  "trialsPerLauncher": 1,
+  "scope": "LDPlayer 14 x86_64. Same inputs. Non-simultaneous runs. 240 Hz virtual display.",
+  "pssColumns": [
+    "script seconds",
+    "stage",
+    "total app PSS MiB"
+  ],
+  "OpenLauncher": {
+    "sha256": "529894ba8d45307adba4a5bf17c9cb116501966de5d3e830633963c78f6cced7",
+    "build": "0.2.0-clean, QA debug / d35e086",
+    "status": "joined",
+    "scriptToTitleSec": 29.62,
+    "scriptToJoinSec": 36.09,
+    "modsReported": 199,
+    "renderer": "Krypton GL4ES",
+    "display": "1920x1080",
+    "layer": "SurfaceView",
+    "still": {
+      "frames": 2268,
+      "seconds": 10.7833,
+      "fps": 210.32,
+      "p95Ms": 8.33,
+      "longestMs": 33.33
+    },
+    "swipe": {
+      "frames": 2040,
+      "seconds": 9.8667,
+      "fps": 206.76,
+      "p95Ms": 8.33,
+      "longestMs": 41.67
+    },
+    "host": {
+      "stationary": {
+        "cpuPercent": 25.8,
+        "availableMiB": 5396
+      },
+      "swipe": {
+        "cpuPercent": 31.3,
+        "availableMiB": 5098
+      }
+    },
+    "medianPssMiB": 1070.9,
+    "pssSamples": [
+      [
+        36.953,
+        "stationary",
+        911.66
+      ],
+      [
+        37.875,
+        "stationary",
+        1000.08
+      ],
+      [
+        38.797,
+        "stationary",
+        1048.06
+      ],
+      [
+        39.766,
+        "stationary",
+        1070.12
+      ],
+      [
+        40.672,
+        "stationary",
+        1078.11
+      ],
+      [
+        41.547,
+        "stationary",
+        1071.6
+      ],
+      [
+        42.438,
+        "stationary",
+        1076.49
+      ],
+      [
+        43.313,
+        "stationary",
+        1071.8
+      ],
+      [
+        44.172,
+        "stationary",
+        1073.0
+      ],
+      [
+        45.094,
+        "stationary",
+        1080.86
+      ],
+      [
+        45.985,
+        "stationary",
+        1067.04
+      ],
+      [
+        46.844,
+        "stationary",
+        1073.29
+      ],
+      [
+        47.719,
+        "stationary",
+        1065.5
+      ],
+      [
+        48.594,
+        "stationary",
+        1063.47
+      ],
+      [
+        49.469,
+        "stationary",
+        1067.81
+      ],
+      [
+        50.344,
+        "stationary",
+        1067.3
+      ],
+      [
+        51.203,
+        "stationary",
+        1059.95
+      ],
+      [
+        52.078,
+        "stationary",
+        1058.06
+      ],
+      [
+        52.938,
+        "stationary",
+        1064.39
+      ],
+      [
+        53.797,
+        "stationary",
+        1061.48
+      ],
+      [
+        54.672,
+        "stationary",
+        1079.04
+      ],
+      [
+        55.547,
+        "stationary",
+        1082.21
+      ],
+      [
+        56.422,
+        "stationary",
+        1061.94
+      ],
+      [
+        57.282,
+        "swipe",
+        1059.78
+      ],
+      [
+        58.157,
+        "swipe",
+        1080.9
+      ],
+      [
+        59.11,
+        "swipe",
+        1078.39
+      ],
+      [
+        60.016,
+        "swipe",
+        1085.85
+      ],
+      [
+        60.907,
+        "swipe",
+        1083.92
+      ],
+      [
+        61.782,
+        "swipe",
+        1069.71
+      ],
+      [
+        62.657,
+        "swipe",
+        1082.27
+      ],
+      [
+        63.516,
+        "swipe",
+        1085.75
+      ],
+      [
+        64.422,
+        "swipe",
+        1085.9
+      ],
+      [
+        65.313,
+        "swipe",
+        1077.07
+      ],
+      [
+        66.188,
+        "swipe",
+        1081.58
+      ],
+      [
+        67.094,
+        "swipe",
+        1069.49
+      ],
+      [
+        67.969,
+        "swipe",
+        1066.67
+      ]
+    ],
+    "exit": "saved and returned"
+  },
+  "FCL": {
+    "sha256": "578f7e3f58c03b19fbca0ab866db3d538600acd80b34d10681a3f017cb4fec49",
+    "build": "1.3.5.4 release",
+    "status": "joined",
+    "scriptToTitleSec": 41.33,
+    "scriptToJoinSec": 47.91,
+    "modsReported": 198,
+    "renderer": "Krypton GL4ES",
+    "display": "1920x1080",
+    "layer": "JVMActivity",
+    "still": {
+      "frames": 1600,
+      "seconds": 10.8583,
+      "fps": 147.35,
+      "p95Ms": 12.5,
+      "longestMs": 116.67
+    },
+    "swipe": {
+      "frames": 1717,
+      "seconds": 9.8792,
+      "fps": 173.8,
+      "p95Ms": 8.33,
+      "longestMs": 50.0
+    },
+    "host": {
+      "stationary": {
+        "cpuPercent": 38.1,
+        "availableMiB": 1326
+      },
+      "swipe": {
+        "cpuPercent": 35.6,
+        "availableMiB": 1330
+      }
+    },
+    "medianPssMiB": 1287.4,
+    "pssSamples": [
+      [
+        48.829,
+        "still",
+        1174.28
+      ],
+      [
+        49.86,
+        "still",
+        1207.5
+      ],
+      [
+        50.563,
+        "still",
+        1264.73
+      ],
+      [
+        51.579,
+        "still",
+        1270.81
+      ],
+      [
+        52.594,
+        "still",
+        1287.47
+      ],
+      [
+        53.266,
+        "still",
+        1290.17
+      ],
+      [
+        54.172,
+        "still",
+        1292.43
+      ],
+      [
+        55.094,
+        "still",
+        1289.56
+      ],
+      [
+        55.985,
+        "still",
+        1279.53
+      ],
+      [
+        56.875,
+        "still",
+        1288.77
+      ],
+      [
+        57.782,
+        "still",
+        1282.51
+      ],
+      [
+        58.672,
+        "still",
+        1287.31
+      ],
+      [
+        59.594,
+        "still",
+        1276.82
+      ],
+      [
+        60.485,
+        "still",
+        1280.49
+      ],
+      [
+        61.407,
+        "still",
+        1283.19
+      ],
+      [
+        62.329,
+        "still",
+        1287.87
+      ],
+      [
+        63.219,
+        "still",
+        1278.14
+      ],
+      [
+        64.125,
+        "still",
+        1271.78
+      ],
+      [
+        64.985,
+        "still",
+        1273.05
+      ],
+      [
+        65.907,
+        "still",
+        1280.49
+      ],
+      [
+        66.829,
+        "still",
+        1281.4
+      ],
+      [
+        67.86,
+        "still",
+        1275.18
+      ],
+      [
+        68.657,
+        "swipe",
+        1287.17
+      ],
+      [
+        69.594,
+        "swipe",
+        1292.85
+      ],
+      [
+        70.454,
+        "swipe",
+        1299.75
+      ],
+      [
+        71.375,
+        "swipe",
+        1299.87
+      ],
+      [
+        72.235,
+        "swipe",
+        1302.54
+      ],
+      [
+        73.157,
+        "swipe",
+        1303.93
+      ],
+      [
+        74.032,
+        "swipe",
+        1305.14
+      ],
+      [
+        74.954,
+        "swipe",
+        1309.87
+      ],
+      [
+        75.829,
+        "swipe",
+        1301.38
+      ],
+      [
+        76.782,
+        "swipe",
+        1301.83
+      ],
+      [
+        77.641,
+        "swipe",
+        1295.93
+      ],
+      [
+        78.579,
+        "swipe",
+        1291.49
+      ],
+      [
+        79.469,
+        "swipe",
+        1294.28
+      ],
+      [
+        80.516,
+        "swipe",
+        1279.48
+      ]
+    ],
+    "exit": "saved, returned to title, then LOW_MEMORY",
+    "prelaunchOptionsSha256": "cf52f4bf4f262fdea58359fa2b801ffe38f6d7a0c77ba21dae07aeca41915fe4",
+    "selectedRenderer": "Krypton Wrapper",
+    "androidExitReason": "REASON_LOW_MEMORY",
+    "killStage": "after saving and returning to title",
+    "kernelKillRssKiB": 1384180
+  },
+  "ZL2": {
+    "build": "2.9.3 release",
+    "sha256": "2cfdbb3dbbd184dae5aeb86f3e6c0ef7826f73d3bd2e9215c58acf0b8dc0bfbf",
+    "status": "did not reach world",
+    "exit": "Android REASON_LOW_MEMORY during startup",
+    "gameProcessToKillSec": 155.47,
+    "scriptToJoinSec": null,
+    "still": null,
+    "swipe": null,
+    "medianPssMiB": null,
+    "prelaunchOptionsSha256": "cf52f4bf4f262fdea58359fa2b801ffe38f6d7a0c77ba21dae07aeca41915fe4",
+    "selectedRenderer": "Krypton Wrapper",
+    "androidExitReason": "REASON_LOW_MEMORY",
+    "killStage": "before entering the world",
+    "kernelKillRssKiB": 1394160
+  }
+}

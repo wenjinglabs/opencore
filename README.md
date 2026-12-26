@@ -41,11 +41,21 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 
 ## Android 启动器实测
 
+### 同一整合包，三款启动器
+
+在 2 GB 的 x86_64 模拟器上，接入 OpenCore 的 OpenLauncher 比 FCL 早 **11.82 秒**进入同一存档。转动视角时，两者分别为 **206.8 和 173.8 FPS**，P95 帧耗时同为 8.33 ms。OpenLauncher 的应用总内存中位数低 **216.5 MiB**。
+
+![OpenLauncher 和 FCL 进入了世界，Zalith 在启动阶段因低内存被 Android 终止](docs/benchmarks/modpack.zh.svg)
+
+Android 因内存不足终止 Zalith 时，游戏仍在启动。FCL 也被系统因低内存终止，但当时已完成采样、保存世界并返回标题页。每款只测一轮，OpenLauncher 沿用此前同场景记录。宿主机负载、渲染库版本和呈现图层有差异。[每轮数据与测试条件](docs/benchmarks/README.md#launcher-game) · [采样记录](docs/benchmarks/game-launchers-x64.json)
+
+### 安装包与首次打开
+
 OpenCore 让宿主按游戏版本下载所需的 Java 和渲染库。以接入 OpenCore 的 **OpenLauncher** 为例，x86_64 调试版 APK 为 **14.04 MiB**，比 [FCL 1.3.5.4](https://github.com/FCL-Team/FoldCraftLauncher/releases/tag/1.3.5.4) 小 **91.5%**，比 [Zalith Launcher 2.9.3](https://github.com/ZalithLauncher/ZalithLauncher2/releases/tag/2.9.3) 小 **92.2%**。后两款正式版预装了 Java 8、17、21 和 25。例如，只玩需要 Java 21 的版本时，OpenLauncher 只下载 Java 21，无需下载其余三套 Java。首次进游戏仍需下载运行库。
 
 ![三款 x86_64 启动器的安装包大小、首次打开到首帧的时间和首屏内存占用对比](docs/benchmarks/first-open.zh.svg)
 
-Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显示的页面不同，首屏数据仅反映启动器本身。游戏运行表现见下方的 [152 模组实测](#pack-benchmark)。
+Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显示的页面不同，首屏数据仅反映启动器本身。另见 [OpenLauncher 新旧版本对比](#pack-benchmark)。
 
 [每轮结果和测试方法](docs/benchmarks/README.md#first-open) · [原始数据](docs/benchmarks/android-x64.json)
 

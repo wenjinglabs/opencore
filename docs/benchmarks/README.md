@@ -32,6 +32,45 @@ adb shell dumpsys meminfo "$PID"
 
 [各包的 SHA-256、入口、顺序和采样 / APK hashes, activities, run order and samples](android-x64.json)
 
+<a id="launcher-game"></a>
+
+## 152 模组游戏实测 / Three launchers in one modpack
+
+[The Vanilla Experience 7.28](https://modrinth.com/modpack/the-vanilla-experience/version/s0dIxtYD) · Minecraft 1.21.8 · Fabric Loader 0.16.14 · Android 14 · LDPlayer 14 · x86_64 · 2 GB · 6 vCPU · 240 Hz
+
+| 指标 / Metric | OpenLauncher 0.2.0-clean QA | [FCL 1.3.5.4](https://github.com/FCL-Team/FoldCraftLauncher/releases/tag/1.3.5.4) | [Zalith Launcher 2.9.3](https://github.com/ZalithLauncher/ZalithLauncher2/releases/tag/2.9.3) |
+|---|---:|---:|---:|
+| 启动至标题 / Script to title (s) | 29.62 | 41.33 | — |
+| 启动至进世界 / Script to join (s) | 36.09 | 47.91 | — |
+| 静止 / Stationary (FPS) | 210.32 | 147.35 | — |
+| 转视角 / Camera pan (FPS) | 206.76 | 173.80 | — |
+| 转视角 P95 / Pan P95 (ms) | 8.33 | 8.33 | — |
+| 转视角最长间隔 / Longest pan interval (ms) | 41.67 | 50.00 | — |
+| 应用合计 / Median total app PSS (MiB) | 1,070.9 | 1,287.4 | — |
+| 转视角期间宿主 CPU / Host CPU during pan | 31.3% | 35.6% | — |
+| 转视角期间宿主可用内存 / Host available (MiB) | 5,098 | 1,330 | — |
+
+**未完成的测量 / Missing results**
+
+- 破折号表示没有取得同口径结果。Zalith 未进入世界。Android 的退出记录与低内存日志均确认系统因内存不足终止游戏进程。进程从创建到收到终止信号约 155 秒，这段时间不能用作启动成绩。测试副本最初因资源目录不可写而在启动 JVM 前中断，修正目录权限后才开始本轮计时。应用还报告过控制布局目录的写入警告。
+- FCL 在游戏内采样完成后保存世界并回到标题页。保存日志约 22 秒后，Android 也因低内存终止了 FCL 进程。OpenLauncher 当轮正常保存并返回。单次结果不代表其他设备上的成功率。
+- Dashes indicate unavailable measurements. Android recorded a low-memory kill before Zalith entered the world. The approximately 155 s process lifetime is not a launch time. A staging permission error was corrected before timing the game run. The app also logged a control-layout write warning. FCL completed the samples and saved the world. Android stopped FCL for low memory about 22 s after the save, after the title screen returned. OpenLauncher returned normally.
+
+**对齐条件 / Controls**
+
+- 每款一轮，OpenLauncher 复用下节的新版数据。三款使用同一份本地游戏资源、152 个模组 JAR、135 份覆盖配置和同一份存档。以文件哈希核对输入。Fabric 日志中的总加载项包含嵌套组件等，OpenLauncher 报告 199 项，FCL 报告 198 项。没有把这个总数当作整合包文件数。
+- 目标设置为 1920 × 1080、视距 6、模拟距离 5、关闭垂直同步、帧率不限、Java 21、堆上限 1,024 MiB。三者均选择 Krypton，实际二进制版本并不完全一致。只在已进世界的两款中确认了画面分辨率和游戏选项。
+- One run per app. The OpenLauncher result is the updated build in the next section. All three used the same verified pack files, game resources and save. The archive contains 152 mod JARs and 135 overrides. Loader counts include components beyond top-level JARs (199 and 198). Targets were 1080p, 6-chunk view distance, 5-chunk simulation distance, uncapped FPS, VSync off, Java 21 and a 1,024 MiB heap. All selected Krypton, with different library builds. Output resolution was verified only for the two completed runs.
+
+**测量口径 / Method**
+
+- 已预置游戏文件。从启动脚本开始执行界面检查计时，标题成绩包含纹理加载后统一等待的 4.8 秒。进入世界的终点是本地服务器记录玩家登入，包含点击和选档。启动器各自的文件检查和加载器准备包含在内。手动点击的耗时可能不同。
+- 通过 SurfaceFlinger 的实际呈现时间戳计算帧率。相同滑动指令，转视角窗口约 10 秒。OpenLauncher 取游戏 SurfaceView，FCL 取 JVMActivity 窗口。窗口可能包含控件刷新，触控灵敏度和图层差异会影响结果。每款取 36 个站立和滑动阶段的应用合计 PSS 采样值的中位数。OpenLauncher 将启动器与游戏进程的 smaps_rollup 相加，FCL 为单进程，以 dumpsys meminfo --local 采样。
+- Timing starts with scripted UI checks on installed instances. Title detection includes a common 4.8 s wait after texture loading. Join includes world selection and ends at the local server login log. Launcher checks and loader preparation are included.
+- We used Android SurfaceFlinger presentation timestamps and the same swipe commands for about 10 s. OpenLauncher used its game SurfaceView, FCL its JVMActivity window. Overlay redraws, input sensitivity and different layers can affect the results. The memory figure is the median of 36 combined PSS samples during stationary and pan phases. We summed launcher and game smaps_rollup for OpenLauncher and sampled the single FCL process with dumpsys meminfo --local. Host load differed between runs. These are observations from an emulator, not predictions for ARM phones.
+
+[启动器对照数据 / Comparison data](game-launchers-x64.json)
+
 <a id="in-game"></a>
 
 ## 游戏内对照 / In-game comparison
@@ -52,8 +91,8 @@ adb shell dumpsys meminfo "$PID"
 
 同一存档，视距 6，模拟距离 5，关闭垂直同步，帧率不限，堆上限 1,024 MiB。每版一次，使用独立测试包名。通过 SurfaceFlinger 统计约 10 秒转视角窗口内的呈现帧间隔。游戏进程 PSS 取站立与转视角阶段中位数，合计峰值取同一次采样中启动器和游戏之和的最大值。
 
-同一轮改了渲染器和堆策略，无法拆分单项收益。宿主机负载也有变化。没有竞品的游戏内数据，也没有 ARM64 手机结果。
+同一轮改了渲染器和堆策略，无法拆分单项收益。宿主机负载也有变化。本节仅对比 OpenLauncher 两个版本。跨启动器结果见上节。
 
 One run per OpenLauncher test build with the same save, 6-chunk render distance, simulation distance 5, VSync off, uncapped FPS and a 1,024 MiB heap. [SurfaceFlinger presentation intervals](../ARCHITECTURE.md#x86_64-performance-checks) cover about 10 seconds of camera movement. Game PSS is the median over stationary and pan samples. The combined peak uses simultaneous launcher and game samples.
 
-Renderer and heap policy changed together, and host load varied. The result cannot isolate a single change or predict performance in other launchers or on ARM64 phones.
+Renderer and heap policy changed together, and host load varied. The result cannot isolate a single change. See the preceding section for the cross-launcher measurements.
