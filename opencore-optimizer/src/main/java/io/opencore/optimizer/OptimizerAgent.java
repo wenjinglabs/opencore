@@ -25,6 +25,11 @@ public final class OptimizerAgent {
     public static void premain(String args, Instrumentation instrumentation) {
         OptimizerConfig config = OptimizerConfig.parse(args);
         String summary = apply(config);
+        try {
+            if (Boolean.getBoolean("opencore.optimizer.memory")) HeapReporter.start();
+        } catch (RuntimeException | LinkageError ignored) {
+            // Optional diagnostics must never prevent a game from starting.
+        }
         if (config.verbose) {
             System.err.println("[opencore-optimizer] " + summary);
         }

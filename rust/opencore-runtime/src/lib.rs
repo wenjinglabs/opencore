@@ -891,7 +891,9 @@ impl CasStore {
         }
         fs::create_dir_all(&staging)?;
 
-        let jre_options = options.clone().with_safe_symlinks(true);
+        // JRE packs contain large single XZ blocks. Stream them into the
+        // staging directory and keep ZIP and download parallelism independent.
+        let jre_options = options.clone().with_safe_symlinks(true).with_threads(1);
         let result = (|| -> Result<(), RuntimeError> {
             for file in &spec.files {
                 let blob = self.blob_path(&file.sha256)?;

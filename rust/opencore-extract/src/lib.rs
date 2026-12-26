@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use lzma_rust2::XzReaderMt;
+use lzma_rust2::{XzReader, XzReaderMt};
 use thiserror::Error;
 use zip::ZipArchive;
 
@@ -19,7 +19,8 @@ pub type ProgressFn = dyn Fn(ExtractEvent) + Send + Sync;
 /// Options for archive extraction.
 #[derive(Clone, Default)]
 pub struct ExtractOptions {
-    /// Worker threads; `0` picks the host's available parallelism.
+    /// Worker threads. Zero uses host parallelism. One streams XZ blocks
+    /// directly into TAR instead of buffering a whole decompressed block.
     pub threads: usize,
     /// Optional progress sink receiving [`ExtractEvent`]s.
     pub progress: Option<Arc<ProgressFn>>,
@@ -104,8 +105,15 @@ pub fn extract_tar_xz(
     fs::create_dir_all(destination)?;
     let workers = options.requested_workers().min(256);
     let file = File::open(archive)?;
-    let xz = XzReaderMt::new(file, true, workers as u32)
-        .map_err(|err| ExtractError::Archive(format!("failed to open xz stream: {err}")))?;
+    // Even a single XzReaderMt worker retains the entire decoded XZ block.
+    let xz: Box<dyn Read> = if workers == 1 {
+        Box::new(XzReader::new(file, true))
+    } else {
+        Box::new(
+            XzReaderMt::new(file, true, workers as u32)
+                .map_err(|err| ExtractError::Archive(format!("failed to open xz stream: {err}")))?,
+        )
+    };
     let mut tar = tar::Archive::new(xz);
 
     let tracker = ProgressTracker::new(options.progress.clone());
@@ -183,6 +191,11 @@ pub fn extract_tar_xz(
         tracker.emit_entry(&raw_path, written);
     }
 
+    if workers == 1 {
+        // TAR stops at the first zero header. Check the last XZ block and
+        // footer before reporting success or publishing the runtime.
+        io::copy(&mut tar.into_inner(), &mut io::sink())?;
+    }
     let report = ExtractReport {
         files,
         directories,
@@ -1131,6 +1144,66 @@ mod tests {
         let err = extract_zip(&archive, &destination, &ExtractOptions::default()).unwrap_err();
         assert!(matches!(err, ExtractError::UnsafeEntry(_)), "{err:?}");
         assert!(!outside.join("evil.txt").exists());
+    }
+
+    #[test]
+    fn stream_rejects_truncated_and_damaged_footers() {
+        let dir = TestDir::new();
+        let archive = dir.path("test.tar.xz");
+        write_tar_xz(
+            &archive,
+            &[RawTarEntry::file("bin/test", 0o644, b"content")],
+        );
+        let good = fs::read(&archive).unwrap();
+        for offset in [1usize, 8, 12] {
+            let index = good.len() - offset;
+            let mut damaged = good.clone();
+            damaged[index] ^= 1;
+            for input in [&good[..index], &damaged[..]] {
+                fs::write(&archive, input).unwrap();
+                let destination = dir.path(&format!("bad-{offset}-{}", input.len()));
+                assert!(extract_tar_xz(
+                    &archive,
+                    &destination,
+                    &ExtractOptions::default().with_threads(1)
+                )
+                .is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn stream_matches_parallel_output_and_rejects_unsafe_paths() {
+        let dir = TestDir::new();
+        let archive = dir.path("runtime.tar.xz");
+        let payload = vec![42_u8; 512 * 1024 + 17];
+        write_tar_xz(
+            &archive,
+            &[
+                RawTarEntry::file("lib/large", 0o644, &payload),
+                RawTarEntry::file("bin/java", 0o755, b"java"),
+            ],
+        );
+        for workers in [1, 3] {
+            let output = dir.path(&format!("out-{workers}"));
+            let options = ExtractOptions::default().with_threads(workers);
+            let report = extract_tar_xz(&archive, &output, &options).unwrap();
+            assert_eq!(report.workers, workers);
+            assert_eq!(report.files, 2);
+            assert_eq!(report.bytes, payload.len() as u64 + 4);
+            assert_eq!(fs::read(output.join("lib/large")).unwrap(), payload);
+            assert_eq!(fs::read(output.join("bin/java")).unwrap(), b"java");
+        }
+        write_tar_xz(&archive, &[RawTarEntry::file("../escape", 0o644, b"x")]);
+        assert!(matches!(
+            extract_tar_xz(
+                &archive,
+                &dir.path("unsafe"),
+                &ExtractOptions::default().with_threads(1)
+            ),
+            Err(ExtractError::UnsafeEntry(_))
+        ));
+        assert!(!dir.path("escape").exists());
     }
 
     #[test]

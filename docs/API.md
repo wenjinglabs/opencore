@@ -200,6 +200,14 @@ manifest URLs at runtime.
     verbose = false)` uses the `BALANCED` profile. A null `parallelism` picks a
     CPU-aware value, `0` disables tuning and `1..64` sets
     `ForkJoinPool.commonPool` explicitly.
+    With this agent, hosts can opt in to local heap observations by adding
+    `-Dopencore.optimizer.memory=true` to `jvmArgs` (off by default). At most
+    once per ten seconds, after a collection, the agent writes
+    `[opencore-heap] uptimeMs maxHeapMiB retainedMiB collectionMs` to stderr.
+    Retained memory sums the most recent collection usage of the heap pools.
+    Collection time is cumulative and approximate, excluding named concurrent
+    collectors. Neither measure is a frame time or a hard minimum heap size.
+    Unsupported or incomplete management data is skipped. No GC is requested.
     With the native x86_64 bridge, `BALANCED` requests a 30 ms G1 pause target,
     `GCTimeRatio=6` and heap free ratios of 15–35 percent.
     Other ABIs retain the 50 ms target
