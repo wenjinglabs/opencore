@@ -14,6 +14,7 @@ pub(crate) fn to_string_array<'local>(env: &mut JNIEnv<'local>, values: &[String
         for (index, value) in values.iter().enumerate() {
             let string = env.new_string(value)?;
             env.set_object_array_element(&array, index as i32, &string)?;
+            env.delete_local_ref(string)?;
         }
         Ok(array)
     })();

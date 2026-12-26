@@ -1,5 +1,7 @@
 //! Minecraft, loader and modpack installation orchestration.
 
+pub mod health;
+
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::Read;
@@ -489,6 +491,19 @@ fn begin_install(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+fn sibling_instances(root: &Path, id: &str) -> Vec<PathBuf> {
+    fs::read_dir(root.join("instances"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name() != id && e.file_type().is_ok_and(|t| t.is_dir()))
+        .map(|e| e.path())
+        .filter(|dir| dir.join("instance.json").is_file())
+        .filter_map(|dir| dir.canonicalize().ok())
+        .take(12)
+        .collect()
+}
+
 // Only reuse immutable game inputs with a manifest digest. Copy instead of
 // linking: a later loader, pack override or local edit must stay isolated.
 fn reuse_game_file(file: &PlannedFile, roots: &[PathBuf], dest: &Path) -> bool {
@@ -578,14 +593,7 @@ async fn install_files(
     fs::create_dir_all(instance_dir.join("natives"))?;
     fs::create_dir_all(instance_dir.join(".minecraft"))?;
 
-    let siblings: Vec<_> = fs::read_dir(root.join("instances"))?
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
-        .map(|entry| entry.path())
-        .filter(|dir| dir != &instance_dir && dir.join("instance.json").is_file())
-        .filter_map(|dir| dir.canonicalize().ok())
-        .take(12)
-        .collect();
+    let siblings = sibling_instances(root, &plan.id);
     let mut requests = Vec::with_capacity(plan.files.len().min(256));
     let mut skipped_files = 0usize;
     let mut skipped_bytes = 0u64;
@@ -638,6 +646,7 @@ async fn install_files(
         instance_dir.join("launch-profile.json"),
         serde_json::to_vec_pretty(&plan.launch_profile)?,
     )?;
+    health::record(root, &instance_dir, plan)?;
     Ok(InstallReport {
         id: plan.id.clone(),
         instance_dir: instance_dir.to_string_lossy().into_owned(),
@@ -672,10 +681,15 @@ fn read_mrpack_index(archive: &Path) -> Result<MrpackIndex, OrchestratorError> {
 async fn apply_mrpack_contents(
     index: MrpackIndex,
     archive: &Path,
-    game_dir: &Path,
+    root: &Path,
     downloader: &Downloader,
     extract_options: &ExtractOptions,
 ) -> Result<(usize, u64, ExtractReport), OrchestratorError> {
+    health::exclude_pack_files(root, archive, &index)?;
+    let game_dir = &root
+        .join("instances")
+        .join(&index.version_id)
+        .join(".minecraft");
     fs::create_dir_all(game_dir)?;
     let requests = index.into_missing_requests(game_dir);
     let download_count = requests.len();
@@ -708,11 +722,10 @@ pub async fn install_mrpack(
     let index = read_mrpack_index(archive)?;
     validate_instance_id(&index.version_id)?;
     let instance_dir = root.join("instances").join(&index.version_id);
-    let game_dir = instance_dir.join(".minecraft");
     begin_install(&instance_dir)?;
     let metadata = mrpack_instance_metadata(&index);
     let (download_count, bytes, overrides) =
-        apply_mrpack_contents(index, archive, &game_dir, downloader, extract_options).await?;
+        apply_mrpack_contents(index, archive, root, downloader, extract_options).await?;
     publish_instance(&instance_dir, &metadata, false)?;
 
     Ok(InstallReport {
@@ -1176,16 +1189,8 @@ pub async fn resolve_and_install_mrpack_prepare_with_options(
         resolve_and_install_prepare_with_instance_id(&request, downloader, Some(&index.version_id))
             .await?;
     let instance_dir = PathBuf::from(&prepared.instance_dir);
-    let game_dir = instance_dir.join(".minecraft");
     let metadata = mrpack_instance_metadata(&index);
-    apply_mrpack_contents(
-        index,
-        archive,
-        &game_dir,
-        downloader,
-        &ExtractOptions::default(),
-    )
-    .await?;
+    apply_mrpack_contents(index, archive, root, downloader, &ExtractOptions::default()).await?;
     publish_instance(
         &instance_dir,
         &metadata,

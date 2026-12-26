@@ -4,6 +4,7 @@
 //! `io.opencore.core.Native`; engine work stays in `opencore-engine`.
 
 mod encode;
+mod health;
 mod install;
 mod jni_util;
 mod launch;

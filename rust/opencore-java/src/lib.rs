@@ -53,6 +53,7 @@ pub fn discover_extracted_java(
     let extracted = runtime_root.join("extracted");
     let order: Vec<&str> = match preferred_major {
         Some(17) => vec!["jre-17", "jre-21", "jre-25"],
+        Some(21) => vec!["jre-21", "jre-25", "jre-17"],
         Some(25) => vec!["jre-25", "jre-21", "jre-17"],
         _ => vec!["jre-21", "jre-17", "jre-25"],
     };

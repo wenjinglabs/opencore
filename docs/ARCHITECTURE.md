@@ -61,11 +61,33 @@ opencore-engine (façade) ◄── opencore-ffi
 | `opencore-runtime-packs` | Single/batch runtime pack acquisition and manifest cache | opencore-download, opencore-extract, opencore-runtime, opencore-orchestrator-types |
 | `opencore-orchestrator-types` | Shared `OrchestratorError`, `LaunchProfileFile` and default URLs | engine error crates, serde, serde_json, thiserror |
 | `opencore-processors` | Processor runner trait, command runner, output verification, finalization | opencore-loaders, opencore-mrpack, opencore-orchestrator-types, serde_json |
-| `opencore-install` | Vanilla/Fabric/Forge/NeoForge/`.mrpack` plans, execution and resolution | download/extract/instance/java/loaders/mojang/mrpack/processors/types |
+| `opencore-install` | Install plans, loader and pack resolution, preflight, verified repair and local crash diagnosis | download/extract/instance/java/loaders/mojang/mrpack/processors/runtime-packs/types |
 | `opencore-launch-prepare` | Launch preparation from installed instance metadata | java/instance/launch/overlay/runtime-packs/types |
 | `opencore-orchestrator` | Compatibility façade re-exporting install and launch-preparation crates | install, launch-prepare, types |
 | `opencore-engine` | Façade re-exports + engine info; zero Android dependencies | all engine crates |
 | `opencore-ffi` | JNI boundary (`encode`/`launch`/`install`/`runtime`/`jni_util`) exporting `libopencore.so` | opencore-engine, jni, serde_json, tokio |
+
+### Launch preflight and recovery
+
+The installer binds `opencore/repair/<id>.json` under the app files directory
+to the launch profile digest before publishing the instance. A record includes
+only size- and digest-backed base libraries, client JARs, asset indexes and
+content-addressed assets. Pack downloads and overrides take precedence and
+are excluded. Deleting an instance also removes its record.
+
+The Rust engine checks relative paths and refuses symlink destinations.
+It stages a replacement next to the destination, verifies its size and hash
+and renames it into place. For missing JREs the existing manifest and verified
+runtime store handle recovery. The Kotlin bridge serializes this work with
+install preparation and runtime pack acquisition in the same process.
+The JNI boundary returns bounded level, code and detail triples without
+receiving account data or launch arguments.
+
+Fabric inspection reads metadata without loading classes or extracting mods.
+The scan covers up to 4,096 directory entries, 16 MiB of metadata and 32 MiB
+of declared nested JARs. Incomplete scans suppress uncertain missing-dependency
+claims. The loader makes the final compatibility decision. See the
+[GameHealth API](API.md#game-health) for error handling and post-exit diagnosis.
 
 ### Native CMake Modules
 

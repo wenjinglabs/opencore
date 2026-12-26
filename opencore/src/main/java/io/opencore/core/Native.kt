@@ -45,36 +45,27 @@ object Native {
     )
     external fun nativeInstall(requestJson: String): String
     external fun nativePrepareSession(
-        root: String,
-        request: String,
-        archive: String,
-        sources: String,
-        progress: java.util.function.LongPredicate,
+        root: String, request: String, archive: String, sources: String, progress: java.util.function.LongPredicate,
     ): Array<String>
+    external fun nativeCheckGame(
+        root: String, id: String, game: String, sources: String, repair: Boolean,
+    ): Array<String>
+    external fun nativeDiagnose(log: String): Array<String>
+    external fun nativeDiagnoseLast(root: String, id: String, game: String): Array<String>
     external fun nativePrepareInstall(requestJson: String): Array<String>
     external fun nativeFinalizeInstall(instanceDir: String)
     external fun nativeInstallMrpack(archivePath: String, root: String): String
     external fun nativePrepareMrpackInstall(archivePath: String, root: String): Array<String>
     external fun nativePrepareLaunch(requestJson: String): Array<String>
     external fun nativeEnsureRuntimePack(
-        runtimeRoot: String,
-        packKey: String,
-        manifestPath: String,
-        sourcesLines: String,
+        runtimeRoot: String, packKey: String, manifestPath: String, sourcesLines: String,
     ): String
     external fun nativeEnsureRuntimePacks(
-        runtimeRoot: String,
-        packKeys: String,
-        manifestPath: String,
-        sourcesLines: String,
+        runtimeRoot: String, packKeys: String, manifestPath: String, sourcesLines: String,
     ): String
     external fun nativeLaunchJvm(
-        javaBinary: String,
-        jvmArgs: Array<String>,
-        mainClass: String,
-        gameArgs: Array<String>,
-        env: Array<String>,
-        workingDir: String,
+        javaBinary: String, jvmArgs: Array<String>, mainClass: String,
+        gameArgs: Array<String>, env: Array<String>, workingDir: String,
     ): Int
     external fun nativeRequestExitJvm()
     external fun nativeKillJvm()

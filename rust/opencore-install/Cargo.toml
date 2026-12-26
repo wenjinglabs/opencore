@@ -20,3 +20,6 @@ opencore-runtime-packs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 zip = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

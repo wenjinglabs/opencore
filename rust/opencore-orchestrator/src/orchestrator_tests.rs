@@ -19,6 +19,9 @@ use tokio::net::TcpListener;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
+#[path = "health_tests.rs"]
+mod health_tests;
+
 static TEST_DIR_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 struct TestDir(PathBuf);

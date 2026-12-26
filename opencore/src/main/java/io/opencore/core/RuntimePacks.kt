@@ -11,11 +11,12 @@ import kotlinx.coroutines.flow.StateFlow
  * [configureSources]; the core does not hardcode private CDN URLs.
  */
 interface RuntimePacks {
-    enum class PackId {
-        JRE_17, JRE_21, JRE_25,
-        LWJGL_3_3, LWJGL_3_4, LWJGL_3_4_3,
-        RENDERER_MOBILEGLUES, RENDERER_ZINK, RENDERER_ANGLE, RENDERER_TURNIP, RENDERER_GL4ES,
-        OPENAL, SDL3, JNA, LIBJSOUND,
+    enum class PackId(internal val key: String) {
+        JRE_17("jre-17"), JRE_21("jre-21"), JRE_25("jre-25"),
+        LWJGL_3_3("lwjgl-3.3"), LWJGL_3_4("lwjgl-3.4"), LWJGL_3_4_3("lwjgl-3.4.3"),
+        RENDERER_MOBILEGLUES("renderer-mobileglues"), RENDERER_ZINK("renderer-zink"),
+        RENDERER_ANGLE("renderer-angle"), RENDERER_TURNIP("renderer-turnip"), RENDERER_GL4ES("renderer-gl4es"),
+        OPENAL("openal"), SDL3("sdl3"), JNA("jna"), LIBJSOUND("libjsound"),
     }
 
     sealed interface PackState {

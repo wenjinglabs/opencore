@@ -53,7 +53,7 @@ sealed interface LaunchState {
     /** The game reached its main loop and is rendering. */
     data object GameRunning : LaunchState
 
-    /** The game terminated abnormally; [logTail] carries the last lines for reporting. */
+    /** The game terminated abnormally; [logTail] carries a diagnostic or fallback reason. */
     data class Crashed(val logTail: String?) : LaunchState
 
     /** The game exited normally with the given process exit code. */

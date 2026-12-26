@@ -11,12 +11,17 @@ class LifecycleTest {
     @Test fun removingInvalidIdPreservesAllInstances() {
         val save = temp.newFolder("instances", "one", ".minecraft", "saves")
         val other = temp.newFolder("instances", "two")
+        val receipts = temp.newFolder("opencore","repair")
+        val keep = receipts.resolve("one.json").apply { writeText("keep") }
+        val remove = receipts.resolve("two.json").apply { writeText("remove") }
         for (id in listOf("", "..", "one/..", "one\\..", ".")) {
             removeInstance(temp.root, id)
             assertTrue(save.isDirectory && other.isDirectory)
         }
         removeInstance(temp.root, "two")
         assertFalse(other.exists())
+        assertFalse(remove.exists())
+        assertTrue(keep.isFile)
         assertTrue(save.isDirectory)
     }
 

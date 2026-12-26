@@ -43,7 +43,7 @@ internal class OpenCoreImpl(
     override val runtimePacks: RuntimePacks = packs
 
     override fun launch(config: LaunchConfig): LaunchHandle =
-        LaunchHandleImpl(context, scope, config)
+        LaunchHandleImpl(context, scope, config, packs, eventBus)
 
     override fun toString(): String = "OpenCore ${Native.nativeVersion()}"
 
@@ -117,18 +117,14 @@ private class InstallerImpl(private val context: Context, private val packs: Run
                         }
                     }
                 }
-                var index = 0
-                fun next(): String = prepared.getOrElse(index++) { error("truncated prepared install") }
-                val versionId = next()
-                val instanceDir = next()
-                val javaBinary = next()
-                val workingDir = next()
-                val processorCount = next().toInt()
+                val data = NativeValues(prepared)
+                val versionId = data.next()
+                val instanceDir = data.next()
+                val javaBinary = data.next()
+                val workingDir = data.next()
+                val processorCount = data.next().toInt()
                 val processors = List(processorCount) {
-                    val mainClass = next()
-                    val cp = Array(next().toInt()) { next() }
-                    val args = Array(next().toInt()) { next() }
-                    ProcessorService.ProcessorSpec(mainClass, cp, args)
+                    ProcessorService.ProcessorSpec(data.next(), data.array(), data.array())
                 }
                 if (processors.isNotEmpty()) {
                     send(InstallEvent.Progress(InstallEvent.Phase.MOD_LOADER, "processors ($processorCount)", bytes, null))
@@ -179,6 +175,11 @@ internal fun removeInstance(root: File, versionId: String) {
             return FileVisitResult.CONTINUE
         }
     })
+    val store = root.toPath().resolve("opencore")
+    val repair = store.resolve("repair")
+    if (!Files.isSymbolicLink(store) && !Files.isSymbolicLink(repair)) {
+        Files.deleteIfExists(repair.resolve("$versionId.json"))
+    }
 }
 
 private class RuntimePacksImpl(
@@ -192,7 +193,7 @@ private class RuntimePacksImpl(
     override val status: StateFlow<Map<RuntimePacks.PackId, RuntimePacks.PackState>> =
         state.asStateFlow()
 
-    val io = Mutex()
+    val io = GameHealth.io
     @Volatile var sources = ""
         private set
 
@@ -223,13 +224,13 @@ private class RuntimePacksImpl(
             try {
                 val response = withContext(Dispatchers.IO) {
                     Native.nativeEnsureRuntimePacks(
-                        root.absolutePath, pending.joinToString("\n") { packKey(it) },
+                        root.absolutePath, pending.joinToString("\n") { it.key },
                         File(root, "packs.json").absolutePath, source,
                     )
                 }
                 val byKey = response.lineSequence().associate { it.substringBefore('|') to it.split('|', limit = 7) }
                 for (pack in pending) {
-                    val fields = byKey[packKey(pack)] ?: continue
+                    val fields = byKey[pack.key] ?: continue
                     if (fields.size == 7 && fields[1] == "ok" && fields[6].isNotBlank()) {
                         updates[pack] = RuntimePacks.PackState.Ready(fields[6])
                     }
@@ -248,90 +249,39 @@ private class RuntimePacksImpl(
 
     override suspend fun prefetchRenderer(preferred: Renderer): Renderer? {
         val candidates = listOf(
-            preferred,
-            Renderer.MobileGlues,
-            Renderer.Gl4es,
-            Renderer.Angle,
-            Renderer.Zink,
-            Renderer.Turnip,
-        ).distinct()
-        for (renderer in candidates) {
-            val pack = rendererPackId(renderer)
-            if (pack != null) {
+            preferred, Renderer.MobileGlues, Renderer.Gl4es, Renderer.Angle, Renderer.Zink, Renderer.Turnip,
+        )
+        for (renderer in candidates.distinct()) {
+            if (renderer is Renderer.Custom) {
+                val id = renderer.id.trim()
+                if (id.length !in 1..48 || !id.all { it.isLetterOrDigit() || it in "-_." }) continue
+                if (io.withLock { ensureCustomRendererPack("renderer-$id") }) return renderer
+            } else {
+                val pack = RuntimePacks.PackId.entries.first { it.key == "renderer-${renderer.key}" }
                 prefetch(pack)
                 if (state.value[pack] is RuntimePacks.PackState.Ready) return renderer
-                continue
             }
-            val key = rendererPackKey(renderer) ?: continue
-            if (io.withLock { ensureCustomRendererPack(key) }) return renderer
         }
         return null
     }
 
-    private fun rendererPackId(renderer: Renderer): RuntimePacks.PackId? = when (renderer) {
-        Renderer.MobileGlues -> RuntimePacks.PackId.RENDERER_MOBILEGLUES
-        Renderer.Gl4es -> RuntimePacks.PackId.RENDERER_GL4ES
-        Renderer.Angle -> RuntimePacks.PackId.RENDERER_ANGLE
-        Renderer.Zink -> RuntimePacks.PackId.RENDERER_ZINK
-        Renderer.Turnip -> RuntimePacks.PackId.RENDERER_TURNIP
-        is Renderer.Custom -> null
-    }
-
-    private fun rendererPackKey(renderer: Renderer): String? = when (renderer) {
-        is Renderer.Custom -> renderer.id.trim()
-            .takeIf { id ->
-                id.isNotEmpty() && id.length <= 48 &&
-                    id.none { ch -> !(ch.isLetterOrDigit() || ch == '-' || ch == '_' || ch == '.') }
-            }
-            ?.let { "renderer-$it" }
-        else -> rendererPackId(renderer)?.let(::packKey)
-    }
-
-    private suspend fun ensureCustomRendererPack(key: String): Boolean {
-        val runtimeRoot = File(context.filesDir, "runtime")
-        return try {
-            withContext(Dispatchers.IO) {
-                Native.nativeEnsureRuntimePack(
-                    runtimeRoot.absolutePath,
-                    key,
-                    File(runtimeRoot, "packs.json").absolutePath,
-                    sources,
-                )
-            }
-            true
-        } catch (error: Throwable) {
-            if (error is CancellationException) throw error
-            false
+    private suspend fun ensureCustomRendererPack(key: String): Boolean = try {
+        withContext(Dispatchers.IO) {
+            val root = File(context.filesDir, "runtime")
+            Native.nativeEnsureRuntimePack(root.absolutePath, key, File(root, "packs.json").absolutePath, sources)
         }
-    }
-
-    private fun packKey(pack: RuntimePacks.PackId): String = when (pack) {
-        RuntimePacks.PackId.JRE_17 -> "jre-17"
-        RuntimePacks.PackId.JRE_21 -> "jre-21"
-        RuntimePacks.PackId.JRE_25 -> "jre-25"
-        RuntimePacks.PackId.LWJGL_3_3 -> "lwjgl-3.3"
-        RuntimePacks.PackId.LWJGL_3_4 -> "lwjgl-3.4"
-        RuntimePacks.PackId.LWJGL_3_4_3 -> "lwjgl-3.4.3"
-        RuntimePacks.PackId.RENDERER_MOBILEGLUES -> "renderer-mobileglues"
-        RuntimePacks.PackId.RENDERER_ZINK -> "renderer-zink"
-        RuntimePacks.PackId.RENDERER_ANGLE -> "renderer-angle"
-        RuntimePacks.PackId.RENDERER_TURNIP -> "renderer-turnip"
-        RuntimePacks.PackId.RENDERER_GL4ES -> "renderer-gl4es"
-        RuntimePacks.PackId.OPENAL -> "openal"
-        RuntimePacks.PackId.SDL3 -> "sdl3"
-        RuntimePacks.PackId.JNA -> "jna"
-        RuntimePacks.PackId.LIBJSOUND -> "libjsound"
+        true
+    } catch (error: Throwable) {
+        if (error is CancellationException) throw error
+        false
     }
 }
 
-private data class DecodedPlan(
-    val javaBinary: String,
-    val mainClass: String,
-    val workingDirectory: String,
-    val jvmArgs: List<String>,
-    val gameArgs: List<String>,
-    val env: List<String>,
-)
+private class NativeValues(private val values: Array<String>) {
+    private var index = 0
+    fun next(): String = values.getOrElse(index++) { error("truncated native response") }
+    fun array() = Array(next().toInt()) { next() }
+}
 
 private fun rendererMetadataJson(metadata: RendererMetadata?): String {
     if (metadata == null) return "null"
@@ -352,6 +302,8 @@ private class LaunchHandleImpl(
     private val context: Context,
     scope: CoroutineScope,
     private val config: LaunchConfig,
+    private val packs: RuntimePacksImpl,
+    private val events: MutableSharedFlow<CoreEvent>,
 ) : LaunchHandle {
     private val stateFlow = MutableStateFlow<LaunchState>(LaunchState.PreparingRuntime)
     private val logFlow = MutableSharedFlow<String>(extraBufferCapacity = 128)
@@ -385,8 +337,24 @@ private class LaunchHandleImpl(
         }
     }
 
+    private companion object { val active = AtomicBoolean() }
+
     private suspend fun run() {
+        if (!active.compareAndSet(false, true)) {
+            stateFlow.value = LaunchState.Crashed("A game launch is already active in this process.")
+            return
+        }
         try {
+            val issues = GameHealth.check(
+                context, config.versionId, config.gameDirectory, repair = true, runtimeSources = packs.sources.lines(),
+            )
+            for (issue in issues) {
+                logFlow.tryEmit(issue.toString())
+                val severity = if (issue.level == "REPAIRED") CoreEvent.Severity.INFO
+                    else CoreEvent.Severity.valueOf(issue.level)
+                events.tryEmit(CoreEvent.Notice(issue.toString(), severity))
+            }
+            issues.firstOrNull { it.level == "ERROR" }?.let { error(it.toString()) }
             val account = config.account
             val rendererKey = config.renderer.key
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
@@ -439,10 +407,22 @@ private class LaunchHandleImpl(
                     "resolution" to "null",
                 )
             )
-            val plan = decodePlan(Native.nativePrepareLaunch(request))
+            val plan = NativeValues(Native.nativePrepareLaunch(request))
+            val javaBinary = plan.next()
+            val mainClass = plan.next()
+            plan.next() // classpath is already embedded in the JVM arguments
+            val workingDir = plan.next()
+            val jvm = plan.array()
+            val game = plan.array()
+            val env = plan.array()
             logFlow.tryEmit("launch plan compiled")
             val renderThreadTuned = AtomicBoolean(false)
-            Native.logSink = { line ->
+            val tail = ArrayDeque<String>()
+            val sink: (String) -> Unit = { line ->
+                synchronized(tail) {
+                    if (tail.size == 96) tail.removeFirst()
+                    tail.addLast(line.takeLast(1024))
+                }
                 logFlow.tryEmit(line)
                 if (config.optimizer?.boostRenderThread == true &&
                     !renderThreadTuned.get() &&
@@ -462,36 +442,25 @@ private class LaunchHandleImpl(
                 stateFlow.value = LaunchState.Exited(0)
                 return
             }
-            val exitCode = withContext(Dispatchers.IO) {
-                Native.nativeLaunchJvm(
-                    plan.javaBinary,
-                    plan.jvmArgs.toTypedArray(),
-                    plan.mainClass,
-                    plan.gameArgs.toTypedArray(),
-                    plan.env.toTypedArray(),
-                    plan.workingDirectory,
-                )
+            val previous = Native.logSink
+            Native.logSink = sink
+            val exitCode = try {
+                withContext(Dispatchers.IO) { Native.nativeLaunchJvm(javaBinary, jvm, mainClass, game, env, workingDir) }
+            } finally {
+                if (Native.logSink === sink) Native.logSink = previous
             }
-            stateFlow.value = if (exitCode == 0) LaunchState.Exited(exitCode) else LaunchState.Crashed("JVM exited with code $exitCode")
+            stateFlow.value = if (exitCode == 0) LaunchState.Exited(exitCode) else {
+                val issue = GameHealth.diagnose(synchronized(tail) { tail.joinToString("\n") })
+                LaunchState.Crashed(issue?.let { "$it (exit $exitCode)" } ?: "JVM exited with code $exitCode")
+            }
             logFlow.tryEmit("jvm exited: $exitCode")
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
             logFlow.tryEmit("launch failed: ${error.message}")
             stateFlow.value = LaunchState.Crashed(error.message)
+        } finally {
+            active.set(false)
         }
-    }
-
-    private fun decodePlan(values: Array<String>): DecodedPlan {
-        var index = 0
-        fun next(): String = values.getOrElse(index++) { error("truncated launch plan") }
-        val javaBinary = next()
-        val mainClass = next()
-        next() // classpath argument is embedded in jvmArgs via ${classpath}
-        val workingDirectory = next()
-        val jvmArgs = List(next().toInt()) { next() }
-        val gameArgs = List(next().toInt()) { next() }
-        val env = List(next().toInt()) { next() }
-        return DecodedPlan(javaBinary, mainClass, workingDirectory, jvmArgs, gameArgs, env)
     }
 }
 

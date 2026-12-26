@@ -12,7 +12,7 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
 [![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen)](#build--test)
+[![Tests](https://img.shields.io/badge/tests-146%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -36,6 +36,8 @@ MinecraftSurface(handle) // from optional :opencore-compose
 // Optional. Ask Android for the highest rate at the current resolution.
 // MinecraftSurface(handle, preferHighRefreshRate = true)
 ```
+
+Launch checks Java, game files and mods. Core can restore verified base files and warns about mod conflicts while preserving mods, settings and saves. Hosts can use [GameHealth](docs/API.md#game-health) for a read-only check or to diagnose a previous game-process failure from local logs.
 
 ---
 
@@ -94,7 +96,7 @@ Zalith reached its first frame fastest and used the least memory on its welcome 
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,484 LOC)
+:opencore (Kotlin API shell, 1,490 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -132,8 +134,8 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 | Metric | Value |
 |---|---|
 | `:opencore` release AAR (`arm64-v8a`) | **1.77 MiB** (`1,852,707` bytes) |
-| `:opencore` Kotlin shell | **1,484** lines (budget `< 1,500`) |
-| Rust core tests | **127** passing, 2 opt-in benchmarks |
+| `:opencore` Kotlin shell | **1,490** lines (budget `< 1,500`) |
+| Rust core tests | **146** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |

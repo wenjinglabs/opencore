@@ -154,6 +154,75 @@ packs under `<filesDir>/runtime/extracted/<pack>/`. Runtime binaries are never
 bundled in the AAR. No private mirror is hardcoded in the library; hosts inject
 manifest URLs at runtime.
 
+## Game health
+
+`OpenCore.launch` runs preflight with repair enabled in `PreparingRuntime`.
+Hosts can keep their existing launch code. Each finding is sent to the launch
+logs and the best-effort `CoreEvent.Notice` stream. A remaining `ERROR` ends
+the launch with `LaunchState.Crashed` before starting the JVM. Warnings and
+successful repairs allow launch to continue. Only one game launch may be
+active in a process.
+
+```kotlin
+// Optional diagnostics screen. The default call is read-only and offline.
+val issues = GameHealth.check(context, versionId)
+val blockers = issues.filter { it.level == "ERROR" }
+
+// For a host that observed an unexpected exit of its dedicated game process.
+// Call this before a new session overwrites latest.log.
+val previous = GameHealth.diagnoseLast(context, versionId)
+```
+
+- `suspend GameHealth.check(context: Context, versionId: String,
+  gameDirectory: File? = null, repair: Boolean = false,
+  runtimeSources: List<String> = emptyList()): List<GameIssue>` runs on the IO
+  dispatcher. A custom directory selects mods and game logs. Classpath and
+  assets still come from the installed instance. A manual repair can use
+  the supplied runtime manifest sources or local `runtime/packs.json`.
+  Automatic launch uses `RuntimePacks.configureSources` from that Core object.
+- `GameIssue(level: String, code: String, detail: String)` uses levels `ERROR`,
+  `WARNING` and `REPAIRED`. Localize by code. Detail can contain a mod ID or
+  relative filename. Results put errors first and contain up to 128 entries.
+  `FILE_SUMMARY` counts a large group after 16 individual file findings.
+- `GameHealth.diagnose(logTail: String): GameIssue?` classifies the last
+  64 KiB of supplied output locally. If the JVM returns a nonzero exit code,
+  the launch handle uses a bounded window of up to 96 log lines and delivers
+  a recognized reason and exit code through `Crashed.logTail`. Unknown failures
+  keep the original exit code. A killed process cannot deliver a callback.
+- `suspend GameHealth.diagnoseLast(context: Context, versionId: String,
+  gameDirectory: File? = null): GameIssue?` reads up to 64 KiB from the newest
+  available evidence. It uses the end of `logs/latest.log` or the beginning of
+  `crash-reports/crash-*.txt` or `hs_err_pid*.log`. Older reports are ignored
+  when a newer session log exists. Both diagnostic calls return `null` without
+  a recognized signature. They cannot establish an Android low-memory kill
+  from a missing log. Neither uploads or returns raw log lines.
+
+| Finding | Suggested host response |
+|---|---|
+| `INSTANCE_MISSING`, `INSTANCE_INVALID`, `PROFILE_MISSING`, `PROFILE_INVALID`, `INVALID_INSTANCE`, `INVALID_PATH` | Check the selected installation or resume installation. |
+| `JAVA_MISSING`, `JAVA_TOO_OLD`, `JAVA_VERSION`, `JVM_INIT` | Check the required JRE, loader or JVM options. |
+| `FILE_MISSING`, `FILE_CORRUPT`, `UNSAFE_FILE`, `CLASSPATH_MISSING`, `CLASSPATH_CORRUPT`, `ASSET_INDEX_INVALID` | Verify the named file or reinstall the version. Individual asset objects are advisory. |
+| `RECEIPT_INVALID` | The stored repair record cannot be applied. Reinstall to refresh it. |
+| `FILE_REPAIRED`, `JAVA_REPAIRED` | The replacement passed verification. |
+| `MOD_DEPENDENCY_MISSING`, `MOD_VERSION_MISMATCH`, `MOD_DEPENDENCY` | Show the dependency and required version when known. |
+| `DUPLICATE_MOD`, `MOD_CONFLICT`, `MOD_INCOMPATIBLE`, `MIXIN_FAILURE`, `LOADER_MISMATCH` | Check mod IDs, versions and target loader. |
+| `MOD_ARCHIVE_INVALID`, `MOD_METADATA_INVALID`, `MOD_SCAN_PARTIAL` | Check the archive and loader log. |
+| `CLASS_MISSING`, `JAR_CORRUPT`, `NATIVE_LIBRARY`, `RENDERER_INIT` | Verify libraries, runtime ABI or renderer. |
+| `JAVA_HEAP`, `DIRECT_MEMORY`, `METASPACE`, `NATIVE_MEMORY`, `STORAGE_FULL` | Show the specific memory or disk constraint. |
+
+Fabric checks read top-level metadata, provided IDs and one layer of nested
+JARs. They handle common numeric version predicates and skip ambiguous
+comparisons. Forge and NeoForge checks recognize loader markers only.
+All mod findings during preflight are advisory. Core never removes a mod,
+rewrites its configuration or changes a save during repair.
+
+A new install records sizes and SHA-1 digests of eligible base files outside
+the game directory. Repair tries verified copies in other installed instances,
+then approved HTTPS origins without redirects. Runtime packs use their separate
+SHA-256 manifest. Older installations without a matching record still get
+classpath, archive, asset-index, runtime and mod checks. Reinstall to enable
+verified repair of their base files.
+
 ## Launching and rendering
 
 - `Renderer`: `MobileGlues`, `Gl4es` (ships NG-GL4ES/Krypton Wrapper), `Angle`, `Zink`, `Turnip`,

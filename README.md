@@ -12,7 +12,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
 [![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen)](#构建与测试)
+[![Tests](https://img.shields.io/badge/tests-146%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -36,6 +36,8 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 // 可选。按当前分辨率请求最高刷新率，系统决定实际生效的模式。
 // MinecraftSurface(handle, preferHighRefreshRate = true)
 ```
+
+启动时，Core 会预检 Java、游戏文件和模组。能校验来源、大小和摘要的基础文件可自动恢复。模组冲突只提示，保留玩家的模组、配置和存档。宿主可用 [GameHealth](docs/API.md#game-health) 单独检查，或在游戏进程异常退出后读取本地日志诊断原因。
 
 ---
 
@@ -94,7 +96,7 @@ Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显�
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,484 LOC)
+:opencore (Kotlin API 壳，1,490 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -132,8 +134,8 @@ rust/  (18 个 crate 的 workspace)
 | 指标 | 数值 |
 |---|---|
 | `:opencore` release AAR（`arm64-v8a`） | **1.77 MiB**（`1,852,707` 字节） |
-| `:opencore` Kotlin 壳 | **1,484** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **127** 条通过，另有 2 条手动性能测试 |
+| `:opencore` Kotlin 壳 | **1,490** 行（预算 `< 1,500`） |
+| Rust 核心测试 | **146** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
