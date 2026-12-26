@@ -11,8 +11,8 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
-[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.24%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-171%20passing-brightgreen)](#build--test)
+[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.28%20MiB-success)](#performance--size)
+[![Tests](https://img.shields.io/badge/tests-175%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -99,7 +99,7 @@ Zalith reached its first frame fastest and used the least memory on its welcome 
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,485 LOC)
+:opencore (Kotlin API shell, 1,497 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -136,9 +136,9 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` single-ABI test AAR (`x86_64`) | **2.24 MiB** (`2,347,901` bytes) |
-| `:opencore` Kotlin shell | **1,485** lines (budget `< 1,500`) |
-| Rust core tests | **171** passing, 2 opt-in benchmarks |
+| `:opencore` single-ABI test AAR (`x86_64`) | **2.28 MiB** (`2,392,680` bytes) |
+| `:opencore` Kotlin shell | **1,497** lines (budget `< 1,500`) |
+| Rust core tests | **175** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |

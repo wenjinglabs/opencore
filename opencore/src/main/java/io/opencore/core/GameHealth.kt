@@ -18,6 +18,11 @@ object GameHealth {
     internal val active = AtomicBoolean()
     private fun decode(values: Array<String>) = values.asList().chunked(3) { GameIssue(it[0], it[1], it[2]) }
 
+    /** Local cache preparation only. A launch always rechecks current inputs. */
+    suspend fun prewarm(context: Context, versionId: String) = withContext(Dispatchers.IO) {
+        Native.nativeWarmGame(context.filesDir.absolutePath, versionId)
+    }
+
     /** Read-only by default. Only verified install inputs and runtime packs can be repaired. */
     suspend fun check(
         context: Context, versionId: String, gameDirectory: File? = null,

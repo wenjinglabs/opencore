@@ -177,6 +177,27 @@ install preparation and runtime pack acquisition in the same process.
 The JNI boundary returns bounded level, code and detail triples without
 receiving account data or launch arguments.
 
+For the default directory, the home process can parse the launch profile,
+check classpath JARs and the asset index, discover Java and inspect mod
+metadata before the user taps Play. It publishes an atomic, disposable index
+under `opencore/startup/<id>.json` (up to 8 MiB). On Android each entry
+matches a relative path, device, inode, size and nanosecond modification and
+change times. Non-Unix hosts compare content digests. Reusing a dependency
+result also requires a complete clean scan, the same full mod set, game and
+loader versions and Java major. Missing, invalid or stale entries trigger
+fresh checks. Mod changes invalidate the graph. Managed receipt verification,
+repair, the active runtime manifest and extraction checks still run at launch.
+Account credentials, save data and final JVM arguments stay out of this index.
+Deleting an instance removes both the receipt and the index.
+
+After publishing the index, a local warm-up can verify up to 64 installed
+runtime blobs (256 MiB) through the existing CAS. It never contacts a mirror
+or extracts content. The Android game process can immediately fall back to
+normal preflight when warm-up has not finished. In a game batch OpenBridge
+starts display and input first and defers host-selected device modules.
+See [the module API](API.md#openbridge-dynamic-capability-modules) for the
+explicit eager path and the behavior of first-use calls.
+
 Fabric inspection reads metadata without loading classes or extracting mods.
 The scan covers up to 4,096 directory entries, 16 MiB of metadata and 32 MiB
 of declared nested JARs. Incomplete scans suppress uncertain missing-dependency
@@ -193,14 +214,14 @@ claims. The loader makes the final compatibility decision. See the
 
 | Metric | Target | Verified Baseline |
 |---|---|---|
-| `:opencore` Release AAR size | **< 5 MB** | **`2.24 MiB`** (`2,347,901` bytes, `x86_64` test build) |
+| `:opencore` Release AAR size | **< 5 MB** | **`2.28 MiB`** (`2,392,680` bytes, `x86_64` test build) |
 | Peak heap during concurrent downloads | **< 32 MB** | **`~7.1 MB`** (36 MB benchmark in `r1d_bench.rs`) |
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
-| Core unit test suite (`cargo test`) | **< 3 s** | **171 passed**, 2 opt-in benchmarks |
+| Core unit test suite (`cargo test`) | **< 3 s** | **175 passed**, 2 opt-in benchmarks |
 | EGL frame pacing telemetry | opt-in timings, one relaxed counter per successful main swap | `OPENCORE_EGL_STATS=1` emits 300-frame avg/p95/min/max/FPS; use SurfaceFlinger to check presentation at 60 Hz and above |
 | Render resolution scale (`OPENCORE_RENDER_SCALE`) | opt-in `0.5..1.0` | `0.75` -> 810x1440 buffer on a 1080x1920 surface, matching viewport, 60 fps on emulator |
-| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,485` lines** |
-| `:openbridge` Release AAR (`x86_64`) | host runtime, agent and client adapter | **`122,275` bytes** |
+| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,497` lines** |
+| `:openbridge` Release AAR (`x86_64`) | host runtime, agent and client adapter | **`135,342` bytes** |
 | `:openbridge-api` agent/API jar | pure Java, no Android imports | **`41,820` bytes** |
 | `:openbridge-game` bundled Fabric adapter | compile-only Mixin dependency | **`11,015` bytes** |
 | First-party dynamic modules (`display` + `sensors` + `input` + `audio` + `camera`) | downloaded at runtime, not in APK | **`17,111` bytes total** |

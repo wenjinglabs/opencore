@@ -3,8 +3,11 @@ use crate::jni_util::{jstring_arg, run_async, shared_downloader, to_string_array
 use jni::objects::{JObject, JString};
 use jni::sys::{jboolean, jobjectArray};
 use jni::JNIEnv;
-use opencore_engine::orchestrator::health::{diagnose, diagnose_last, inspect, Issue};
+use opencore_engine::orchestrator::health::{
+    diagnose, diagnose_last, inspect, inspect_launch, prewarm, Issue, StartupStats,
+};
 use std::path::Path;
+use std::time::Instant;
 
 fn encode(issues: impl IntoIterator<Item = Issue>) -> Vec<String> {
     issues
@@ -31,21 +34,60 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeCheckGame<'local>(
             .lines()
             .map(str::to_owned)
             .collect();
-        let client = if repair != 0 {
-            Some(shared_downloader()?)
+        let root = Path::new(&root);
+        let game = (!game.is_empty()).then(|| Path::new(&game));
+        let issues = if repair != 0 {
+            let start = Instant::now();
+            let mut stats = StartupStats::default();
+            let result = run_async(inspect_launch(
+                root,
+                &id,
+                game,
+                &sources,
+                shared_downloader()?,
+                &mut stats,
+            ))?;
+            trace_startup(&mut env, "launch", start, &stats);
+            result
         } else {
-            None
+            run_async(inspect(root, &id, game, &sources, None))?
         };
-        let issues = run_async(inspect(
-            Path::new(&root),
-            &id,
-            (!game.is_empty()).then(|| Path::new(&game)),
-            &sources,
-            client,
-        ))?;
         Ok(encode(issues))
     })();
     reply(&mut env, result)
+}
+
+// Only aggregate counters are emitted. No instance, file names or arguments.
+fn trace_startup(env: &mut JNIEnv, phase: &str, time: Instant, stats: &StartupStats) {
+    let message = format!(
+        "{phase} ms={} jars_hit={} jars_open={} mods_hit={} mods_open={} dependencies_hit={} published={} runtime_verified={}",
+        time.elapsed().as_millis(),stats.jars_reused,stats.jars_checked,stats.mods_reused,stats.mods_opened,
+        stats.graph_reused,stats.published,stats.runtime_verified,
+    );
+    if let (Ok(tag), Ok(msg)) = (env.new_string("OpenCoreStartup"), env.new_string(message)) {
+        let _ = env.call_static_method(
+            "android/util/Log",
+            "d",
+            "(Ljava/lang/String;Ljava/lang/String;)I",
+            &[(&tag).into(), (&msg).into()],
+        );
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativeWarmGame<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    root: JString<'local>,
+    id: JString<'local>,
+) {
+    let (Ok(root), Ok(id)) = (jstring_arg(&mut env, &root), jstring_arg(&mut env, &id)) else {
+        return;
+    };
+    let start = Instant::now();
+    if let Ok(stats) = run_async(prewarm(Path::new(&root), &id)) {
+        trace_startup(&mut env, "warm", start, &stats);
+    }
 }
 
 fn reply(env: &mut JNIEnv, result: Result<Vec<String>, String>) -> jobjectArray {

@@ -42,8 +42,7 @@ object OpenBridgeRuntime {
             val app = context.applicationContext ?: context
             val moduleHost = AndroidModuleHost(app)
             val moduleManager = ModuleManager(app, moduleHost)
-            val bridgeProvider = DefaultBridgeProvider(moduleHost)
-            appContext = app
+            val bridgeProvider = DefaultBridgeProvider(moduleHost, moduleManager::request)
             host = moduleHost
             manager = moduleManager
             provider = bridgeProvider
@@ -52,6 +51,7 @@ object OpenBridgeRuntime {
                 System.loadLibrary("openbridge")
                 nativeLoaded = true
             }
+            appContext = app
         }
     }
 
@@ -66,10 +66,25 @@ object OpenBridgeRuntime {
         host().permissionRequester = requester
     }
 
-    /** Downloads and loads every module that provides one of [capabilities]. */
+    /** Game batches defer optional hardware until queried. Standalone requests stay eager. */
     @JvmStatic
     suspend fun prepare(vararg capabilities: String) {
+        val (now, later) = CapabilityDemand.partition(capabilities.toList())
+        val modules = manager()
+        modules.defer(later)
+        modules.prepare(now)
+    }
+
+    /** Force readiness before continuing, including retries after a deferred load failed. */
+    @JvmStatic
+    suspend fun prepareNow(vararg capabilities: String) {
         manager().prepare(capabilities.toList())
+    }
+
+    /** Declare optional capabilities without downloading or attaching them. */
+    @JvmStatic
+    fun prepareOnDemand(vararg capabilities: String) {
+        manager().defer(capabilities.toList())
     }
 
     /** Drops the cached module manifest so the next prepare re-fetches it. */
@@ -125,10 +140,16 @@ object OpenBridgeRuntime {
     }
 
     @JvmStatic
+    @Synchronized
     fun shutdown() {
         GameControl.end()
-        manager().shutdown()
-        runCatching { io.opencore.openbridge.OpenBridge.uninstall(provider()) }
+        manager?.shutdown()
+        provider?.let { io.opencore.openbridge.OpenBridge.uninstall(it) }
+        host?.permissionRequester = null
+        provider = null
+        manager = null
+        host = null
+        appContext = null
     }
 
     internal fun provider(): DefaultBridgeProvider =

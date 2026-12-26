@@ -647,11 +647,25 @@ impl CasStore {
         if let Some(parent) = path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let temp = path.with_extension("tmp");
-        if fs::write(&temp, stamp).is_ok() {
-            let _ = fs::remove_file(&path);
-            let _ = fs::rename(&temp, &path);
-        } else {
+        // Home-screen verification and a foreground pack request can overlap.
+        use std::io::Write;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let temp = path.with_extension(format!(
+            "{}.{}.tmp",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        let Ok(mut out) = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)
+        else {
+            return;
+        };
+        let result = out.write_all(stamp.as_bytes());
+        drop(out);
+        if result.and_then(|_| fs::rename(&temp, &path)).is_err() {
             let _ = fs::remove_file(&temp);
         }
     }

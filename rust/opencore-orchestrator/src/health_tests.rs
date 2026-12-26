@@ -380,3 +380,197 @@ async fn preflight_and_launch_agree_on_legacy_and_newer_java_fallbacks() {
         home.join("bin/java")
     );
 }
+
+fn fabric_instance(root: &Path) -> PathBuf {
+    java(root);
+    let home = root.join("instances").join(ID);
+    let path = home.join("instance.json");
+    let mut instance: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    instance["loader"] = json!("fabric");
+    instance["loaderVersion"] = json!("0.16.14");
+    write_file(&path, instance.to_string());
+    home.join(".minecraft/mods")
+}
+
+#[tokio::test]
+async fn warmup_reuses_unchanged_graph_and_detects_same_length_edits_and_removals() {
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    let mods = fabric_instance(root);
+    let a = jar(&[(
+        "fabric.mod.json",
+        br#"{"id":"left","version":"1","depends":{"right":"1"}}"#,
+    )]);
+    let b = jar(&[("fabric.mod.json", br#"{"id":"right","version":"1"}"#)]);
+    let changed = jar(&[("fabric.mod.json", br#"{"id":"right","version":"2"}"#)]);
+    assert_eq!(b.len(), changed.len());
+    write_file(&mods.join("a.jar"), &a);
+    write_file(&mods.join("b.jar"), &b);
+    let index = root.join("opencore/startup/1.20.1.json");
+    assert!(inspect(root, ID, None, &[], None).await.is_empty());
+    assert!(!index.exists());
+    let cold = health::prewarm(root, ID).await;
+    assert!(cold.published);
+    assert_eq!(cold.mods_opened, 2);
+    let mut stats = health::StartupStats::default();
+    let findings = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert!(findings.is_empty(), "{findings:?}");
+    assert_eq!(
+        (stats.mods_opened, stats.mods_reused, stats.graph_reused),
+        (0, 2, true)
+    );
+    let before = fs::metadata(mods.join("b.jar"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    write_file(&mods.join("b.jar"), &changed);
+    File::options()
+        .write(true)
+        .open(mods.join("b.jar"))
+        .unwrap()
+        .set_modified(before)
+        .unwrap();
+    let problems = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert_eq!(problems[0].code, "MOD_VERSION_MISMATCH");
+    assert_eq!(
+        (stats.mods_opened, stats.mods_reused, stats.graph_reused),
+        (1, 1, false)
+    );
+    assert_eq!(
+        health::inspect_launch(root, ID, None, &[], &client, &mut stats).await,
+        problems
+    );
+    assert_eq!(
+        (stats.mods_opened, stats.mods_reused, stats.graph_reused),
+        (0, 2, false)
+    );
+    fs::remove_file(mods.join("b.jar")).unwrap();
+    let problems = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert_eq!(problems[0].code, "MOD_DEPENDENCY_MISSING");
+    assert!(!stats.graph_reused);
+    write_file(&mods.join("b.jar"), b);
+    assert!(
+        health::inspect_launch(root, ID, None, &[], &client, &mut stats)
+            .await
+            .is_empty()
+    );
+    assert_eq!((stats.mods_opened, stats.mods_reused), (1, 1));
+    write_file(&index, b"truncated");
+    assert_eq!(health::prewarm(root, ID).await.mods_opened, 2);
+    assert!(health::prewarm(root, ID).await.graph_reused);
+}
+
+#[tokio::test]
+async fn warmup_checks_profile_and_java_and_never_grants_repair_or_reuses_custom_mods() {
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    let mods = fabric_instance(root);
+    let m = jar(&[(
+        "fabric.mod.json",
+        br#"{"id":"main","version":"1","depends":{"fabricloader":"0.16.14","java":"17"}}"#,
+    )]);
+    write_file(&mods.join("a.jar"), m);
+    assert!(health::prewarm(root, ID).await.published);
+    let mut stats = health::StartupStats::default();
+    let other = root.join("custom");
+    write_file(&other.join("mods/a.jar"), b"bad");
+    let issues = health::inspect_launch(root, ID, Some(&other), &[], &client, &mut stats).await;
+    assert_eq!(issues[0].code, "MOD_ARCHIVE_INVALID");
+    assert_eq!(stats, health::StartupStats::default());
+    assert!(health::prewarm(root, ID).await.graph_reused);
+    let file = root.join("instances/1.20.1/instance.json");
+    let new = fs::read_to_string(&file)
+        .unwrap()
+        .replace("0.16.14", "0.16.15");
+    write_file(&file, new);
+    let issues = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert!(!stats.graph_reused);
+    assert_eq!(issues[0].code, "MOD_VERSION_MISMATCH");
+    let jar = root.join("instances/1.20.1").join(CLIENT);
+    write_file(&jar, b"CLIENT-jar-bytes");
+    health::prewarm(root, ID).await;
+    assert_eq!(fs::read(&jar).unwrap(), b"CLIENT-jar-bytes");
+    assert!(inspect(root, ID, None, &[], None)
+        .await
+        .iter()
+        .any(|i| i.code == "FILE_CORRUPT"));
+    assert_eq!(
+        health::prewarm(root, "../bad").await,
+        health::StartupStats::default()
+    );
+}
+
+#[tokio::test]
+async fn warmup_caches_zip_checks_but_rejects_corrupt_replacement_and_incomplete_nested_mods() {
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    let mods = fabric_instance(root);
+    let home = root.join("instances/1.20.1");
+    fs::remove_file(root.join(RECEIPT)).unwrap();
+    let archive = jar(&[("ok", b"yes")]);
+    for path in [CLIENT, ASM] {
+        write_file(&home.join(path), &archive);
+    }
+    let nested = jar(&[("fabric.mod.json", br#"{"id":"base","version":"1"}"#)]);
+    let good = jar(&[
+        (
+            "fabric.mod.json",
+            br#"{"id":"main","version":"1","depends":{"base":"1"},"jars":[{"file":"base.jar"}]}"#,
+        ),
+        ("base.jar", &nested),
+    ]);
+    write_file(&mods.join("a.jar"), good);
+    let a = health::prewarm(root, ID).await;
+    assert!(a.jars_checked >= 2);
+    let b = health::prewarm(root, ID).await;
+    assert_eq!(b.jars_reused, a.jars_checked);
+    assert!(b.graph_reused);
+    write_file(&home.join(ASM), vec![0; archive.len()]);
+    write_file(
+        &mods.join("b.jar"),
+        jar(&[(
+            "fabric.mod.json",
+            br#"{"id":"extra","jars":[{"file":"absent.jar"}]}"#,
+        )]),
+    );
+    for _ in 0..2 {
+        let mut stats = health::StartupStats::default();
+        let problems = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+        assert!(problems.iter().any(|i| i.code == "CLASSPATH_CORRUPT"));
+        assert!(problems.iter().any(|i| i.code == "MOD_SCAN_PARTIAL"));
+        assert_eq!(
+            (stats.mods_reused, stats.mods_opened, stats.graph_reused),
+            (1, 1, false)
+        );
+    }
+}
+
+#[tokio::test]
+async fn warming_primes_only_installed_runtime_blobs_and_does_not_fetch_or_extract() {
+    let (dir, client, server) = installed().await;
+    let root = &dir.0;
+    let archive = jar(&[("bin/java", b"java"), ("lib/server/libjvm.so", b"jvm")]);
+    let hash = sha256_hex(&archive);
+    let manifest = json!({"packs":[{"id":"jre-17","version":"17","files":[{
+        "path":"jre.zip","size":archive.len(),"sha256":hash,"urls":[server.url("/jre.zip")]
+    }]}]});
+    server.add_route("/jre.zip", archive);
+    write_file(&root.join("runtime/packs.json"), manifest.to_string());
+    let stamp = root.join("runtime/verify-cache").join(&hash);
+    let binary = root.join("runtime/extracted/jre-17/bin/java");
+    assert_eq!(health::prewarm(root, ID).await.runtime_verified, 0);
+    assert!(!stamp.exists() && !binary.exists());
+    assert_eq!(server.request_count("/jre.zip"), 0);
+    inspect(root, ID, None, &[], Some(&client)).await;
+    assert!(binary.is_file());
+    if stamp.exists() {
+        fs::remove_file(&stamp).unwrap();
+    }
+    assert_eq!(health::prewarm(root, ID).await.runtime_verified, 1);
+    assert!(stamp.is_file());
+    let blob = root.join("runtime/blobs").join(hash);
+    write_file(&blob, b"broken");
+    assert_eq!(health::prewarm(root, ID).await.runtime_verified, 0);
+    assert_eq!(fs::read(&blob).unwrap(), b"broken");
+    assert_eq!(server.request_count("/jre.zip"), 1);
+}

@@ -1,15 +1,16 @@
 //! Advisory only. A loader may apply overrides, aliases or its own version grammar.
+use super::startup::{stamp, Stamp, Startup, StartupStats};
 use super::Issue;
 use opencore_instance::InstanceMetadata;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File};
-use std::io::{Cursor, Read, Seek};
+use std::io::{BufReader, Cursor, Read, Seek};
 use std::path::Path;
 use zip::ZipArchive;
 
-#[derive(Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Fabric {
     id: String,
     #[serde(default)]
@@ -27,7 +28,7 @@ struct Fabric {
     #[serde(default)]
     jars: Vec<Nested>,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Nested {
     file: String,
 }
@@ -121,11 +122,30 @@ fn jar(path: &Path) -> bool {
         && path.symlink_metadata().is_ok_and(|m| m.is_file())
 }
 
+#[derive(Serialize, Deserialize)]
+pub(super) struct Entry {
+    stamp: Stamp,
+    fabric: bool,
+    metadata_cost: u64,
+    nested_cost: u64,
+    info: Option<Fabric>,
+    nested: Vec<Fabric>,
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
+pub(super) struct Graph {
+    minecraft: String,
+    loader: Option<String>,
+    loader_version: Option<String>,
+    java: u32,
+}
+
 pub(super) fn inspect(
     game: &Path,
     instance: &InstanceMetadata,
     java: u32,
     issues: &mut Vec<Issue>,
+    cache: Option<&mut Startup<'_>>,
 ) {
     let mods = game.join("mods");
     if !mods.symlink_metadata().is_ok_and(|m| m.is_dir()) {
@@ -144,14 +164,61 @@ pub(super) fn inspect(
         .filter(|p| jar(p))
         .collect();
     paths.sort();
-    let fabric = instance.loader.as_deref() == Some("fabric");
+
+    let graph = Graph {
+        minecraft: instance.mc_version.clone(),
+        loader: instance.loader.clone(),
+        loader_version: instance.loader_version.clone(),
+        java,
+    };
+    let fabric = graph.loader.as_deref() == Some("fabric");
+    let enabled = cache.is_some();
+    let mut discarded = (
+        super::startup::Index::default(),
+        super::startup::Index::default(),
+        StartupStats::default(),
+    );
+    let (previous, next, stats) = match cache {
+        Some(c) => c.mods(),
+        None => (&mut discarded.0, &mut discarded.1, &mut discarded.2),
+    };
+    // Only cache complete, unambiguous results. Re-evaluate all dependency edges
+    // after any addition, rename, removal, loader change or metadata replacement.
+    let mut unchanged =
+        complete && previous.graph.as_ref() == Some(&graph) && previous.mods.len() == paths.len();
+    let initial = issues.len();
     let mut loaded = Vec::new();
     let mut nested = Vec::new();
     let mut metadata_budget = 16_u64 << 20;
     let mut budget = 32_u64 << 20;
     for path in paths {
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        let Some(mut archive) = File::open(&path).ok().and_then(|f| ZipArchive::new(f).ok()) else {
+        let filename = path.file_name().unwrap();
+        let name = filename.to_string_lossy().into_owned();
+        let before = enabled
+            .then(|| filename.to_str().and_then(|_| stamp(&path)))
+            .flatten();
+        if let Some(hit) = previous.mods.remove(&name).filter(|e| {
+            before.as_ref() == Some(&e.stamp)
+                && e.fabric == fabric
+                && e.metadata_cost <= metadata_budget
+                && e.nested_cost <= budget
+        }) {
+            metadata_budget -= hit.metadata_cost;
+            budget -= hit.nested_cost;
+            stats.mods_reused += 1;
+            if let Some(ref info) = hit.info {
+                loaded.push((name.clone(), info.clone()));
+            }
+            nested.extend(hit.nested.iter().cloned());
+            next.mods.insert(name, hit);
+            continue;
+        }
+        unchanged = false;
+        stats.mods_opened += 1;
+        let Some(mut archive) = File::open(&path)
+            .ok()
+            .and_then(|f| ZipArchive::new(BufReader::new(f)).ok())
+        else {
             issues.push(Issue::warning(
                 "MOD_ARCHIVE_INVALID",
                 &format!("Verify or replace {name}"),
@@ -172,48 +239,87 @@ pub(super) fn inspect(
                 "LOADER_MISMATCH",
                 &format!("Check the mod loader for {name}"),
             ));
-        }
-        if !fabric || !has_fabric {
             continue;
         }
-        let Some(info) = metadata(&mut archive, &mut metadata_budget) else {
-            complete = false;
-            issues.push(Issue::warning(
-                "MOD_METADATA_INVALID",
-                &format!("Check fabric.mod.json in {name}"),
-            ));
-            continue;
-        };
-        if info.environment == "server" {
-            continue;
-        }
-        // Nested libraries can satisfy dependencies. Read their metadata in
-        // memory, never extract mods into the instance or execute their code.
-        for file in &info.jars {
-            let Some(bytes) = read_entry(&mut archive, &file.file, budget.min(8 << 20)) else {
+        let (start_metadata, start_nested) = (metadata_budget, budget);
+        let info = if fabric && has_fabric {
+            let Some(info) = metadata(&mut archive, &mut metadata_budget) else {
                 complete = false;
-                break;
+                issues.push(Issue::warning(
+                    "MOD_METADATA_INVALID",
+                    &format!("Check fabric.mod.json in {name}"),
+                ));
+                continue;
             };
-            budget -= bytes.len() as u64;
-            if let Some(m) = ZipArchive::new(Cursor::new(bytes))
-                .ok()
-                .and_then(|mut j| metadata(&mut j, &mut metadata_budget))
-            {
-                if !m.jars.is_empty() {
-                    complete = false
+            (info.environment != "server").then_some(info)
+        } else {
+            None
+        };
+        let from = nested.len();
+        let mut clean = true;
+        if let Some(ref m) = info {
+            // Read nested libraries without extracting any files. Charge the
+            // same budgets for cache hits as for uncached metadata.
+            for file in &m.jars {
+                let Some(bytes) = read_entry(&mut archive, &file.file, budget.min(8 << 20)) else {
+                    clean = false;
+                    break;
+                };
+                budget -= bytes.len() as u64;
+                if let Some(child) = ZipArchive::new(Cursor::new(bytes))
+                    .ok()
+                    .and_then(|mut j| metadata(&mut j, &mut metadata_budget))
+                {
+                    clean &= child.jars.is_empty();
+                    if child.environment != "server" {
+                        nested.push(child);
+                    }
+                } else {
+                    clean = false;
                 }
-                if m.environment != "server" {
-                    nested.push(m)
-                }
-            } else {
-                complete = false
             }
         }
-        loaded.push((name, info));
+        complete &= clean;
+        if let Some(identity) =
+            before.filter(|identity| clean && stamp(&path).as_ref() == Some(identity))
+        {
+            next.mods.insert(
+                name.clone(),
+                Entry {
+                    stamp: identity,
+                    fabric,
+                    info: info.clone(),
+                    nested: nested[from..].to_vec(),
+                    metadata_cost: start_metadata - metadata_budget,
+                    nested_cost: start_nested - budget,
+                },
+            );
+        }
+        if let Some(m) = info {
+            loaded.push((name, m));
+        }
     }
-    if !fabric {
-        return;
+    if unchanged {
+        stats.graph_reused = true;
+    } else if fabric {
+        resolve(loaded, nested, instance, java, complete, issues);
     }
+    if complete
+        && issues.len() == initial
+        && stats.mods_reused + stats.mods_opened == next.mods.len()
+    {
+        next.graph = Some(graph);
+    }
+}
+
+fn resolve(
+    loaded: Vec<(String, Fabric)>,
+    nested: Vec<Fabric>,
+    instance: &InstanceMetadata,
+    java: u32,
+    complete: bool,
+    issues: &mut Vec<Issue>,
+) {
     let mut versions = HashMap::new();
     versions.insert("java".to_owned(), java.to_string());
     versions.insert("minecraft".to_owned(), instance.mc_version.clone());

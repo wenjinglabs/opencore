@@ -3,8 +3,14 @@ package io.opencore.openbridge
 /** Package-private provider in the Android ART process used by ArtBridge. */
 internal class DefaultBridgeProvider(
     private val host: AndroidModuleHost,
+    private val request: (String) -> Unit,
 ) : BridgeProvider {
-    override fun supports(capability: String): Boolean = when (capability) {
+    override fun supports(capability: String): Boolean {
+        if (host.handler(capability) == null) request(capability)
+        return ready(capability)
+    }
+
+    private fun ready(capability: String): Boolean = when (capability) {
         Capability.DISPLAY -> host.handler(capability) is DisplayHandler
         Capability.SENSORS -> host.handler(capability) is SensorHandler
         Capability.INPUT -> host.handler(capability) is InputHandler

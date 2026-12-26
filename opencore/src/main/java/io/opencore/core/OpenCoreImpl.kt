@@ -23,7 +23,7 @@ internal class OpenCoreImpl(
     override val events: SharedFlow<CoreEvent> = eventBus.asSharedFlow()
     override val auth: Auth = AuthImpl(config)
     private val packs = RuntimePacksImpl(context, eventBus)
-    override val installer: Installer = InstallerImpl(context, packs)
+    override val installer: Installer = InstallerImpl(context, packs, scope)
     override val runtimePacks: RuntimePacks = packs
 
     override fun launch(config: LaunchConfig): LaunchHandle =
@@ -55,7 +55,8 @@ private class AuthImpl(private val config: OpenCoreConfig) : Auth {
     override suspend fun remove(account: Account) { saved = saved.filterNot { it.id == account.id } }
 }
 
-private class InstallerImpl(private val context: Context, private val packs: RuntimePacksImpl) : Installer {
+private class InstallerImpl(private val context: Context, private val packs: RuntimePacksImpl, private val scope: CoroutineScope) : Installer {
+    private val warmed = AtomicBoolean()
     private val root: String get() = context.filesDir.absolutePath
     private val installs = Mutex()
 
@@ -126,6 +127,11 @@ private class InstallerImpl(private val context: Context, private val packs: Run
                 else -> null
             }
             InstalledVersion(parts[0], parts[2], loader, File(parts[5]))
+        }.also { versions ->
+            if (versions.isNotEmpty() && warmed.compareAndSet(false, true)) scope.launch(Dispatchers.IO) {
+                val recent = versions.maxBy { it.gameDirectory.resolve(".minecraft/logs/latest.log").lastModified() }
+                if (!GameHealth.active.get()) runCatching { GameHealth.prewarm(context, recent.id) }
+            }
         }
 
     override fun remove(versionId: String) = removeInstance(File(root), versionId)
@@ -150,9 +156,9 @@ internal fun removeInstance(root: File, versionId: String) {
         }
     })
     val store = root.toPath().resolve("opencore")
-    val repair = store.resolve("repair")
-    if (!Files.isSymbolicLink(store) && !Files.isSymbolicLink(repair)) {
-        Files.deleteIfExists(repair.resolve("$versionId.json"))
+    if (!Files.isSymbolicLink(store)) for (folder in listOf("repair", "startup")) {
+        val dir = store.resolve(folder)
+        if (!Files.isSymbolicLink(dir)) Files.deleteIfExists(dir.resolve("$versionId.json"))
     }
 }
 

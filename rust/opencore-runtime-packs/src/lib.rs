@@ -8,13 +8,78 @@ use std::time::{Duration, SystemTime};
 use opencore_download::Downloader;
 use opencore_extract::ExtractOptions;
 use opencore_orchestrator_types::{default_runtime_manifest_urls, OrchestratorError};
-use opencore_runtime::{CasStore, PackInstallReport, RuntimePackCatalog, RuntimePackId};
+use opencore_runtime::{BlobState, CasStore, PackInstallReport, RuntimePackCatalog, RuntimePackId};
 
 /// Result returned when ensuring and extracting a runtime pack.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimePackEnsureResult {
     pub report: PackInstallReport,
     pub extracted_dir: PathBuf,
+}
+
+/// Prime the existing CAS verification cache for an already installed runtime.
+/// A cached manifest is only a source of blob IDs. A launch must still select
+/// its own catalog, match blob stamps and validate the extraction index.
+pub fn preverify_installed(runtime: &Path, major: u32) -> usize {
+    if !runtime.symlink_metadata().is_ok_and(|m| m.is_dir())
+        || !["blobs", "extracted"]
+            .iter()
+            .all(|p| runtime.join(p).symlink_metadata().is_ok_and(|m| m.is_dir()))
+        || runtime
+            .join("verify-cache")
+            .symlink_metadata()
+            .is_ok_and(|m| !m.is_dir())
+    {
+        return 0;
+    }
+    let Some(catalog) = ["packs.json", "manifest-cache.json"]
+        .iter()
+        .find_map(|name| {
+            let path = runtime.join(name);
+            let meta = path.symlink_metadata().ok()?;
+            if !meta.is_file() || meta.len() > 4 << 20 {
+                return None;
+            }
+            RuntimePackCatalog::parse(&fs::read_to_string(path).ok()?).ok()
+        })
+    else {
+        return 0;
+    };
+    let store = CasStore::new(runtime);
+    let java = format!("jre-{major}");
+    let mut verified = 0;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut remaining = 256u64 << 20;
+    for id in catalog.ids() {
+        let key = id.key();
+        if (key.starts_with("jre-") && key != java)
+            || !store
+                .extracted_pack_dir(id.clone())
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_dir())
+        {
+            continue;
+        }
+        let Some(spec) = catalog.get(id) else {
+            continue;
+        };
+        for item in &spec.files {
+            if seen.len() >= 64 {
+                return verified;
+            }
+            if item.size > remaining || !seen.insert(&item.sha256) {
+                continue;
+            }
+            remaining -= item.size;
+            if matches!(
+                store.verify_blob(&item.sha256, Some(item.size)),
+                Ok(BlobState::Valid { .. })
+            ) {
+                verified += 1;
+            }
+        }
+    }
+    verified
 }
 
 /// Ensures one runtime pack using a catalog manifest stored on disk (`packs.json`).

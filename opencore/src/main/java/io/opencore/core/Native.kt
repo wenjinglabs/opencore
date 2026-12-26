@@ -50,6 +50,7 @@ object Native {
     external fun nativePrepareSession(
         root: String, request: String, archive: String, sources: String, progress: java.util.function.LongPredicate,
     ): Array<String>
+    external fun nativeWarmGame(root: String, id: String)
     external fun nativeCheckGame(
         root: String, id: String, game: String, sources: String, repair: Boolean,
     ): Array<String>

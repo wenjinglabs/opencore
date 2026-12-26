@@ -14,6 +14,9 @@ class LifecycleTest {
         val receipts = temp.newFolder("opencore","repair")
         val keep = receipts.resolve("one.json").apply { writeText("keep") }
         val remove = receipts.resolve("two.json").apply { writeText("remove") }
+        val startup = temp.newFolder("opencore", "startup")
+        val index = startup.resolve("two.json").apply { writeText("remove") }
+        val retained = startup.resolve("one.json").apply { writeText("keep") }
         for (id in listOf("", "..", "one/..", "one\\..", ".")) {
             removeInstance(temp.root, id)
             assertTrue(save.isDirectory && other.isDirectory)
@@ -21,6 +24,8 @@ class LifecycleTest {
         removeInstance(temp.root, "two")
         assertFalse(other.exists())
         assertFalse(remove.exists())
+        assertFalse(index.exists())
+        assertTrue(retained.isFile)
         assertTrue(keep.isFile)
         assertTrue(save.isDirectory)
     }

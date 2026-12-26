@@ -412,6 +412,15 @@ val blockers = issues.filter { it.level == "ERROR" }
 val previous = GameHealth.diagnoseLast(context, versionId)
 ```
 
+- `suspend GameHealth.prewarm(context: Context, versionId: String)` primes the
+  local launch index and the verification cache for installed runtime packs.
+  The first nonempty `installer.listInstalled()` on a Core object schedules this
+  on IO for the instance with the newest `.minecraft/logs/latest.log`. Ties
+  use list order. A host can also invoke it when the selected instance changes.
+  Keep the action button available while it runs. Check and repair still run
+  during launch. Warm-up never downloads, repairs or starts a JVM.
+  This is best effort and uses the default game directory. A custom directory
+  still gets a fresh mod scan. Read-only health checks do not write the index.
 - `suspend GameHealth.check(context: Context, versionId: String,
   gameDirectory: File? = null, repair: Boolean = false,
   runtimeSources: List<String> = emptyList()): List<GameIssue>` runs on the IO
@@ -674,7 +683,19 @@ implementations in the APK.
 - Host runtime (`io.opencore.openbridge.OpenBridgeRuntime`):
   - `initialize(context)` loads `libopenbridge.so` and installs the host provider.
   - `configureSources(vararg urls)` configures manifest mirrors in priority order.
-  - `prepare(vararg capabilities)` fetches the manifest (24 h disk cache with
+  - `prepare(vararg capabilities)` prepares input and display immediately.
+    In a batch containing either, it registers sensors, audio and camera for
+    first use. A request containing only device capabilities still loads them
+    immediately. Hosts that need all devices ready should use `prepareNow`.
+  - `prepareOnDemand(vararg capabilities)` registers capabilities without
+    loading modules. The first capability query or device call starts one
+    shared IO job. The Android main thread returns immediately. A first
+    background caller can wait up to 150 ms. A device may temporarily report
+    unavailable. Check `isAvailable` again before opening it. To inspect the
+    current set without triggering a load, use `loadedCapabilities()`.
+    No permission is requested by registration.
+  - `suspend prepareNow(vararg capabilities)` waits for explicit preparation
+    and allows a retry after failure. Loading reads the manifest (24 h disk cache with
     stale fallback), verifies and caches each artifact as a read-only `0444`
     file under `<filesDir>/openbridge/modules/<id>/<version>/`, then loads dex
     modules with `DexClassLoader` and attaches them to the host.

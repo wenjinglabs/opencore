@@ -65,7 +65,7 @@ fn trusted(url: &str) -> bool {
 }
 
 // Do not use create_dir_all through a pre-existing symlink.
-fn parent(root: &Path, relative: &str, create: bool) -> io::Result<()> {
+pub(super) fn parent(root: &Path, relative: &str, create: bool) -> io::Result<()> {
     let mut dir = root.to_path_buf();
     for entry in relative
         .rsplit_once('/')

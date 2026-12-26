@@ -2,6 +2,8 @@
 mod diagnose;
 mod mods;
 mod repair;
+mod startup;
+pub use startup::StartupStats;
 
 pub use diagnose::{diagnose, diagnose_last};
 use opencore_download::Downloader;
@@ -124,6 +126,38 @@ pub async fn inspect(
     sources: &[String],
     client: Option<&Downloader>,
 ) -> Vec<Issue> {
+    let mut stats = StartupStats::default();
+    inspect_inner(root, id, game, sources, client, client.map(|_| &mut stats)).await
+}
+
+/// Prepare only local, reusable launch inputs. No downloads, repairs, account
+/// access or execution of game code. A launch always checks current file state.
+pub async fn prewarm(root: &Path, id: &str) -> StartupStats {
+    let mut stats = StartupStats::default();
+    inspect_inner(root, id, None, &[], None, Some(&mut stats)).await;
+    stats
+}
+
+pub async fn inspect_launch(
+    root: &Path,
+    id: &str,
+    game: Option<&Path>,
+    sources: &[String],
+    client: &Downloader,
+    stats: &mut StartupStats,
+) -> Vec<Issue> {
+    *stats = StartupStats::default();
+    inspect_inner(root, id, game, sources, Some(client), Some(stats)).await
+}
+
+async fn inspect_inner(
+    root: &Path,
+    id: &str,
+    game: Option<&Path>,
+    sources: &[String],
+    client: Option<&Downloader>,
+    stats: Option<&mut StartupStats>,
+) -> Vec<Issue> {
     let fail = |code, msg| vec![Issue::error(code, msg)];
     if crate::validate_instance_id(id).is_err() || !repair::safe_path(id) {
         return fail("INVALID_INSTANCE", "Use a valid installed version ID.");
@@ -167,7 +201,17 @@ pub async fn inspect(
         );
     }
     let mut issues = Vec::new();
-    let checked = repair::verify(root, id, &dir, client, &mut issues).await;
+    let default_game = dir.join(".minecraft");
+    let warming = client.is_none() && stats.is_some();
+    let mut startup = stats
+        .filter(|_| game.is_none_or(|g| g == default_game))
+        .map(|s| startup::Startup::open(root, id, s));
+    // The warmer never authorizes a repair or suppresses a receipt hash.
+    let checked = if warming {
+        Default::default()
+    } else {
+        repair::verify(root, id, &dir, client, &mut issues).await
+    };
     for path in &profile.classpath {
         if checked.contains(path) {
             continue;
@@ -180,8 +224,10 @@ pub async fn inspect(
             Ok(m)
                 if m.len() == 0
                     || (path.ends_with(".jar")
-                        && !File::open(dir.join(path))
-                            .is_ok_and(|f| zip::ZipArchive::new(f).is_ok())) =>
+                        && !startup.as_mut().map_or_else(
+                            || startup::valid_zip(&dir.join(path)),
+                            |s| s.check_jar(path, &dir.join(path)),
+                        )) =>
             {
                 issues.push(Issue::error(
                     "CLASSPATH_CORRUPT",
@@ -211,8 +257,22 @@ pub async fn inspect(
         .or_else(|| default_java_major(&meta.mc_version))
         .unwrap_or(21);
     let actual = check_java(root, version, sources, client, &mut issues).await;
-    let default_game = dir.join(".minecraft");
-    mods::inspect(game.unwrap_or(&default_game), &meta, actual, &mut issues);
+    mods::inspect(
+        game.unwrap_or(&default_game),
+        &meta,
+        actual,
+        &mut issues,
+        startup.as_mut(),
+    );
+    if let Some(index) = startup {
+        // Make the jar index available to an immediate tap before checking
+        // the larger managed runtime blobs in the background.
+        let report = index.finish(root, id);
+        if warming {
+            report.runtime_verified =
+                opencore_runtime_packs::preverify_installed(&root.join("runtime"), version);
+        }
+    }
     issues.sort_by_key(|i| match i.level {
         "ERROR" => 0,
         "WARNING" => 1,

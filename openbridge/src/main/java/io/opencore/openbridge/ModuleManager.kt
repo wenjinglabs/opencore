@@ -2,6 +2,7 @@ package io.opencore.openbridge
 
 import android.content.Context
 import android.os.Build
+import android.os.Looper
 import android.system.Os
 import android.util.Log
 import dalvik.system.DexClassLoader
@@ -50,6 +51,21 @@ internal class ModuleManager(
 ) {
     private val mutex = Mutex()
     private val loaded = ConcurrentHashMap<String, LoadedModule>()
+    @Volatile private var closed = false
+    private val demand = CapabilityDemand(
+        load = { prepare(listOf(it)) },
+        failure = { Log.w(TAG, "Deferred module unavailable: ${it.javaClass.simpleName}") },
+    )
+
+    fun defer(capabilities: List<String>) {
+        if (capabilities.isEmpty()) return
+        demand.allow(capabilities)
+        Log.d(TAG, "deferred modules=${capabilities.size}")
+    }
+
+    fun request(capability: String) {
+        demand.request(capability, canWait = Looper.myLooper() != Looper.getMainLooper())
+    }
 
     @Volatile
     private var sources: List<String> = emptyList()
@@ -86,8 +102,10 @@ internal class ModuleManager(
         loaded.values.map { "${it.spec.id}@${it.spec.version}" }.sorted()
 
     suspend fun prepare(capabilities: List<String>) {
+        if (capabilities.isEmpty()) return
         mutex.lock()
         try {
+            check(!closed) { "Bridge shut down" }
             withContext(Dispatchers.IO) {
                 val manifest = loadManifest()
                 for (capability in capabilities.distinct()) {
@@ -104,7 +122,10 @@ internal class ModuleManager(
         }
     }
 
+    @Synchronized
     fun shutdown() {
+        closed = true
+        demand.close()
         for (module in loaded.values.toList()) {
             unload(module)
         }
@@ -287,7 +308,10 @@ internal class ModuleManager(
     private fun ensureModuleLoaded(spec: ModuleSpec) {
         val existing = loaded[spec.id]
         if (existing != null && existing.spec.version == spec.version) return
-        if (existing != null) unload(existing)
+        if (existing != null) synchronized(this) {
+            check(!closed) { "Bridge shut down" }
+            unload(existing)
+        }
 
         val abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
         val activeArtifacts = spec.artifacts.filter { artifact ->
@@ -344,6 +368,12 @@ internal class ModuleManager(
                 error,
             )
         }
+        attach(spec, instance)
+    }
+
+    @Synchronized
+    private fun attach(spec: ModuleSpec, instance: BridgeModule) {
+        check(!closed) { "Bridge shut down" }
         try {
             instance.attach(host)
         } catch (error: Throwable) {
