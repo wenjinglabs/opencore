@@ -4,6 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -56,6 +57,60 @@ class ModConfigsTest {
             assertTrue(error?.message?.contains("PRESET_REVISION") == true)
         } finally {
             created.forEach { it.deleteRecursively() }
+        }
+    }
+
+    @Test fun localProfileUsesAndroidKeyStoreWithoutMaterializingTheCredential() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val id = UUID.randomUUID().toString()
+        val instance = File(context.filesDir, "instances/$id")
+        val file = "demo.json"
+        val policy = """
+            {"version":1,"providers":[{
+              "id":"chat","file":"demo.json","providerKey":"/service","modelKey":"/model",
+              "endpointKey":"/url","credentialKey":"/apiKey","profiles":[
+                {"id":"a","provider":"A","model":"small","endpoint":"https://one.example/v1"},
+                {"id":"b","provider":"B","model":"large","endpoint":"https://two.example/v1"}
+              ]
+            }]}
+        """.trimIndent()
+        val defaults = mapOf(file to """{"service":"","model":"","url":"","apiKey":""}""")
+        val secret = "instrumentation-test-only".toByteArray()
+        fun editor() = ModConfigs(context, id, policyJson = policy, templates = defaults)
+        check(instance.resolve(".minecraft").mkdirs())
+        try {
+            instance.resolve("instance.json").writeText("""{"id":"$id","mcVersion":"1.20.1","loader":"forge"}""")
+            val config = editor()
+            assertTrue(config.activeProvider("chat") == null)
+            val options = config.providerProfiles("chat", "player1")
+            assertEquals(listOf("a", "b"), options.map { it.id })
+            val profile = options.first()
+            try {
+                profile.saveKey(secret)
+                assertFalse(instance.resolve(".minecraft/config/$file").exists())
+                val selected = config.selectProvider(config.read(file), "chat", "a")
+                val reopened = checkNotNull(editor().activeProvider("chat", "player1"))
+                assertTrue(reopened.hasKey())
+                assertFalse(checkNotNull(config.activeProvider("chat", "player2")).hasKey())
+                var borrowed: ByteArray? = null
+                reopened.withKey { bytes -> assertArrayEquals(secret, bytes); borrowed = bytes }
+                assertTrue(checkNotNull(borrowed).all { it == 0.toByte() })
+                val other = config.selectProvider(selected, "chat", "b")
+                assertFalse(checkNotNull(config.activeProvider("chat", "player1")).hasKey())
+                config.selectProvider(other, "chat", "a")
+                assertTrue(checkNotNull(config.activeProvider("chat", "player1")).hasKey())
+                val current = instance.resolve(".minecraft/config/$file").readText()
+                assertEquals("", org.json.JSONObject(current).getString("apiKey"))
+                assertFalse(current.contains(secret.decodeToString()))
+                config.selectProvider(config.read(file), "chat", "b")
+                assertTrue(editor().providerProfiles("chat", "player1").first().deleteKey())
+                assertFalse(reopened.hasKey())
+            } finally {
+                profile.deleteKey()
+            }
+        } finally {
+            secret.fill(0)
+            instance.deleteRecursively()
         }
     }
 }

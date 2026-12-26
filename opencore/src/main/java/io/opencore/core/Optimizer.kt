@@ -13,21 +13,13 @@ enum class OptimizerProfile {
     PERFORMANCE,
 }
 
-/**
- * Options for the bundled, loader-agnostic game-JVM optimization agent
- * (`:opencore-optimizer`). The agent applies safe startup/render/thread-pool
- * tuning before Minecraft's main class runs and never overrides explicit `-D`
- * properties supplied by the host.
- */
+/** Loader-independent options applied before Minecraft's main class. Host flags take precedence. */
 data class OptimizerConfig(
     /** Defaults AWT to headless mode when not explicitly configured. */
     val headless: Boolean = true,
     /** Disables LWJGL per-call validation checks (`org.lwjgl.util.NoChecks`). */
     val lwjglNoChecks: Boolean = true,
-    /**
-     * `ForkJoinPool.commonPool` parallelism: `null` selects an automatic value
-     * based on CPU count, `0` disables tuning, `1..64` sets it explicitly.
-     */
+    /** ForkJoinPool threads. Null means automatic, zero disables tuning, 1..64 selects a fixed size. */
     val parallelism: Int? = null,
     /** JVM GC/JIT profile applied through [Optimizer.jvmArgs]. */
     val profile: OptimizerProfile = OptimizerProfile.BALANCED,
@@ -37,16 +29,11 @@ data class OptimizerConfig(
     val verbose: Boolean = false,
 )
 
-/**
- * Access to the bundled Java optimization agent. Prefer setting
- * [LaunchConfig.optimizer]; hosts that build their own JVM command line can
- * append [jvmArgs] to `LaunchConfig.jvmArgs` manually.
- */
+/** Use [LaunchConfig.optimizer] or attach the bundled agent explicitly via [jvmArgs]. */
 object Optimizer {
     private const val AGENT_ASSET = "optimizer/opencore-optimizer.jar"
 
-    @Volatile
-    private var installedAgent: File? = null
+    @Volatile private var installedAgent: File? = null
 
     @JvmStatic
     @Synchronized
@@ -56,17 +43,9 @@ object Optimizer {
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "${target.name}.${System.nanoTime()}.tmp")
         try {
-            context.assets.open(AGENT_ASSET).use { input ->
-                temp.outputStream().use { output -> input.copyTo(output) }
-            }
-            if (!temp.renameTo(target)) {
-                temp.delete()
-                if (!target.isFile) error("cannot install optimizer agent")
-            }
-        } catch (error: Throwable) {
-            temp.delete()
-            throw error
-        }
+            context.assets.open(AGENT_ASSET).use { input -> temp.outputStream().use { input.copyTo(it) } }
+            check(temp.renameTo(target) || target.isFile) { "cannot install optimizer agent" }
+        } finally { temp.delete() }
         installedAgent = target
         return target
     }
@@ -87,44 +66,28 @@ object Optimizer {
     internal fun flags(profile: OptimizerProfile, abi: String): List<String> =
         when (profile) {
             OptimizerProfile.COMPAT -> emptyList()
-            OptimizerProfile.BALANCED -> buildList {
-                add("-XX:+UseG1GC")
-                add("-XX:+ParallelRefProcEnabled")
-                if (abi == "x86_64") {
-                    // Keep both compilation tiers and the requested maximum heap.
-                    add("-XX:MaxGCPauseMillis=30")
-                    // Reduce sudden heap growth during bursts of startup allocations.
-                    add("-XX:GCTimeRatio=6")
-                    add("-XX:MinHeapFreeRatio=15")
-                    add("-XX:MaxHeapFreeRatio=35")
-                } else {
-                    add("-XX:MaxGCPauseMillis=50")
-                }
-            }
+            OptimizerProfile.BALANCED -> listOf("-XX:+UseG1GC", "-XX:+ParallelRefProcEnabled") +
+                if (abi == "x86_64") listOf(
+                    "-XX:MaxGCPauseMillis=30", "-XX:GCTimeRatio=6",
+                    "-XX:MinHeapFreeRatio=15", "-XX:MaxHeapFreeRatio=35",
+                ) else listOf("-XX:MaxGCPauseMillis=50")
             OptimizerProfile.PERFORMANCE -> listOf(
-                "-XX:+UseG1GC",
-                "-XX:MaxGCPauseMillis=40",
-                "-XX:+ParallelRefProcEnabled",
-                "-XX:+DisableExplicitGC",
-                "-XX:CICompilerCount=2",
+                "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40", "-XX:+ParallelRefProcEnabled",
+                "-XX:+DisableExplicitGC", "-XX:CICompilerCount=2",
             )
         }
 
     // The launch planner can also see the installed profile and the actual game directory.
-    internal fun deviceMemory(context: Context): String = try {
+    internal fun deviceMemory(context: Context): Map<String, Any> = try {
         val manager = context.getSystemService(android.app.ActivityManager::class.java)
         val info = android.app.ActivityManager.MemoryInfo()
         checkNotNull(manager).getMemoryInfo(info)
-        Json.obj(listOf(
-            "totalMb" to (info.totalMem shr 20).toString(),
-            "availableMb" to (info.availMem shr 20).toString(),
-            "thresholdMb" to (info.threshold shr 20).toString(),
-            "low" to (info.lowMemory || manager.isLowRamDevice).toString(),
-            "processors" to Runtime.getRuntime().availableProcessors().toString(),
-        ))
-    } catch (_: RuntimeException) {
-        "{}" // Preserve the previous heap defaults if Android has no memory snapshot.
-    }
+        mapOf(
+            "totalMb" to (info.totalMem shr 20), "availableMb" to (info.availMem shr 20),
+            "thresholdMb" to (info.threshold shr 20), "low" to (info.lowMemory || manager.isLowRamDevice),
+            "processors" to Runtime.getRuntime().availableProcessors(),
+        )
+    } catch (_: RuntimeException) { emptyMap() }
 
     internal fun merge(defaults: List<String>, host: List<String>, deferRatios: Boolean = false): List<String> {
         if (host.isEmpty() && !deferRatios) return defaults

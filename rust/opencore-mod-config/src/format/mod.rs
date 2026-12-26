@@ -2,12 +2,23 @@
 mod json;
 mod lines;
 
-use crate::{Error, Result};
+use crate::{
+    policy::{sensitive, Policy, Rule},
+    Error, Result,
+};
 use serde::Serialize;
 use serde_json::Value;
-use std::{collections::BTreeMap, ops::Range};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+};
 
-type Fields = BTreeMap<String, Field>;
+pub(super) struct Fields {
+    pub values: BTreeMap<String, Field>,
+    rules: BTreeMap<String, Rule>,
+    credentials: BTreeSet<String>,
+    pub occupied: BTreeSet<String>,
+}
 const MAX_DEPTH: usize = 32;
 const MAX_FIELDS: usize = 4096;
 
@@ -18,6 +29,7 @@ pub enum Kind {
     Integer,
     Decimal,
     Choice,
+    Text,
 }
 
 #[derive(Debug, Serialize)]
@@ -32,6 +44,8 @@ pub struct Field {
     pub description: String,
     #[serde(skip)]
     pub(crate) span: Range<usize>,
+    #[serde(skip)]
+    rule: Option<Rule>,
 }
 
 impl Field {
@@ -39,6 +53,15 @@ impl Field {
         self.value == *v || (self.kind == Kind::Decimal && self.value.as_f64() == v.as_f64())
     }
     pub(crate) fn encode(&self, v: &Value, properties: bool) -> Result<String> {
+        if let Some(rule) = &self.rule {
+            let s = v.as_str().ok_or(Error::Value)?;
+            if !rule.accepts(s, false)
+                || (!self.choices.is_empty() && !self.choices.iter().any(|v| v == s))
+            {
+                return Err(Error::Value);
+            }
+            return Ok(v.to_string());
+        }
         match self.kind {
             Kind::Boolean if v.is_boolean() => Ok(v.to_string()),
             Kind::Choice
@@ -158,28 +181,63 @@ fn record(
     span: Range<usize>,
     comments: &str,
 ) -> Result<()> {
-    // Never expose arbitrary strings, credentials, command arguments, arrays or nulls.
-    let normalized = key.to_ascii_lowercase().replace(['_', '-'], "");
-    if [
-        "password",
-        "secret",
-        "token",
-        "apikey",
-        "credential",
-        "privatekey",
-        "webhook",
-        "accesskey",
-    ]
-    .iter()
-    .any(|s| normalized.contains(s))
-    {
+    if fields.credentials.contains(&key) {
+        if value.as_str().is_some_and(str::is_empty) {
+            fields.occupied.remove(&key);
+        }
         return Ok(());
     }
+    if fields.credentials.iter().any(|path| {
+        key.strip_prefix(path)
+            .is_some_and(|suffix| suffix.starts_with('/'))
+    }) {
+        return Ok(());
+    }
+    if sensitive(&key) {
+        return Ok(());
+    }
+    let rule = fields.rules.get(&key).cloned();
+    if rule.is_some() && !value.is_string() {
+        return Err(Error::Value);
+    }
+    // An unlisted old endpoint might contain authorization parameters.
+    // It is neither readable nor exportable, but may be replaced from a pin.
+    let value = if matches!(rule, Some(Rule::Provider { .. }))
+        && !rule
+            .as_ref()
+            .unwrap()
+            .accepts(value.as_str().unwrap(), false)
+    {
+        Value::from("")
+    } else {
+        value
+    };
     let mut h = Hints::parse(comments);
     let kind = match &value {
         Value::Bool(_) => Kind::Boolean,
         Value::Number(n) if n.is_f64() => Kind::Decimal,
         Value::Number(_) if safe_integer(&value).is_some() => Kind::Integer,
+        Value::String(s) if rule.is_some() => {
+            let r = rule.as_ref().unwrap();
+            if !r.accepts(s, true) {
+                return Err(Error::Value);
+            }
+            if !r.choices().is_empty() {
+                if h.choices.is_empty() {
+                    h.choices = r.choices().to_vec();
+                } else {
+                    h.choices.retain(|v| r.choices().contains(v));
+                    if h.choices.is_empty() {
+                        return Err(Error::Policy);
+                    }
+                }
+            }
+            if h.choices.is_empty() {
+                Kind::Text
+            } else {
+                Kind::Choice
+            }
+        }
         Value::String(s) if h.choices.contains(s) => Kind::Choice,
         _ => return Ok(()),
     };
@@ -193,7 +251,7 @@ fn record(
     if h.min.zip(h.max).is_some_and(|(lo, hi)| lo > hi) {
         return Err(Error::Format);
     }
-    if fields.len() >= MAX_FIELDS {
+    if fields.values.len() >= MAX_FIELDS {
         return Err(Error::Limit);
     }
     let field = Field {
@@ -205,28 +263,38 @@ fn record(
         choices: h.choices,
         description: h.description,
         span,
+        rule,
     };
-    if fields.insert(key, field).is_some() {
+    if fields.values.insert(key, field).is_some() {
         return Err(Error::Format);
     }
     Ok(())
 }
 
-pub(super) fn parse(file: &str, text: &str) -> Result<Fields> {
+pub(super) fn parse(file: &str, text: &str, policy: &Policy) -> Result<Fields> {
+    let credentials = policy.credentials(file);
+    let fields = Fields {
+        rules: policy.rules(file),
+        // A renamed, missing or structured key must not authorize a route
+        // change. Only a known, empty string clears the guard in record().
+        occupied: credentials.clone(),
+        credentials,
+        values: BTreeMap::new(),
+    };
     let raw = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut fields = match file.rsplit_once('.').map(|(_, e)| e) {
         Some("json") => {
             serde_json::from_str::<Value>(raw).map_err(|_| Error::Format)?;
-            json::parse(raw)?
+            json::parse(raw, fields)?
         }
-        Some("json5") => json::parse(raw)?,
-        Some("toml") => lines::toml(raw)?,
-        Some("properties") => lines::properties(raw)?,
+        Some("json5") => json::parse(raw, fields)?,
+        Some("toml") => lines::toml(raw, fields)?,
+        Some("properties") => lines::properties(raw, fields)?,
         _ => return Err(Error::Path),
     };
     let offset = text.len() - raw.len();
     if offset != 0 {
-        for f in fields.values_mut() {
+        for f in fields.values.values_mut() {
             f.span.start += offset;
             f.span.end += offset;
         }

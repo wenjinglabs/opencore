@@ -3,11 +3,11 @@
 use super::{key, record, Error, Fields, Result, Value, MAX_DEPTH};
 use std::collections::BTreeSet;
 
-pub(super) fn parse(text: &str) -> Result<Fields> {
+pub(super) fn parse(text: &str, fields: Fields) -> Result<Fields> {
     let mut reader = Reader {
         text,
         pos: 0,
-        fields: Fields::new(),
+        fields,
     };
     reader.skip()?;
     reader.object("", 0, true)?;

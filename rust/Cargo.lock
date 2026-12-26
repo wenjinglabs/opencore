@@ -806,6 +806,7 @@ dependencies = [
  "sha2",
  "thiserror 2.0.24",
  "toml_edit",
+ "url",
 ]
 
 [[package]]

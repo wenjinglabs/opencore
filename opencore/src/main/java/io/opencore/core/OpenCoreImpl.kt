@@ -5,23 +5,14 @@ import android.os.Build
 import android.view.Surface
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.FileVisitResult
+import java.nio.file.*
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 internal class OpenCoreImpl(
     private val context: Context,
@@ -69,13 +60,10 @@ private class InstallerImpl(private val context: Context, private val packs: Run
     private val installs = Mutex()
 
     override fun install(request: InstallRequest): Flow<InstallEvent> = prepare(
-        Json.obj(listOf(
-            "root" to Json.str(root),
-            "mcVersion" to Json.str(request.mcVersion),
-            "loader" to (request.loader?.id?.let(Json::str) ?: "null"),
-            "loaderVersion" to (request.loaderVersion?.let(Json::str) ?: "null"),
-        )),
-        null,
+        JSONObject(mapOf(
+            "root" to root, "mcVersion" to request.mcVersion, "loader" to request.loader?.id,
+            "loaderVersion" to request.loaderVersion,
+        )).toString(), null,
     )
 
     override fun installModpack(mrpack: File): Flow<InstallEvent> = prepare("", mrpack)
@@ -266,19 +254,14 @@ private class NativeValues(private val values: Array<String>) {
     fun array() = Array(next().toInt()) { next() }
 }
 
-private fun rendererMetadataJson(metadata: RendererMetadata?): String {
-    if (metadata == null) return "null"
-    val entries = mutableListOf<Pair<String, String>>()
-    metadata.library?.let { entries += "library" to Json.str(it) }
-    if (metadata.env.isNotEmpty()) {
-        entries += "env" to Json.obj(metadata.env.map { (key, value) -> key to Json.str(value) })
-    }
-    if (metadata.abis.isNotEmpty()) entries += "abis" to Json.array(metadata.abis)
-    metadata.minApi?.let { entries += "minApi" to it.toString() }
-    metadata.maxApi?.let { entries += "maxApi" to it.toString() }
-    metadata.minLwjgl?.let { entries += "minLwjgl" to Json.str(it) }
-    metadata.maxLwjgl?.let { entries += "maxLwjgl" to Json.str(it) }
-    return Json.obj(entries)
+private fun RendererMetadata.asMap() = buildMap<String, Any> {
+    library?.let { put("library", it) }
+    if (env.isNotEmpty()) put("env", env)
+    if (abis.isNotEmpty()) put("abis", abis)
+    minApi?.let { put("minApi", it) }
+    maxApi?.let { put("maxApi", it) }
+    minLwjgl?.let { put("minLwjgl", it) }
+    maxLwjgl?.let { put("maxLwjgl", it) }
 }
 
 private class LaunchHandleImpl(
@@ -356,33 +339,22 @@ private class LaunchHandleImpl(
             val renderScale = config.renderScale.takeIf { it.isFinite() }?.coerceIn(0.5f, 1f) ?: 1f
             val launchEnv = if (renderScale >= 1f) config.extraEnv
                 else config.extraEnv + ("OPENCORE_RENDER_SCALE" to renderScale.toString())
-            val request = Json.obj(
-                listOf(
-                    "root" to Json.str(context.filesDir.absolutePath),
-                    "versionId" to Json.str(config.versionId),
-                    "gameDirectory" to (config.gameDirectory?.absolutePath?.let(Json::str) ?: "null"),
-                    "account" to Json.obj(
-                        listOf(
-                            "username" to Json.str(account.name),
-                            "uuid" to Json.str(account.id),
-                            "accessToken" to Json.str(if (account is Account.Microsoft) account.accessToken else "0"),
-                            "accountType" to Json.str(if (account is Account.Microsoft) "msa" else "legacy"),
-                        )
-                    ),
-                    "nativeLibraryDir" to Json.str(context.applicationInfo.nativeLibraryDir),
-                    "renderer" to Json.str(rendererKey),
-                    "rendererMetadata" to rendererMetadataJson(optimizerRequested),
-                    "platformAbi" to Json.str(platformAbi),
-                    "androidApi" to Build.VERSION.SDK_INT.toString(),
-                    "allowRendererFallback" to (if (config.allowRendererFallback) "true" else "false"),
-                    "extraJvmArgs" to Json.array(extraJvmArgs),
-                    "extraGameArgs" to "[]",
-                    "extraEnv" to Json.obj(launchEnv.map { (key, value) -> key to Json.str(value) }),
-                    "balancedMemory" to if (balanced) Optimizer.deviceMemory(context) else "null",
-                    "memoryMb" to (config.memoryMb?.takeIf { it > 0 }?.toString() ?: "null"),
-                    "resolution" to "null",
-                )
-            )
+            val request = JSONObject(mapOf(
+                "root" to context.filesDir.absolutePath, "versionId" to config.versionId,
+                "gameDirectory" to config.gameDirectory?.absolutePath,
+                "account" to mapOf(
+                    "username" to account.name, "uuid" to account.id,
+                    "accessToken" to ((account as? Account.Microsoft)?.accessToken ?: "0"),
+                    "accountType" to if (account.isMicrosoft) "msa" else "legacy",
+                ),
+                "nativeLibraryDir" to context.applicationInfo.nativeLibraryDir,
+                "renderer" to rendererKey, "rendererMetadata" to optimizerRequested?.asMap(),
+                "platformAbi" to platformAbi, "androidApi" to Build.VERSION.SDK_INT,
+                "allowRendererFallback" to config.allowRendererFallback,
+                "extraJvmArgs" to extraJvmArgs, "extraGameArgs" to emptyList<String>(), "extraEnv" to launchEnv,
+                "balancedMemory" to if (balanced) Optimizer.deviceMemory(context) else null,
+                "memoryMb" to config.memoryMb?.takeIf { it > 0 }, "resolution" to null,
+            )).toString()
             val plan = NativeValues(Native.nativePrepareLaunch(request))
             val javaBinary = plan.next()
             val mainClass = plan.next()
@@ -400,17 +372,12 @@ private class LaunchHandleImpl(
                     tail.addLast(line.takeLast(1024))
                 }
                 logFlow.tryEmit(line)
-                if (config.optimizer?.boostRenderThread == true &&
-                    !renderThreadTuned.get() &&
-                    line.contains("Backend library: LWJGL")
-                ) {
-                    renderThreadTuned.set(true)
+                val backendReady = line.contains("Backend library: LWJGL")
+                if (backendReady && config.optimizer?.boostRenderThread == true && renderThreadTuned.compareAndSet(false, true)) {
                     Native.nativeTuneRenderThread()
                 }
-                if (stateFlow.value == LaunchState.Launching &&
-                    (line.contains("Backend library: LWJGL") || line.contains("OpenAL initialized"))
-                ) {
-                    stateFlow.value = LaunchState.GameRunning
+                if (backendReady || line.contains("OpenAL initialized")) {
+                    stateFlow.compareAndSet(LaunchState.Launching, LaunchState.GameRunning)
                 }
             }
             stateFlow.value = LaunchState.Launching

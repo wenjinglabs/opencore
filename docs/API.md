@@ -193,13 +193,16 @@ val result = player.applyPreset("doors-pack", payload, allowed)
 
 ### API contract
 
-All six methods suspend and run file operations on the IO dispatcher.
+All operations suspend and run file operations on the IO dispatcher.
 
 | Method | Result |
 |---|---|
 | `listFiles()` | Sorted config-relative paths, including trusted templates. Listing checks filenames, not file contents. |
 | `read(file)` | `Document(file, revision, fromTemplate, fields)`. A template is used only if no file exists. Reading never creates the file. |
 | `update(doc, changes: Map<String, Any>)` | Returns the saved document. Pass typed values and reuse the latest document for the next edit. A stale content revision fails with `CONFIG_CHANGED`. |
+| `providerProfiles(group, owner = "default")` | All host-approved profiles in policy order. Supports key management before selection. |
+| `selectProvider(doc, group, profile)` | Returns the saved document after switching the complete profile by ID. Uses the same revision check as `update`. |
+| `activeProvider(group, owner = "default")` | A matching installed `ModProvider`, or null when no approved profile is selected. |
 | `exportPreset(packId, revision: Long, selection)` | A versioned JSON string containing only selected values and target metadata. Omits comments, file bodies, account metadata, absolute paths and local revision tokens. |
 | `previewPreset(packId, preset, allowed, replaceLocal = false)` | A read-only `List<Change>`. Each change includes `file`, `key`, `action`, `current` and `incoming`. |
 | `applyPreset(packId, preset, allowed, replaceLocal = false)` | Revalidates current content and returns the actual changes. Stages the batch before publication. |
@@ -219,11 +222,119 @@ comment forms include `min: 0, max: 10000`, `Range: 1 ~ 64` and
 
 Supported syntax includes UTF-8 JSON objects, common JSON5 objects (comments,
 bare ASCII keys, single quotes and trailing commas), TOML tables and simple
-one-line `.properties` entries with `=` or `:`. Arrays, arbitrary strings,
+one-line `.properties` entries with `=` or `:`. Arrays, unapproved free text,
 large integers outside the interoperable JSON range, and recognized credential
 keys remain outside the editing surface. This is a constrained data editor.
 It does not execute a mod to infer semantics. Test permissions and ranges
 against the specific mod versions shipped with the pack.
+
+### Trusted text fields and provider profiles
+
+For mods that need free text or a service URL, supply a **host-owned** JSON
+policy as the `policyJson` argument of `ModConfigs`. Keep it separate from
+the store's preset and from the downloaded modpack. Select the policy for
+the installed mod version. Both publisher and recipient need their own
+trusted policy. The original constructor does not opt into free text.
+
+This example assumes the mod has generated `plugin.toml` with a `[chat]`
+table containing the five string keys below. The endpoint is illustrative.
+
+```json
+{
+  "version": 1,
+  "text": [
+    {"file":"plugin.toml","key":"/chat/notes","maxBytes":2048,"multiline":true,"shared":true}
+  ],
+  "providers": [{
+    "id":"chat", "file":"plugin.toml", "shared":true,
+    "providerKey":"/chat/provider", "modelKey":"/chat/model",
+    "endpointKey":"/chat/endpoint", "credentialKey":"/chat/apiKey",
+    "profiles":[
+      {"id":"small","provider":"LOCAL","model":"demo/small","endpoint":"https://one.example/v1"},
+      {"id":"large","provider":"REMOTE","model":"demo/large","endpoint":"https://two.example/v1"}
+    ]
+  }]
+}
+```
+
+```kotlin
+// In a coroutine. The player ID is a stable local account identifier.
+val configs = ModConfigs(context, versionId, policyJson = trustedJson)
+val options = configs.providerProfiles("chat", playerId)
+val selected = options.single { it.id == "small" }
+val page = configs.read("plugin.toml")
+val saved = configs.selectProvider(page, "chat", selected.id)
+configs.update(saved, mapOf("/chat/notes" to "Explain the next crafting step."))
+val share = mapOf("plugin.toml" to listOf(
+    "/chat/notes", "/chat/provider", "/chat/model", "/chat/endpoint",
+))
+val preset = configs.exportPreset("crafting", 1L, share)
+
+// Store only when the player enters a new key. The caller owns this input.
+try { selected.saveKey(inputBytes) } finally { inputBytes.fill(0) }
+
+// Resolve again before each use, including after a pack update or player switch.
+val active = configs.activeProvider("chat", playerId)
+if (active != null && active.hasKey()) {
+    active.withKey { key ->
+        // Consume synchronously in a trusted host adapter bound to active.endpoint.
+        // Never log, retain, forward to the game, or attach the key to a redirect.
+    }
+}
+// To forget a key, call selected.deleteKey() even if the profile is inactive.
+```
+
+- The version 1 policy accepts JSON, JSON5 and TOML fields. It is limited to
+  256 KiB, 256 text rules, 32 groups and 64 profiles per group. Rules name
+  existing string fields by file and JSON Pointer. A text rule requires
+  `maxBytes` (1–16,384 UTF-8 bytes). `multiline` permits LF and tab.
+  `choices` optionally restricts the value to at most 128 distinct strings.
+  Render `TEXT` as an input and `CHOICE` as a selector. The policy provides
+  input limits. Recognized credentials and reserved routing or execution
+  fields cannot be enabled as free text. Only approve data fields whose
+  behavior you have checked in the target mod.
+- `shared` defaults to false. Set it on a rule or group on both ends and
+  allow the selected keys independently when applying the preset. Local-only
+  values remain editable on this device. Check free text for personal data
+  before publishing it. The policy cannot recognize secrets embedded in prose.
+- `selectProvider` changes the service, model and exact HTTPS URL together.
+  Each profile has a distinct ID and combination. URLs must be canonical
+  and have no user information, query or fragment. An update or preset
+  touching any member must supply the entire approved combination. Local
+  changes to one member protect the whole group on merge. Unknown existing
+  route components are returned as empty strings and cannot be published.
+- `credentialKey` marks the mod's legacy credential field. It is hidden.
+  A missing, non-string or nonempty field blocks route changes and active
+  lookup with `CONFIG_INLINE_KEY`, including forced replacement. Supply an
+  empty string in trusted templates. Never ship credentials. Manage an old
+  key through the mod's own settings before switching. `CONFIG_POLICY`
+  indicates invalid host rules. `CONFIG_PROVIDER` indicates an unknown or
+  incomplete selection. An invalid text value returns `CONFIG_VALUE`.
+- `providerProfiles` enumerates trusted options without creating a game file.
+  `activeProvider` resolves the installed file, returning null for an
+  unused template or unmatched combination. Both return immutable
+  `ModProvider` handles with `id`, `provider`, `model` and `endpoint`.
+  Both take `owner` (default `"default"`). Use a distinct local ID per player.
+  A handle stays bound to its original instance, game path, owner, group,
+  field mapping and full profile. Remove unused keys before dropping a
+  profile or deleting the instance.
+- `saveKey` takes 1–8,192 bytes. Core stores AES-GCM ciphertext under the
+  app's no-backup directory using an Android Keystore master key. `hasKey`
+  indicates file presence. `withKey` authenticates and decrypts on the IO
+  dispatcher, then clears the temporary byte array when the callback exits.
+  Handle missing or unreadable entries by requesting a new key from the
+  player. `deleteKey` returns whether the encrypted entry was removed.
+- The credential API never passes key bytes through JNI, publisher history
+  or game files. It provides no automatic injection into third-party mods.
+  Use a trusted adapter for requests. The host must check the active profile
+  and prevent authenticated requests from following redirects. A saved file
+  alone cannot confirm what the running game or a mod's cloud override uses.
+
+Rust callers use `Store::with_policy`, `select_provider`,
+`provider_profiles_for` and `active_provider_for` (or `active_provider` for
+the default owner). The returned `ProviderProfile.scope` is an opaque local
+storage identifier. Rust callers matching all `Kind` variants should handle
+the new `Kind::Text` variant.
 
 ### Delivery and update policy
 

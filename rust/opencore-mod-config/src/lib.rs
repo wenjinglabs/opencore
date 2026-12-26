@@ -3,7 +3,10 @@
 
 mod files;
 mod format;
+mod policy;
 mod preset;
+use policy::Policy;
+pub use policy::ProviderProfile;
 
 pub use format::{Field, Kind};
 use opencore_instance::InstanceMetadata;
@@ -49,6 +52,14 @@ pub enum Error {
     Revision,
     #[error("[PRESET_HISTORY] Cannot read the previous publisher settings.")]
     History,
+    #[error("[CONFIG_POLICY] Invalid local configuration policy.")]
+    Policy,
+    #[error("[CONFIG_PROVIDER] Unknown, incomplete or mixed provider profile.")]
+    Provider,
+    #[error(
+        "[CONFIG_INLINE_KEY] The configured credential field must exist and be an empty string."
+    )]
+    InlineCredential,
     #[error("[CONFIG_IO] {0}")]
     Io(#[from] std::io::Error),
     #[error("[CONFIG_RECOVERY] An interrupted rollback needs manual recovery.")]
@@ -69,6 +80,7 @@ pub struct Store {
     game: PathBuf,
     meta: InstanceMetadata,
     templates: Templates,
+    policy: Policy,
 }
 
 pub(crate) fn digest(data: &str) -> String {
@@ -85,6 +97,7 @@ struct Loaded {
     text: String,
     from_template: bool,
     fields: BTreeMap<String, Field>,
+    occupied: std::collections::BTreeSet<String>,
 }
 
 impl Loaded {
@@ -106,10 +119,11 @@ impl Loaded {
         }
     }
 
-    fn updated(&self, changes: &Values) -> Result<String> {
+    fn updated(&self, changes: &Values, policy: &Policy) -> Result<String> {
         if changes.is_empty() {
             return Err(Error::Field);
         }
+        policy.check_switch(&self.name, changes, &self.occupied)?;
         let mut replacements = Vec::with_capacity(changes.len());
         for (key, value) in changes {
             let field = self.fields.get(key).ok_or(Error::Field)?;
@@ -131,7 +145,7 @@ impl Loaded {
             return Err(Error::Limit);
         }
         // Validate the output before any destination is touched.
-        let parsed = format::parse(&self.name, &out)?;
+        let parsed = format::parse(&self.name, &out, policy)?.values;
         if changes
             .iter()
             .any(|(key, value)| !parsed.get(key).is_some_and(|f| f.equals(value)))
@@ -167,6 +181,7 @@ impl Store {
             game,
             meta,
             templates,
+            policy: Policy::default(),
         })
     }
 
@@ -182,11 +197,17 @@ impl Store {
         let text = existing
             .or_else(|| self.templates.get(file).cloned())
             .ok_or(Error::Missing)?;
-        let fields = format::parse(file, &text)?;
+        let parsed = format::parse(file, &text, &self.policy)?;
+        if from_template && !parsed.occupied.is_empty() {
+            // Never materialize a template carrying legacy credentials, even
+            // when the caller only asks to edit an unrelated setting.
+            return Err(Error::InlineCredential);
+        }
         Ok(Loaded {
             name: file.to_owned(),
             text,
-            fields,
+            fields: parsed.values,
+            occupied: parsed.occupied,
             from_template,
         })
     }
@@ -202,7 +223,8 @@ impl Store {
         if loaded.revision() != revision {
             return Err(Error::Changed);
         }
-        let text = loaded.updated(changes)?;
+        self.policy.check(file, changes, false)?;
+        let text = loaded.updated(changes, &self.policy)?;
         if loaded.from_template || text != loaded.text {
             let write = files::Write::config(&self.game, &loaded, text)?;
             files::commit(vec![write])?;

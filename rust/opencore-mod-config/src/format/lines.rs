@@ -15,9 +15,8 @@ fn comments(text: &str, offset: usize) -> &str {
     &text[start..end]
 }
 
-pub(super) fn toml(text: &str) -> Result<Fields> {
+pub(super) fn toml(text: &str, mut fields: Fields) -> Result<Fields> {
     let document = toml_edit::ImDocument::parse(text).map_err(|_| Error::Format)?;
-    let mut fields = Fields::new();
     table(text, document.as_table(), "", 0, &mut fields)?;
     Ok(fields)
 }
@@ -56,8 +55,7 @@ fn table(
     Ok(())
 }
 
-pub(super) fn properties(text: &str) -> Result<Fields> {
-    let mut fields = Fields::new();
+pub(super) fn properties(text: &str, mut fields: Fields) -> Result<Fields> {
     let mut seen = BTreeSet::new();
     let mut offset = 0;
     let mut continued = false;

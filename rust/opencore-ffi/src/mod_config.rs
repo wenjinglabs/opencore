@@ -9,6 +9,14 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Deserialize)]
+struct Request {
+    #[serde(default)]
+    policy: Option<String>,
+    #[serde(flatten)]
+    operation: Operation,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 enum Operation {
     List,
@@ -19,6 +27,20 @@ enum Operation {
         file: String,
         revision: String,
         changes: Values,
+    },
+    SelectProvider {
+        file: String,
+        revision: String,
+        group: String,
+        profile: String,
+    },
+    ProviderProfiles {
+        group: String,
+        owner: String,
+    },
+    ActiveProvider {
+        group: String,
+        owner: String,
     },
     Export {
         pack: String,
@@ -47,7 +69,7 @@ fn execute(root: &str, id: &str, game: &str, templates: &str, request: &str) -> 
     if templates.len() > 16 * 1024 * 1024 || request.len() > 2 * 1024 * 1024 {
         return Err(Error::Limit);
     }
-    let args: Operation = serde_json::from_str(request).map_err(|_| Error::Preset)?;
+    let args: Request = serde_json::from_str(request).map_err(|_| Error::Preset)?;
     let templates = serde_json::from_str(templates).map_err(|_| Error::Format)?;
     let store = Store::open(
         Path::new(root),
@@ -55,7 +77,11 @@ fn execute(root: &str, id: &str, game: &str, templates: &str, request: &str) -> 
         (!game.is_empty()).then(|| Path::new(game)),
         templates,
     )?;
-    match args {
+    let store = match args.policy {
+        Some(policy) => store.with_policy(&policy)?,
+        None => store,
+    };
+    match args.operation {
         Operation::List => serialize(store.list_files()?),
         Operation::Read { file } => serialize(store.read(&file)?),
         Operation::Update {
@@ -63,6 +89,18 @@ fn execute(root: &str, id: &str, game: &str, templates: &str, request: &str) -> 
             revision,
             changes,
         } => serialize(store.update(&file, &revision, &changes)?),
+        Operation::SelectProvider {
+            file,
+            revision,
+            group,
+            profile,
+        } => serialize(store.select_provider(&file, &revision, &group, &profile)?),
+        Operation::ProviderProfiles { group, owner } => {
+            serialize(store.provider_profiles_for(&group, &owner)?)
+        }
+        Operation::ActiveProvider { group, owner } => {
+            serialize(store.active_provider_for(&group, &owner)?)
+        }
         Operation::Export {
             pack,
             revision,

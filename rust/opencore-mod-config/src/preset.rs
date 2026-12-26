@@ -126,15 +126,18 @@ impl Store {
             if bytes > files::MAX_BATCH {
                 return Err(Error::Limit);
             }
+            let mut values = Values::new();
             for key in keys.iter().collect::<BTreeSet<_>>() {
                 let field = loaded.fields.get(key).ok_or(Error::Field)?;
                 field.encode(&field.value, file.ends_with(".properties"))?;
+                values.insert(key.clone(), field.value.clone());
                 entries.push(Entry {
                     file: file.clone(),
                     key: key.clone(),
                     value: field.value.clone(),
                 });
             }
+            self.policy.check(file, &values, true)?;
         }
         Preset {
             format: 1,
@@ -219,7 +222,7 @@ impl Store {
                 && old.loader_version == preset.loader_version
             {
                 for entry in &old.entries {
-                    previous.insert((&entry.file, &entry.key), &entry.value);
+                    previous.insert((entry.file.as_str(), entry.key.as_str()), &entry.value);
                 }
             }
         }
@@ -232,16 +235,35 @@ impl Store {
             if bytes > files::MAX_BATCH {
                 return Err(Error::Limit);
             }
+            let values = entries
+                .iter()
+                .map(|e| (e.key.clone(), e.value.clone()))
+                .collect();
+            self.policy.check(file, &values, true)?;
+            // Do not combine half a publisher profile with the player's
+            // model or endpoint, even when one new value happens to match.
+            let follows = |key: &str| {
+                previous
+                    .get(&(file, key))
+                    .is_some_and(|v| loaded.fields.get(key).is_some_and(|f| f.equals(v)))
+            };
+            let protected: BTreeSet<_> = self
+                .policy
+                .providers
+                .iter()
+                .filter(|g| g.file == file && g.keys().iter().any(|k| !follows(k)))
+                .flat_map(|g| g.keys())
+                .collect();
             let mut updates = Values::new();
             for e in entries {
                 let f = loaded.fields.get(&e.key).ok_or(Error::Field)?;
                 f.encode(&e.value, file.ends_with(".properties"))?;
-                let follows = previous
-                    .get(&(&e.file, &e.key))
-                    .is_some_and(|v| f.equals(v));
                 let action = if !loaded.from_template && f.equals(&e.value) {
                     Action::Unchanged
-                } else if loaded.from_template || replace_local || follows {
+                } else if loaded.from_template
+                    || replace_local
+                    || (follows(&e.key) && !protected.contains(e.key.as_str()))
+                {
                     updates.insert(e.key.clone(), e.value.clone());
                     Action::Set
                 } else {
@@ -256,7 +278,7 @@ impl Store {
                 });
             }
             if !updates.is_empty() {
-                let next = loaded.updated(&updates)?;
+                let next = loaded.updated(&updates, &self.policy)?;
                 writes.push(files::Write::config(&self.game, &loaded, next)?);
             }
         }

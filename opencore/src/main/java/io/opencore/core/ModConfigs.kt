@@ -16,6 +16,13 @@ class ModConfigs(
     context: Context, private val versionId: String, gameDirectory: File? = null,
     templates: Map<String, String> = emptyMap(),
 ) {
+    private var policy: String? = null
+    private val keyDir = File(context.noBackupFilesDir, "opencore-mod-keys")
+    /** Only pass a schema trusted by the host, independent of the incoming preset. */
+    constructor(context: Context, versionId: String, policyJson: String, gameDirectory: File? = null,
+        templates: Map<String, String> = emptyMap()) : this(context, versionId, gameDirectory, templates) {
+        policy = policyJson
+    }
     data class Field(
         val key: String, val kind: String, val value: Any, val min: Double?, val max: Double?,
         val choices: List<String>, val description: String,
@@ -28,8 +35,8 @@ class ModConfigs(
     private val defaults = JSONObject(templates).toString()
     private suspend fun call(op: String, vararg args: Pair<String, Any>): String = GameHealth.io.withLock {
         withContext(Dispatchers.IO) {
-            if (op == "update" || op == "apply") check(!GameHealth.active.get()) { "[CONFIG_BUSY] Game active" }
-            Native.nativeModConfigs(root, versionId, game, defaults, JSONObject(mapOf("op" to op, *args)).toString())
+            if (op == "update" || op == "apply" || op == "selectProvider") check(!GameHealth.active.get()) { "[CONFIG_BUSY] Game active" }
+            Native.nativeModConfigs(root, versionId, game, defaults, JSONObject(mapOf("op" to op, "policy" to policy, *args)).toString())
         }
     }
 
@@ -47,6 +54,20 @@ class ModConfigs(
     suspend fun read(file: String): Document = document(call("read", "file" to file))
     suspend fun update(doc: Document, changes: Map<String, Any>): Document =
         document(call("update", "file" to doc.file, "revision" to doc.revision, "changes" to changes))
+    suspend fun selectProvider(doc: Document, group: String, profile: String): Document =
+        document(call("selectProvider", "file" to doc.file, "revision" to doc.revision, "group" to group, "profile" to profile))
+    private fun JSONObject.profile() =
+        ModProvider(getString("id"), getString("provider"), getString("model"), getString("endpoint"), keyDir, getString("scope"))
+
+    /** Manage keys even for inactive profiles, without editing any game file. */
+    suspend fun providerProfiles(group: String, owner: String = "default"): List<ModProvider> =
+        JSONArray(call("providerProfiles", "group" to group, "owner" to owner)).rows { profile() }
+
+    /** Resolve the installed file before each use. This does not inspect the running mod. */
+    suspend fun activeProvider(group: String, owner: String = "default"): ModProvider? {
+        val raw = call("activeProvider", "group" to group, "owner" to owner)
+        return if (raw == "null") null else JSONObject(raw).profile()
+    }
     suspend fun exportPreset(packId: String, revision: Long, selection: ModConfigSelection): String =
         call("export", "pack" to packId, "revision" to revision, "selection" to selection)
 
