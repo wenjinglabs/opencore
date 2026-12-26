@@ -75,6 +75,10 @@ object Native {
         argLists: Array<Array<String>>,
         workingDir: String,
     ): Int
+    /** The effective refresh rate reported by the attached Android display. */
+    external fun nativeDisplayRefreshRate(hz: Float)
+    /** Process-wide successful main-window EGL swaps, excluding offscreen surfaces. */
+    external fun nativeSubmittedFrames(): Long
     external fun nativeAttachSurface(surface: Surface?, width: Int, height: Int): Boolean
     external fun nativeDetachSurface()
     external fun nativeSwapBuffers(): Boolean

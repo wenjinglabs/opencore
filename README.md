@@ -33,6 +33,8 @@ val handle = core.launch(
     )
 )
 MinecraftSurface(handle) // 来自可选的 :opencore-compose
+// 可选。按当前分辨率请求最高刷新率，系统决定实际生效的模式。
+// MinecraftSurface(handle, preferHighRefreshRate = true)
 ```
 
 ---
@@ -127,7 +129,7 @@ rust/  (18 个 crate 的 workspace)
 | `.mrpack` + 运行库下载 | 从干净运行库目录完整安装并启动 |
 | `:openbridge` Fabric mod 集成 | 显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG 抓拍 |
 | MC 26.4.1（`lwjgl-sdl` + LWJGL 3.4.3） | 通过洁净室 `libopencore_sdl.so` 在 x86_64 模拟器到达标题画面（`Sound engine started`、`swap#60`）；真实设备待做 |
-| EGL 帧时间统计（可选） | `OPENCORE_EGL_STATS=1` 时每 300 帧输出 avg/p95/min/max/FPS；x86_64 模拟器 1.20.1 Fabric + GL4ES 与 26.1 + MobileGlues 稳态 60 fps 上限 |
+| EGL 帧时间统计（可选） | 使用 `OPENCORE_EGL_STATS=1` 每 300 帧输出 avg/p95/min/max/FPS。用 [SurfaceFlinger 采样脚本](docs/ARCHITECTURE.md#x86_64-performance-checks) 核对高刷新率下的实际呈现帧率 |
 | 渲染缩放 `renderScale` | 0.75x → 810×1440 buffer（1080×1920 物理屏）、viewport 810×1440、60 fps；0.5x 540×960 与默认 1.0x 1080×1920 均正常渲染；洁净壳横屏 0.75x → 1440×810 |
 | 真实 ARM64 16 KB 页设备 | 待验证 |
 

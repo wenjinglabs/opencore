@@ -81,7 +81,7 @@ opencore-engine (façade) ◄── opencore-ffi
 | Peak heap during concurrent downloads | **< 32 MB** | **`~7.1 MB`** (36 MB benchmark in `r1d_bench.rs`) |
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
 | Core unit test suite (`cargo test`) | **< 3 s** | **`90` tests in `~0.2 s`** |
-| EGL frame pacing telemetry | opt-in, no normal-play overhead | `OPENCORE_EGL_STATS=1` emits 300-frame avg/p95/min/max/FPS; emulator steady 60 fps cap verified |
+| EGL frame pacing telemetry | opt-in timings, one relaxed counter per successful main swap | `OPENCORE_EGL_STATS=1` emits 300-frame avg/p95/min/max/FPS; use SurfaceFlinger to check presentation at 60 Hz and above |
 | Render resolution scale (`OPENCORE_RENDER_SCALE`) | opt-in `0.5..1.0` | `0.75` -> 810x1440 buffer on a 1080x1920 surface, matching viewport, 60 fps on emulator |
 | `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,314` lines** |
 | `:openbridge` Release AAR (`arm64-v8a`) | tiny host runtime, modules downloaded on demand | **`97,352` bytes** |
@@ -159,7 +159,12 @@ production ABI. If both are given, the single-ABI option takes priority.
   merges adjacent motion only when the queue has at least 32 entries.
   Window attachment wakes the render thread. A detached window still permits
   quit processing every 100 ms.
-- Run the packaged clock and input tests from the repository root. Set
+- The Compose surface observes the Android display. With `preferHighRefreshRate`
+  enabled it requests the highest advertised rate for the current resolution.
+  On API 30+ it uses [Surface.setFrameRate](https://developer.android.com/media/optimize/performance/frame-rate).
+  API 29 gets a temporary window preference. The observed rate goes to the
+  native display modes. EGL reapplies the game's swap interval on surface replacement.
+- Run the packaged clock, input and display tests from the repository root. Set
   `ANDROID_NDK_HOME`, put `adb` on PATH and set `ANDROID_SERIAL` to the
   emulator serial shown by `adb devices`. The optional transfer runs require `cargo-ndk` and the
   `x86_64-linux-android` Rust target. The script does not install an app.
@@ -168,8 +173,27 @@ production ABI. If both are given, the single-ABI option takes priority.
   python scripts/check_x64.py opencore/build/outputs/aar/opencore-release.aar --serial "$ANDROID_SERIAL" --transfer-runs 5
   ```
 
-- To run manually, link `native/tests/sdl_clock.c` and `native/tests/input_burst.c` separately
-  with the packaged `libopencore_sdl.so` and `libopencore_bridge.so` using
+  The serial and parallel cases fetch the same 16 files of 4 KiB. A local server
+  waits 100 ms before each response and counts simultaneous pending requests.
+  Both runs use two Tokio workers. The first limits the batch to one file and the
+  second uses the default concurrency. These results describe overlap across files.
+  Public CDN speeds and single-file transfers are separate measurements.
+
+- To measure presented FPS, first enter a world and let nearby chunks load.
+  Keep the same view, graphics settings and display mode in both runs. Menus can
+  have a separate limiter. On an emulator with BLAST SurfaceView timing records,
+  run the following command with the package of the foreground app.
+
+  ```sh
+  python scripts/measure_x64_frames.py --serial "$ANDROID_SERIAL" --package "$APPLICATION_ID" --seconds 10
+  ```
+
+  The script samples SurfaceFlinger on the device, removes duplicate presentation
+  timestamps and rejects non-overlapping histories. An emulator's presented FPS
+  describes its virtual display. A host monitor has its own refresh limit.
+- To run the native tests manually, link `native/tests/sdl_clock.c`,
+  `native/tests/input_burst.c` and `native/tests/display_rate.c` separately
+  with the packaged `libopencore_sdl.so`, `libopencore_glfw.so` and `libopencore_bridge.so` using
   the NDK x86_64 Android compiler at API 29 or later. Run each executable on
   the emulator with those libraries in `LD_LIBRARY_PATH`. They check timer
-  units, event order, button releases and net camera movement.
+  units, event order, button releases, net camera movement and fractional display rates.

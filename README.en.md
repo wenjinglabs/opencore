@@ -33,6 +33,8 @@ val handle = core.launch(
     )
 )
 MinecraftSurface(handle) // from optional :opencore-compose
+// Optional. Ask Android for the highest rate at the current resolution.
+// MinecraftSurface(handle, preferHighRefreshRate = true)
 ```
 
 ---
@@ -127,7 +129,7 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 | `.mrpack` + runtime pack download | Full install and launch from a clean runtime directory |
 | `:openbridge` Fabric mod integration | Display, sensors, input/haptics, microphone PCM and Camera2 JPEG capture |
 | MC 26.4.1 (`lwjgl-sdl` + LWJGL 3.4.3) | Reached title screen on x86_64 emulator via clean-room `libopencore_sdl.so` (`Sound engine started`, `swap#60`); real device pending |
-| Opt-in EGL frame pacing stats | With `OPENCORE_EGL_STATS=1`, logs 300-frame avg/p95/min/max/FPS; x86_64 emulator steady 60 fps cap on 1.20.1 Fabric + GL4ES and 26.1 + MobileGlues |
+| Opt-in EGL frame pacing stats | Set `OPENCORE_EGL_STATS=1` for 300-frame avg/p95/min/max/FPS. [Sample SurfaceFlinger](docs/ARCHITECTURE.md#x86_64-performance-checks) to check actual presentation on high refresh rate displays. |
 | Render scale `renderScale` | 0.75x -> 810x1440 buffer on a 1080x1920 surface, viewport 810x1440, 60 fps; 0.5x 540x960 and default 1.0x 1080x1920 render normally; clean shell landscape 0.75x -> 1440x810 |
 | Real ARM64 16 KB-page device | Pending |
 

@@ -112,6 +112,7 @@ static void update_video_mode(void) {
     if (h > 0) g_monitor.height = h;
     g_video_mode.width = g_monitor.width;
     g_video_mode.height = g_monitor.height;
+    g_video_mode.refreshRate = (opencore_surface_refresh_millihz() + 500) / 1000;
 }
 
 static void sync_window_size(OcGlfwWindow *win, int fire_callbacks) {

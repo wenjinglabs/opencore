@@ -4,6 +4,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use opencore_engine::{DownloadRequest, Downloader, DownloaderConfig, InstanceScanner};
@@ -111,7 +112,14 @@ fn hex_lower(bytes: &[u8]) -> String {
     out
 }
 
+#[derive(Default)]
+struct DelayedRequests {
+    active: AtomicUsize,
+    peak: AtomicUsize,
+}
+
 struct StreamingServer {
+    delayed: Arc<DelayedRequests>,
     addr: std::net::SocketAddr,
     task: tokio::task::JoinHandle<()>,
 }
@@ -130,8 +138,11 @@ impl StreamingServer {
         static CHUNK: [u8; 64 * 1024] = [0x5a; 64 * 1024];
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
+        let delayed = Arc::new(DelayedRequests::default());
+        let counter = delayed.clone();
         let task = tokio::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
+                let counter = counter.clone();
                 tokio::spawn(async move {
                     let mut buf = Vec::new();
                     let mut tmp = [0u8; 1024];
@@ -157,7 +168,12 @@ impl StreamingServer {
                         return;
                     }
                     if slow_stride > 0 && index.is_multiple_of(slow_stride) {
+                        // Count only the time spent waiting for a response. A fast
+                        // socket close can otherwise overlap the next request.
+                        let active = counter.active.fetch_add(1, Ordering::Relaxed) + 1;
+                        counter.peak.fetch_max(active, Ordering::Relaxed);
                         tokio::time::sleep(Duration::from_millis(100)).await;
+                        counter.active.fetch_sub(1, Ordering::Relaxed);
                     }
                     if chunked {
                         // Make HTTP frames small, independently of TCP packet coalescing.
@@ -194,7 +210,11 @@ impl StreamingServer {
                 });
             }
         });
-        Self { addr, task }
+        Self {
+            delayed,
+            addr,
+            task,
+        }
     }
 
     fn url(&self, index: usize) -> String {
@@ -299,6 +319,14 @@ fn cold_instance_scan_stays_below_50ms() {
 #[ignore = "manual transfer profile: run with --ignored --nocapture --test-threads=1"]
 async fn profile_transfer_workloads() {
     for (label, count, size, slots, slow_stride) in [
+        ("serial", 16, 4096, 1, 1),
+        (
+            "parallel",
+            16,
+            4096,
+            DownloaderConfig::default().max_concurrency,
+            1,
+        ),
         ("mixed", 24, 4096, 4, 4),
         ("assets", 1024, 1024, 8, 0),
         ("bulk", 8, 16 * 1024 * 1024, 8, 0),
@@ -342,8 +370,13 @@ async fn profile_transfer_workloads() {
         let peak = PEAK.load(Ordering::SeqCst).saturating_sub(baseline);
         assert_eq!(bytes, count as u64 * size);
         assert_eq!(fs::read_dir(&dir).unwrap().count(), count);
+        let delayed_peak = server.delayed.peak.load(Ordering::Relaxed);
+        assert!(delayed_peak <= slots);
+        if slow_stride == 1 {
+            assert!(delayed_peak >= slots.min(2));
+        }
         eprintln!(
-            "[transfer] {label} count={count} bytes={bytes} elapsed_ms={:.2} peak_kib={:.1} mib_s={:.2}",
+            "[transfer] {label} count={count} bytes={bytes} elapsed_ms={:.2} peak_kib={:.1} mib_s={:.2} slots={slots} delayed_peak={delayed_peak}",
             elapsed.as_secs_f64() * 1000.0,
             peak as f64 / 1024.0,
             bytes as f64 / 1048576.0 / elapsed.as_secs_f64()

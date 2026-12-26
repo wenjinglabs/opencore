@@ -12,6 +12,7 @@
 #include <android/native_window_jni.h>
 #include <dirent.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,6 +28,20 @@ static int g_phys_width = 0;
 static int g_phys_height = 0;
 static unsigned long long g_generation = 0;
 static float g_render_scale = -1.0f;
+static atomic_int g_refresh_millihz = 60000;
+
+JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeDisplayRefreshRate(
+    JNIEnv *env, jobject thiz, jfloat hz) {
+    (void)env;
+    (void)thiz;
+    if (hz >= 1.0f && hz <= 1000.0f) {
+        atomic_store_explicit(&g_refresh_millihz, (int)(hz * 1000.0f + 0.5f), memory_order_relaxed);
+    }
+}
+
+int opencore_surface_refresh_millihz(void) {
+    return atomic_load_explicit(&g_refresh_millihz, memory_order_relaxed);
+}
 
 /* OPENCORE_RENDER_SCALE in [0.5, 1.0] scales the EGL buffer; SurfaceFlinger
  * upscales it to the physical SurfaceView. Caller must hold g_surface_lock. */

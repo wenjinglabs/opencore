@@ -52,6 +52,18 @@ fun MinecraftSurface(
     handle: LaunchHandle,
     modifier: Modifier = Modifier,
     avoidBottomGestureBar: Boolean = true,
+) = MinecraftSurface(handle, modifier, avoidBottomGestureBar, preferHighRefreshRate = false)
+
+/**
+ * Opt into the fastest advertised refresh rate at the current resolution.
+ * The OS retains control over the actual mode. Does not change game settings.
+ */
+@Composable
+fun MinecraftSurface(
+    handle: LaunchHandle,
+    modifier: Modifier = Modifier,
+    avoidBottomGestureBar: Boolean = true,
+    preferHighRefreshRate: Boolean,
 ) {
     val bottomSafe = if (avoidBottomGestureBar) {
         Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
@@ -60,6 +72,7 @@ fun MinecraftSurface(
     }
     AndroidView(
         factory = { context -> MinecraftSurfaceView(context, handle) },
+        update = { it.gameDisplay.preferHighRefreshRate = preferHighRefreshRate },
         modifier = modifier.fillMaxSize().then(bottomSafe),
     )
 }
@@ -68,6 +81,7 @@ private class MinecraftSurfaceView(
     context: Context,
     private val handle: LaunchHandle,
 ) : SurfaceView(context), SurfaceHolder.Callback {
+    val gameDisplay = GameDisplay(this)
     private val touch = SurfaceTouch(
         pointer = { x, y, action -> Native.nativeInputPointer(x, y, action) },
         look = { dx, dy -> Native.nativeInputLook(dx, dy) },
@@ -82,6 +96,7 @@ private class MinecraftSurfaceView(
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
+        gameDisplay.attach(holder.surface)
         handle.attachSurface(holder.surface)
         requestFocus()
     }
@@ -93,6 +108,7 @@ private class MinecraftSurfaceView(
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        gameDisplay.detach()
         handle.attachSurface(null)
     }
 

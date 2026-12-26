@@ -194,6 +194,18 @@ Optional `:opencore-compose` artifact:
   events to the native bridge. Menus receive absolute pointer events. When
   the game grabs the pointer, each finger drag starts a fresh camera gesture.
   Use the separate mine and use buttons for mouse actions.
+- `MinecraftSurface(handle, preferHighRefreshRate = true)` requests the highest
+  advertised refresh rate at the current physical resolution. The original
+  overload makes no request. Neither overload edits Minecraft's options.
+  Android can override the request. The effective rate updates GLFW and SDL
+  on display changes. GLFW takes integer Hz and SDL retains fractional rates.
+- Hosts providing a custom surface can call `Native.nativeDisplayRefreshRate(hz)`
+  when attaching the display and when its refresh rate changes. Values outside
+  1–1000 Hz are ignored. The startup fallback is 60 Hz.
+- `Native.nativeSubmittedFrames()` counts successful main-window EGL swaps for
+  the lifetime of the process, excluding offscreen surfaces. For a rendered FPS
+  counter, divide the change by elapsed monotonic time. Android may present
+  fewer frames than the game submits.
 - For custom input surfaces, `Native.nativeIsPointerGrabbed()` reports the
   current GLFW or SDL relative mouse mode. `Native.nativeInputLook(dx, dy)`
   enqueues a relative motion (kind 5, in pixels) and returns the pending

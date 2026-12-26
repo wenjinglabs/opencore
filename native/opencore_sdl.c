@@ -468,7 +468,17 @@ EXPORT bool SDL_GetDisplayBounds(int displayID, int *rect) {
     return true;
 }
 
+static void refresh_display_mode(void) {
+    int rate = opencore_surface_refresh_millihz();
+    g_display_mode.display_id = g_display_ids[0];
+    g_display_mode.pixel_density = 1.0f;
+    g_display_mode.refresh_rate = (float)rate / 1000.0f;
+    g_display_mode.refresh_rate_numerator = rate % 1000 == 0 ? rate / 1000 : rate;
+    g_display_mode.refresh_rate_denominator = rate % 1000 == 0 ? 1 : 1000;
+}
+
 EXPORT SdlDisplayMode *SDL_GetCurrentDisplayMode(int displayID) {
+    refresh_display_mode();
     (void)displayID;
     int w = opencore_surface_width();
     int h = opencore_surface_height();
@@ -482,17 +492,16 @@ EXPORT SdlDisplayMode *SDL_GetDesktopDisplayMode(int displayID) {
 }
 
 EXPORT SdlDisplayMode **SDL_GetFullscreenDisplayModes(int displayID, int *count) {
-    (void)displayID;
     if (count != NULL) *count = 1;
-    g_display_modes[0] = &g_display_mode;
+    g_display_modes[0] = SDL_GetCurrentDisplayMode(displayID);
     return (SdlDisplayMode **)g_display_modes;
 }
 
 EXPORT bool SDL_GetClosestFullscreenDisplayMode(
     int displayID, int w, int h, float refresh_rate, bool include_high_density,
     SdlDisplayMode *closest) {
-    (void)displayID; (void)w; (void)h; (void)refresh_rate; (void)include_high_density;
-    if (closest != NULL) *closest = g_display_mode;
+    (void)w; (void)h; (void)refresh_rate; (void)include_high_density;
+    if (closest != NULL) *closest = *SDL_GetCurrentDisplayMode(displayID);
     return true;
 }
 
@@ -502,14 +511,10 @@ EXPORT SdlWindow *SDL_CreateWindow(const char *title, int w, int h, uint64_t fla
     g_window.width = w > 0 ? w : 1280;
     g_window.height = h > 0 ? h : 720;
     g_window.flags = flags | SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MOUSE_FOCUS;
-    g_display_mode.display_id = g_display_ids[0];
+    refresh_display_mode();
     g_display_mode.format = 0;
     g_display_mode.w = opencore_surface_width() > 0 ? opencore_surface_width() : g_window.width;
     g_display_mode.h = opencore_surface_height() > 0 ? opencore_surface_height() : g_window.height;
-    g_display_mode.pixel_density = 1.0f;
-    g_display_mode.refresh_rate = 60.0f;
-    g_display_mode.refresh_rate_numerator = 60;
-    g_display_mode.refresh_rate_denominator = 1;
     g_display_mode.internal = NULL;
     ensure_initial_events();
     return &g_window;
@@ -739,8 +744,11 @@ EXPORT bool SDL_GL_MakeCurrent(SdlWindow *window, void *context) {
 }
 
 EXPORT bool SDL_GL_SetSwapInterval(int interval) {
-    opencore_egl_swap_interval(interval);
-    return true;
+    return opencore_egl_swap_interval(interval) != 0;
+}
+
+EXPORT bool SDL_GL_GetSwapInterval(int *interval) {
+    return opencore_egl_get_swap_interval(interval) != 0;
 }
 
 EXPORT bool SDL_GL_SwapWindow(SdlWindow *window) {

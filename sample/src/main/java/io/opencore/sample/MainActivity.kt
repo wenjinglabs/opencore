@@ -211,7 +211,12 @@ class MainActivity : ComponentActivity() {
             }
 
             Box(Modifier.fillMaxSize()) {
-                handle?.let { MinecraftSurface(handle = it) }
+                handle?.let {
+                    MinecraftSurface(
+                        handle = it,
+                        preferHighRefreshRate = intent.getBooleanExtra("highRefresh", false),
+                    )
+                }
                 if (gameRunning) {
                     GameControlsOverlay(Modifier.fillMaxSize())
                 }

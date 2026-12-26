@@ -36,6 +36,8 @@ void *opencore_surface_acquire(unsigned long long *gen_out, int *width_out, int 
 void opencore_surface_release(void *window);
 int opencore_surface_width(void);
 int opencore_surface_height(void);
+/* Millihertz preserves fractional Android modes for SDL. */
+int opencore_surface_refresh_millihz(void);
 /* Uniform EGL buffer scale in [0.5, 1.0] from OPENCORE_RENDER_SCALE. */
 float opencore_surface_render_scale(void);
 /* Maps physical SurfaceView pointer coordinates into scaled render coordinates. */
@@ -55,7 +57,8 @@ void opencore_egl_make_current(void *ctx);
 void opencore_egl_terminate(void);
 void opencore_egl_set_window_hint(int hint, int value);
 void opencore_egl_swap_buffers(void *ctx);
-void opencore_egl_swap_interval(int interval);
+int opencore_egl_swap_interval(int interval);
+int opencore_egl_get_swap_interval(int *interval);
 void opencore_egl_init_gl4es(void *set_getprocaddress_fn, void *set_getmainfbsize_fn);
 
 /* Clean-room GLFW callback & input pump bridge. */

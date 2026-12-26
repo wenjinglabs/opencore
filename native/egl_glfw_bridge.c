@@ -13,6 +13,7 @@
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -27,6 +28,8 @@ typedef struct {
     unsigned long long bound_gen;
     int is_pbuffer;
     int is_main;
+    int swap_interval;
+    int interval_set;
 } OcEglContext;
 
 typedef void (*GlfwCharCb)(long long window, unsigned int codepoint);
@@ -354,6 +357,16 @@ void *opencore_egl_create_context(void *share_ctx) {
 
 void *opencore_egl_get_current_context(void) { return t_current_ctx; }
 
+/* EGL associates the interval with the draw surface. A replacement window
+ * starts at the driver default even when the GL context is reused. */
+static void restore_swap_interval(OcEglContext *ctx) {
+    if (ctx->interval_set && !ctx->is_pbuffer &&
+        !eglSwapInterval(g_display, ctx->swap_interval)) {
+        __android_log_print(ANDROID_LOG_WARN, TAG, "swap interval restore failed: 0x%x", eglGetError());
+        ctx->interval_set = 0;
+    }
+}
+
 void opencore_egl_make_current(void *handle) {
     if (g_display == EGL_NO_DISPLAY) {
         return;
@@ -372,9 +385,17 @@ void opencore_egl_make_current(void *handle) {
         return;
     }
     t_current_ctx = ctx;
+    restore_swap_interval(ctx);
 }
 
 static unsigned long g_swap_count = 0;
+static atomic_llong g_submitted_frames;
+
+JNIEXPORT jlong JNICALL Java_io_opencore_core_Native_nativeSubmittedFrames(JNIEnv *env, jobject thiz) {
+    (void)env;
+    (void)thiz;
+    return (jlong)atomic_load_explicit(&g_submitted_frames, memory_order_relaxed);
+}
 
 void opencore_egl_swap_buffers(void *handle) {
     if (g_display == EGL_NO_DISPLAY || handle == NULL) {
@@ -394,6 +415,7 @@ void opencore_egl_swap_buffers(void *handle) {
                 __android_log_print(ANDROID_LOG_WARN, TAG, "rebind failed: 0x%x", eglGetError());
                 return;
             }
+            if (t_current_ctx == ctx) restore_swap_interval(ctx);
         }
     }
     if (ctx->surface != EGL_NO_SURFACE) {
@@ -419,14 +441,32 @@ void opencore_egl_swap_buffers(void *handle) {
             if (err == EGL_BAD_SURFACE || err == EGL_BAD_NATIVE_WINDOW) {
                 ctx->bound_gen = 0;
             }
+        } else if (ctx->is_main && !ctx->is_pbuffer) {
+            atomic_fetch_add_explicit(&g_submitted_frames, 1, memory_order_relaxed);
         }
     }
 }
 
-void opencore_egl_swap_interval(int interval) {
-    if (g_display != EGL_NO_DISPLAY) {
-        eglSwapInterval(g_display, interval);
-    }
+int opencore_egl_swap_interval(int interval) {
+    OcEglContext *ctx = t_current_ctx;
+    if (!ctx || g_display == EGL_NO_DISPLAY || interval < 0) return 0;
+    if (!eglSwapInterval(g_display, interval)) return 0;
+    ctx->swap_interval = interval;
+    ctx->interval_set = 1;
+    return 1;
+}
+
+int opencore_egl_get_swap_interval(int *interval) {
+    OcEglContext *ctx = t_current_ctx;
+    if (!interval) return 0;
+    *interval = 0;
+    if (!ctx || g_display == EGL_NO_DISPLAY || ctx->is_pbuffer) return 0;
+    EGLint min, max;
+    if (!eglGetConfigAttrib(g_display, g_config, EGL_MIN_SWAP_INTERVAL, &min) ||
+        !eglGetConfigAttrib(g_display, g_config, EGL_MAX_SWAP_INTERVAL, &max)) return 0;
+    int value = ctx->interval_set ? ctx->swap_interval : 1;
+    *interval = value < min ? min : value > max ? max : value;
+    return 1;
 }
 
 void opencore_egl_set_window_hint(int hint, int value) {

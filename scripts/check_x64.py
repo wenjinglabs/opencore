@@ -16,9 +16,9 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-LIBS = ("libopencore_sdl.so", "libopencore_bridge.so")
-CASES = ("sdl_clock", "input_burst")
-WORKLOADS = ("mixed", "assets", "bulk", "chunked")
+LIBS = ("libopencore_sdl.so", "libopencore_glfw.so", "libopencore_bridge.so")
+CASES = ("sdl_clock", "input_burst", "display_rate")
+WORKLOADS = ("serial", "parallel", "mixed", "assets", "bulk", "chunked")
 
 
 def build_cases(archive: Path, out: Path) -> None:
@@ -37,7 +37,7 @@ def build_cases(archive: Path, out: Path) -> None:
         subprocess.run([
             clang, "--target=x86_64-linux-android29", "-Wall", "-Wextra", "-Werror", "-O2",
             "-Wl,-z,max-page-size=16384", ROOT / f"native/tests/{case}.c",
-            "-L" + str(out), "-lopencore_sdl", "-lopencore_bridge", "-o", out / case,
+            "-L" + str(out), "-lopencore_sdl", "-lopencore_glfw", "-lopencore_bridge", "-o", out / case,
         ], check=True)
 
 
@@ -67,13 +67,17 @@ def build_profile() -> Path:
 
 def summarize(logs: list[str]) -> None:
     for label in WORKLOADS:
-        pattern = rf"\[transfer\] {label} .*?elapsed_ms=([\d.]+) peak_kib=([\d.]+) mib_s=([\d.]+)"
+        pattern = rf"\[transfer\] {label} .*?elapsed_ms=([\d.]+) peak_kib=([\d.]+) mib_s=([\d.]+) slots=(\d+) delayed_peak=(\d+)"
         rows = [re.search(pattern, log) for log in logs]
         if not all(rows):
             raise SystemExit(f"Missing {label} result.")
         medians = [statistics.median(float(row[i]) for row in rows) for i in (1, 2, 3)]
+        concurrency = ""
+        if label in ("serial", "parallel"):
+            peaks = [int(row[5]) for row in rows]
+            concurrency = f", peak pending {min(peaks)}..{max(peaks)} of {rows[0][4]} slots"
         print(f"{label} ({len(rows)} runs): {medians[0]:.2f} ms, "
-              f"{medians[1]:.1f} KiB incremental heap, {medians[2]:.2f} MiB/s")
+              f"{medians[1]:.1f} KiB incremental heap, {medians[2]:.2f} MiB/s{concurrency}")
 
 
 def main() -> None:
@@ -113,7 +117,7 @@ def main() -> None:
                 adb("push", str(path), f"{remote}/{name}")
                 if adb("shell", f"sha256sum {remote}/{name}").split()[0] != hashlib.sha256(data).hexdigest():
                     raise SystemExit(f"Transfer check failed for {name}.")
-            adb("shell", f"chmod 700 {remote}/sdl_clock {remote}/input_burst")
+            adb("shell", "chmod 700 " + " ".join(f"{remote}/{case}" for case in CASES))
             for case in CASES:
                 print(case, adb("shell", f"cd {remote} && LD_LIBRARY_PATH={remote} ./{case}"))
             if args.transfer_runs:
