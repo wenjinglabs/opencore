@@ -13,7 +13,13 @@ fn run() -> Result<(), String> {
         (Some("arm64"), None) => (Isa::Arm64, false),
         (Some("x64-array"), None) => (Isa::X64, true),
         (Some("arm64-array"), None) => (Isa::Arm64, true),
-        _ => return Err(format!("{}\n{TRANSLATE_USAGE}", runner::USAGE)),
+        _ => {
+            return Err(format!(
+                "{}\n{}\n{TRANSLATE_USAGE}",
+                runner::USAGE,
+                runner::AOT_USAGE
+            ))
+        }
     };
     let translate = if array {
         translate_array_into
@@ -62,6 +68,15 @@ fn run() -> Result<(), String> {
 
 fn main() -> std::process::ExitCode {
     if let Some(command) = std::env::args_os().nth(1) {
+        if command == "aot" {
+            return match runner::aot(std::env::args_os().skip(2)) {
+                Ok(()) => std::process::ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("openbridge-isa: {e}");
+                    std::process::ExitCode::from(125)
+                }
+            };
+        }
         if command == "run" {
             return match runner::run(std::env::args_os().skip(2)) {
                 Ok(status) => std::process::ExitCode::from(status),
@@ -72,7 +87,11 @@ fn main() -> std::process::ExitCode {
             };
         }
         if command == "--help" || command == "-h" {
-            println!("{}\n{TRANSLATE_USAGE}", runner::USAGE);
+            println!(
+                "{}\n{}\n{TRANSLATE_USAGE}",
+                runner::USAGE,
+                runner::AOT_USAGE
+            );
             return std::process::ExitCode::SUCCESS;
         }
     }

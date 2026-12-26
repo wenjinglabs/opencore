@@ -2,6 +2,7 @@
 //! Integer subset for the Linux x86-64 runner. Decoded operands retain guest
 //! register numbers and displacements, never pointers into a memory mapping.
 use super::{Cpu, Memory};
+mod lift;
 
 const RSP: usize = 4;
 // Preserve the SIB no-index encoding. REX.X extends it to register R12.

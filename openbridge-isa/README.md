@@ -2,7 +2,7 @@
 
 [English quick start](guests/README.md)
 
-本模块可以在 x64 和 ARM64 主机上运行一小部分静态 Linux 命令行程序。独立 CLI 的 `run` 命令读取 ELF 入口，按基本块解码并解释执行。原有翻译接口仍然只转换标量叶函数和单层数组循环，返回另一种架构的机器码。两条路径各自独立，整程序运行尚未接入原生 JIT。
+独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行一小部分静态 Linux 命令行程序。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
 
 ## 运行第一个程序
 
@@ -33,13 +33,46 @@ printf 'hello\n' | "$BIN" run --stats build/guests/arm64/cat
 | `cat` | 标准输入 | 原样复制所有字节，包括零字节 |
 | `upper` | 标准输入 | 仅将 ASCII 小写字母转成大写 |
 | `wc` | 标准输入 | 换行符数、单词数、字节数。分隔符为 ASCII 9 至 13 和空格 |
+| `sum` | 标准输入 | 把每个字节作为无符号数相加，对 2⁶⁴ 取模，输出十进制数和换行符。算法与系统的 `sum` 命令不同 |
 
-后三个程序按 4096 字节分批读取。读取本地文件可用 `"$BIN" run build/guests/x64/wc < README.md`。直接传文件名给这些示例会返回 2。示例遇到读写错误时返回 1。可按[自编译示例](guests/README.md#build-your-own-program)替换成自己的 C 程序。
+后四个程序按 4096 字节分批读取。读取本地文件可用 `"$BIN" run build/guests/x64/wc < README.md`。直接传文件名给这些示例会返回 2。示例遇到读写错误时返回 1。可按[自编译示例](guests/README.md#build-your-own-program)替换成自己的 C 程序。
+
+### JIT 和 AOT
+
+先完成上面的构建。普通 release 版即可使用 `--jit`。运行以下命令可在本机额外生成一个预编译版，内含两个架构的 `wc` 和 `sum` 共四个循环。脚本保留原有的 `build/cargo` 构建。
+
+```sh
+bash guests/aot.sh
+BIN=build/aot/openbridge-isa
+python3 -c 'import sys;sys.stdout.buffer.write(b"one two\n"*131072)' > build/input.txt
+
+"$BIN" run --auto --stats build/guests/x64/wc < build/input.txt
+# 131072 262144 1048576
+"$BIN" run --jit --stats build/guests/arm64/sum < build/input.txt
+# 93061120
+printf 'one two\n' | "$BIN" run --aot build/guests/x64/wc
+# 1 2 8
+```
+
+| 运行参数 | 何时使用原生代码 |
+| --- | --- |
+| 省略 | 全程使用解释器，适合作为结果对照 |
+| `--jit` | 同一候选循环第 16 次进入时尝试即时编译，生成的代码只在本次运行内有效 |
+| `--aot` | 首次进入时就查找已链接的循环，未匹配时解释执行。无需运行时生成可执行代码。未链接任何循环的运行器会报错并返回 125 |
+| `--auto` | 第 16 次进入时优先查找预编译代码，未匹配时尝试 JIT，仍不可用则解释执行 |
+
+开启任一加速模式后，`--stats` 在标准错误另列 JIT 和 AOT 成功选用的循环数、原生执行的客户指令数 `native_instructions` 和未成功选用原生代码的次数 `declined`。短输入可能来不及形成热点。判断是否真正执行过原生代码，请看 `native_instructions` 是否大于零。
+
+**编译范围。** [x64](src/runner/x64/lift.rs) 和 [ARM64](src/runner/arm64/lift.rs) 前端把单基本块循环转为[共用中间表示](src/runner/jit/ir.rs)。两个宿主后端都支持整数运算、无符号比较和条件选择。循环需要固定边界、每次加一或减一的 64 位计数器和不等回跳。每轮最多读取一个字节，读取地址逐轮加一，不允许写内存、调用或系统调用。编译器检查指令和数据依赖，文件名不参与匹配。示例 `upper` 需要写内存，仍然解释执行。
+
+**限制与回退。** 每个循环最多 24 条客户指令、96 个中间操作，生成代码最多 4096 字节。每次运行最多尝试选用 8 个原生循环。JIT 写入可读写页后切换到只读可执行权限，实际分配以宿主页大小为准。分配或权限切换失败时保留解释执行。每批最多执行 65536 轮，先核对指令预算和整段输入的读取范围，保留最后一轮给解释器重建标志位。无法证明安全时由解释器逐条处理，保留出错指令位置。
+
+**预编译自己的程序。** 在本模块目录下对包含合适循环的自编译程序执行 `bash guests/aot.sh build/guests/x64/custom`，也可列出多个 ELF。传入的列表会取代默认四个输入。如果完全没有可编译的循环，构建失败，先前成功生成的运行器仍会保留。底层命令 `openbridge-isa aot x64|arm64 FILE [FILE...]` 的架构参数表示宿主，输出供同版本 Rust 运行器链接的代码。最多接受 32 个输入，每个文件最多分析 4096 个候选回跳，最多链接 32 个不同的循环。运行时按已验证的操作序列精确匹配。可跨进程复用的产物是预编译运行器，目前没有通用磁盘 JIT 缓存或整程序 AOT。仅使用可信的 ELF 和构建输入。
 
 ### 运行边界
 
 ```text
-openbridge-isa run [--stats] [--max-steps N] [--] FILE [ARG...]
+openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG...]
 ```
 
 - `FILE` 后的参数原样传给程序。运行器在 16 字节对齐的栈上提供 `argc`、`argv`、空环境和最小辅助向量。最多 4096 个参数，包含程序路径。
@@ -51,15 +84,20 @@ openbridge-isa run [--stats] [--max-steps N] [--] FILE [ARG...]
 
 ### 回归验证
 
-在本目录完成上述构建后执行。第二项需要 Python 3.9+。脚本校验两种架构的真实程序输出、标准错误、退出码、跨读取边界的单词、二进制输入、缓存命中、重命名、损坏的 ELF 和指令预算。
+在本目录完成上述构建后执行。脚本需要 Python 3.9+。脚本校验两种架构的真实程序输出、标准错误、退出码、跨读取边界的单词、二进制输入、缓存命中、重命名、损坏的 ELF 和指令预算。
 
 ```sh
 cargo test --locked --offline
 python3 -B validation/run_guests.py
-# PASS: 78 guest CLI checks (x64 and arm64)
+# PASS: 98 guest CLI checks (x64 and arm64)
+python3 -B validation/run_native.py --runner build/cargo/release/openbridge-isa --jit-only
+# PASS: 180 engine comparisons, 40 verified long native runs
+# 完成 bash guests/aot.sh 后
+python3 -B validation/run_native.py
+# PASS: 270 engine comparisons, 60 verified long native runs
 ```
 
-本版在 Apple Silicon macOS 上执行了两种架构的示例，另在 Linux ARM64 虚拟机中运行了 x64 示例，在 Linux x64 虚拟机中运行了 ARM64 示例。虚拟机分别使用 QEMU HVF 和 TCG，测试覆盖程序行为，不能据此推断真机性能。
+本版在 Apple Silicon macOS 上分别测试了普通版和预编译版。脚本逐项对照解释器的输出、退出码、指令计数、缓存统计和步数截断位置。另在 Linux ARM64 虚拟机中运行 x64 示例，在 Linux x64 虚拟机中运行 ARM64 示例，各通过 228 项检查，包括原生路径和回退。虚拟机分别使用 QEMU HVF 和 TCG，测试覆盖程序行为，不能据此推断真机性能。
 
 ### 性能与内存
 
@@ -67,14 +105,35 @@ python3 -B validation/run_guests.py
 
 ```sh
 python3 -B validation/bench_guests.py
+# 比较同一运行器的解释器、JIT、AOT，需要先执行 bash guests/aot.sh
+python3 -B validation/bench_guests.py --native --runner build/aot/openbridge-isa --runs 15
 # 可选，生成两个各含 12 MiB 只读数据的 ELF，保留已有的 custom 程序
 bash guests/build.sh --large-image
 python3 -B validation/bench_guests.py --large-image --runs 15 --baseline /path/to/previous/openbridge-isa
 ```
 
+#### 循环原生执行
+
+在 Apple Silicon Mac 上使用 Rust 1.101.0 的 release 构建，移除符号。输入为 1 MiB 的 `one two\n` 重复文本，每项预热一次并轮换顺序测量 15 轮。下表单位为毫秒，包含进程启动和输入输出。对照组为 [v2 解释器](https://github.com/wenjinglabs/opencore/commit/2c378ac111d600400150e172ff0c938165f829ed)。各列使用相同的 Zig 0.14.1 示例文件，后三列使用同一份含四个预编译循环的运行器。
+
+| 客户程序 | v2 | 本版解释器 | `--jit` | `--aot` |
+| --- | ---: | ---: | ---: | ---: |
+| x64 / wc | 27.044 | 27.992 | 4.169 | 4.139 |
+| ARM64 / wc | 21.926 | 22.502 | 2.302 | 2.190 |
+| x64 / sum | 9.212 | 9.853 | 1.472 | 1.447 |
+| ARM64 / sum | 9.490 | 9.858 | 1.506 | 1.450 |
+| x64 / upper | 16.656 | 17.534 | 17.621 | 17.571 |
+| ARM64 / upper | 17.892 | 18.387 | 18.526 | 18.344 |
+| x64 / cat | 1.738 | 1.745 | 1.750 | 1.750 |
+| ARM64 / cat | 1.739 | 1.787 | 1.754 | 1.799 |
+
+相对本版解释器，两个 `wc` 的 AOT 加速比分别约为 6.76× 和 10.27×。JIT 已能获得大部分收益。AOT 的主要用途是让已知循环在禁用运行时编译时也能走原生路径。`upper` 和 `cat` 没有命中可编译循环。默认解释路径较 v2 有小幅回退，x64 的 `upper` 耗时增加约 5.3%。本版各组峰值 RSS 为 2032 至 2048 KiB，v2 为 1984 至 2032 KiB。这些数据只反映本机上的示例程序。
+
+#### 历史结果（v1 至 v2）
+
 下面的结果来自同一台 Apple Silicon Mac。使用 Rust 1.101.0 构建两版 release 运行器，保留各自的 Cargo 编译配置，均移除符号。旧版为 [2abaaf2](https://github.com/wenjinglabs/opencore/commit/2abaaf2439960a31e34e463f969e4c8c9717a9d4)。新旧运行器使用相同的 Zig 0.14.1 示例二进制文件。标准输入为重复 131072 次的 `one two\n`，共 1 MiB。每项各测 15 次。
 
-| 客户程序 | 旧版中位耗时 | 本版中位耗时 | 加速比 |
+| 客户程序 | v1 中位耗时 | v2 中位耗时 | 加速比 |
 | --- | ---: | ---: | ---: |
 | x64 / wc | 101.63 ms | 27.01 ms | 3.76× |
 | x64 / upper | 46.79 ms | 16.62 ms | 2.82× |
@@ -85,7 +144,7 @@ python3 -B validation/bench_guests.py --large-image --runs 15 --baseline /path/t
 
 上述流式程序的峰值 RSS 仍在 2 MiB 左右。另用 [large_image.c](validation/large_image.c) 单独测加载内存。它输出只读数据段的首尾字节 `AZ`，不消费标准输入。x64 的峰值 RSS 从 26704 KiB 降到 14272 KiB，ARM64 从 26704 KiB 降到 14320 KiB。临时副本的减少对大文件更显著。
 
-本版在解码时确定下一条指令的地址，按基本块核算步数，缓存最近访问的数据段且每次仍检查权限和边界。x64 会跳过后续指令覆盖且无人读取的标志位计算，ARM64 会预先处理条件判断和无效移位。release 构建使用单个代码生成单元和完整链接时优化，代价是编译更慢。另将旧版也改用相同编译配置做了 9 轮对照，x64 和 ARM64 的 `wc` 加速比分别为 3.31× 和 1.81×。读写占主导的 `cat` 未见稳定提速。这些结果只适用于所测宿主和程序。
+v2 在解码时确定下一条指令的地址，按基本块核算步数，缓存最近访问的数据段且每次仍检查权限和边界。x64 会跳过后续指令覆盖且无人读取的标志位计算，ARM64 会预先处理条件判断和无效移位。release 构建使用单个代码生成单元和完整链接时优化，代价是编译更慢。另将旧版也改用相同编译配置做了 9 轮对照，x64 和 ARM64 的 `wc` 加速比分别为 3.31× 和 1.81×。读写占主导的 `cat` 未见稳定提速。这些结果只适用于所测宿主和程序。
 
 ## 与主项目的边界
 

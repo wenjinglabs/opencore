@@ -101,6 +101,13 @@ impl Memory {
         ))
     }
 
+    pub(super) fn text(&self) -> impl Iterator<Item = (u64, &[u8])> {
+        self.regions
+            .iter()
+            .filter(|r| r.flags & X != 0)
+            .map(|r| (r.start, r.data.as_slice()))
+    }
+
     pub(super) fn fetch(&self, pc: u64, max: usize) -> Result<&[u8], String> {
         let (i, offset) = self.locate(pc, 1, X)?;
         let tail = &self.regions[i].data[offset..];

@@ -17,3 +17,6 @@ panic = "abort"
 # Keep the interpreter and its small operand helpers visible to the optimizer.
 codegen-units = 1
 lto = "fat"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(openbridge_aot)"] }

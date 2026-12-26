@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //! User-mode ELF execution. Decode straight-line guest basic blocks once, then
-//! interpret their typed operations. No native code, host syscalls or host
-//! addresses are taken from the guest.
-#![forbid(unsafe_code)]
+//! interpret their typed operations. Optional native kernels accept only
+//! verified arithmetic and a checked input slice.
+#![deny(unsafe_code)]
 mod arm64;
 mod elf;
+mod jit;
 mod x64;
+pub(crate) use jit::aot::{generate as aot, USAGE as AOT_USAGE};
 
 #[cfg(test)]
 mod tests;
@@ -22,7 +24,7 @@ const DEFAULT_STEPS: u64 = 250_000_000;
 const MAX_BLOCK: usize = 24;
 const SLOTS: usize = 256;
 pub(super) const USAGE: &str =
-    "usage: openbridge-isa run [--stats] [--max-steps N] [--] FILE [ARG...]";
+    "usage: openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG...]";
 
 #[derive(Default)]
 struct Cpu {
@@ -37,6 +39,11 @@ struct Stats {
     hits: u64,
     misses: u64,
     syscalls: u64,
+    mode: jit::Mode,
+    jit_loops: usize,
+    aot_loops: usize,
+    declined: usize,
+    native_steps: u64,
 }
 
 struct Io<'a> {
@@ -124,6 +131,8 @@ trait Instruction: Copy {
     const WIDTH: usize;
     fn decode(pc: u64, bytes: &[u8]) -> Result<(Self, usize), String>;
     fn terminal(&self) -> bool;
+    fn loop_target(&self) -> Option<u64>;
+    fn lift(start: u64, steps: &[(Self, u64)]) -> Option<jit::ir::Plan>;
     fn optimize(_steps: &mut [(Self, u64)]) {}
     fn step(&self, cpu: &mut Cpu, memory: &mut Memory) -> Result<bool, String>;
 }
@@ -139,6 +148,12 @@ macro_rules! decoder {
             $(fn optimize(steps: &mut [(Self, u64)]) {
                 $opt(steps);
             })?
+            fn lift(start: u64, steps: &[(Self, u64)]) -> Option<jit::ir::Plan> {
+                $module::Inst::lift(start, steps)
+            }
+            fn loop_target(&self) -> Option<u64> {
+                self.backedge()
+            }
             fn terminal(&self) -> bool {
                 self.ends_block()
             }
@@ -153,13 +168,25 @@ decoder!(arm64, Arm64, 4);
 
 struct Block<I> {
     start: u64,
+    site: Option<Box<jit::Site>>,
     // Save the fall-through PC with each instruction. It is also the base
     // for RIP-relative operands and the return address for calls.
     steps: Vec<(I, u64)>,
 }
 
+impl<I> Default for Block<I> {
+    fn default() -> Self {
+        Self {
+            start: 0,
+            site: None,
+            steps: Vec::new(),
+        }
+    }
+}
+
 impl<I: Instruction> Block<I> {
     fn fill(&mut self, start: u64, memory: &Memory) -> Result<(), String> {
+        self.site = None;
         self.steps.clear();
         self.start = start;
         let mut pc = start;
@@ -201,12 +228,7 @@ fn execute<I: Instruction>(
     limit: u64,
     stats: &mut Stats,
 ) -> Result<u8, String> {
-    let mut cache: Vec<Block<I>> = (0..SLOTS)
-        .map(|_| Block {
-            start: 0,
-            steps: Vec::new(),
-        })
-        .collect();
+    let mut cache: Vec<Block<I>> = (0..SLOTS).map(|_| Block::default()).collect();
     loop {
         let pc = cpu.pc;
         if I::ISA == Isa::Arm64 && pc & 3 != 0 {
@@ -220,8 +242,18 @@ fn execute<I: Instruction>(
         if block.start != pc || block.steps.is_empty() {
             stats.misses += 1;
             block.fill(pc, mem)?;
+            // Keep the hotness counter and native resources off the common
+            // path. Only a conditional branch to this exact PC can qualify.
+            if stats.mode != jit::Mode::Off
+                && block.steps.last().and_then(|(op, _)| op.loop_target()) == Some(pc)
+            {
+                block.site = Some(Box::default());
+            }
         } else {
             stats.hits += 1;
+        }
+        if let Some(site) = &mut block.site {
+            site.run(&block.steps, &mut cpu, mem, limit, stats);
         }
         // A block ends at its first branch or syscall. Charge the valid
         // prefix once, even when the budget expires mid-block.
@@ -257,8 +289,12 @@ fn run_image(
     io: &mut Io<'_>,
     limit: u64,
     trace: bool,
+    mode: jit::Mode,
 ) -> Result<u8, String> {
-    let mut s = Stats::default();
+    let mut s = Stats {
+        mode,
+        ..Stats::default()
+    };
     let result = match isa {
         Isa::X64 => execute::<x64::Inst>(cpu, &mut mem, io, limit, &mut s),
         Isa::Arm64 => execute::<arm64::Inst>(cpu, &mut mem, io, limit, &mut s),
@@ -269,16 +305,38 @@ fn run_image(
             "openbridge-isa guest={isa:?} instructions={} cache_hits={} decoded_blocks={} syscalls={} mapped_bytes={}",
             s.steps, s.hits, s.misses, s.syscalls, mem.mapped
         );
+        if mode != jit::Mode::Off {
+            let _ = writeln!(
+                io.error,
+                "openbridge-isa jit_loops={} aot_loops={} native_instructions={} declined={}",
+                s.jit_loops, s.aot_loops, s.native_steps, s.declined
+            );
+        }
     }
     result
 }
 
 pub(super) fn run(args: impl Iterator<Item = OsString>) -> Result<u8, String> {
     let mut trace = false;
+    let mut mode = jit::Mode::Off;
     let mut limit = DEFAULT_STEPS;
     let mut args = args.peekable();
     while let Some(arg) = args.peek() {
         match arg.to_str() {
+            Some(arg @ ("--jit" | "--aot" | "--auto")) => {
+                if mode != jit::Mode::Off {
+                    return Err(USAGE.into());
+                }
+                mode = match arg {
+                    "--jit" => jit::Mode::Jit,
+                    "--aot" if !jit::has_aot() => {
+                        return Err("no linked AOT kernels, build with guests/aot.sh".into())
+                    }
+                    "--aot" => jit::Mode::Aot,
+                    _ => jit::Mode::Auto,
+                };
+                args.next();
+            }
             Some("--stats") => {
                 trace = true;
                 args.next();
@@ -296,7 +354,7 @@ pub(super) fn run(args: impl Iterator<Item = OsString>) -> Result<u8, String> {
                 break;
             }
             Some("-h" | "--help") => {
-                println!("{USAGE}");
+                println!("{USAGE}\nDefault: interpreter. --jit compiles hot loops, --aot uses linked kernels only, --auto prefers linked kernels then JIT. All modes interpret unsupported loops.");
                 return Ok(0);
             }
             Some(s) if s.starts_with('-') => return Err(USAGE.into()),
@@ -322,5 +380,5 @@ pub(super) fn run(args: impl Iterator<Item = OsString>) -> Result<u8, String> {
         output: &mut io::stdout().lock(),
         error: &mut io::stderr().lock(),
     };
-    run_image(image, &mut streams, limit, trace)
+    run_image(image, &mut streams, limit, trace, mode)
 }

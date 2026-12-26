@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! AArch64 integer subset. Decode PC-relative addresses, register 31 and
 //! instruction-specific immediates once, before a block enters the cache.
+mod lift;
+
 use super::{Cpu, Memory};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -423,7 +425,7 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
 
 // Bit i tells whether this condition holds for NZCV = i. Combine the
 // individual flag masks at decode time, including the inverted conditions.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Condition(u16);
 
 impl Condition {

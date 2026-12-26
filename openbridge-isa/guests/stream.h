@@ -7,6 +7,14 @@ static unsigned char buffer[4096];
 static int consume(unsigned long size);
 static int finish(void);
 
+static inline char *decimal(char *end, unsigned long value) {
+    do {
+        *--end = '0' + value % 10;
+        value /= 10;
+    } while (value);
+    return end;
+}
+
 int run(unsigned long argc, char **argv) {
     (void)argv;
     if (argc > 1) {

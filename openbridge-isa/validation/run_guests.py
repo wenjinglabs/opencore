@@ -10,7 +10,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-USAGE = b"openbridge-isa: usage: openbridge-isa run [--stats] [--max-steps N] [--] FILE [ARG...]\n"
+USAGE = b"openbridge-isa: usage: openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG...]\n"
 
 
 def inputs():
@@ -59,9 +59,10 @@ def main():
                 # bytes.split uses the same six ASCII separators as the guest.
                 counts = b"%d %d %d\n" % (data.count(b"\n"), len(data.split()), len(data))
                 check(guest / "wc", data=data, out=counts)
+                check(guest / "sum", data=data, out=b"%d\n" % sum(data))
                 check(guest / "cat", data=data, out=data)
                 check(guest / "upper", data=data, out=data.upper())
-            for program in ("wc", "cat", "upper"):
+            for program in ("wc", "cat", "upper", "sum"):
                 check(guest / program, "bad", code=2, err=b"expected stdin only\n")
 
             renamed.write_bytes((guest / "upper").read_bytes())

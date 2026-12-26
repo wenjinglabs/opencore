@@ -15,8 +15,10 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def measure(runner, guest, source, expected):
+def measure(runner, guest, source, expected, mode):
     command = [runner, "run", "--stats", str(guest)]
+    if mode in ("jit", "aot"):
+        command.insert(2, "--" + mode)
     source.seek(0)
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         actions = [(os.POSIX_SPAWN_DUP2, stream.fileno(), fd)
@@ -38,6 +40,9 @@ def measure(runner, guest, source, expected):
         match = re.match(rb"openbridge-isa guest=(\w+) instructions=([1-9]\d*)\b", stats)
         if not match or match[1] != guest.parent.name.capitalize().encode():
             raise SystemExit(f"{label}: invalid --stats output: {stats!r}")
+        if mode in ("jit", "aot") and guest.name in ("sum", "wc"):
+            if not re.search(rb"native_instructions=[1-9]\d*", stats) or (mode + "_loops=1").encode() not in stats:
+                raise SystemExit(f"{label}: expected {mode} execution, got {stats!r}")
         rss_kib = usage.ru_maxrss // 1024 if sys.platform == "darwin" else usage.ru_maxrss
         return elapsed_ms, rss_kib, int(match[2])
 
@@ -46,9 +51,11 @@ def benchmark(runners, runs, guest, source, expected):
     samples = {name: [] for name in runners}
     instructions = None
     for i in range(runs + 1):
-        # Warm up each binary once, then alternate the order of paired runs.
-        for name in (reversed(runners) if i % 2 else runners):
-            ms, rss, count = measure(runners[name], guest, source, expected)
+        # Give each mode the same opportunity to run first.
+        names = list(runners)
+        offset = i % len(names)
+        for name in names[offset:] + names[:offset]:
+            ms, rss, count = measure(runners[name], guest, source, expected, name)
             if instructions is None:
                 instructions = count
             elif count != instructions:
@@ -64,7 +71,7 @@ def benchmark(runners, runs, guest, source, expected):
         times, peaks = zip(*values)
         medians[name] = median(times)
         row += f" {medians[name]:11.3f} {max(peaks):9}"
-    if "baseline" in runners:
+    if "baseline" in runners and "jit" not in runners:
         row += f" {medians['baseline'] / medians['runner']:7.2f}x"
     print(row, flush=True)
 
@@ -74,6 +81,8 @@ def main():
     parser.add_argument("--runner", type=Path, default=ROOT / "build/cargo/release/openbridge-isa")
     parser.add_argument("--baseline", type=Path, help="compare against this runner binary")
     parser.add_argument("--guests", type=Path, default=ROOT / "build/guests")
+    parser.add_argument("--native", action="store_true",
+                        help="also measure JIT and AOT, requires a runner linked by guests/aot.sh")
     parser.add_argument("--large-image", action="store_true",
                         help="include the 12 MiB read-only data fixture")
     parser.add_argument("--runs", type=int, default=9, help="measured runs per binary (default 9)")
@@ -85,13 +94,17 @@ def main():
     if options.baseline:
         runners["baseline"] = str(options.baseline.resolve())
     runners["runner"] = str(options.runner.resolve())
+    if options.native:
+        runners.update(jit=runners["runner"], aot=runners["runner"])
     print(f"1 MiB input, 1 warm-up, n={options.runs}, median wall time and peak RSS")
     header = "guest             instructions"
     for name in runners:
         header += f" {name + ' ms':>11}   RSS KiB"
-    print(header + ("  speedup" if options.baseline else ""))
+    print(header + ("  speedup" if options.baseline and not options.native else ""))
     data = b"one two\n" * 131072
     cases = {"wc": b"131072 262144 1048576\n", "upper": data.upper(), "cat": data}
+    if options.native:
+        cases["sum"] = b"%d\n" % sum(data)
     guests = options.guests.resolve()
     with tempfile.TemporaryFile() as source:
         source.write(data)

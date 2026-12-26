@@ -29,7 +29,7 @@ build() {
         "${ZIG:-zig}" cc "${flags[@]}" -Iguests "guests/$1.S" "$source_file" -o "$dir/$output"
         return
     fi
-    for name in cat upper wc echo; do
+    for name in cat upper wc echo sum; do
         "${ZIG:-zig}" cc "${flags[@]}" "guests/$1.S" "guests/$name.c" -o "$dir/$name"
     done
 }

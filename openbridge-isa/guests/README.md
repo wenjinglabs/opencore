@@ -2,7 +2,7 @@
 
 [中文使用说明](../README.md)
 
-The standalone Rust CLI interprets a subset of x86-64 and AArch64 machine instructions on either host architecture. The loader starts at the entry point recorded in the ELF header. It decodes basic blocks on demand and caches them for the lifetime of the process. The separate function translation API emits native code for small functions. The ELF runner currently uses the interpreter throughout.
+The standalone Rust CLI interprets a subset of x86-64 and AArch64 machine instructions on either host architecture. The loader starts at the entry point recorded in the ELF header. It decodes basic blocks on demand and caches them for the lifetime of the process. The separate function translation API emits native code for small functions. The ELF runner defaults to the interpreter. Optional JIT and AOT modes translate eligible counted loops to native code.
 
 ## Quick start
 
@@ -21,7 +21,30 @@ printf 'one two\nthree\n' | "$BIN" run --stats build/guests/arm64/wc
 "$BIN" run build/guests/x64/cat < README.md
 ```
 
-The four examples are standalone C programs with a small Linux ABI entry point for each architecture. `echo` joins arguments literally and appends a newline. `cat` copies bytes. `upper` converts ASCII lowercase letters. `wc` counts newlines, words separated by ASCII whitespace and bytes. The three stream programs take input from stdin only. Use shell redirection to read a file.
+The five examples are standalone C programs with a small Linux ABI entry point for each architecture. `echo` joins arguments literally and appends a newline. `cat` copies bytes. `upper` converts ASCII lowercase letters. `wc` counts newlines, words separated by ASCII whitespace and bytes. `sum` prints the unsigned byte sum modulo 2⁶⁴ in decimal, which differs from the system `sum` checksum. The four stream programs take input from stdin only. Use shell redirection to read a file.
+
+## Run native loops
+
+Use `--jit` with the ordinary release build or run the following steps after the quick start to also enable AOT. The script builds a separate runner for the local host and links four kernels from the two guest builds of `wc` and `sum`.
+
+```sh
+bash guests/aot.sh
+BIN=build/aot/openbridge-isa
+python3 -c 'import sys; sys.stdout.buffer.write(b"one two\n"*131072)' > build/input.txt
+"$BIN" run --auto --stats build/guests/x64/wc < build/input.txt
+# 131072 262144 1048576
+"$BIN" run --aot --stats build/guests/arm64/sum < build/input.txt
+# 93061120
+python3 -B validation/run_native.py
+python3 -B validation/bench_guests.py --native --runner "$BIN" --runs 15
+```
+
+- `--jit` tries to compile a candidate loop on the 16th visit. Code pages transition from writable to executable. If mapping or protection changes fail, execution continues in the interpreter.
+- `--aot` checks for a linked kernel on the first visit and interprets unmatched loops. It never generates executable memory at runtime. A runner without any linked kernels reports an error and exits with status 125.
+- `--auto` checks for linked code on the 16th visit, then tries JIT if needed. Omit all three flags to keep the interpreter. With `--stats`, check `native_instructions` to see how many guest instructions actually ran in native code.
+- Both guest frontends share a verified intermediate representation. Eligible loops fit in one basic block, have a fixed bound and a 64-bit counter stepping by one, and may read at most one byte per iteration from a checked consecutive slice. Stores and system calls stay in the interpreter. Each batch preserves the last iteration for exact flag reconstruction. Each run allows at most eight kernel selection attempts.
+- To replace the default inputs, run `bash guests/aot.sh build/guests/x64/custom` from the module directory and optionally append more ELF paths. The script accepts up to 32 files, links up to 32 distinct kernels and fails if no loop qualifies. The resulting runner can be reused across launches. It matches verified operations at runtime, independent of the filename. There is no persistent JIT cache or whole-program AOT.
+- Tested with Apple Silicon macOS and x86-64 and ARM64 Linux VMs. The native tests require permission to create executable code at runtime. For the ordinary release build use `python3 -B validation/run_native.py --runner build/cargo/release/openbridge-isa --jit-only`.
 
 ## Build your own program
 
@@ -48,12 +71,12 @@ for arch in x64 arm64; do
 done
 ```
 
-Both builds print `OpenBridge works!` followed by the shell reporting `exit 42`. Passing a source path replaces the two `custom` binaries and leaves the four sample programs intact. Compiler versions and optimization settings affect which instructions are emitted. Even a small C change may require another opcode.
+Both builds print `OpenBridge works!` followed by the shell reporting `exit 42`. Passing a source path replaces the two `custom` binaries and leaves the five sample programs intact. Compiler versions and optimization settings affect which instructions are emitted. Even a small C change may require another opcode.
 
 ## Execution contract
 
 ```text
-openbridge-isa run [--stats] [--max-steps N] [--] FILE [ARG...]
+openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG...]
 ```
 
 - Use trusted little-endian ELF64 static `ET_EXEC` files only. The loader rejects dynamic linking, PIE, TLS, overlapping segments, writable executable segments and executable stacks. The process receives an aligned stack with arguments, an empty environment and a minimal auxiliary vector.

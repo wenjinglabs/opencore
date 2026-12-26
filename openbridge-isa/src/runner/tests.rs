@@ -53,6 +53,7 @@ fn status(isa: Isa, code: &[u8], budget: u64) -> Result<u8, String> {
         &mut io,
         budget,
         false,
+        jit::Mode::Off,
     )
 }
 
@@ -256,11 +257,116 @@ fn partial_blocks_report_the_faulting_pc_and_exact_count() {
                 error: &mut stderr,
             };
             let state = load_bytes(&image(isa, code), &[]).unwrap();
-            let err = run_image(state, &mut streams, budget, true).unwrap_err();
+            let err = run_image(state, &mut streams, budget, true, jit::Mode::Off).unwrap_err();
             assert!(err.contains(reason) && err.contains(address), "{err}");
             let line = String::from_utf8(stderr).unwrap();
             assert!(line.contains(&format!(" instructions={done} ")), "{line}");
             assert!(line.contains(" syscalls=0 "));
         }
     }
+}
+
+fn loop_run(isa: Isa, code: &[u8], limit: u64, mode: jit::Mode) -> (Result<u8, String>, Stats) {
+    let (_, cpu, mut mem) = load_bytes(&image(isa, code), &["test".into()]).unwrap();
+    let mut streams = Io {
+        input: &mut io::empty(),
+        output: &mut io::sink(),
+        error: &mut io::sink(),
+    };
+    let mut stats = Stats {
+        mode,
+        ..Stats::default()
+    };
+    let result = match isa {
+        Isa::X64 => execute::<x64::Inst>(cpu, &mut mem, &mut streams, limit, &mut stats),
+        Isa::Arm64 => execute::<arm64::Inst>(cpu, &mut mem, &mut streams, limit, &mut stats),
+    };
+    (result, stats)
+}
+
+fn compare_modes(isa: Isa, code: &[u8], limit: u64) -> (Result<u8, String>, Stats) {
+    let (expected, baseline) = loop_run(isa, code, limit, jit::Mode::Off);
+    let (result, stats) = loop_run(isa, code, limit, jit::Mode::Jit);
+    assert_eq!(result, expected);
+    assert_eq!(
+        (stats.steps, stats.hits, stats.misses, stats.syscalls),
+        (
+            baseline.steps,
+            baseline.hits,
+            baseline.misses,
+            baseline.syscalls
+        )
+    );
+    (result, stats)
+}
+
+#[test]
+fn counted_loops_keep_flags_and_exact_budget() {
+    // CMP sets carry, DEC must preserve it through the entire loop. SETB
+    // observes it after the loop. This also exercises a loop without input.
+    let x64 = [
+        0xb9, 200, 0, 0, 0, 0x83, 0xf8, 1, 0x48, 0xff, 0xc9, 0x75, 0xfb, 0x40, 0x0f, 0x92, 0xc7,
+        0xb8, 60, 0, 0, 0, 0x0f, 5,
+    ];
+    // Sum 200..1. SUBS and B.NE form the countdown.
+    let arm64 = [
+        0xd2801903u32,
+        0x8b030000,
+        0xf1000463,
+        0x54ffffc1,
+        0xd2800ba8,
+        0xd4000001,
+    ]
+    .map(u32::to_le_bytes)
+    .concat();
+    for (isa, code, exit) in [
+        (Isa::X64, &x64[..], 1),
+        (Isa::Arm64, &arm64[..], 20100u16 as u8),
+    ] {
+        let (result, stats) = compare_modes(isa, code, 1_000);
+        assert_eq!(result, Ok(exit));
+        // Environments without executable mappings fall back safely.
+        assert_eq!(stats.jit_loops + stats.declined, 1);
+        if stats.jit_loops != 0 {
+            assert!(stats.native_steps > 300);
+        }
+        for budget in [
+            1,
+            31,
+            32,
+            33,
+            34,
+            35,
+            48,
+            49,
+            115,
+            116,
+            117,
+            stats.steps - 1,
+            stats.steps,
+        ] {
+            let _ = compare_modes(isa, code, budget);
+        }
+    }
+}
+
+#[test]
+fn invalid_bulk_range_still_faults_on_the_first_bad_byte() {
+    // Start 100 bytes before the end of DATA with a 200-byte countdown.
+    let mut code = vec![0xbe];
+    code.extend(((DATA + 4096 - 100) as u32).to_le_bytes());
+    code.extend([
+        0xb9, 200, 0, 0, 0, 0x0f, 0xb6, 0x06, 0x48, 0xff, 0xc6, 0x48, 0xff, 0xc9, 0x75, 0xf5,
+    ]);
+    let (result, stats) = compare_modes(Isa::X64, &code, 1_000);
+    assert!(result
+        .unwrap_err()
+        .contains("at 0x40000a: unmapped or disallowed access at 0x402000"));
+    assert_eq!(stats.steps, 403);
+    assert_eq!(stats.native_steps, 0);
+    // A smaller budget authorizes a valid prefix only.
+    assert!(compare_modes(Isa::X64, &code, 202)
+        .0
+        .unwrap_err()
+        .contains("limit 202"));
 }
