@@ -182,6 +182,16 @@ pub(super) fn inspect(
         Some(c) => c.mods(),
         None => (&mut discarded.0, &mut discarded.1, &mut discarded.2),
     };
+    // Non-Fabric archives have different compatibility rules on a vanilla
+    // instance. Only a clean graph establishes which loader checked them.
+    if !fabric
+        && previous
+            .graph
+            .as_ref()
+            .is_none_or(|g| g.loader != graph.loader)
+    {
+        previous.mods.clear();
+    }
     // Only cache complete, unambiguous results. Re-evaluate all dependency edges
     // after any addition, rename, removal, loader change or metadata replacement.
     let mut unchanged =

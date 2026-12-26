@@ -12,7 +12,7 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
 [![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.28%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-175%20passing-brightgreen)](#build--test)
+[![Tests](https://img.shields.io/badge/tests-177%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -136,9 +136,9 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` single-ABI test AAR (`x86_64`) | **2.28 MiB** (`2,392,680` bytes) |
+| `:opencore` single-ABI test AAR (`x86_64`) | **2.28 MiB** (`2,393,017` bytes) |
 | `:opencore` Kotlin shell | **1,497** lines (budget `< 1,500`) |
-| Rust core tests | **175** passing, 2 opt-in benchmarks |
+| Rust core tests | **177** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |

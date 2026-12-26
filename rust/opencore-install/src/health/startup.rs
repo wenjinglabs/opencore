@@ -22,7 +22,7 @@ pub struct StartupStats {
     pub published: bool,
 }
 
-#[derive(Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
 pub(super) struct Stamp {
     len: u64,
     #[cfg(unix)]
@@ -81,6 +81,15 @@ impl<'a> Startup<'a> {
                 ..Index::default()
             },
             stats,
+        }
+    }
+
+    // A receipt match has priority over ZIP inspection. Preserve an earlier
+    // ZIP stamp as-is so the next warm-up still compares it with the file.
+    // A repaired file must never inherit a newly minted stamp here.
+    pub(super) fn retain_jar_hint(&mut self, key: &str) {
+        if let Some(prior) = self.previous.jars.get(key) {
+            self.next.jars.insert(key.to_owned(), prior.clone());
         }
     }
 

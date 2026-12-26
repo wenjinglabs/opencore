@@ -214,6 +214,9 @@ async fn inspect_inner(
     };
     for path in &profile.classpath {
         if checked.contains(path) {
+            if let Some(index) = startup.as_mut() {
+                index.retain_jar_hint(path);
+            }
             continue;
         }
         match repair::regular(&dir, path) {

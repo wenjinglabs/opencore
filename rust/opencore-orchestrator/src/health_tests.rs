@@ -574,3 +574,64 @@ async fn warming_primes_only_installed_runtime_blobs_and_does_not_fetch_or_extra
     assert_eq!(fs::read(&blob).unwrap(), b"broken");
     assert_eq!(server.request_count("/jre.zip"), 1);
 }
+
+#[tokio::test]
+async fn warmup_does_not_apply_forge_mod_compatibility_to_a_vanilla_instance() {
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    java(root);
+    let home = root.join("instances/1.20.1");
+    let path = home.join("instance.json");
+    let mut instance: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    instance["loader"] = json!("forge");
+    write_file(&path, instance.to_string());
+    write_file(
+        &home.join(".minecraft/mods/forge.jar"),
+        jar(&[("META-INF/mods.toml", b"modLoader = 'javafml'")]),
+    );
+    assert_eq!(health::prewarm(root, ID).await.mods_opened, 1);
+    assert!(health::prewarm(root, ID).await.graph_reused);
+    instance["loader"] = Value::Null;
+    write_file(&path, instance.to_string());
+    let mut stats = health::StartupStats::default();
+    let problems = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert!(problems.iter().any(|i| i.code == "LOADER_MISMATCH"));
+    assert!(!stats.graph_reused);
+}
+
+#[tokio::test]
+async fn warmup_keeps_verified_classpath_hints_across_launch_without_skipping_hashes() {
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    java(root);
+    let home = root.join("instances/1.20.1");
+    fs::create_dir_all(home.join(".minecraft/mods")).unwrap();
+    let archive = jar(&[("client", b"one")]);
+    let mut receipt: Value =
+        serde_json::from_slice(&fs::read(root.join(RECEIPT)).unwrap()).unwrap();
+    for path in [CLIENT, ASM] {
+        write_file(&home.join(path), &archive);
+        let entry = receipt["files"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|e| e["path"] == path)
+            .unwrap();
+        entry["sha1"] = json!(sha1_hex(&archive));
+        entry["size"] = json!(archive.len());
+    }
+    write_file(&root.join(RECEIPT), receipt.to_string());
+    assert_eq!(health::prewarm(root, ID).await.jars_checked, 2);
+    let mut stats = health::StartupStats::default();
+    let issues = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert!(issues.is_empty(), "{issues:?}");
+    assert_eq!(health::prewarm(root, ID).await.jars_reused, 2);
+    write_file(&home.join(CLIENT), jar(&[("client", b"two")]));
+    // A valid ZIP with a new identity can be warmed but still fails its receipt.
+    health::prewarm(root, ID).await;
+    let issues = inspect(root, ID, None, &[], None).await;
+    assert!(
+        issues.iter().any(|i| i.code == "FILE_CORRUPT"),
+        "{issues:?}"
+    );
+}

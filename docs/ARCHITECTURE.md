@@ -214,10 +214,10 @@ claims. The loader makes the final compatibility decision. See the
 
 | Metric | Target | Verified Baseline |
 |---|---|---|
-| `:opencore` Release AAR size | **< 5 MB** | **`2.28 MiB`** (`2,392,680` bytes, `x86_64` test build) |
+| `:opencore` Release AAR size | **< 5 MB** | **`2.28 MiB`** (`2,393,017` bytes, `x86_64` test build) |
 | Peak heap during concurrent downloads | **< 32 MB** | **`~7.1 MB`** (36 MB benchmark in `r1d_bench.rs`) |
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
-| Core unit test suite (`cargo test`) | **< 3 s** | **175 passed**, 2 opt-in benchmarks |
+| Core unit test suite (`cargo test`) | **< 3 s** | **177 passed**, 2 opt-in benchmarks |
 | EGL frame pacing telemetry | opt-in timings, one relaxed counter per successful main swap | `OPENCORE_EGL_STATS=1` emits 300-frame avg/p95/min/max/FPS; use SurfaceFlinger to check presentation at 60 Hz and above |
 | Render resolution scale (`OPENCORE_RENDER_SCALE`) | opt-in `0.5..1.0` | `0.75` -> 810x1440 buffer on a 1080x1920 surface, matching viewport, 60 fps on emulator |
 | `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,497` lines** |

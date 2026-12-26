@@ -12,7 +12,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
 [![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.28%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-175%20passing-brightgreen)](#构建与测试)
+[![Tests](https://img.shields.io/badge/tests-177%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -136,9 +136,9 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` 单架构测试 AAR（`x86_64`） | **2.28 MiB**（`2,392,680` 字节） |
+| `:opencore` 单架构测试 AAR（`x86_64`） | **2.28 MiB**（`2,393,017` 字节） |
 | `:opencore` Kotlin 壳 | **1,497** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **175** 条通过，另有 2 条手动性能测试 |
+| Rust 核心测试 | **177** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
