@@ -8,7 +8,7 @@
 #define OB_ISA_X64 62
 #define OB_ISA_ARM64 183
 #define OB_ISA_MAX_INPUT 4096
-#define OB_ISA_MAX_OUTPUT 8192
+#define OB_ISA_MAX_OUTPUT 9216
 
 #ifdef __cplusplus
 extern "C" {

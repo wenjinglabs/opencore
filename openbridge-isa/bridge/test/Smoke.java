@@ -54,6 +54,23 @@ public final class Smoke implements ModuleHost {
             if (!Arrays.equals(translate.apply(62, x64), arm64)
                     || !Arrays.equals(translate.apply(183, arm64), x64))
                 throw new AssertionError("Wrong translation");
+            // TEST + JZ skipping ADD becomes CBZ X0, +8.
+            byte[] conditional = {0x48, (byte)0x89, (byte)0xf8, 0x48, (byte)0x85,
+                    (byte)0xc0, 0x74, 3, 0x48, 1, (byte)0xf0, (byte)0xc3};
+            byte[] cbz = {0x40, 0, 0, (byte)0xb4, 0, 0, 1, (byte)0x8b,
+                    (byte)0xc0, 3, 0x5f, (byte)0xd6};
+            if (!Arrays.equals(translate.apply(62, conditional), cbz)
+                    || !Arrays.equals(translate.apply(183, cbz), conditional))
+                throw new AssertionError("Branch relocation failed");
+            conditional[7] = 2; // Target inside ADD.
+            rejects(IllegalArgumentException.class, () -> translate.apply(62, conditional));
+            // 1023 forward CBZs to the final RET exceed the old 8 KiB JNI limit.
+            java.nio.ByteBuffer many = java.nio.ByteBuffer.allocate(4096)
+                    .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            for (int left = 1023; left > 0; --left) many.putInt(0xb4000000 | (left << 5));
+            many.putInt(0xd65f03c0);
+            if (translate.apply(183, many.array()).length != 9107)
+                throw new AssertionError("Large translation size");
             rejects(IllegalArgumentException.class, () -> translate.apply(0, x64));
             rejects(IllegalArgumentException.class, () -> translate.apply(183, x64));
             rejects(IllegalArgumentException.class, () -> translate.apply(62, new byte[4097]));
