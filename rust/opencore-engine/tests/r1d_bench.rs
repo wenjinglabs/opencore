@@ -7,7 +7,9 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use opencore_engine::{DownloadRequest, Downloader, DownloaderConfig, InstanceScanner};
+use opencore_engine::{
+    DownloadProgress, DownloadRequest, Downloader, DownloaderConfig, InstanceScanner,
+};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -112,8 +114,29 @@ fn hex_lower(bytes: &[u8]) -> String {
     out
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Pace {
+    Free,
+    PerRequest,
+    Shared,
+    Variable,
+    Small { mixed: bool },
+}
+
+impl Pace {
+    fn size(self, index: usize, default: u64) -> u64 {
+        if matches!(self, Self::Small { mixed: true }) {
+            // Same total bytes and request cost as uniform 16 KiB assets.
+            [32, 2, 6, 24][index / 24 % 4] * 1024
+        } else {
+            default
+        }
+    }
+}
+
 #[derive(Default)]
 struct DelayedRequests {
+    bandwidth: tokio::sync::Mutex<()>,
     active: AtomicUsize,
     peak: AtomicUsize,
 }
@@ -126,7 +149,7 @@ struct StreamingServer {
 
 impl StreamingServer {
     async fn start(file_count: usize, file_size: u64) -> Self {
-        Self::start_profile(file_count, file_size, 0, false, false).await
+        Self::start_profile(file_count, file_size, 0, false, Pace::Free).await
     }
 
     async fn start_profile(
@@ -134,7 +157,7 @@ impl StreamingServer {
         file_size: u64,
         slow_stride: usize,
         chunked: bool,
-        paced: bool,
+        pace: Pace,
     ) -> Self {
         static CHUNK: [u8; 64 * 1024] = [0x5a; 64 * 1024];
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -168,12 +191,15 @@ impl StreamingServer {
                     if index >= file_count {
                         return;
                     }
-                    if slow_stride > 0 && index.is_multiple_of(slow_stride) {
+                    let file_size = pace.size(index, file_size);
+                    let small = matches!(pace, Pace::Small { .. });
+                    if small || (slow_stride > 0 && index.is_multiple_of(slow_stride)) {
                         // Count only the time spent waiting for a response. A fast
                         // socket close can otherwise overlap the next request.
                         let active = counter.active.fetch_add(1, Ordering::Relaxed) + 1;
                         counter.peak.fetch_max(active, Ordering::Relaxed);
-                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        tokio::time::sleep(Duration::from_millis(if small { 20 } else { 100 }))
+                            .await;
                         counter.active.fetch_sub(1, Ordering::Relaxed);
                     }
                     if chunked {
@@ -211,6 +237,11 @@ impl StreamingServer {
                     if socket.write_all(head.as_bytes()).await.is_err() {
                         return;
                     }
+                    let paced = !small && pace != Pace::Free;
+                    let shared = pace == Pace::Shared
+                        || (pace == Pace::Variable
+                            && range
+                                .is_some_and(|(start, _)| (6..18).contains(&(start / 1048576))));
                     if paced {
                         let active = counter.active.fetch_add(1, Ordering::Relaxed) + 1;
                         counter.peak.fetch_max(active, Ordering::Relaxed);
@@ -218,7 +249,13 @@ impl StreamingServer {
                     while remaining > 0 {
                         let n = remaining.min(CHUNK.len() as u64) as usize;
                         if paced {
-                            // Same per-request pacing for both single-file cases.
+                            // One token per 64 KiB, either per request or shared by all
+                            // connections. Change bottlenecks halfway through the test file.
+                            let _token = if shared {
+                                Some(counter.bandwidth.lock().await)
+                            } else {
+                                None
+                            };
                             tokio::time::sleep(Duration::from_millis(3)).await;
                             if remaining == n as u64 {
                                 counter.active.fetch_sub(1, Ordering::Relaxed);
@@ -352,19 +389,39 @@ async fn profile_transfer_workloads() {
         ),
         ("mixed", 24, 4096, 4, 4),
         ("assets", 1024, 1024, 8, 0),
+        ("small_uniform", 192, 16384, 8, 0),
+        ("small_mixed", 192, 16384, 8, 0),
         ("bulk", 8, 16 * 1024 * 1024, 8, 0),
         ("chunked", 8, 2 * 1024 * 1024, 8, 0),
         ("single_stream", 1, 16 * 1024 * 1024, 1, 0),
         ("segmented", 1, 16 * 1024 * 1024, 4, 0),
+        ("shared_stream", 1, 16 * 1024 * 1024, 1, 0),
+        ("shared_ranges", 1, 16 * 1024 * 1024, 4, 0),
+        ("variable_link", 1, 32 * 1024 * 1024, 4, 0),
+        ("adaptive_assets", 64, 256 * 1024, 8, 0),
         ("local_stream", 1, 64 * 1024 * 1024, 1, 0),
         ("local_ranges", 1, 64 * 1024 * 1024, 4, 0),
     ] {
-        let paced = matches!(label, "single_stream" | "segmented");
+        let pace = match label {
+            "single_stream" | "segmented" | "adaptive_assets" => Pace::PerRequest,
+            "shared_stream" | "shared_ranges" => Pace::Shared,
+            "variable_link" => Pace::Variable,
+            "small_uniform" | "small_mixed" => Pace::Small {
+                mixed: label == "small_mixed",
+            },
+            _ => Pace::Free,
+        };
         let server =
-            StreamingServer::start_profile(count, size, slow_stride, label == "chunked", paced)
+            StreamingServer::start_profile(count, size, slow_stride, label == "chunked", pace)
                 .await;
         let dir = test_dir(label);
-        let digest = hex_lower(&Sha256::digest(vec![0x5a; size as usize]));
+        let mut digests = std::collections::BTreeMap::new();
+        for index in 0..count {
+            let len = pace.size(index, size);
+            digests
+                .entry(len)
+                .or_insert_with(|| hex_lower(&Sha256::digest(vec![0x5a; len as usize])));
+        }
         let downloader = Downloader::new(DownloaderConfig {
             max_concurrency: slots,
             ..DownloaderConfig::default()
@@ -374,13 +431,37 @@ async fn profile_transfer_workloads() {
         PEAK.store(baseline, Ordering::SeqCst);
         let requests: Vec<_> = (0..count)
             .map(|index| {
+                let len = pace.size(index, size);
                 DownloadRequest::new(dir.join(format!("file-{index}.bin")), [server.url(index)])
-                    .with_sha256(digest.clone())
-                    .with_expected_size(size)
+                    .with_sha256(digests[&len].clone())
+                    .with_expected_size(len)
             })
             .collect();
         let started = Instant::now();
-        let bytes: u64 = if label == "assets" {
+        let mut changes = Vec::new();
+        let bytes: u64 = if count == 1 {
+            let progress = DownloadProgress::default();
+            let transfer =
+                downloader.download_limited(requests.into_iter().next().unwrap(), size, &progress);
+            tokio::pin!(transfer);
+            let mut timer = tokio::time::interval(Duration::from_millis(5));
+            loop {
+                let finished = tokio::select! {
+                    result = &mut transfer => Some(result.unwrap()),
+                    _ = timer.tick() => None,
+                };
+                let (written, total, width) = progress.snapshot();
+                if total > 0 && changes.last().is_none_or(|&(_, last)| last != width) {
+                    assert!((1..=slots).contains(&width));
+                    changes.push((written / 1048576, width));
+                }
+                if let Some(result) = finished {
+                    assert_eq!(result.source, server.url(0));
+                    assert_eq!(written, size);
+                    break result.bytes;
+                }
+            }
+        } else if label == "assets" || matches!(pace, Pace::Small { .. }) {
             downloader.download_batch(requests, 2).await.unwrap()
         } else {
             downloader
@@ -401,8 +482,14 @@ async fn profile_transfer_workloads() {
         assert_eq!(fs::read_dir(&dir).unwrap().count(), count);
         let delayed_peak = server.delayed.peak.load(Ordering::Relaxed);
         assert!(delayed_peak <= slots);
-        if paced {
-            assert_eq!(delayed_peak, slots);
+        if !changes.is_empty() {
+            eprintln!("[widths] {label} (MiB, lanes) {changes:?}");
+        }
+        if pace != Pace::Free {
+            assert!(delayed_peak >= slots.min(2));
+            if label == "segmented" {
+                assert_eq!(delayed_peak, slots);
+            }
             assert!(peak < 32 * 1024 * 1024);
         }
         if slow_stride == 1 {

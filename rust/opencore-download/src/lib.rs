@@ -15,6 +15,7 @@ use sha1::{Digest as _, Sha1};
 use sha2::{Sha256, Sha512};
 use tokio::io::{AsyncWriteExt, BufWriter};
 
+mod adaptive;
 mod ranges;
 
 use tokio::sync::Semaphore;
@@ -180,9 +181,15 @@ impl Transfer<'_> {
         if let Some(progress) = self.progress {
             progress.done.store(offset, Ordering::Relaxed);
             progress.total.store(total.unwrap_or(0), Ordering::Relaxed);
-            progress.lanes.store(lanes, Ordering::Relaxed);
         }
+        self.lanes(lanes);
         Ok(())
+    }
+
+    fn lanes(&self, n: usize) {
+        if let Some(progress) = self.progress {
+            progress.lanes.store(n, Ordering::Relaxed);
+        }
     }
 
     fn written(&self, bytes: u64) {
@@ -353,12 +360,28 @@ impl Downloader {
     ) -> impl futures_util::Stream<Item = Completion> + '_ {
         // Avoid speculative range requests for batches of unsized metadata.
         let single = requests.len() == 1;
-        futures_util::stream::iter(requests.into_iter().enumerate())
-            .map(move |(index, request)| async move {
-                let result = self.download_inner(&request, u64::MAX, None, single).await;
-                (index, request, result)
-            })
-            .buffer_unordered(self.config.max_concurrency.max(1))
+        let window = adaptive::Batch::new(requests.len(), self.config.max_concurrency);
+        let pending = requests.into_iter().enumerate();
+        let active = futures_util::stream::FuturesUnordered::new();
+        // Lowering the target never cancels a healthy transfer. A completion
+        // replenishes the queue only once it fits the current window.
+        Box::pin(futures_util::stream::unfold(
+            (window, pending, active),
+            move |(mut window, mut pending, mut active)| async move {
+                while active.len() < window.width() {
+                    let Some((index, request)) = pending.next() else {
+                        break;
+                    };
+                    active.push(async move {
+                        let result = self.download_inner(&request, u64::MAX, None, single).await;
+                        (index, request, result)
+                    });
+                }
+                let done = active.next().await?;
+                window.complete(&done.2, pending.len());
+                Some((done, (window, pending, active)))
+            },
+        ))
     }
 
     /// Downloads multiple files concurrently (bounded by `max_concurrency`),

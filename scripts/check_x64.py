@@ -18,7 +18,11 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ("libopencore_sdl.so", "libopencore_glfw.so", "libopencore_bridge.so")
 CASES = ("sdl_clock", "input_burst", "display_rate")
-WORKLOADS = ("serial", "parallel", "mixed", "assets", "bulk", "chunked", "single_stream", "segmented", "local_stream", "local_ranges")
+WORKLOADS = (
+    "serial", "parallel", "mixed", "assets", "bulk", "chunked", "single_stream", "segmented",
+    "shared_stream", "shared_ranges", "variable_link", "adaptive_assets", "local_stream", "local_ranges",
+    "small_uniform", "small_mixed",
+)
 
 
 def build_cases(archive: Path, out: Path) -> None:
@@ -66,6 +70,10 @@ def build_profile() -> Path:
 
 
 def summarize(logs: list[str]) -> None:
+    for run, log in enumerate(logs, 1):
+        for line in log.splitlines():
+            if "[widths]" in line:
+                print(f"run={run}", line[line.index("[widths]"):])
     for label in WORKLOADS:
         pattern = rf"\[transfer\] {label} .*?elapsed_ms=([\d.]+) peak_kib=([\d.]+) mib_s=([\d.]+) slots=(\d+) delayed_peak=(\d+)"
         rows = [re.search(pattern, log) for log in logs]
@@ -73,7 +81,8 @@ def summarize(logs: list[str]) -> None:
             raise SystemExit(f"Missing {label} result.")
         medians = [statistics.median(float(row[i]) for row in rows) for i in (1, 2, 3)]
         concurrency = ""
-        if label in ("serial", "parallel", "single_stream", "segmented"):
+        if label in ("serial", "parallel", "single_stream", "segmented", "shared_stream",
+                     "shared_ranges", "variable_link", "adaptive_assets", "small_uniform", "small_mixed"):
             peaks = [int(row[5]) for row in rows]
             concurrency = f", peak pending {min(peaks)}..{max(peaks)} of {rows[0][4]} slots"
         print(f"{label} ({len(rows)} runs): {medians[0]:.2f} ms, "

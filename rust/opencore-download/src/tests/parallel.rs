@@ -10,6 +10,8 @@ pub(super) enum Behavior {
     SlowFirst,
     BlockTail,
     DropOnce,
+    BusyOnce,
+    RetryAfter,
     BadEnd,
     Changed,
     WeakTag,
@@ -45,6 +47,15 @@ pub(super) async fn respond(
         shared.conditional.fetch_add(1, Ordering::SeqCst);
     }
     let later = start >= CHUNK;
+    if start == CHUNK && mode == RetryAfter {
+        return socket.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 60\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+    }
+    if start == CHUNK
+        && mode == BusyOnce
+        && shared.dropped_once.lock().unwrap().insert(range.into())
+    {
+        return write_status_only(socket, 503).await;
+    }
     if later && mode == IgnoreLater {
         return write_status_only(socket, 200).await;
     }
@@ -124,7 +135,9 @@ async fn out_of_order_ranges_resume_once_and_hash_in_order() {
         .unwrap();
     assert_eq!(result.resumed_from, offset as u64);
     assert_eq!(count.load(Ordering::Relaxed), (SIZE - offset) as u64);
-    assert_eq!(progress.snapshot(), (SIZE as u64, SIZE as u64, 4));
+    let (done, total, lanes) = progress.snapshot();
+    assert_eq!((done, total), (SIZE as u64, SIZE as u64));
+    assert!((1..=4).contains(&lanes));
     assert!(server.max_active() >= 2 && server.max_active() <= 4);
     let mut actual = server.range_headers();
     let mut expected = (offset..SIZE)
@@ -141,6 +154,70 @@ async fn out_of_order_ranges_resume_once_and_hash_in_order() {
     assert_eq!(std::fs::read(&dest).unwrap(), *bytes);
     assert!(is_readonly(&dest));
     assert!(!part_path(&dest).exists());
+}
+
+#[tokio::test]
+async fn transient_pressure_shrinks_the_window_and_retries_only_one_slice() {
+    let server = MockServer::start().await;
+    let dir = TestDir::new();
+    let dest = dir.path("busy");
+    server.route("/busy", route(Behavior::BusyOnce));
+    let progress = DownloadProgress::default();
+    let downloader = Downloader::with_default_config().unwrap();
+    let request = DownloadRequest::new(&dest, [server.url("/busy")])
+        .with_sha256(sha256_hex(&data()))
+        .with_expected_size(SIZE as u64);
+    let done = downloader
+        .download_limited(request, SIZE as u64, &progress)
+        .await
+        .unwrap();
+    assert_eq!(done.bytes, SIZE as u64);
+    // The four-window hold consumes the remaining full slices at one lane.
+    assert_eq!(progress.snapshot(), (SIZE as u64, SIZE as u64, 1));
+    assert_eq!(
+        server
+            .range_headers()
+            .iter()
+            .filter(|v| *v == "bytes=1048576-2097151")
+            .count(),
+        2
+    );
+    assert_eq!(server.range_headers().len(), SIZE.div_ceil(CHUNK) + 1);
+    assert_eq!(
+        downloader.slots.available_permits(),
+        DEFAULT_MAX_CONCURRENCY
+    );
+}
+
+#[tokio::test]
+async fn explicit_retry_after_does_not_trigger_an_immediate_retry_or_full_get() {
+    let server = MockServer::start().await;
+    let dir = TestDir::new();
+    let dest = dir.path("backoff");
+    server.route("/backoff", route(Behavior::RetryAfter));
+    let downloader = Downloader::with_default_config().unwrap();
+    let request =
+        DownloadRequest::new(&dest, [server.url("/backoff")]).with_expected_size(SIZE as u64);
+    let err = downloader.download(request).await.unwrap_err();
+    assert!(matches!(err, DownloadError::AllSourcesFailed { failures }
+        if matches!(failures[0].kind, SourceFailureKind::Http { status: 429 })));
+    let ranges = server.range_headers();
+    assert_eq!(
+        ranges
+            .iter()
+            .filter(|v| *v == "bytes=1048576-2097151")
+            .count(),
+        1
+    );
+    assert_eq!(
+        server.shared.request_paths.lock().unwrap().len(),
+        ranges.len()
+    );
+    assert!(!dest.exists());
+    assert_eq!(
+        downloader.slots.available_permits(),
+        DEFAULT_MAX_CONCURRENCY
+    );
 }
 
 #[tokio::test]

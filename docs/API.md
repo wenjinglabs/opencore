@@ -86,13 +86,18 @@ at a time.
 
 `FileProgress.update(written: Long, total: Long, lanes: Int): Boolean` runs on
 the calling thread. It reports contiguous file bytes including a resumed
-prefix, zero for an unknown total and the selected parallelism. Return false
-to cancel or throw to propagate a host exception. A restart can reset the
-offset. A successful return means that a nonempty file passed the size and
-digest checks and was atomically published. A host file remains writable.
+prefix, zero for an unknown total and the current target parallelism. The
+target can change during a transfer. In-flight work drains on a decrease.
+Return false to cancel or throw to propagate a host exception. A restart can
+reset the offset. A successful return means that a nonempty file passed the
+size and digest checks and was atomically published. A host file remains
+writable.
 
 Files of at least 8 MiB can use up to four concurrent HTTP ranges when spare
-slots and either a digest or a strong ETag are available. If the server
+slots and either a digest or a strong ETag are available. The downloader
+starts with two ranges, measures aggregate response throughput and adapts
+the target between one and four. A range is a logical HTTP request. Several
+can use the same HTTP/2 connection and Tokio worker threads. If the server
 ignores the request, the downloader consumes its full response. If range
 metadata changes, it retries once without ranges. Keep `destination.part` for
 resume with a digest or remove it after cancellation. A transfer without a
@@ -101,7 +106,9 @@ digest starts fresh on the next call.
 The Rust `Downloader::for_resources()` client shares the original client's
 request budget and disables redirects. `Downloader::download_limited` accepts
 a byte limit and a per-call `DownloadProgress`. The default `Downloader` still
-publishes read-only core files.
+publishes read-only core files. `download_many` and `download_batch` adapt
+the number of active files in long queues. The configured `max_concurrency`
+remains a shared upper bound on file and range requests (default eight).
 
 ## Runtime packs
 

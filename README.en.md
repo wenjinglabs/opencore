@@ -43,7 +43,7 @@ MinecraftSurface(handle) // from optional :opencore-compose
 
 | Area | What you get |
 |---|---|
-| **Rust engine** | Async multi-source downloads (`tokio` + `reqwest`/`rustls`, HTTP/2, Range resume, up to four parallel ranges per file from 8 MiB), streaming SHA-1/SHA-256/SHA-512 verification, atomic `0444` writes, parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and symlink guards. |
+| **Rust engine** | Async multi-source downloads (`tokio` + `reqwest`/`rustls`, HTTP/2, Range resume, throughput-aware batch concurrency, adaptive 1–4 ranges per file from 8 MiB), streaming SHA-1/SHA-256/SHA-512 verification, atomic `0444` writes, parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and symlink guards. |
 | **Minecraft + loaders** | Vanilla, Fabric, Forge 1.20.1+ and NeoForge installers; Modrinth `.mrpack` install with base game + loader resolution, Modrinth CDN allowlist, size/SHA checks and valid-file skip on reinstall. |
 | **Runtime packs** | No JREs, renderers or LWJGL binaries in the AAR. JRE 17/21/25, LWJGL 3.3/3.4/3.4.3 + `lwjgl-sdl`, renderers, OpenAL, SDL3, JNA and `libjsound` are downloaded on demand into a read-only SHA-256 CAS store with a 24-hour manifest cache and blob verification cache. |
 | **Renderers** | MobileGlues, Krypton GL4ES (NG-GL4ES 0.4.5), ANGLE, Zink and Turnip with automatic fallback (`MobileGlues → GL4ES → ANGLE → Zink → Turnip`). |

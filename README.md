@@ -43,7 +43,7 @@ MinecraftSurface(handle) // 来自可选的 :opencore-compose
 
 | 模块 | 说明 |
 |---|---|
-| **Rust 引擎** | 基于 `tokio` + `reqwest`/`rustls` 的异步多源下载（HTTP/2、Range 续传、8 MiB 起单文件最多 4 路并行下载）、流式 SHA-1/SHA-256/SHA-512 校验、原子 `0444` 落盘，以及带路径穿越与符号链接防护的并行 `.tar.xz`/`.zip`/`.mrpack` 解压。 |
+| **Rust 引擎** | 基于 `tokio` + `reqwest`/`rustls` 的异步多源下载（HTTP/2、Range 续传、长队列按吞吐量调整并发、8 MiB 起单文件自适应 1–4 路分段下载）、流式 SHA-1/SHA-256/SHA-512 校验、原子 `0444` 落盘，以及带路径穿越与符号链接防护的并行 `.tar.xz`/`.zip`/`.mrpack` 解压。 |
 | **Minecraft 与加载器** | 支持原版、Fabric、Forge 1.20.1+ 与 NeoForge 安装；支持 Modrinth `.mrpack` 安装（解析基础游戏 + 加载器、Modrinth CDN 白名单、文件大小/SHA 校验、重装时跳过已有效文件）。 |
 | **运行库包** | AAR 不包含 JRE、渲染器或 LWJGL 二进制。JRE 17/21/25、LWJGL 3.3/3.4/3.4.3 + `lwjgl-sdl`、渲染器、OpenAL、SDL3、JNA、`libjsound` 都按需下载到只读 SHA-256 CAS 存储，并带 24 小时 manifest 缓存和 blob 校验缓存。 |
 | **渲染器** | 支持 MobileGlues、Krypton GL4ES（NG-GL4ES 0.4.5）、ANGLE、Zink、Turnip，并按 `MobileGlues → GL4ES → ANGLE → Zink → Turnip` 自动回退。 |

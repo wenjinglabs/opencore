@@ -1,22 +1,24 @@
 //! Bounded parallel GETs. Only the coordinator can write to the part file.
 //! In-flight plus out-of-order chunks never exceed the reserved lane count.
 use super::{
+    adaptive::{Feedback, Window},
     hash_existing_part, io_failure, transport, DownloadRequest, Downloader, SourceFailureKind,
     StreamingHasher, Transfer,
 };
 use reqwest::header::{
     HeaderValue, ACCEPT_ENCODING, CONTENT_ENCODING, CONTENT_RANGE, ETAG, IF_RANGE, RANGE,
+    RETRY_AFTER,
 };
 use reqwest::{Response, StatusCode};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
+use std::sync::Arc;
 use tokio::task::JoinSet;
 
 const MIN_SIZE: u64 = 8 * 1024 * 1024;
 const MIB: u64 = 1024 * 1024;
 const SMALL_FILE: u64 = 32 * MIB;
-const MAX_LANES: usize = 4;
 
 pub(super) enum Outcome {
     Single(Option<Response>),
@@ -117,7 +119,7 @@ pub(super) async fn try_parallel(
     }
     // Reserve the second slot before probing. Two files racing for one
     // spare slot must not both open a bounded request and discard one.
-    let Ok(_second) = downloader.slots.try_acquire() else {
+    let Ok(second) = downloader.slots.try_acquire() else {
         return Ok(Outcome::Single(None));
     };
 
@@ -161,20 +163,14 @@ pub(super) async fn try_parallel(
         return Ok(Outcome::Restart);
     }
 
-    // Other files take priority. Never await a second slot while holding
-    // one, so concurrent batches cannot deadlock one another.
-    let wanted = MAX_LANES.min((total - offset).div_ceil(chunk) as usize);
-    let extra: Vec<_> = (2..wanted)
-        .map_while(|_| downloader.slots.try_acquire().ok())
-        .collect();
-    let lanes = 2 + extra.len();
-    transfer.start(offset, Some(total), lanes)?;
-    let source = Source {
+    transfer.start(offset, Some(total), 2)?;
+    let source = Arc::new(Source {
+        feedback: Feedback::default(),
         client: downloader.client.clone(),
         url: url.to_owned(),
         total,
         tag,
-    };
+    });
     let mut jobs = JoinSet::new();
     let mut pending = BTreeMap::<u64, Vec<u8>>::new();
     let mut first = Some(probe);
@@ -195,8 +191,11 @@ pub(super) async fn try_parallel(
         hash: std::mem::take(hasher),
     };
     let mut spare = None;
+    // Exclude the initial TLS handshake and prefix verification from speed measurements.
+    let mut window = Window::new(&downloader.slots, second, &source.feedback);
     while written < total {
-        while next < total && jobs.len() + pending.len() < lanes {
+        window.release_idle(jobs.len() + pending.len());
+        while next < total && jobs.len() + pending.len() < window.lanes() {
             let worker = source.clone();
             let start = next;
             next = next.saturating_add(chunk).min(total);
@@ -205,7 +204,14 @@ pub(super) async fn try_parallel(
             let buffer = spare
                 .take()
                 .unwrap_or_else(|| Vec::with_capacity((next - start) as usize));
-            jobs.spawn(async move { (start, worker.read(start, stop, response, buffer).await) });
+            let epoch = window.dispatched();
+            jobs.spawn(async move {
+                (
+                    start,
+                    epoch,
+                    worker.read(start, stop, response, buffer).await,
+                )
+            });
         }
         if let Some(data) = pending.remove(&written) {
             let len = data.len() as u64;
@@ -223,7 +229,7 @@ pub(super) async fn try_parallel(
             transfer.written(len);
             continue;
         }
-        let (start, result) = jobs
+        let (start, epoch, result) = jobs
             .join_next()
             .await
             .expect("next slice is scheduled")
@@ -236,6 +242,11 @@ pub(super) async fn try_parallel(
             }
             Err(error) => return Err(error),
         };
+        let lanes = window.lanes();
+        window.complete(epoch, (total - next).div_ceil(chunk));
+        if window.lanes() != lanes {
+            transfer.lanes(window.lanes());
+        }
         pending.insert(start, data);
     }
     *hasher = writer.hash;
@@ -261,8 +272,8 @@ impl Writer {
     }
 }
 
-#[derive(Clone)]
 struct Source {
+    feedback: Feedback,
     client: reqwest::Client,
     url: String,
     total: u64,
@@ -277,31 +288,51 @@ impl Source {
         response: Option<Response>,
         mut buffer: Vec<u8>,
     ) -> Result<Vec<u8>, SourceFailureKind> {
-        // Only this worker owns the bytes until the slice is complete.
-        match self.read_once(start, end, response, &mut buffer).await {
-            Err(SourceFailureKind::Transport(_)) => {
-                buffer.clear();
-                self.read_once(start, end, None, &mut buffer).await?;
+        // Retry only this slice. Honor explicit server backoff by surfacing
+        // the failure instead of guessing when to hit that origin again.
+        let mut first = response;
+        for retried in [false, true] {
+            let response = match first.take() {
+                Some(probe) => Ok(probe),
+                None => get(&self.client, &self.url, start, end, self.tag.as_ref())
+                    .send()
+                    .await
+                    .map_err(transport),
+            };
+            let result = match response {
+                Ok(r) if matches!(r.status().as_u16(), 408 | 429 | 500..=599) => {
+                    if retried || r.headers().contains_key(RETRY_AFTER) {
+                        return Err(SourceFailureKind::Http {
+                            status: r.status().as_u16(),
+                        });
+                    }
+                    drop(r);
+                    self.feedback.retry();
+                    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                    continue;
+                }
+                Ok(r) => self.read_body(start, end, r, &mut buffer).await,
+                Err(e) => Err(e),
+            };
+            match result {
+                Ok(()) => return Ok(buffer),
+                Err(SourceFailureKind::Transport(_)) if !retried => {
+                    self.feedback.retry();
+                    buffer.clear();
+                }
+                Err(e) => return Err(e),
             }
-            result => result?,
         }
-        Ok(buffer)
+        unreachable!("second attempt returns a result")
     }
 
-    async fn read_once(
+    async fn read_body(
         &self,
         start: u64,
         end: u64,
-        response: Option<Response>,
+        mut response: Response,
         data: &mut Vec<u8>,
     ) -> Result<(), SourceFailureKind> {
-        let mut response = match response {
-            Some(probe) => probe,
-            None => get(&self.client, &self.url, start, end, self.tag.as_ref())
-                .send()
-                .await
-                .map_err(transport)?,
-        };
         if response.status() != StatusCode::PARTIAL_CONTENT
             || validate(&response, start, end, Some(self.total)).is_none()
             || self
@@ -319,6 +350,7 @@ impl Source {
                 return Err(SourceFailureKind::Protocol("oversized range".into()));
             }
             data.extend_from_slice(&bytes);
+            self.feedback.record(bytes.len() as u64);
         }
         if data.len() != len {
             return Err(SourceFailureKind::Transport("incomplete range".into()));

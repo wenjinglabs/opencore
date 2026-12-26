@@ -153,6 +153,15 @@ production ABI. If both are given, the single-ABI option takes priority.
   permits by default). Each file waits for one permit and tries to reserve
   extras without waiting. Single transfers can discover the size from the
   first bounded GET. Unsized batches keep one stream per file.
+- With more than two slots, batches of at least four files per slot start
+  at half the budget, with a minimum of two files (four of eight by default).
+  The scheduler samples completed bytes over at least two turns of the active
+  queue and 120 ms. Cached prefixes are excluded. For responses averaging
+  up to 32 KiB, the controller compares file completions per second to avoid
+  mistaking a change in file sizes for a slower connection. Larger responses
+  use aggregate byte throughput. A pressure signal halves the
+  target, down to two files. A smaller configured limit always takes priority.
+  Short batches can use all slots from the start.
 - At 8 MiB and above the first range becomes real data. Files up to 32 MiB
   with a known size use 1 MiB ranges. Larger or unsized files use 2 MiB.
   At most four slices per file are active or waiting for an earlier slice.
@@ -160,7 +169,17 @@ production ABI. If both are given, the single-ABI option takes priority.
   size. A strong ETag is sent back in
   [If-Range](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5).
   A digest is required to split an untagged file or reuse an old prefix
-  across concurrent requests. A broken slice gets one transport retry.
+  across concurrent requests. A broken slice gets one retry on a transport
+  failure or a transient HTTP 408, 429 or 5xx response. A server-supplied
+  `Retry-After` ends this source attempt without an immediate retry.
+- A file starts with two lanes and tries up to four. Each trial measures
+  received bytes across all active ranges, including incomplete responses.
+  Hashing a saved prefix and opening the initial connection are excluded.
+  The scheduler looks for a 12% throughput gain before retaining additional
+  lanes. A retry or two sustained drops reduce the target. A cooldown
+  prevents immediate reprobes. Workers already in flight finish before
+  their permits are released. Only ordered writes advance host progress.
+  The number of Tokio threads stays fixed.
 - Only the ordered writer owns the file and incremental hashes. It recycles
   buffers, syncs the completed file and never creates sparse holes or shard
   files. Cancellation drops the task set. Only the contiguous prefix can be
@@ -196,9 +215,14 @@ production ABI. If both are given, the single-ABI option takes priority.
   second uses the default concurrency. These results describe overlap across files.
   `single_stream` and `segmented` compare one 16 MiB file at one and four
   slots. The test server waits 3 ms per 64 KiB per request and checks peak
-  concurrency. `local_stream` and `local_ranges` repeat the comparison on
-  64 MiB without artificial delays. Both pairs include SHA-256 verification
-  and durable file writes. Public CDN speeds depend on the source and link.
+  concurrency. `shared_stream` and `shared_ranges` share that rate across all
+  connections. `variable_link` introduces the shared bottleneck between
+  6 and 18 MiB of a 32 MiB file. `[widths]` records the sampled target and
+  contiguous MiB. `adaptive_assets` uses 64 paced files. `small_uniform` and
+  `small_mixed` both download 192 files totaling 3 MiB at a fixed 20 ms
+  response delay. Only their size distribution changes. `local_stream` and
+  `local_ranges` use 64 MiB without artificial delays. These cases include
+  SHA-256 verification and durable writes. Public CDN speeds vary.
 
 - To measure presented FPS, first enter a world and let nearby chunks load.
   Keep the same view, graphics settings and display mode in both runs. Menus can
