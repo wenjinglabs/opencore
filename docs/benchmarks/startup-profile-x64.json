@@ -1,0 +1,1561 @@
+{
+  "schema": 1,
+  "stop": "report",
+  "missed": 0,
+  "spans": 18638,
+  "samples": 1820,
+  "window": {
+    "from": "modListEnd",
+    "to": "firstReport",
+    "startAfterAgentMs": 6393.825,
+    "durationMs": 10068.828
+  },
+  "earlySpans": [
+    {
+      "phase": "remap",
+      "startAfterAgentMs": 539.794,
+      "durationMs": 5339.659
+    },
+    {
+      "phase": "discover",
+      "startAfterAgentMs": 6269.877,
+      "durationMs": 58.164
+    },
+    {
+      "phase": "resolve",
+      "startAfterAgentMs": 6329.517,
+      "durationMs": 63.15
+    },
+    {
+      "phase": "modList",
+      "startAfterAgentMs": 6392.674,
+      "durationMs": 1.15
+    }
+  ],
+  "exclusiveClientMs": {
+    "unprobed": 5365.242,
+    "mixin": 2918.141,
+    "classBytes": 973.022,
+    "mod": 592.969,
+    "mixinInit": 177.675,
+    "accessWideners": 16.616,
+    "entrypoints": 15.179,
+    "freeze": 9.984
+  },
+  "clientCalls": {
+    "freeze": 1,
+    "accessWideners": 1,
+    "mixinInit": 1,
+    "entrypoints": 3,
+    "classBytes": 7651,
+    "mixin": 7638,
+    "mod": 206
+  },
+  "modEntrypoints": [
+    {
+      "name": "client:modmenu",
+      "calls": 1,
+      "inclusiveMs": 136.763,
+      "exclusiveMs": 91.55
+    },
+    {
+      "name": "client:fabric-networking-api-v1",
+      "calls": 1,
+      "inclusiveMs": 76.63,
+      "exclusiveMs": 18.642
+    },
+    {
+      "name": "main:fabric-data-attachment-api-v1",
+      "calls": 2,
+      "inclusiveMs": 56.48,
+      "exclusiveMs": 20.486
+    },
+    {
+      "name": "client:aprilfools",
+      "calls": 1,
+      "inclusiveMs": 32.461,
+      "exclusiveMs": 4.06
+    },
+    {
+      "name": "main:healingcampfire",
+      "calls": 1,
+      "inclusiveMs": 31.692,
+      "exclusiveMs": 25.182
+    },
+    {
+      "name": "main:areas",
+      "calls": 1,
+      "inclusiveMs": 21.191,
+      "exclusiveMs": 10.973
+    },
+    {
+      "name": "main:advancementscreenshot",
+      "calls": 1,
+      "inclusiveMs": 18.944,
+      "exclusiveMs": 16.377
+    },
+    {
+      "name": "client:fabric-renderer-indigo",
+      "calls": 1,
+      "inclusiveMs": 18.836,
+      "exclusiveMs": 17.668
+    },
+    {
+      "name": "main:starterkit",
+      "calls": 1,
+      "inclusiveMs": 17.731,
+      "exclusiveMs": 12.657
+    },
+    {
+      "name": "main:alllootdrops",
+      "calls": 1,
+      "inclusiveMs": 16.137,
+      "exclusiveMs": 9.886
+    },
+    {
+      "name": "client:fabric-model-loading-api-v1",
+      "calls": 1,
+      "inclusiveMs": 15.817,
+      "exclusiveMs": 10.132
+    },
+    {
+      "name": "main:recast",
+      "calls": 1,
+      "inclusiveMs": 15.596,
+      "exclusiveMs": 8.286
+    },
+    {
+      "name": "main:replantingcrops",
+      "calls": 1,
+      "inclusiveMs": 14.539,
+      "exclusiveMs": 13.17
+    },
+    {
+      "name": "main:simplemenu",
+      "calls": 1,
+      "inclusiveMs": 14.003,
+      "exclusiveMs": 12.812
+    },
+    {
+      "name": "main:aprilfools",
+      "calls": 1,
+      "inclusiveMs": 13.883,
+      "exclusiveMs": 10.599
+    },
+    {
+      "name": "client:guifollowers",
+      "calls": 1,
+      "inclusiveMs": 11.952,
+      "exclusiveMs": 8.272
+    },
+    {
+      "name": "main:collective",
+      "calls": 1,
+      "inclusiveMs": 11.104,
+      "exclusiveMs": 8.935
+    },
+    {
+      "name": "main:campfirespawnandtweaks",
+      "calls": 1,
+      "inclusiveMs": 10.457,
+      "exclusiveMs": 8.478
+    },
+    {
+      "name": "main:pumpkillagersquest",
+      "calls": 1,
+      "inclusiveMs": 10.355,
+      "exclusiveMs": 7.486
+    },
+    {
+      "name": "main:fabric-resource-conditions-api-v1",
+      "calls": 1,
+      "inclusiveMs": 9.422,
+      "exclusiveMs": 7.684
+    },
+    {
+      "name": "main:fabric-recipe-api-v1",
+      "calls": 2,
+      "inclusiveMs": 8.226,
+      "exclusiveMs": 6.625
+    },
+    {
+      "name": "main:fabric-convention-tags-v1",
+      "calls": 1,
+      "inclusiveMs": 7.69,
+      "exclusiveMs": 5.917
+    },
+    {
+      "name": "main:justmobheads",
+      "calls": 1,
+      "inclusiveMs": 7.561,
+      "exclusiveMs": 5.463
+    },
+    {
+      "name": "main:hoetweaks",
+      "calls": 1,
+      "inclusiveMs": 7.416,
+      "exclusiveMs": 6.439
+    },
+    {
+      "name": "main:petnames",
+      "calls": 1,
+      "inclusiveMs": 7.011,
+      "exclusiveMs": 6.344
+    },
+    {
+      "name": "main:automaticdoors",
+      "calls": 1,
+      "inclusiveMs": 6.313,
+      "exclusiveMs": 4.93
+    },
+    {
+      "name": "main:fabric-networking-api-v1",
+      "calls": 2,
+      "inclusiveMs": 5.964,
+      "exclusiveMs": 5.419
+    },
+    {
+      "name": "main:villagernames",
+      "calls": 1,
+      "inclusiveMs": 5.701,
+      "exclusiveMs": 4.452
+    },
+    {
+      "name": "main:fabric-loot-api-v2",
+      "calls": 1,
+      "inclusiveMs": 5.513,
+      "exclusiveMs": 2.653
+    },
+    {
+      "name": "main:treeharvester",
+      "calls": 1,
+      "inclusiveMs": 4.854,
+      "exclusiveMs": 3.586
+    },
+    {
+      "name": "main:wanderingtradermayleave",
+      "calls": 1,
+      "inclusiveMs": 4.792,
+      "exclusiveMs": 3.395
+    },
+    {
+      "name": "main:flowermimics",
+      "calls": 1,
+      "inclusiveMs": 4.714,
+      "exclusiveMs": 3.479
+    },
+    {
+      "name": "main:barebackhorseriding",
+      "calls": 1,
+      "inclusiveMs": 4.363,
+      "exclusiveMs": 3.805
+    },
+    {
+      "name": "main:setworldspawnpoint",
+      "calls": 1,
+      "inclusiveMs": 4.304,
+      "exclusiveMs": 3.026
+    },
+    {
+      "name": "main:icepreventscropgrowth",
+      "calls": 1,
+      "inclusiveMs": 4.285,
+      "exclusiveMs": 3.013
+    },
+    {
+      "name": "main:respawningshulkers",
+      "calls": 1,
+      "inclusiveMs": 4.271,
+      "exclusiveMs": 3.031
+    },
+    {
+      "name": "main:breedablekillerrabbit",
+      "calls": 1,
+      "inclusiveMs": 4.177,
+      "exclusiveMs": 3.281
+    },
+    {
+      "name": "main:piglinnames",
+      "calls": 1,
+      "inclusiveMs": 4.128,
+      "exclusiveMs": 3.041
+    },
+    {
+      "name": "main:hidehands",
+      "calls": 1,
+      "inclusiveMs": 4.019,
+      "exclusiveMs": 2.046
+    },
+    {
+      "name": "main:nohostilesaroundcampfire",
+      "calls": 1,
+      "inclusiveMs": 4.003,
+      "exclusiveMs": 2.78
+    },
+    {
+      "name": "main:alternativeworldsavelocation",
+      "calls": 1,
+      "inclusiveMs": 3.993,
+      "exclusiveMs": 3.445
+    },
+    {
+      "name": "main:despawningeggshatch",
+      "calls": 1,
+      "inclusiveMs": 3.841,
+      "exclusiveMs": 2.8
+    },
+    {
+      "name": "client:advancementscreenshot",
+      "calls": 1,
+      "inclusiveMs": 3.621,
+      "exclusiveMs": 2.574
+    },
+    {
+      "name": "main:firespreadtweaks",
+      "calls": 1,
+      "inclusiveMs": 3.602,
+      "exclusiveMs": 2.548
+    },
+    {
+      "name": "main:skeletonhorsespawn",
+      "calls": 1,
+      "inclusiveMs": 3.548,
+      "exclusiveMs": 2.691
+    },
+    {
+      "name": "main:youritemsaresafe",
+      "calls": 1,
+      "inclusiveMs": 3.442,
+      "exclusiveMs": 2.367
+    },
+    {
+      "name": "main:erodingstoneentities",
+      "calls": 1,
+      "inclusiveMs": 3.386,
+      "exclusiveMs": 2.48
+    },
+    {
+      "name": "main:sleepsooner",
+      "calls": 1,
+      "inclusiveMs": 3.336,
+      "exclusiveMs": 2.508
+    },
+    {
+      "name": "main:justplayerheads",
+      "calls": 1,
+      "inclusiveMs": 3.081,
+      "exclusiveMs": 2.239
+    },
+    {
+      "name": "main:fabric-tag-api-v1",
+      "calls": 1,
+      "inclusiveMs": 3.027,
+      "exclusiveMs": 2.188
+    },
+    {
+      "name": "main:fabric-lifecycle-events-v1",
+      "calls": 1,
+      "inclusiveMs": 2.937,
+      "exclusiveMs": 2.395
+    },
+    {
+      "name": "main:villagespawnpoint",
+      "calls": 1,
+      "inclusiveMs": 2.931,
+      "exclusiveMs": 1.883
+    },
+    {
+      "name": "main:snowballsfreezemobs",
+      "calls": 1,
+      "inclusiveMs": 2.92,
+      "exclusiveMs": 2.029
+    },
+    {
+      "name": "main:oreharvester",
+      "calls": 1,
+      "inclusiveMs": 2.906,
+      "exclusiveMs": 1.851
+    },
+    {
+      "name": "main:villagerdeathmessages",
+      "calls": 1,
+      "inclusiveMs": 2.862,
+      "exclusiveMs": 1.71
+    },
+    {
+      "name": "main:fixedanvilrepaircost",
+      "calls": 1,
+      "inclusiveMs": 2.856,
+      "exclusiveMs": 2.13
+    },
+    {
+      "name": "main:guifollowers",
+      "calls": 1,
+      "inclusiveMs": 2.836,
+      "exclusiveMs": 1.837
+    },
+    {
+      "name": "main:netherportalspread",
+      "calls": 1,
+      "inclusiveMs": 2.824,
+      "exclusiveMs": 2.037
+    },
+    {
+      "name": "main:doubledoors",
+      "calls": 1,
+      "inclusiveMs": 2.807,
+      "exclusiveMs": 1.984
+    },
+    {
+      "name": "main:silkiertouch",
+      "calls": 1,
+      "inclusiveMs": 2.761,
+      "exclusiveMs": 1.772
+    },
+    {
+      "name": "main:betterconduitplacement",
+      "calls": 1,
+      "inclusiveMs": 2.741,
+      "exclusiveMs": 2.002
+    },
+    {
+      "name": "main:mineralchance",
+      "calls": 1,
+      "inclusiveMs": 2.713,
+      "exclusiveMs": 1.942
+    },
+    {
+      "name": "client:beautifiedchatclient",
+      "calls": 1,
+      "inclusiveMs": 2.686,
+      "exclusiveMs": 1.449
+    },
+    {
+      "name": "main:shulkerdropstwo",
+      "calls": 1,
+      "inclusiveMs": 2.675,
+      "exclusiveMs": 1.844
+    },
+    {
+      "name": "main:zombiehorsespawn",
+      "calls": 1,
+      "inclusiveMs": 2.616,
+      "exclusiveMs": 1.702
+    },
+    {
+      "name": "main:weakerspiderwebs",
+      "calls": 1,
+      "inclusiveMs": 2.612,
+      "exclusiveMs": 1.651
+    },
+    {
+      "name": "main:conduitspreventdrowned",
+      "calls": 1,
+      "inclusiveMs": 2.603,
+      "exclusiveMs": 1.615
+    },
+    {
+      "name": "main:boggedspawn",
+      "calls": 1,
+      "inclusiveMs": 2.594,
+      "exclusiveMs": 1.895
+    },
+    {
+      "name": "main:cyclepaintings",
+      "calls": 1,
+      "inclusiveMs": 2.565,
+      "exclusiveMs": 1.849
+    },
+    {
+      "name": "main:bouncierbeds",
+      "calls": 1,
+      "inclusiveMs": 2.538,
+      "exclusiveMs": 1.924
+    },
+    {
+      "name": "main:bottleyourxp",
+      "calls": 1,
+      "inclusiveMs": 2.522,
+      "exclusiveMs": 1.723
+    },
+    {
+      "name": "main:followersteleporttoo",
+      "calls": 1,
+      "inclusiveMs": 2.521,
+      "exclusiveMs": 1.761
+    },
+    {
+      "name": "main:spidersproducewebs",
+      "calls": 1,
+      "inclusiveMs": 2.485,
+      "exclusiveMs": 1.839
+    },
+    {
+      "name": "main:strayspawn",
+      "calls": 1,
+      "inclusiveMs": 2.452,
+      "exclusiveMs": 1.503
+    },
+    {
+      "name": "main:betterspawnercontrol",
+      "calls": 1,
+      "inclusiveMs": 2.446,
+      "exclusiveMs": 1.515
+    },
+    {
+      "name": "main:infinitetrading",
+      "calls": 1,
+      "inclusiveMs": 2.413,
+      "exclusiveMs": 1.662
+    },
+    {
+      "name": "main:firstjoinmessage",
+      "calls": 1,
+      "inclusiveMs": 2.394,
+      "exclusiveMs": 1.78
+    },
+    {
+      "name": "client:fabric-data-attachment-api-v1",
+      "calls": 1,
+      "inclusiveMs": 2.389,
+      "exclusiveMs": 1.603
+    },
+    {
+      "name": "client:omegamute",
+      "calls": 1,
+      "inclusiveMs": 2.36,
+      "exclusiveMs": 2.056
+    },
+    {
+      "name": "main:naturallychargedcreepers",
+      "calls": 1,
+      "inclusiveMs": 2.357,
+      "exclusiveMs": 1.518
+    },
+    {
+      "name": "main:passiveshield",
+      "calls": 1,
+      "inclusiveMs": 2.333,
+      "exclusiveMs": 1.325
+    },
+    {
+      "name": "main:smallernetherportals",
+      "calls": 1,
+      "inclusiveMs": 2.32,
+      "exclusiveMs": 1.381
+    },
+    {
+      "name": "main:nutritiousmilk",
+      "calls": 1,
+      "inclusiveMs": 2.254,
+      "exclusiveMs": 1.578
+    },
+    {
+      "name": "main:nametagtweaks",
+      "calls": 1,
+      "inclusiveMs": 2.24,
+      "exclusiveMs": 1.587
+    },
+    {
+      "name": "main:randomsheepcolours",
+      "calls": 1,
+      "inclusiveMs": 2.24,
+      "exclusiveMs": 1.503
+    },
+    {
+      "name": "main:breezespawn",
+      "calls": 1,
+      "inclusiveMs": 2.236,
+      "exclusiveMs": 1.385
+    },
+    {
+      "name": "main:endportalrecipe",
+      "calls": 1,
+      "inclusiveMs": 2.232,
+      "exclusiveMs": 1.271
+    },
+    {
+      "name": "main:compacthelpcommand",
+      "calls": 1,
+      "inclusiveMs": 2.218,
+      "exclusiveMs": 1.629
+    },
+    {
+      "name": "main:guiclock",
+      "calls": 1,
+      "inclusiveMs": 2.202,
+      "exclusiveMs": 1.245
+    },
+    {
+      "name": "main:zombievillagersfromspawner",
+      "calls": 1,
+      "inclusiveMs": 2.144,
+      "exclusiveMs": 1.264
+    },
+    {
+      "name": "main:fabric-events-interaction-v0",
+      "calls": 1,
+      "inclusiveMs": 2.127,
+      "exclusiveMs": 1.908
+    },
+    {
+      "name": "main:extendedbonemeal",
+      "calls": 1,
+      "inclusiveMs": 2.083,
+      "exclusiveMs": 1.335
+    },
+    {
+      "name": "main:randomshulkercolours",
+      "calls": 1,
+      "inclusiveMs": 2.079,
+      "exclusiveMs": 1.365
+    },
+    {
+      "name": "main:scaffoldingdropsnearby",
+      "calls": 1,
+      "inclusiveMs": 2.072,
+      "exclusiveMs": 1.048
+    },
+    {
+      "name": "main:cavespiderspawn",
+      "calls": 1,
+      "inclusiveMs": 2.063,
+      "exclusiveMs": 1.415
+    },
+    {
+      "name": "main:easyelevators",
+      "calls": 1,
+      "inclusiveMs": 2.062,
+      "exclusiveMs": 1.502
+    },
+    {
+      "name": "main:wooltweaks",
+      "calls": 1,
+      "inclusiveMs": 2.052,
+      "exclusiveMs": 1.148
+    },
+    {
+      "name": "main:edibles",
+      "calls": 1,
+      "inclusiveMs": 2.05,
+      "exclusiveMs": 1.421
+    },
+    {
+      "name": "main:guicompass",
+      "calls": 1,
+      "inclusiveMs": 2.045,
+      "exclusiveMs": 1.295
+    },
+    {
+      "name": "main:fabric-screen-handler-api-v1",
+      "calls": 1,
+      "inclusiveMs": 2.036,
+      "exclusiveMs": 1.647
+    },
+    {
+      "name": "main:kelpfertilizer",
+      "calls": 1,
+      "inclusiveMs": 2.011,
+      "exclusiveMs": 1.024
+    },
+    {
+      "name": "main:mooshroomtweaks",
+      "calls": 1,
+      "inclusiveMs": 1.998,
+      "exclusiveMs": 1.178
+    },
+    {
+      "name": "main:extractpoison",
+      "calls": 1,
+      "inclusiveMs": 1.996,
+      "exclusiveMs": 1.46
+    },
+    {
+      "name": "main:anvilrestoration",
+      "calls": 1,
+      "inclusiveMs": 1.987,
+      "exclusiveMs": 1.389
+    },
+    {
+      "name": "main:deathbackup",
+      "calls": 1,
+      "inclusiveMs": 1.982,
+      "exclusiveMs": 1.314
+    },
+    {
+      "name": "client:fabric-lifecycle-events-v1",
+      "calls": 1,
+      "inclusiveMs": 1.978,
+      "exclusiveMs": 1.502
+    },
+    {
+      "name": "main:quickrightclick",
+      "calls": 1,
+      "inclusiveMs": 1.947,
+      "exclusiveMs": 1.333
+    },
+    {
+      "name": "main:grindstonesharpertools",
+      "calls": 1,
+      "inclusiveMs": 1.942,
+      "exclusiveMs": 1.323
+    },
+    {
+      "name": "main:huskspawn",
+      "calls": 1,
+      "inclusiveMs": 1.896,
+      "exclusiveMs": 1.223
+    },
+    {
+      "name": "main:stackrefill",
+      "calls": 1,
+      "inclusiveMs": 1.886,
+      "exclusiveMs": 1.043
+    },
+    {
+      "name": "main:mooshroomspawn",
+      "calls": 1,
+      "inclusiveMs": 1.877,
+      "exclusiveMs": 1.135
+    },
+    {
+      "name": "main:configurabledespawntimer",
+      "calls": 1,
+      "inclusiveMs": 1.869,
+      "exclusiveMs": 1.353
+    },
+    {
+      "name": "main:improvedsignediting",
+      "calls": 1,
+      "inclusiveMs": 1.854,
+      "exclusiveMs": 1.306
+    },
+    {
+      "name": "main:naturalcharcoal",
+      "calls": 1,
+      "inclusiveMs": 1.852,
+      "exclusiveMs": 1.201
+    },
+    {
+      "name": "main:beautifiedchatclient",
+      "calls": 1,
+      "inclusiveMs": 1.835,
+      "exclusiveMs": 1.245
+    },
+    {
+      "name": "main:bottledair",
+      "calls": 1,
+      "inclusiveMs": 1.834,
+      "exclusiveMs": 1.382
+    },
+    {
+      "name": "main:inventorymending",
+      "calls": 1,
+      "inclusiveMs": 1.832,
+      "exclusiveMs": 1.12
+    },
+    {
+      "name": "main:transcendingtrident",
+      "calls": 1,
+      "inclusiveMs": 1.806,
+      "exclusiveMs": 1.598
+    },
+    {
+      "name": "main:enchantingcommands",
+      "calls": 1,
+      "inclusiveMs": 1.799,
+      "exclusiveMs": 1.135
+    },
+    {
+      "name": "main:fishontheline",
+      "calls": 1,
+      "inclusiveMs": 1.797,
+      "exclusiveMs": 1.133
+    },
+    {
+      "name": "main:handoveryouritems",
+      "calls": 1,
+      "inclusiveMs": 1.795,
+      "exclusiveMs": 1.27
+    },
+    {
+      "name": "main:giantspawn",
+      "calls": 1,
+      "inclusiveMs": 1.75,
+      "exclusiveMs": 1.345
+    },
+    {
+      "name": "main:betterbeaconplacement",
+      "calls": 1,
+      "inclusiveMs": 1.732,
+      "exclusiveMs": 1.346
+    },
+    {
+      "name": "main:dismountentity",
+      "calls": 1,
+      "inclusiveMs": 1.722,
+      "exclusiveMs": 1.193
+    },
+    {
+      "name": "main:currentgamemusictrack",
+      "calls": 1,
+      "inclusiveMs": 1.718,
+      "exclusiveMs": 1.138
+    },
+    {
+      "name": "main:enchantmentlevelcapindicator",
+      "calls": 1,
+      "inclusiveMs": 1.698,
+      "exclusiveMs": 1.476
+    },
+    {
+      "name": "client:starterkit",
+      "calls": 1,
+      "inclusiveMs": 1.682,
+      "exclusiveMs": 1.507
+    },
+    {
+      "name": "main:quickpaths",
+      "calls": 1,
+      "inclusiveMs": 1.663,
+      "exclusiveMs": 0.904
+    },
+    {
+      "name": "main:keepmysoiltilled",
+      "calls": 1,
+      "inclusiveMs": 1.625,
+      "exclusiveMs": 0.824
+    },
+    {
+      "name": "main:moveboats",
+      "calls": 1,
+      "inclusiveMs": 1.615,
+      "exclusiveMs": 0.978
+    },
+    {
+      "name": "client:fabric-renderer-api-v1",
+      "calls": 1,
+      "inclusiveMs": 1.612,
+      "exclusiveMs": 1.35
+    },
+    {
+      "name": "main:realisticbees",
+      "calls": 1,
+      "inclusiveMs": 1.593,
+      "exclusiveMs": 1.264
+    },
+    {
+      "name": "main:morezombievillagers",
+      "calls": 1,
+      "inclusiveMs": 1.544,
+      "exclusiveMs": 0.901
+    },
+    {
+      "name": "main:fabric-registry-sync-v0",
+      "calls": 1,
+      "inclusiveMs": 1.521,
+      "exclusiveMs": 1.207
+    },
+    {
+      "name": "main:randombonemealflowers",
+      "calls": 1,
+      "inclusiveMs": 1.504,
+      "exclusiveMs": 0.867
+    },
+    {
+      "name": "main:softerhaybales",
+      "calls": 1,
+      "inclusiveMs": 1.498,
+      "exclusiveMs": 0.819
+    },
+    {
+      "name": "main:cryingghasts",
+      "calls": 1,
+      "inclusiveMs": 1.489,
+      "exclusiveMs": 1.084
+    },
+    {
+      "name": "main:fallthroughslime",
+      "calls": 1,
+      "inclusiveMs": 1.478,
+      "exclusiveMs": 0.728
+    },
+    {
+      "name": "main:moveminecarts",
+      "calls": 1,
+      "inclusiveMs": 1.474,
+      "exclusiveMs": 0.775
+    },
+    {
+      "name": "client:areas",
+      "calls": 1,
+      "inclusiveMs": 1.423,
+      "exclusiveMs": 0.978
+    },
+    {
+      "name": "main:rainbegoneritual",
+      "calls": 1,
+      "inclusiveMs": 1.423,
+      "exclusiveMs": 0.831
+    },
+    {
+      "name": "client:fabric-screen-handler-api-v1",
+      "calls": 1,
+      "inclusiveMs": 1.414,
+      "exclusiveMs": 1.241
+    },
+    {
+      "name": "main:milkallthemobs",
+      "calls": 1,
+      "inclusiveMs": 1.35,
+      "exclusiveMs": 0.76
+    },
+    {
+      "name": "main:thornybushprotection",
+      "calls": 1,
+      "inclusiveMs": 1.34,
+      "exclusiveMs": 1.139
+    },
+    {
+      "name": "main:inventorytotem",
+      "calls": 1,
+      "inclusiveMs": 1.329,
+      "exclusiveMs": 0.722
+    },
+    {
+      "name": "main:guieffecttimer",
+      "calls": 1,
+      "inclusiveMs": 1.328,
+      "exclusiveMs": 0.961
+    },
+    {
+      "name": "client:hidehands",
+      "calls": 1,
+      "inclusiveMs": 1.313,
+      "exclusiveMs": 1.027
+    },
+    {
+      "name": "main:fabric-api-lookup-api-v1",
+      "calls": 1,
+      "inclusiveMs": 1.312,
+      "exclusiveMs": 0.935
+    },
+    {
+      "name": "main:dragondropselytra",
+      "calls": 1,
+      "inclusiveMs": 1.239,
+      "exclusiveMs": 0.64
+    },
+    {
+      "name": "main:grassseeds",
+      "calls": 1,
+      "inclusiveMs": 1.206,
+      "exclusiveMs": 0.628
+    },
+    {
+      "name": "main:tntbreaksbedrock",
+      "calls": 1,
+      "inclusiveMs": 1.19,
+      "exclusiveMs": 0.603
+    },
+    {
+      "name": "main:easyelytratakeoff",
+      "calls": 1,
+      "inclusiveMs": 1.186,
+      "exclusiveMs": 0.639
+    },
+    {
+      "name": "main:randomvillagenames",
+      "calls": 1,
+      "inclusiveMs": 1.186,
+      "exclusiveMs": 0.715
+    },
+    {
+      "name": "main:wheredididie",
+      "calls": 1,
+      "inclusiveMs": 1.093,
+      "exclusiveMs": 0.925
+    },
+    {
+      "name": "main:furnacerecycle",
+      "calls": 1,
+      "inclusiveMs": 1.09,
+      "exclusiveMs": 0.374
+    },
+    {
+      "name": "main:passiveendermen",
+      "calls": 1,
+      "inclusiveMs": 1.07,
+      "exclusiveMs": 0.873
+    },
+    {
+      "name": "main:surfacemushrooms",
+      "calls": 1,
+      "inclusiveMs": 1.06,
+      "exclusiveMs": 0.713
+    },
+    {
+      "name": "client:oreharvester",
+      "calls": 1,
+      "inclusiveMs": 1.03,
+      "exclusiveMs": 0.792
+    },
+    {
+      "name": "client:fabric-registry-sync-v0",
+      "calls": 1,
+      "inclusiveMs": 1.029,
+      "exclusiveMs": 0.892
+    },
+    {
+      "name": "main:zombieproofdoors",
+      "calls": 1,
+      "inclusiveMs": 1.026,
+      "exclusiveMs": 0.59
+    },
+    {
+      "name": "client:enchantmentlevelcapindicator",
+      "calls": 1,
+      "inclusiveMs": 1.025,
+      "exclusiveMs": 0.155
+    },
+    {
+      "name": "main:chorusfruitdropsnearby",
+      "calls": 1,
+      "inclusiveMs": 0.98,
+      "exclusiveMs": 0.639
+    },
+    {
+      "name": "main:omegamute",
+      "calls": 1,
+      "inclusiveMs": 0.974,
+      "exclusiveMs": 0.405
+    },
+    {
+      "name": "client:vanillazoom",
+      "calls": 1,
+      "inclusiveMs": 0.967,
+      "exclusiveMs": 0.627
+    },
+    {
+      "name": "client:collective",
+      "calls": 1,
+      "inclusiveMs": 0.965,
+      "exclusiveMs": 0.803
+    },
+    {
+      "name": "main:paperbooks",
+      "calls": 1,
+      "inclusiveMs": 0.928,
+      "exclusiveMs": 0.539
+    },
+    {
+      "name": "main:superflatworldnoslimes",
+      "calls": 1,
+      "inclusiveMs": 0.926,
+      "exclusiveMs": 0.556
+    },
+    {
+      "name": "main:grabbymobs",
+      "calls": 1,
+      "inclusiveMs": 0.924,
+      "exclusiveMs": 0.517
+    },
+    {
+      "name": "main:overworldpiglins",
+      "calls": 1,
+      "inclusiveMs": 0.917,
+      "exclusiveMs": 0.697
+    },
+    {
+      "name": "main:fabric-convention-tags-v2",
+      "calls": 1,
+      "inclusiveMs": 0.901,
+      "exclusiveMs": 0.734
+    },
+    {
+      "name": "main:globalnarrationtoggle",
+      "calls": 1,
+      "inclusiveMs": 0.874,
+      "exclusiveMs": 0.526
+    },
+    {
+      "name": "main:stickyenchantinglapis",
+      "calls": 1,
+      "inclusiveMs": 0.844,
+      "exclusiveMs": 0.625
+    },
+    {
+      "name": "main:persistentinventorysearch",
+      "calls": 1,
+      "inclusiveMs": 0.76,
+      "exclusiveMs": 0.408
+    },
+    {
+      "name": "main:alwaysawitherskull",
+      "calls": 1,
+      "inclusiveMs": 0.742,
+      "exclusiveMs": 0.413
+    },
+    {
+      "name": "main:vanillazoom",
+      "calls": 1,
+      "inclusiveMs": 0.725,
+      "exclusiveMs": 0.326
+    },
+    {
+      "name": "main:cryingportals",
+      "calls": 1,
+      "inclusiveMs": 0.649,
+      "exclusiveMs": 0.367
+    },
+    {
+      "name": "main:undergroundbeacons",
+      "calls": 1,
+      "inclusiveMs": 0.626,
+      "exclusiveMs": 0.409
+    },
+    {
+      "name": "client:stackrefill",
+      "calls": 1,
+      "inclusiveMs": 0.566,
+      "exclusiveMs": 0.504
+    },
+    {
+      "name": "main:fastercrouching",
+      "calls": 1,
+      "inclusiveMs": 0.512,
+      "exclusiveMs": 0.394
+    },
+    {
+      "name": "main:noanimaltemptdelay",
+      "calls": 1,
+      "inclusiveMs": 0.512,
+      "exclusiveMs": 0.357
+    },
+    {
+      "name": "main:fabric-particles-v1",
+      "calls": 1,
+      "inclusiveMs": 0.511,
+      "exclusiveMs": 0.318
+    },
+    {
+      "name": "main:whatdurability",
+      "calls": 1,
+      "inclusiveMs": 0.495,
+      "exclusiveMs": 0.35
+    },
+    {
+      "name": "main:nofeathertrample",
+      "calls": 1,
+      "inclusiveMs": 0.457,
+      "exclusiveMs": 0.315
+    },
+    {
+      "name": "client:improvedsignediting",
+      "calls": 1,
+      "inclusiveMs": 0.431,
+      "exclusiveMs": 0.343
+    },
+    {
+      "name": "client:pumpkillagersquest",
+      "calls": 1,
+      "inclusiveMs": 0.431,
+      "exclusiveMs": 0.347
+    },
+    {
+      "name": "main:underwaterenchanting",
+      "calls": 1,
+      "inclusiveMs": 0.388,
+      "exclusiveMs": 0.279
+    },
+    {
+      "name": "main:villagebellrecipe",
+      "calls": 1,
+      "inclusiveMs": 0.387,
+      "exclusiveMs": 0.233
+    },
+    {
+      "name": "client:fabric-particles-v1",
+      "calls": 1,
+      "inclusiveMs": 0.383,
+      "exclusiveMs": 0.307
+    },
+    {
+      "name": "client:passiveshield",
+      "calls": 1,
+      "inclusiveMs": 0.369,
+      "exclusiveMs": 0.279
+    },
+    {
+      "name": "main:biggerspongeabsorptionradius",
+      "calls": 1,
+      "inclusiveMs": 0.362,
+      "exclusiveMs": 0.272
+    },
+    {
+      "name": "client:fabric-recipe-api-v1",
+      "calls": 1,
+      "inclusiveMs": 0.36,
+      "exclusiveMs": 0.289
+    },
+    {
+      "name": "client:currentgamemusictrack",
+      "calls": 1,
+      "inclusiveMs": 0.352,
+      "exclusiveMs": 0.282
+    },
+    {
+      "name": "client:treeharvester",
+      "calls": 1,
+      "inclusiveMs": 0.349,
+      "exclusiveMs": 0.274
+    },
+    {
+      "name": "client:naturalcharcoal",
+      "calls": 1,
+      "inclusiveMs": 0.252,
+      "exclusiveMs": 0.163
+    },
+    {
+      "name": "client:guiclock",
+      "calls": 1,
+      "inclusiveMs": 0.239,
+      "exclusiveMs": 0.149
+    },
+    {
+      "name": "client:stickyenchantinglapis",
+      "calls": 1,
+      "inclusiveMs": 0.232,
+      "exclusiveMs": 0.152
+    },
+    {
+      "name": "client:wanderingtradermayleave",
+      "calls": 1,
+      "inclusiveMs": 0.214,
+      "exclusiveMs": 0.138
+    },
+    {
+      "name": "client:guieffecttimer",
+      "calls": 1,
+      "inclusiveMs": 0.209,
+      "exclusiveMs": 0.089
+    },
+    {
+      "name": "client:inventorymending",
+      "calls": 1,
+      "inclusiveMs": 0.19,
+      "exclusiveMs": 0.119
+    },
+    {
+      "name": "client:silkiertouch",
+      "calls": 1,
+      "inclusiveMs": 0.139,
+      "exclusiveMs": 0.077
+    },
+    {
+      "name": "client:wheredididie",
+      "calls": 1,
+      "inclusiveMs": 0.137,
+      "exclusiveMs": 0.079
+    },
+    {
+      "name": "client:guicompass",
+      "calls": 1,
+      "inclusiveMs": 0.136,
+      "exclusiveMs": 0.08
+    },
+    {
+      "name": "client:undergroundbeacons",
+      "calls": 1,
+      "inclusiveMs": 0.124,
+      "exclusiveMs": 0.073
+    }
+  ],
+  "slowMixinCallsByClass": [
+    {
+      "name": "net.minecraft.client.main.Main",
+      "calls": 1,
+      "inclusiveMs": 494.721,
+      "exclusiveMs": 456.791
+    },
+    {
+      "name": "net.minecraft.class_636",
+      "calls": 1,
+      "inclusiveMs": 125.884,
+      "exclusiveMs": 125.884
+    },
+    {
+      "name": "net.minecraft.class_1309",
+      "calls": 1,
+      "inclusiveMs": 113.887,
+      "exclusiveMs": 113.887
+    },
+    {
+      "name": "net.minecraft.class_2370",
+      "calls": 1,
+      "inclusiveMs": 106.732,
+      "exclusiveMs": 105.286
+    },
+    {
+      "name": "net.minecraft.class_1297",
+      "calls": 1,
+      "inclusiveMs": 52.499,
+      "exclusiveMs": 49.968
+    },
+    {
+      "name": "com.mojang.datafixers.types.templates.TaggedChoice",
+      "calls": 1,
+      "inclusiveMs": 46.32,
+      "exclusiveMs": 44.704
+    },
+    {
+      "name": "net.minecraft.class_1657",
+      "calls": 1,
+      "inclusiveMs": 42.963,
+      "exclusiveMs": 42.963
+    },
+    {
+      "name": "net.minecraft.class_1092",
+      "calls": 1,
+      "inclusiveMs": 42.103,
+      "exclusiveMs": 42.103
+    },
+    {
+      "name": "net.minecraft.class_775",
+      "calls": 1,
+      "inclusiveMs": 38.648,
+      "exclusiveMs": 38.648
+    },
+    {
+      "name": "net.minecraft.server.MinecraftServer",
+      "calls": 1,
+      "inclusiveMs": 37.986,
+      "exclusiveMs": 37.986
+    },
+    {
+      "name": "net.minecraft.class_8886",
+      "calls": 1,
+      "inclusiveMs": 35.73,
+      "exclusiveMs": 35.73
+    },
+    {
+      "name": "net.minecraft.class_1799",
+      "calls": 1,
+      "inclusiveMs": 35.605,
+      "exclusiveMs": 32.992
+    },
+    {
+      "name": "net.minecraft.class_315$3",
+      "calls": 1,
+      "inclusiveMs": 33.933,
+      "exclusiveMs": 33.933
+    },
+    {
+      "name": "net.minecraft.class_4760",
+      "calls": 1,
+      "inclusiveMs": 32.726,
+      "exclusiveMs": 32.726
+    },
+    {
+      "name": "net.minecraft.class_7594",
+      "calls": 1,
+      "inclusiveMs": 31.749,
+      "exclusiveMs": 31.749
+    },
+    {
+      "name": "net.minecraft.class_1646",
+      "calls": 1,
+      "inclusiveMs": 30.359,
+      "exclusiveMs": 30.359
+    },
+    {
+      "name": "net.minecraft.class_3830",
+      "calls": 1,
+      "inclusiveMs": 28.862,
+      "exclusiveMs": 28.862
+    },
+    {
+      "name": "net.minecraft.class_3222",
+      "calls": 1,
+      "inclusiveMs": 27.567,
+      "exclusiveMs": 27.434
+    },
+    {
+      "name": "net.minecraft.class_52",
+      "calls": 1,
+      "inclusiveMs": 27.563,
+      "exclusiveMs": 26.333
+    },
+    {
+      "name": "net.minecraft.class_2791",
+      "calls": 1,
+      "inclusiveMs": 26.714,
+      "exclusiveMs": 26.714
+    },
+    {
+      "name": "net.minecraft.class_1140",
+      "calls": 1,
+      "inclusiveMs": 26.677,
+      "exclusiveMs": 26.677
+    },
+    {
+      "name": "net.minecraft.class_1142",
+      "calls": 1,
+      "inclusiveMs": 25.997,
+      "exclusiveMs": 25.997
+    },
+    {
+      "name": "net.minecraft.class_1747",
+      "calls": 1,
+      "inclusiveMs": 25.627,
+      "exclusiveMs": 25.627
+    },
+    {
+      "name": "net.minecraft.class_1966",
+      "calls": 1,
+      "inclusiveMs": 25.249,
+      "exclusiveMs": 25.249
+    },
+    {
+      "name": "net.minecraft.class_310",
+      "calls": 1,
+      "inclusiveMs": 24.147,
+      "exclusiveMs": 24.147
+    },
+    {
+      "name": "net.minecraft.class_340",
+      "calls": 1,
+      "inclusiveMs": 22.32,
+      "exclusiveMs": 22.32
+    },
+    {
+      "name": "net.minecraft.class_634",
+      "calls": 1,
+      "inclusiveMs": 22.197,
+      "exclusiveMs": 22.197
+    },
+    {
+      "name": "net.minecraft.class_3218",
+      "calls": 1,
+      "inclusiveMs": 22.106,
+      "exclusiveMs": 22.106
+    },
+    {
+      "name": "net.minecraft.class_156",
+      "calls": 1,
+      "inclusiveMs": 21.098,
+      "exclusiveMs": 21.098
+    },
+    {
+      "name": "net.minecraft.class_6396",
+      "calls": 1,
+      "inclusiveMs": 20.982,
+      "exclusiveMs": 20.982
+    }
+  ],
+  "samplesOutsideProbes": {
+    "clientSamplesOutsideProbes": 417,
+    "states": {
+      "RUNNABLE": 416,
+      "BLOCKED": 1
+    },
+    "workerSamplesSeparate": 41,
+    "selectedOverlappingFrameHits": {
+      "Bootstrap.initialize": {
+        "intermediary": "net.minecraft.class_2966#method_12851",
+        "count": 206
+      },
+      "Blocks.<clinit>": {
+        "intermediary": "net.minecraft.class_2246#_clinit_",
+        "count": 157
+      },
+      "AbstractBlockState.initShapeCache": {
+        "intermediary": "net.minecraft.class_4970$class_4971#method_26200",
+        "count": 81
+      },
+      "Registries.init": {
+        "intermediary": "net.minecraft.class_7923#method_47487",
+        "count": 38
+      },
+      "MinecraftClient.<init>": {
+        "intermediary": "net.minecraft.class_310#_init_",
+        "count": 88
+      },
+      "MinecraftClient.run": {
+        "intermediary": "net.minecraft.class_310#method_1514",
+        "count": 36
+      },
+      "Schemas.<clinit>": {
+        "intermediary": "net.minecraft.class_3551#_clinit_",
+        "count": 23
+      },
+      "CrashReport.initCrashReport": {
+        "intermediary": "net.minecraft.class_128#method_24305",
+        "count": 23
+      }
+    },
+    "nameMapping": "Yarn 1.21.8+build.1"
+  },
+  "overlappingGc": {
+    "pauses": 109,
+    "totalMs": 314.124,
+    "longestMs": 9.516
+  },
+  "run": {
+    "abi": "x86_64",
+    "profiledRuns": 1,
+    "buildBase": "7535070",
+    "host": "6654ec8",
+    "pack": "The Vanilla Experience 7.28",
+    "mc": "1.21.8",
+    "java": "21.0.13.1",
+    "fabricLoader": "0.16.14",
+    "memoryMiB": 2048,
+    "vCPU": 6,
+    "heapMiB": 1024,
+    "renderer": "GL4ES",
+    "viewport": "1920x1080",
+    "options": [
+      "enableVsync:false",
+      "guiScale:0",
+      "maxFps:260",
+      "renderDistance:6",
+      "simulationDistance:5"
+    ],
+    "topLevelJars": 152,
+    "reportedMods": 200,
+    "initialState": "Local runtime, game, mods, configuration and original save preinstalled. No remapped jars. Diagnostic agent enabled with GC logging.",
+    "homeBeforeTapMs": 4110,
+    "warmMs": 516,
+    "preflightMs": 22,
+    "fromTapMs": {
+      "configured": 848,
+      "loader": 8023,
+      "mods": 8172,
+      "atlas": 19873,
+      "title": 23160,
+      "singleTap": 23580,
+      "worldTap": 24710,
+      "entered": 28993,
+      "playing": 30073
+    },
+    "firstBridgeCallMs": 18241.046,
+    "resourceReloadLogMs": 17482,
+    "integratedServerLogMs": 26465,
+    "verifiedHudAndSave": true,
+    "sha256": {
+      "apk": "72f3dec6ba32cea00e41ec8a471f6f6882ff474c0b40e6d41ab0b939ed48270e",
+      "coreAar": "18788c0bfe1ff5cc2279fa5f8a2e97107205ba569a35e2e66103368cce208a0f",
+      "agent": "55c6c8ac5b73c94178bbdd8ec46cadb2a984ec5be77c4aeb5d5c9d7980d21823",
+      "trace": "e6e7627fc5baacd65b0f81d08b940290f56c1aa3859741a2cc2babd14b577e3b",
+      "gc": "1b10800587ae8d48c2f6330df496d8a5e5cd8bf4c8b380c1ffc0a3ce4dca4f11",
+      "mods": "59bbadf0fbafdd8d275a1dc54ccbc1b1e038346b112bcb4e862ce02891c34a20",
+      "profileWithDiagnostics": "b543072b4e10a0c3718965fec5d862bba7a47f7a19d6df0c7321a908ad1ef35b"
+    }
+  },
+  "notes": [
+    "Client-exclusive categories partition the window. GC and worker times overlap these numbers.",
+    "Rows group calls by entry key and mod ID. A class name is the Mixin target, not the mod responsible.",
+    "Frame hits may overlap. Counts are sampled outside directly timed spans. No time extrapolation to other devices or to a normal launch."
+  ]
+}

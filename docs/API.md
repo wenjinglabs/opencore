@@ -517,6 +517,9 @@ verified repair of their base files.
     verbose = false)` uses the `BALANCED` profile. A null `parallelism` picks a
     CPU-aware value, `0` disables tuning and `1..64` sets
     `ForkJoinPool.commonPool` explicitly.
+    For startup profiling, add `-Dopencore.startup.profile=true` to
+    `LaunchConfig.jvmArgs` for one diagnostic session and read the
+    [local startup trace](#startup-profiler) after the session.
     With this agent, hosts can opt in to local heap observations by adding
     `-Dopencore.optimizer.memory=true` to `jvmArgs` (off by default). At most
     once per ten seconds, after a collection, the agent writes
@@ -604,6 +607,65 @@ Optional `:opencore-controls` artifact (hosts can use it independently of
   deprecated forwarding alias in `:opencore-compose` for 1.x; new code should
   import `io.opencore.controls.GameControlsOverlay` and depend on
   `io.opencore:opencore-controls`.
+
+## Startup profiler
+
+The bundled optimizer Java agent records a local trace only when requested.
+Enable this for a single launch. Do not distribute profiles without reviewing
+mod IDs, class names and method names. The trace does not capture method
+arguments, account data or game files.
+
+```kotlin
+val diagnostic = config.copy(
+    optimizer = config.optimizer ?: OptimizerConfig(),
+    jvmArgs = config.jvmArgs + "-Dopencore.startup.profile=true",
+)
+val handle = core.launch(diagnostic)
+val trace = context.filesDir.resolve("opencore/optimizer/startup-profile.tsv")
+```
+
+On the verified x86_64 stack (Java 21, Fabric Loader 0.16.14, Minecraft
+1.21.8), keep the OpenBridge game adapter enabled. Probes time the remapping,
+discovery and resolution steps, loader setup, each entry point's creation and
+execution, pre-Mixin class byte retrieval and Mixin transformations. They
+target specific loader and bridge calls through Java Instrumentation. The
+game classes are left unchanged by the profiler. Fabric supplies ASM on the
+system class path. No ASM implementation is bundled. Other loader versions
+may have different call sites. Missing ASM falls back to sampling.
+
+The daemon samples the client thread roughly every 12 ms. Every tenth tick
+it also takes a snapshot of up to six runnable game workers. Acquisition may
+stall threads, so use a separate uninstrumented run for performance claims.
+The agent replaces the previous trace on the next profiled run. It publishes
+the complete file by atomic rename about five seconds after the first bridge
+report, or after 90 seconds without a report. A process killed earlier may
+leave no report. With profiling disabled a previous file can still exist.
+
+Copy the TSV from app-private storage and run the following offline.
+
+```sh
+python scripts/startup_profile.py startup-profile.tsv -o summary.json
+```
+
+`oc-startup-v1` stores monotonic nanoseconds. The header contains agent start,
+client thread ID, first report (0 if missing), stop reason and missed probes.
+Span rows contain thread ID, start, end, phase and label. Sample rows contain
+thread ID, timestamp, state and a semicolon-separated stack with the leaf first.
+Limits are 65,536 spans and 4,096 samples. Inspect `stop`, `missed` and
+`window` before comparing results. The default analysis window runs from the
+end of Fabric's mod list log to the first OpenBridge report. Without those
+markers the tool labels the fallback boundaries explicitly.
+
+`exclusiveClientMs` assigns each instant to its innermost timed call on the
+client thread, or to `unprobed`. A mod's exclusive duration can still include
+work without its own probe. Rankings include nested durations separately.
+Worker time and GC pauses may overlap the client. Stack counts are samples,
+and several frames may appear in a single sample. To include GC pauses on
+the tested HotSpot runtime, pass an additional JVM argument
+`-Xlog:gc,safepoint:file=<absolute-writable-file>:timenanos,uptimenanos`
+and give the downloaded file to the script with `--gc`.
+
+[Measured startup profile and methodology](benchmarks/startup-profile.md)
 
 ## Game feedback and adaptive rendering
 

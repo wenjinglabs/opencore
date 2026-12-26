@@ -11,7 +11,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
-[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.28%20MiB-success)](#性能与体积)
+[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.30%20MiB-success)](#性能与体积)
 [![Tests](https://img.shields.io/badge/tests-177%20passing-brightgreen)](#构建与测试)
 
 </div>
@@ -75,6 +75,7 @@ Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显�
 | **渲染器** | 支持 MobileGlues、Krypton GL4ES（NG-GL4ES 0.4.5）、ANGLE、Zink、Turnip，并按 `MobileGlues → GL4ES → ANGLE → Zink → Turnip` 自动回退。 |
 | **自定义渲染器** | `Renderer.Custom(id, metadata)` 与运行时 manifest 元数据可声明 OpenGL 库名、环境变量、支持的 ABI、Android API 范围与 LWJGL 版本范围；不兼容的包会在启动前被跳过。 |
 | **JVM 优化 Agent** | 可选的内置 `:opencore-optimizer` Java agent（`LaunchConfig.optimizer`），安全应用启动/渲染/线程池调优默认值——关闭 LWJGL 检查、AWT headless、按 CPU 调整 `ForkJoinPool` 并行度——且绝不覆盖宿主显式设置的 `-D` 属性。 |
+| **启动性能分析** | 可选的[启动分析器](docs/API.md#startup-profiler)分开记录 Fabric 入口、Mixin 转换和线程采样。[查看 152 模组的耗时分布](docs/benchmarks/startup-profile.md)。 |
 | **Native 运行时桥** | 洁净室 C11 实现：通过公开 JNI Invocation API 进程内启动 HotSpot（`dlopen libjvm.so → JNI_CreateJavaVM`）、隔离的 Forge/NeoForge processor 进程、EGL ES3 surface 桥、Android 标准 GLFW 3.4 C API 层（`libopencore_glfw.so`）、Minecraft 26.3+ 的洁净室 SDL3 兼容层（`libopencore_sdl.so`）、输入环形缓冲，以及 `NarratorLinux` → Android `TextToSpeech` 兼容层。 |
 | **游戏内调节** | [`GameControl`](docs/API.md#game-feedback-and-adaptive-rendering) 回传帧耗时、堆占用和策略回执，按负载调整后台区块重建、透明排序、环境特效与阴影。首版适配 x86_64、Minecraft 1.21.8、Fabric Loader 0.16.14。 |
 | **可选模块** | `:opencore-compose`（`MinecraftSurface`）、`:opencore-controls`（触控 + 输入法栏）、`:opencore-optimizer`（Java agent）、`:openbridge` + 动态 dex 模块（显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG）。 |
@@ -136,7 +137,7 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` 单架构测试 AAR（`x86_64`） | **2.28 MiB**（`2,393,017` 字节） |
+| `:opencore` 单架构测试 AAR（`x86_64`） | **2.30 MiB**（`2,409,519` 字节） |
 | `:opencore` Kotlin 壳 | **1,497** 行（预算 `< 1,500`） |
 | Rust 核心测试 | **177** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |

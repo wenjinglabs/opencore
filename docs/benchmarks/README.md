@@ -184,3 +184,7 @@ One launch per build, with the same save restored. The candidate reached local l
 **Interpretation**　Android memory pressure rose during the last pan. Level 2 reduced the shadow fade radius to 12 blocks and the ambient sample limit to 334. Host CPU load also changed. The game reported 10,916 staging list reuses and zero deferred rebuilds through the last pan. Mode confirmations for `OFF → RELIEF → AUTO` came after timing. The measured build counted 335 loop checks per reduced ambient tick. Only that diagnostic was divided by 335. The delivered build counts once per completed loop with unchanged budgets. The final adapter passed an offline eight-hook check and synthetic tests without another game run.
 
 [输入哈希、帧间隔、同步 PSS、策略回执与构建差异 / Evidence and build hashes](adaptive-x64.json)
+
+## 启动阶段分析 / Startup profiling
+
+[152 个模组的启动时间花在哪里](startup-profile.md) · [Client timings, entry point rankings and sample counts](startup-profile-x64.json)

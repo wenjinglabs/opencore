@@ -14,9 +14,8 @@ import java.lang.instrument.Instrumentation;
  *       other parallel game work (host-configurable, respects explicit properties)</li>
  * </ul>
  *
- * <p>The agent never overrides an existing {@code -D} system property and does
- * not transform game bytecode, so it is safe across vanilla, Fabric, Forge and
- * NeoForge installs.</p>
+ * <p>Default tuning never overrides explicit properties or transforms classes.
+ * The optional startup profiler instruments selected loader calls only.</p>
  */
 public final class OptimizerAgent {
     private OptimizerAgent() {
@@ -29,6 +28,11 @@ public final class OptimizerAgent {
             if (Boolean.getBoolean("opencore.optimizer.memory")) HeapReporter.start();
         } catch (RuntimeException | LinkageError ignored) {
             // Optional diagnostics must never prevent a game from starting.
+        }
+        try {
+            if (Boolean.getBoolean("opencore.startup.profile")) StartupProfile.start(instrumentation);
+        } catch (Exception | LinkageError ignored) {
+            System.err.println("[opencore-startup] profiler unavailable");
         }
         if (config.verbose) {
             System.err.println("[opencore-optimizer] " + summary);

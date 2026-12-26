@@ -30,5 +30,8 @@ tasks.jar {
 }
 
 dependencies {
+    // Fabric supplies ASM at runtime. Diagnostics degrade to sampling without it.
+    compileOnly("org.ow2.asm:asm:9.8")
+    testImplementation("org.ow2.asm:asm:9.8")
     testImplementation(libs.junit)
 }

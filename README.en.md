@@ -11,7 +11,7 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
-[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.28%20MiB-success)](#performance--size)
+[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.30%20MiB-success)](#performance--size)
 [![Tests](https://img.shields.io/badge/tests-177%20passing-brightgreen)](#build--test)
 
 </div>
@@ -75,6 +75,7 @@ Zalith reached its first frame fastest and used the least memory on its welcome 
 | **Renderers** | MobileGlues, Krypton GL4ES (NG-GL4ES 0.4.5), ANGLE, Zink and Turnip with automatic fallback (`MobileGlues → GL4ES → ANGLE → Zink → Turnip`). |
 | **Custom renderers** | `Renderer.Custom(id, metadata)` and runtime-manifest metadata declare the OpenGL library name, environment flags, supported ABIs, Android API range and LWJGL version range; incompatible packs are skipped before launch. |
 | **JVM optimizer** | Optional bundled `:opencore-optimizer` Java agent (`LaunchConfig.optimizer`) applies safe startup/render/thread-pool defaults — LWJGL checks off, headless AWT, CPU-aware `ForkJoinPool` parallelism — without overriding host `-D` properties. |
+| **Startup profiling** | The optional [startup profiler](docs/API.md#startup-profiler) times Fabric entry points and Mixin calls alongside sampled client stacks. [See the x86_64 results](docs/benchmarks/startup-profile-x64.json). |
 | **Native runtime bridge** | Clean-room C11: in-process HotSpot launch via the public JNI Invocation API (`dlopen libjvm.so → JNI_CreateJavaVM`), isolated Forge/NeoForge processor process, EGL ES3 surface bridge, standard GLFW 3.4 C API on Android (`libopencore_glfw.so`), clean-room SDL3 compatibility layer for Minecraft 26.3+ (`libopencore_sdl.so`), input ring buffer and `NarratorLinux` → Android `TextToSpeech` shim. |
 | **Adaptive rendering** | [`GameControl`](docs/API.md#game-feedback-and-adaptive-rendering) reports frame times, heap use and mode acknowledgements. The adapter adjusts background rebuilds, distant transparency sorting, ambient effects and shadows. First target is Minecraft 1.21.8 on Fabric Loader 0.16.14 and x86_64. |
 | **Optional modules** | `:opencore-compose` (`MinecraftSurface`), `:opencore-controls` (touch controls + IME bar), `:opencore-optimizer` (Java agent), `:openbridge` + dynamic dex modules (display, sensors, input/haptics, microphone, Camera2). |
@@ -136,7 +137,7 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` single-ABI test AAR (`x86_64`) | **2.28 MiB** (`2,393,017` bytes) |
+| `:opencore` single-ABI test AAR (`x86_64`) | **2.30 MiB** (`2,409,519` bytes) |
 | `:opencore` Kotlin shell | **1,497** lines (budget `< 1,500`) |
 | Rust core tests | **177** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
