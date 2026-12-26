@@ -1,5 +1,7 @@
 //! Launch plan preparation from installed instance metadata.
 
+mod memory;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -67,6 +69,27 @@ fn default_true() -> bool {
 /// automatically applying extracted Android runtime packs (JRE, LWJGL, renderer,
 /// OpenAL, SDL3, JNA, libjsound) when present under `<runtime_root>/extracted/`.
 pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, OrchestratorError> {
+    prepare(request, None)
+}
+
+/// Android can supply a BALANCED device snapshot alongside the usual request.
+/// Keep the public Rust request and callers without a snapshot unchanged.
+pub fn prepare_android_launch(json: &str) -> Result<LaunchPlan, OrchestratorError> {
+    #[derive(Deserialize)]
+    struct AndroidLaunch {
+        #[serde(flatten)]
+        request: LaunchPrepareRequest,
+        #[serde(rename = "balancedMemory")]
+        memory: Option<memory::DeviceMemory>,
+    }
+    let input: AndroidLaunch = serde_json::from_str(json)?;
+    prepare(&input.request, input.memory)
+}
+
+fn prepare(
+    request: &LaunchPrepareRequest,
+    memory: Option<memory::DeviceMemory>,
+) -> Result<LaunchPlan, OrchestratorError> {
     let root = Path::new(&request.root);
     let runtime_root = request
         .runtime_root
@@ -180,6 +203,9 @@ pub fn prepare_launch(request: &LaunchPrepareRequest) -> Result<LaunchPlan, Orch
                 )));
             }
         }
+    }
+    if let Some(memory) = memory.filter(|_| request.platform_abi.as_deref() == Some("x86_64")) {
+        memory.apply(&mut inputs, game_directory);
     }
     if let Some(overlay) = overlay {
         if let Some(bin_dir) = Path::new(&java_binary).parent() {

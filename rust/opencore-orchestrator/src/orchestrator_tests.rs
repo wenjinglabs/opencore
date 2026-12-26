@@ -279,6 +279,53 @@ fn remote_install_request(
 }
 
 #[tokio::test]
+async fn android_balanced_memory_follows_game_directory_and_preserves_other_launches() {
+    let server = MockServer::start().await;
+    build_version_fixture(&server);
+    let dir = TestDir::new();
+    let downloader = Downloader::with_default_config().unwrap();
+    let install = remote_install_request(&dir.0, &server, None);
+    resolve_and_install(&install, &downloader).await.unwrap();
+
+    let mut request = prepare_request(&dir.0);
+    request.platform_abi = Some("x86_64".into());
+    request.extra_jvm_args.push("-XX:+UseG1GC".into());
+    request.memory_mb = None;
+    let original = prepare_launch(&request).unwrap();
+    let android = |value: &serde_json::Value| prepare_android_launch(&value.to_string()).unwrap();
+    let mut json = serde_json::to_value(&request).unwrap();
+    assert_eq!(android(&json), original);
+    json["balancedMemory"] = serde_json::json!({
+        "totalMb": 8192, "availableMb": 5100, "thresholdMb": 256, "low": false, "processors": 6
+    });
+    let game = dir.0.join("alternate");
+    let mods = game.join("mods");
+    fs::create_dir_all(mods.join("nested.jar")).unwrap();
+    for n in 0..149 {
+        fs::write(mods.join(format!("{n}.jar")), []).unwrap();
+    }
+    fs::write(mods.join("disabled.jar.disabled"), []).unwrap();
+    fs::write(mods.join(".hidden.jar"), []).unwrap();
+    json["gameDirectory"] = serde_json::json!(&game);
+    assert!(android(&json).jvm_args.contains(&"-Xmx2048m".into()));
+    fs::write(mods.join("last.JAR"), []).unwrap();
+    assert!(android(&json).jvm_args.contains(&"-Xmx3072m".into()));
+    json["balancedMemory"]["availableMb"] = 1200.into();
+    let compact = android(&json);
+    for arg in [
+        "-Xmx1024m",
+        "-XX:InitialHeapSize=128m",
+        "-XX:MaxNewSize=48m",
+    ] {
+        assert!(compact.jvm_args.iter().any(|s| s == arg));
+    }
+    json["platformAbi"] = "arm64-v8a".into();
+    let arm = android(&json);
+    json["balancedMemory"] = serde_json::Value::Null;
+    assert_eq!(arm, android(&json));
+}
+
+#[tokio::test]
 async fn installs_vanilla_from_manifest_and_prepares_launch() {
     let server = MockServer::start().await;
     build_version_fixture(&server);

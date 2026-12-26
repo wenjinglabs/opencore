@@ -83,7 +83,7 @@ opencore-engine (façade) ◄── opencore-ffi
 | Core unit test suite (`cargo test`) | **< 3 s** | **`90` tests in `~0.2 s`** |
 | EGL frame pacing telemetry | opt-in timings, one relaxed counter per successful main swap | `OPENCORE_EGL_STATS=1` emits 300-frame avg/p95/min/max/FPS; use SurfaceFlinger to check presentation at 60 Hz and above |
 | Render resolution scale (`OPENCORE_RENDER_SCALE`) | opt-in `0.5..1.0` | `0.75` -> 810x1440 buffer on a 1080x1920 surface, matching viewport, 60 fps on emulator |
-| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,314` lines** |
+| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,487` lines** |
 | `:openbridge` Release AAR (`arm64-v8a`) | tiny host runtime, modules downloaded on demand | **`97,352` bytes** |
 | `:openbridge-api` agent/API jar | pure Java, no Android imports | **`40,901` bytes** |
 | First-party dynamic modules (`display` + `sensors` + `input` + `audio` + `camera`) | downloaded at runtime, not in APK | **`17,111` bytes total** |
@@ -98,7 +98,20 @@ reporting success. Existing staging, safe relative JRE symlinks and cache
 publication rules still apply. Other TAR.XZ calls with multiple workers keep
 their parallel reader. ZIP workers and adaptive download concurrency are
 independent. The optional optimizer heap reports use the existing game log
-channel. Only the host decides how to budget a future launch.
+channel. Core stores no game history.
+
+For x86_64 BALANCED launches, Kotlin sends Android's memory snapshot to the
+Rust launch planner. The planner reads up to 4,096 entries in the active
+game directory's `mods` folder and counts visible regular JARs without
+opening them. A larger count or total size raises the target ceiling.
+The target starts at 1 GiB for vanilla, then 1.5 GiB for mods, 2 GiB at
+60 JARs or 64 MiB, 3 GiB at 150 JARs or 192 MiB, and 4 GiB at 300 JARs
+or 512 MiB. These are heuristics. Growth above 1 GiB is bounded by half
+of physical RAM and available memory after reserving the larger of
+768 MiB and the OS threshold plus 512 MiB, rounded down to 256 MiB steps.
+A low-memory signal keeps the existing 1 GiB ceiling. Explicit host limits
+take priority. [Compact heap behavior and overrides](API.md) describe how
+the JVM can adapt within that ceiling without an explicit GC request.
 
 ## Key Architectural Decisions (ADRs)
 
@@ -244,7 +257,10 @@ production ABI. If both are given, the single-ABI option takes priority.
   ```
 
   The script samples SurfaceFlinger on the device, removes duplicate presentation
-  timestamps and rejects non-overlapping histories. An emulator's presented FPS
+  timestamps and rejects non-overlapping histories. P95 and P99 use nearest
+  ranks. The 1% low divides 1,000 by the mean duration in milliseconds of
+  the slowest 1% of frame intervals, rounding the sample count up.
+  An emulator's presented FPS
   describes its virtual display. A host monitor has its own refresh limit.
 - To run the native tests manually, link `native/tests/sdl_clock.c`,
   `native/tests/input_burst.c` and `native/tests/display_rate.c` separately

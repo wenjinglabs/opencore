@@ -110,18 +110,24 @@ object Optimizer {
             )
         }
 
-    // Keep G1 adaptive below the ceiling. An explicit host sizing policy wins as a unit.
-    internal fun compactFlags(profile: OptimizerProfile, abi: String, heap: Int?, host: List<String>): List<String> {
-        if (profile != OptimizerProfile.BALANCED || abi != "x86_64" || heap == null || heap !in 768..1024 ||
-            host.lastOrNull { it.startsWith("-Dopencore.optimizer.compactHeap=") } != "-Dopencore.optimizer.compactHeap=true" ||
-            host.any { it.startsWith("-Xmx") || it.startsWith("-Xmn") || it.startsWith("-XX:MaxHeapSize=") ||
-                it.startsWith("-XX:NewSize=") || it.startsWith("-XX:NewRatio=") || it.startsWith("-XX:MaxNewSize=") ||
-                it.startsWith("-XX:G1NewSizePercent=") || it.startsWith("-XX:G1MaxNewSizePercent=") }) return emptyList()
-        return listOf("-XX:MaxNewSize=96m", "-XX:+UseStringDeduplication")
+    // The launch planner can also see the installed profile and the actual game directory.
+    internal fun deviceMemory(context: Context): String = try {
+        val manager = context.getSystemService(android.app.ActivityManager::class.java)
+        val info = android.app.ActivityManager.MemoryInfo()
+        checkNotNull(manager).getMemoryInfo(info)
+        Json.obj(listOf(
+            "totalMb" to (info.totalMem shr 20).toString(),
+            "availableMb" to (info.availMem shr 20).toString(),
+            "thresholdMb" to (info.threshold shr 20).toString(),
+            "low" to (info.lowMemory || manager.isLowRamDevice).toString(),
+            "processors" to Runtime.getRuntime().availableProcessors().toString(),
+        ))
+    } catch (_: RuntimeException) {
+        "{}" // Preserve the previous heap defaults if Android has no memory snapshot.
     }
 
-    internal fun merge(defaults: List<String>, host: List<String>): List<String> {
-        if (host.isEmpty()) return defaults
+    internal fun merge(defaults: List<String>, host: List<String>, deferRatios: Boolean = false): List<String> {
+        if (host.isEmpty() && !deferRatios) return defaults
         val alternateGc = host.any {
             it == "-XX:-UseG1GC" || (it.startsWith("-XX:+Use") && it.endsWith("GC") && it != "-XX:+UseG1GC")
         }
@@ -131,9 +137,8 @@ object Optimizer {
             when {
                 arg.startsWith("-javaagent:") -> false
                 // A custom endpoint may conflict with the other default (min must be <= max).
-                key.endsWith("HeapFreeRatio") -> alternateGc || customRatio
+                key.endsWith("HeapFreeRatio") -> deferRatios || alternateGc || customRatio
                 alternateGc && key in setOf(
-                    "-XX:MaxNewSize", "-XX:+UseStringDeduplication",
                     "-XX:+UseG1GC", "-XX:MaxGCPauseMillis", "-XX:+ParallelRefProcEnabled", "-XX:GCTimeRatio",
                 ) -> true
                 else -> host.any { existing ->

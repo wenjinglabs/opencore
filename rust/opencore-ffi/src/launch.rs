@@ -5,9 +5,7 @@ use std::path::Path;
 use jni::objects::{JObject, JString};
 use jni::sys::jobjectArray;
 use jni::JNIEnv;
-use opencore_engine::{
-    compile_launch_plan, prepare_launch, InstanceScanner, LaunchInputs, LaunchPrepareRequest,
-};
+use opencore_engine::{compile_launch_plan, prepare_android_launch, InstanceScanner, LaunchInputs};
 
 use crate::encode::{encode_instance, encode_plan};
 use crate::jni_util::{jstring_arg, to_string_array};
@@ -53,9 +51,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareLaunch<'local>(
         }
     };
     let result = (|| -> Result<Vec<String>, String> {
-        let request: LaunchPrepareRequest =
-            serde_json::from_str(&input).map_err(|err| err.to_string())?;
-        let plan = prepare_launch(&request).map_err(|err| err.to_string())?;
+        let plan = prepare_android_launch(&input).map_err(|err| err.to_string())?;
         Ok(encode_plan(&plan))
     })();
     match result {

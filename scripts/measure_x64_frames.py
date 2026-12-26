@@ -44,6 +44,8 @@ def summarize(output: str) -> dict:
         raise ValueError("No new frames. Keep the game in the foreground.")
     deltas = sorted((b - a) / 1e6 for a, b in zip(times, times[1:]))
     elapsed = (times[-1] - times[0]) / 1e9
+    # Average the durations in the slowest 1% before converting back to FPS.
+    slowest = deltas[-math.ceil(len(deltas) / 100):]
     return {
         "refresh_hz": sorted(round(1e9 / ns, 2) for ns in periods),
         "windows": len(blocks),
@@ -51,6 +53,8 @@ def summarize(output: str) -> dict:
         "seconds": round(elapsed, 3),
         "presented_fps": round(len(deltas) / elapsed, 2),
         "p95_ms": round(deltas[math.ceil(.95 * len(deltas)) - 1], 3),
+        "p99_ms": round(deltas[math.ceil(.99 * len(deltas)) - 1], 3),
+        "one_percent_low_fps": round(1000 * len(slowest) / sum(slowest), 2),
         "max_ms": round(deltas[-1], 3),
         "over_25_ms": sum(dt > 25 for dt in deltas),
     }

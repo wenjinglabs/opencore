@@ -391,7 +391,14 @@ private class LaunchHandleImpl(
             val rendererKey = config.renderer.key
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
             val platformAbi = Native.nativeAbi()
-            val extraJvmArgs = mergeOptimizerAndHostArgs(config, context, platformAbi).toMutableList()
+            val host = config.jvmArgs
+            val optimizer = config.optimizer?.takeUnless {
+                host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }
+            }
+            val balanced = optimizer?.profile == OptimizerProfile.BALANCED && platformAbi == "x86_64"
+            val extraJvmArgs = (optimizer?.let {
+                Optimizer.merge(Optimizer.jvmArgs(context, it), host, deferRatios = balanced)
+            } ?: host).toMutableList()
             if (platformAbi == "x86_64" &&
                 (config.renderer == Renderer.MobileGlues || config.renderer == Renderer.Gl4es) &&
                 File("/system/lib64/libfastpipe.so").exists() &&
@@ -427,6 +434,7 @@ private class LaunchHandleImpl(
                     "extraJvmArgs" to Json.array(extraJvmArgs),
                     "extraGameArgs" to "[]",
                     "extraEnv" to Json.obj(launchEnv.map { (key, value) -> key to Json.str(value) }),
+                    "balancedMemory" to if (balanced) Optimizer.deviceMemory(context) else "null",
                     "memoryMb" to (config.memoryMb?.takeIf { it > 0 }?.toString() ?: "null"),
                     "resolution" to "null",
                 )
@@ -471,16 +479,6 @@ private class LaunchHandleImpl(
             logFlow.tryEmit("launch failed: ${error.message}")
             stateFlow.value = LaunchState.Crashed(error.message)
         }
-    }
-
-    private fun mergeOptimizerAndHostArgs(config: LaunchConfig, context: Context, abi: String): List<String> {
-        val optimizer = config.optimizer ?: return config.jvmArgs
-        val host = config.jvmArgs
-        if (host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }) {
-            return host
-        }
-        val compact = Optimizer.compactFlags(optimizer.profile, abi, config.memoryMb, host)
-        return Optimizer.merge(Optimizer.jvmArgs(context, optimizer) + compact, host)
     }
 
     private fun decodePlan(values: Array<String>): DecodedPlan {

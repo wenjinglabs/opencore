@@ -126,13 +126,13 @@ pub fn compile_launch_plan(inputs: &LaunchInputs) -> Result<LaunchPlan, LaunchPl
     vars.insert("resolution_height", height);
 
     let mut jvm_args = Vec::new();
-    let has_explicit_xmx = inputs
+    let has_explicit_max = inputs
         .jvm_args
         .iter()
         .chain(inputs.extra_jvm_args.iter())
-        .any(|arg| arg.starts_with("-Xmx"));
+        .any(|arg| arg.starts_with("-Xmx") || arg.starts_with("-XX:MaxHeapSize="));
     if let Some(memory_mb) = inputs.memory_mb {
-        if !has_explicit_xmx {
+        if !has_explicit_max {
             jvm_args.push(format!("-Xmx{memory_mb}m"));
         }
     }
@@ -770,6 +770,16 @@ mod tests {
             plan.env.get("TMPDIR").map(String::as_str),
             Some("/data/opencore/instances/1.20.1-fabric/tmp")
         );
+    }
+
+    #[test]
+    fn max_heap_alias_prevents_inserting_a_second_limit() {
+        let mut inputs = sample_inputs();
+        inputs.memory_mb = Some(1024);
+        inputs.extra_jvm_args.push("-XX:MaxHeapSize=2g".into());
+        let args = compile_launch_plan(&inputs).unwrap().jvm_args;
+        assert!(!args.iter().any(|a| a.starts_with("-Xmx")));
+        assert!(args.contains(&"-XX:MaxHeapSize=2g".into()));
     }
 
     #[test]

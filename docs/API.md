@@ -180,8 +180,8 @@ manifest URLs at runtime.
   - `gameDirectory` overrides the JVM working directory and the game's
     `--gameDir`. The core creates this directory if needed. Assets and libraries
     still come from the installed instance. Existing saves and mods are not copied.
-  - `memoryMb = 2048` sets `-Xmx2048m` through the launch plan unless `jvmArgs`
-    already contains an explicit `-Xmx` argument.
+  - `memoryMb = 2048` sets `-Xmx2048m` through the launch plan. An explicit
+    `-Xmx` or `-XX:MaxHeapSize=` in the profile or host arguments takes priority.
   - `renderScale = 0.75f` (clamped to `0.5..1.0`) renders into a scaled EGL
     buffer via `ANativeWindow_setBuffersGeometry` while SurfaceFlinger
     upscales to the physical surface; pointer coordinates are mapped into the
@@ -208,20 +208,30 @@ manifest URLs at runtime.
     Collection time is cumulative and approximate, excluding named concurrent
     collectors. Neither measure is a frame time or a hard minimum heap size.
     Unsupported or incomplete management data is skipped. No GC is requested.
-    With the native x86_64 bridge, `BALANCED` requests a 30 ms G1 pause target,
-    `GCTimeRatio=6` and heap free ratios of 15–35 percent.
-    Hosts can opt in with `-Dopencore.optimizer.compactHeap=true` in
-    `LaunchConfig.jvmArgs`. For x86_64 BALANCED launches with a 768–1024 MiB
-    `memoryMb` limit, this caps G1 young generation growth at 96 MiB and
-    enables string deduplication. Explicit maximum heap, young generation
-    sizing or another collector bypasses these additions. An explicit
-    deduplication flag takes precedence. The maximum heap is unchanged.
-    Other ABIs retain the 50 ms target
-    and VM default ratios. Targets are hints. A smaller live footprint can
-    involve more frequent collections. The maximum heap stays unchanged.
-    Host GC selections and pause flags take precedence. An explicit heap free
-    ratio at either end disables both default ratios. `COMPAT` adds no GC
-    flags. A null optimizer leaves the host JVM options untouched.
+  - On x86_64, `BALANCED` requests G1, a 30 ms pause target and
+    `GCTimeRatio=6`. When using `OpenCore.launch` without an explicit heap
+    limit, the planner estimates a ceiling from the regular JARs in the
+    active game's `mods` directory, total RAM, available RAM and Android's
+    low-memory threshold. It keeps the 1 GiB default under pressure and
+    permits up to 4 GiB on larger devices. It samples memory once at launch.
+    The JVM decides how much of the heap to commit during play.
+  - For an automatically sized 1 GiB heap, Core applies the compact G1 policy.
+    A host specifying `memoryMb` in 768–1024 MiB can opt in with
+    `-Dopencore.optimizer.compactHeap=true`. Set the property to `false`
+    to disable compact tuning. The policy uses a 64, 96 or 128 MiB initial
+    heap, a 48 MiB young generation ceiling, string deduplication, a 3%
+    heap waste target and free ratios of 20–35% or 22–35%. On 3–6 available
+    processors it requests one concurrent marking worker. The maximum set by
+    the host stays unchanged. If device or pack information is unavailable,
+    explicit opt-ins retain the previous 96 MiB young generation ceiling
+    and deduplication. Other x86_64 balanced launches retain 15–35% free ratios.
+  - Explicit heap and young generation sizing in JVM arguments bypasses
+    automatic sizing and compact tuning. Host collector, thread count,
+    deduplication and pause settings take precedence. An explicit free ratio
+    at either end disables both defaults. A different collector bypasses
+    the G1 policy. Calls to `Optimizer.jvmArgs` alone use static defaults.
+    Other ABIs retain the 50 ms target and VM default ratios. `COMPAT`
+    adds no GC flags. A null optimizer skips optimization.
   - Startup recommendation for hosts whose jars are locally trusted and
     SHA-verified: pass `jvmArgs = listOf("-XX:+UnlockDiagnosticVMOptions",
     "-XX:-BytecodeVerificationRemote")`. It skips remote bytecode verification

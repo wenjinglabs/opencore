@@ -23,6 +23,20 @@ class PresentedFramesTest(unittest.TestCase):
         self.assertEqual(result["max_ms"], 70)
         self.assertEqual(result["over_25_ms"], 1)
 
+    def test_tail_reports_slowest_mean_time_and_nearest_rank(self):
+        # 99 intervals of 5 ms plus 20 and 60 ms. Round the tail up to two.
+        times = [1 + 5_000_000 * i for i in range(100)]
+        result = summarize(window(1) + window(*times, 515_000_001, 575_000_001))
+        self.assertEqual(result["frames"], 101)
+        self.assertEqual(result["p99_ms"], 20)
+        self.assertEqual(result["one_percent_low_fps"], 25)
+        self.assertEqual(result["over_25_ms"], 1)
+
+    def test_single_interval_is_its_own_tail(self):
+        result = summarize(window(1) + window(1, 4_000_001))
+        self.assertEqual(result["one_percent_low_fps"], 250)
+        self.assertEqual(result["p99_ms"], 4)
+
     def test_rejects_missing_windows_and_stale_history(self):
         for data in ("", window(0), window(1) + window(1), window(1, 2) + window(3, 4)):
             with self.assertRaises(ValueError):
