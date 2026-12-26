@@ -1,15 +1,74 @@
 # OpenBridge ISA（实验模块）
 
-本目录提供一个独立的双向机器码翻译原型，支持 x86-64 System V 和 AArch64 AAPCS64 之间的标量叶函数与单层数组循环。输入和输出均为小端机器码。它只返回字节，不执行用户提交的代码。
+[English quick start](guests/README.md)
+
+本模块可以在 x64 和 ARM64 主机上运行一小部分静态 Linux 命令行程序。独立 CLI 的 `run` 命令读取 ELF 入口，按基本块解码并解释执行。原有翻译接口仍然只转换标量叶函数和单层数组循环，返回另一种架构的机器码。两条路径各自独立，整程序运行尚未接入原生 JIT。
+
+## 运行第一个程序
+
+从仓库根目录开始。构建运行器需要 Rust 1.88+ 和 Cargo。构建示例需要 Bash 和 Zig 0.14.1，可设置 `ZIG` 为 Zig 可执行文件的绝对路径。运行已编译的 ELF 无需 Zig、QEMU 或 Linux 虚拟机。
+
+```sh
+cd openbridge-isa
+cargo build --release --locked --offline
+bash guests/build.sh
+BIN=build/cargo/release/openbridge-isa
+
+printf 'hello world\n你好\n' | "$BIN" run build/guests/x64/wc
+# 2 3 19
+
+"$BIN" run build/guests/arm64/echo "OpenBridge" "你好" |
+    "$BIN" run build/guests/x64/upper
+# OPENBRIDGE 你好
+
+printf 'hello\n' | "$BIN" run --stats build/guests/arm64/cat
+# hello
+```
+
+`x64` 和 `arm64` 目录分别存放 x86-64 和 AArch64 可执行文件。运行器读取 ELF 的架构字段，文件名可以更改。这里的程序由 [guests](guests/) 中的 C 和汇编源码独立编译，功能如下。
+
+| 程序 | 输入 | 输出 |
+| --- | --- | --- |
+| `echo` | 命令行参数 | 以空格连接并附加换行，按字面量保留 `-n` 等选项 |
+| `cat` | 标准输入 | 原样复制所有字节，包括零字节 |
+| `upper` | 标准输入 | 仅将 ASCII 小写字母转成大写 |
+| `wc` | 标准输入 | 换行符数、单词数、字节数。分隔符为 ASCII 9 至 13 和空格 |
+
+后三个程序按 4096 字节分批读取。读取本地文件可用 `"$BIN" run build/guests/x64/wc < README.md`。直接传文件名给这些示例会返回 2。示例遇到读写错误时返回 1。可按[自编译示例](guests/README.md#build-your-own-program)替换成自己的 C 程序。
+
+### 运行边界
+
+```text
+openbridge-isa run [--stats] [--max-steps N] [--] FILE [ARG...]
+```
+
+- `FILE` 后的参数原样传给程序。运行器在 16 字节对齐的栈上提供 `argc`、`argv`、空环境和最小辅助向量。最多 4096 个参数，包含程序路径。
+- 只支持小端 ELF64、静态非 PIE 的 `ET_EXEC` 和部分整数、访存、分支、调用及返回指令。仅支持 `read(0)`、`write(1/2)`、`exit`、`exit_group`。每次最多传输 64 KiB。标准库启动代码也可能用到尚未实现的指令或系统调用。
+- 暂不支持动态链接、TLS、浮点或 SIMD 程序、线程、打开文件、网络、图形界面、APK 和 Windows EXE。随系统安装的 GNU 工具通常无法直接运行。只使用可信程序，运行器不提供安全沙箱。
+- ELF 文件最多 16 MiB，最多 64 个程序头。映射总量上限 64 MiB，包含 1 MiB 栈。按段检查读写执行权限，拒绝可写可执行段和可执行栈。加载后释放原始文件缓冲区。每次运行使用独立的 256 槽基本块缓存，每槽按需存放最多 24 条已解码指令。
+- 默认上限为 2.5 亿条客户指令。`--max-steps N` 可指定正整数，不限制等待标准输入的时间。程序正常退出时传递其退出码的低 8 位。运行器遇到格式、指令、访存、系统调用或步数错误会在标准错误报告原因并返回 125。
+- `--stats` 将指令数、基本块缓存命中数、解码块次数、系统调用数和映射字节数写入标准错误。`mapped_bytes` 只统计客户内存区域，进程实际内存还受操作系统、缓存和分配器影响。
+
+### 回归验证
+
+在本目录完成上述构建后执行。第二项需要 Python 3.9+。脚本校验两种架构的真实程序输出、标准错误、退出码、跨读取边界的单词、二进制输入、缓存命中、重命名、损坏的 ELF 和指令预算。
+
+```sh
+cargo test --locked --offline
+python3 -B validation/run_guests.py
+# PASS: 78 guest CLI checks (x64 and arm64)
+```
+
+本版在 Apple Silicon macOS 上执行了两种架构的示例，另在 Linux ARM64 虚拟机中运行了 x64 示例，在 Linux x64 虚拟机中运行了 ARM64 示例。虚拟机分别使用 QEMU HVF 和 TCG，测试覆盖程序行为，不能据此推断真机性能。
 
 ## 与主项目的边界
 
 - 模块有自己的 Cargo 工作区、锁文件和测试，没有第三方 Rust 依赖。默认 Gradle 构建、原 Rust 工作区和发布清单均未引用它。
 - 仅可选的 `bridge/` 适配层依赖现有 `openbridge-api`。`IsaModule` 和 `ArrayModule` 分别注册 `isa.translate` 和 `isa.translate.array`，可单独挂载和注销。Rust 核心和 CLI 可以单独使用。
 - 原有游戏进程、启动参数和桥接 API 不变。现阶段没有新增游戏 JVM 请求入口，也没有发布 Android DEX 或动态库。以后接入宿主时，可单独评审加载、分发与回退策略。
-- 撤销第三版的提交即可回到第二版。如需移除整个模块，按时间倒序撤销本模块的全部提交。从本目录运行时，Cargo 产物放在父项目已忽略的 `build/cargo/`。如果从仓库根目录通过 `--manifest-path` 指定本模块，请同时设置 `CARGO_TARGET_DIR` 或在撤销前清理模块的 `target/`。
+- 撤销加入 ELF 运行器的提交即可回到仅翻译函数的版本。如需移除整个模块，按时间倒序撤销本模块的全部提交。从本目录运行时，Cargo 产物放在父项目已忽略的 `build/cargo/`。如果从仓库根目录通过 `--manifest-path` 指定本模块，请同时设置 `CARGO_TARGET_DIR` 或在撤销前清理模块的 `target/`。
 
-## 快速验证
+## 函数翻译快速验证
 
 从仓库根目录进入本模块，使用 Rust 1.88 或更新的稳定版和 Cargo。
 

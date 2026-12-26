@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
+mod runner;
+
 use openbridge_isa::{translate_array_into, translate_into, Isa, MAX_INPUT, MAX_OUTPUT};
 use std::io::{self, BufRead, Read, Write};
 
+const TRANSLATE_USAGE: &str = "usage: openbridge-isa x64|arm64|x64-array|arm64-array";
+
 fn run() -> Result<(), String> {
-    let mut args = std::env::args().skip(1);
-    let (source, array) = match (args.next().as_deref(), args.next()) {
+    let mut args = std::env::args_os().skip(1);
+    let (source, array) = match (args.next().as_deref().and_then(|s| s.to_str()), args.next()) {
         (Some("x64"), None) => (Isa::X64, false),
         (Some("arm64"), None) => (Isa::Arm64, false),
         (Some("x64-array"), None) => (Isa::X64, true),
         (Some("arm64-array"), None) => (Isa::Arm64, true),
-        _ => return Err("usage: openbridge-isa x64|arm64|x64-array|arm64-array".into()),
+        _ => return Err(format!("{}\n{TRANSLATE_USAGE}", runner::USAGE)),
     };
     let translate = if array {
         translate_array_into
@@ -57,6 +61,21 @@ fn run() -> Result<(), String> {
 }
 
 fn main() -> std::process::ExitCode {
+    if let Some(command) = std::env::args_os().nth(1) {
+        if command == "run" {
+            return match runner::run(std::env::args_os().skip(2)) {
+                Ok(status) => std::process::ExitCode::from(status),
+                Err(e) => {
+                    eprintln!("openbridge-isa: {e}");
+                    std::process::ExitCode::from(125)
+                }
+            };
+        }
+        if command == "--help" || command == "-h" {
+            println!("{}\n{TRANSLATE_USAGE}", runner::USAGE);
+            return std::process::ExitCode::SUCCESS;
+        }
+    }
     match run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(message) => {

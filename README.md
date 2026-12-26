@@ -35,6 +35,8 @@ val handle = core.launch(
 MinecraftSurface(handle) // 来自可选的 :opencore-compose
 ```
 
+独立实验模块 [OpenBridge ISA](openbridge-isa/README.md) 可以运行小型 x64 和 ARM64 静态 Linux 命令行程序。它单独构建，不影响默认 Android 构建和 AAR。
+
 ---
 
 ## 特性

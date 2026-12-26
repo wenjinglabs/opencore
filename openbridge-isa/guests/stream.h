@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+#ifndef GUEST_STREAM_H
+#define GUEST_STREAM_H
+#include "io.h"
+
+static unsigned char buffer[4096];
+static int consume(unsigned long size);
+static int finish(void);
+
+int run(unsigned long argc, char **argv) {
+    (void)argv;
+    if (argc > 1) {
+        static const char message[] = "expected stdin only\n";
+        write_all(2, message, sizeof(message) - 1);
+        return 2;
+    }
+    for (;;) {
+        long n = sys_read(0, buffer, sizeof(buffer));
+        if (n == INTERRUPTED) continue;
+        if (n < 0) return io_error();
+        if (n == 0) return finish() ? io_error() : 0;
+        if (consume(n)) return io_error();
+    }
+}
+#endif

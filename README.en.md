@@ -35,6 +35,8 @@ val handle = core.launch(
 MinecraftSurface(handle) // from optional :opencore-compose
 ```
 
+The optional [OpenBridge ISA experiment](openbridge-isa/guests/README.md) runs small x64 and ARM64 static Linux command-line programs. It builds separately from the Android project and AAR.
+
 ---
 
 ## Features

@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
-description = "Experimental translation of a small x86-64 and AArch64 leaf-function subset"
+description = "Experimental x86-64 and AArch64 function translator and static Linux ELF interpreter"
 
 # Opt in by building this manifest. Keep the main Rust workspace independent.
 [workspace]

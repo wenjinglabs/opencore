@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: Apache-2.0
+use super::*;
+
+const PC: u64 = 0x400000;
+const DATA: u64 = PC + 0x1000;
+const TEXT_HEADER: usize = 64;
+const DATA_HEADER: usize = TEXT_HEADER + 56;
+
+// One executable segment and an initially zero-filled data segment.
+// No cross-compiler or program fixtures are needed for cargo test.
+fn image(isa: Isa, code: &[u8]) -> Vec<u8> {
+    let mut f = vec![0; 4096];
+    f[..7].copy_from_slice(b"\x7fELF\x02\x01\x01");
+    f[16] = 2;
+    f[18] = if isa == Isa::X64 { 62 } else { 183 };
+    f[20] = 1;
+    f[24..32].copy_from_slice(&PC.to_le_bytes());
+    f[32] = TEXT_HEADER as u8;
+    f[52] = 64;
+    f[54] = 56;
+    f[56] = 2;
+    for (offset, flags, address, size) in [
+        (TEXT_HEADER, 5, PC, code.len() as u64),
+        (DATA_HEADER, 6, DATA, 4096),
+    ] {
+        let p = &mut f[offset..offset + 56];
+        p[0] = 1;
+        p[4] = flags;
+        p[8..16].copy_from_slice(&4096u64.to_le_bytes());
+        p[16..24].copy_from_slice(&address.to_le_bytes());
+        if flags == 5 {
+            p[32..40].copy_from_slice(&size.to_le_bytes());
+        }
+        p[40..48].copy_from_slice(&size.to_le_bytes());
+        p[48..56].copy_from_slice(&4096u64.to_le_bytes());
+    }
+    f.extend_from_slice(code);
+    f
+}
+
+fn status(isa: Isa, code: &[u8], budget: u64) -> Result<u8, String> {
+    let mut io = Io {
+        input: &mut io::empty(),
+        output: &mut io::sink(),
+        error: &mut io::sink(),
+    };
+    run_image(image(isa, code), &["sample".into()], &mut io, budget, false)
+}
+
+#[test]
+fn enters_at_elf_entry_and_propagates_status() {
+    // mov eax,60 / mov edi,298 / syscall and mov x0,42 / mov x8,93 / svc 0.
+    let x64 = [0xb8, 60, 0, 0, 0, 0xbf, 42, 1, 0, 0, 0x0f, 5];
+    let arm64 = [0x40, 5, 0x80, 0xd2, 0xa8, 0x0b, 0x80, 0xd2, 1, 0, 0, 0xd4];
+    for (isa, code) in [(Isa::X64, x64), (Isa::Arm64, arm64)] {
+        assert_eq!(status(isa, &code, 3), Ok(42));
+        assert!(status(isa, &code, 2).unwrap_err().contains("limit 2"));
+    }
+}
+
+#[test]
+fn bounded_loops_and_precise_faults() {
+    for (isa, code) in [
+        (Isa::X64, &[0xeb, 0xfe][..]),
+        (Isa::Arm64, &[0, 0, 0, 0x14][..]),
+    ] {
+        let err = status(isa, code, 123).unwrap_err();
+        assert!(err.contains("limit 123 reached at 0x400000"));
+    }
+    let syscall = [0xb8, 0xff, 0, 0, 0, 0x0f, 5];
+    let err = status(Isa::X64, &syscall, 10).unwrap_err();
+    assert!(err.contains("at 0x400005") && err.contains("syscall 255"));
+    // A failed speculative decode must not mask an earlier load fault.
+    let err = status(Isa::X64, &[0x48, 0x8b, 0x00, 0x0f], 10).unwrap_err();
+    assert!(err.contains("at 0x400000") && err.contains("access at 0x0"));
+    assert!(status(Isa::X64, &[0x90, 0x0f], 5)
+        .unwrap_err()
+        .contains("at 0x400001"));
+}
+
+#[test]
+fn process_stack_layout_and_argument_limits() {
+    let args = ["test".into(), "".into(), "你好".into()];
+    for (isa, slot) in [(Isa::X64, 4), (Isa::Arm64, 31)] {
+        let f = image(isa, &[0; 4]);
+        let (_, cpu, mem) = elf::load(&f, &args).unwrap();
+        let sp = cpu.regs[slot];
+        let word = |i: u64| mem.load(sp + i * 8, 8).unwrap();
+        assert_eq!(sp % 16, 0);
+        assert_eq!(word(0), 3);
+        for (i, arg) in args.iter().enumerate() {
+            let ptr = word(i as u64 + 1);
+            assert_eq!(mem.read(ptr, arg.len()).unwrap(), arg.as_encoded_bytes());
+            assert_eq!(mem.load(ptr + arg.len() as u64, 1).unwrap(), 0);
+        }
+        assert_eq!(
+            (4..12).map(word).collect::<Vec<_>>(),
+            [0, 0, 6, 4096, 9, PC, 0, 0]
+        );
+        assert!(mem.fetch(sp, 1).is_err());
+        assert!(elf::load(&f, &["bad\0arg".into()]).is_err());
+        assert!(elf::load(&f, &vec![OsString::new(); 4097]).is_err());
+        assert!(elf::load(&f, &[OsString::from("x".repeat(1 << 19))]).is_err());
+    }
+}
+
+#[test]
+fn enforces_permissions_and_region_bounds() {
+    let (_, _, mut mem) = elf::load(&image(Isa::X64, &[0x90]), &[]).unwrap();
+    assert_eq!(mem.mapped, (1 << 20) + 4096 + 1);
+    assert_eq!(mem.fetch(PC, 15).unwrap(), [0x90]);
+    assert!(mem.store(PC, 1, 42).is_err());
+    assert!(mem.fetch(DATA, 1).is_err());
+    assert_eq!(mem.load(DATA, 8).unwrap(), 0);
+    mem.store(DATA + 4094, 2, 0x1234).unwrap();
+    assert_eq!(mem.read(DATA + 4094, 2).unwrap(), [0x34, 0x12]);
+    assert!(mem.store(DATA + 4095, 2, 0).is_err());
+    assert!(mem.read(u64::MAX, 8).is_err());
+    assert!(mem.read(DATA, usize::MAX).is_err());
+}
+
+#[test]
+fn rejects_invalid_images_before_execution() {
+    let valid = image(Isa::Arm64, &[0; 4]);
+    for end in [0, 63, 64, DATA_HEADER + 55, 4095, 4099] {
+        assert!(elf::load(&valid[..end], &[]).is_err());
+    }
+    for (offset, byte) in [
+        (4, 1),
+        (5, 2),
+        (16, 3),
+        (18, 0),
+        (24, 1),
+        (26, 0),
+        (32, 0),
+        (54, 48),
+        (56, 65),
+        (TEXT_HEADER + 4, 7),
+        (TEXT_HEADER + 4, 4),
+        (TEXT_HEADER + 32, 5),
+        (TEXT_HEADER + 48, 3),
+        (DATA_HEADER, 2),
+        (DATA_HEADER, 3),
+        (DATA_HEADER, 7),
+        (DATA_HEADER + 17, 0), // overlap with text
+        (DATA_HEADER + 43, 5), // 80 MiB
+    ] {
+        let mut bad = valid.clone();
+        bad[offset] = byte;
+        assert!(
+            elf::load(&bad, &[]).is_err(),
+            "offset {offset}, byte {byte}"
+        );
+    }
+    let mut bad = valid;
+    bad[DATA_HEADER..DATA_HEADER + 4].copy_from_slice(&0x6474_e551u32.to_le_bytes());
+    bad[DATA_HEADER + 4] = 7;
+    assert!(elf::load(&bad, &[]).is_err());
+}
+
+#[test]
+fn binary_io_short_transfers_and_errno() {
+    let mut mem = Memory::for_test(DATA, 65536);
+    let mut output = vec![];
+    let mut error = vec![];
+    let mut streams = Io {
+        input: &mut &b"abc\0"[..],
+        output: &mut output,
+        error: &mut error,
+    };
+    let mut cpu = Cpu::default();
+    let mut call = |nr, fd, buf, len| {
+        cpu.regs[8] = nr;
+        cpu.regs[..3].copy_from_slice(&[fd, buf, len]);
+        assert_eq!(streams.syscall(Isa::Arm64, &mut cpu, &mut mem), Ok(None));
+        cpu.regs[0] as i64
+    };
+    assert_eq!(call(63, 0, DATA, u64::MAX), 4);
+    assert_eq!(call(64, 1, DATA, 4), 4);
+    assert_eq!(call(64, 2, DATA + 1, 2), 2);
+    assert_eq!(call(64, 3, DATA, 1), -9);
+    assert_eq!(call(63, 1, DATA, 1), -9);
+    assert_eq!(call(63, 0, 0, 1), -14);
+    assert_eq!(call(64, 1, u64::MAX, 1), -14);
+    assert_eq!(call(64, 1, u64::MAX, 0), 0);
+    assert_eq!(output, b"abc\0");
+    assert_eq!(error, b"bc");
+}
