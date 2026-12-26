@@ -99,7 +99,7 @@ use super::super::ir::{{Op, Bin::*, Cmp::*, Expr::*, Value::*}};
             .collect::<Vec<_>>()
             .join("\n");
         text.push_str(&format!(
-            r#"unsafe extern "C" {{fn ob_loop_{i}(slots:*mut u64, input:*const u8, n:usize);}}
+            r#"unsafe extern "C" {{fn ob_loop_{i}(slots:*mut u64, input:*mut u8, n:usize, table:*const u8);}}
 core::arch::global_asm!(".text
 .balign 16
 .globl {{entry}}

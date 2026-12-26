@@ -4,7 +4,7 @@
 static int consume(unsigned long size) {
     for (unsigned long i = 0; i < size; ++i) {
         unsigned char c = buffer[i];
-        if (c >= 'a' && c <= 'z') buffer[i] = c - ('a' - 'A');
+        buffer[i] = c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c;
     }
     return write_all(1, buffer, size);
 }

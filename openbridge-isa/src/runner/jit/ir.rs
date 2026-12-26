@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! One straight-line iteration. Slots 0..32 are guest registers, the rest
-//! are compiler temporaries. Every assignment writes a full u64.
+//! are compiler temporaries. Register assignments write a full u64.
 pub(in crate::runner) const SLOTS: usize = 48;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,8 +30,12 @@ pub(in crate::runner) enum Cmp {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::runner) enum Expr {
-    Byte, // input[i] zero extended, at most once, always first if present
+    Byte,             // input[i] zero extended, at most once, always first if present
+    StoreByte(Value), // write back the byte just read. dst=47 is ignored.
     Copy(Value),
+    Shl32(Value, u8),
+    Shr32(Value, u8),
+    Table(Value, Value), // 64-bit load from a checked 256-entry table
     // Width in bytes (1, 2, 4 or 8). Truncate both operands and result.
     Binary(Bin, u8, Value, Value),
     // Unsigned, compare low width bytes and return 0 or 1.
@@ -90,6 +94,19 @@ impl Plan {
         writes.next().is_some_and(|op| op.expr == step) && writes.next().is_none()
     }
 
+    pub(super) fn writes(&self) -> bool {
+        self.ops
+            .iter()
+            .any(|op| matches!(op.expr, Expr::StoreByte(_)))
+    }
+
+    pub(super) fn table(&self) -> Option<Value> {
+        self.ops.iter().find_map(|op| match op.expr {
+            Expr::Table(base, _) => Some(base),
+            _ => None,
+        })
+    }
+
     // Verify the invariants used by both native emitters. A buffer address
     // must advance by one byte per iteration, without any other writes to
     // its components. The loop bound must remain invariant.
@@ -111,6 +128,11 @@ impl Plan {
         if self.input.is_some() != (self.ops[0].expr == Expr::Byte) {
             return false;
         }
+        let mut stored = false;
+        let mut table_seen = false;
+        // Prove the index fits in one byte on every iteration. No guest
+        // register or temporary carries a range proof across the backedge.
+        let mut byte = [false; SLOTS];
         let mut defined = [false; SLOTS];
         defined[..32].fill(true);
         for (i, op) in self.ops.iter().enumerate() {
@@ -118,9 +140,41 @@ impl Plan {
                 Value::Reg(r) => defined.get(usize::from(r)) == Some(&true),
                 Value::Imm(_) => true,
             };
+            let small = |v| match v {
+                Value::Reg(r) => byte.get(usize::from(r)) == Some(&true),
+                Value::Imm(n) => n <= 255,
+            };
             let ok = match op.expr {
                 Expr::Byte => i == 0,
+                Expr::StoreByte(v) => {
+                    let Some(input) = self.input else {
+                        return false;
+                    };
+                    // A store has no register result. Both address components
+                    // must still have their values from the top of the loop.
+                    if stored
+                        || i == 0
+                        || op.dst != 47
+                        || !ready(v)
+                        || self.ops[..i].iter().any(|prev| {
+                            let reg = Value::Reg(prev.dst);
+                            input.base == reg || input.index == reg
+                        })
+                    {
+                        return false;
+                    }
+                    stored = true;
+                    continue;
+                }
                 Expr::Copy(v) => ready(v),
+                Expr::Shl32(v, n) | Expr::Shr32(v, n) => n < 32 && ready(v),
+                Expr::Table(base, index) => {
+                    if table_seen || self.writes() || self.input.is_none() {
+                        return false;
+                    }
+                    table_seen = true;
+                    self.fixed(base) && ready(index) && small(index)
+                }
                 Expr::Binary(_, w, a, b) | Expr::Compare(_, w, a, b) => {
                     matches!(w, 1 | 2 | 4 | 8) && ready(a) && ready(b)
                 }
@@ -129,6 +183,15 @@ impl Plan {
             if !ok || usize::from(op.dst) >= SLOTS {
                 return false;
             }
+            byte[usize::from(op.dst)] = match op.expr {
+                Expr::Byte | Expr::Compare(..) | Expr::Binary(_, 1, _, _) => true,
+                Expr::Copy(v) => small(v),
+                Expr::Shr32(_, n) => n >= 24,
+                Expr::Binary(Bin::And, _, a, b) => small(a) || small(b),
+                Expr::Binary(Bin::Or | Bin::Xor, _, a, b) => small(a) && small(b),
+                Expr::Select(_, a, b) => small(a) && small(b),
+                _ => false,
+            };
             defined[usize::from(op.dst)] = true;
         }
         true
@@ -167,7 +230,53 @@ mod tests {
             ],
         };
         assert!(plan.valid());
+        let mut indexed = plan.clone();
+        indexed.ops.insert(
+            1,
+            Op {
+                dst: 33,
+                expr: Expr::Shr32(Reg(7), 24),
+            },
+        );
+        indexed.ops.insert(
+            2,
+            Op {
+                dst: 33,
+                expr: Expr::Binary(Bin::Xor, 4, Reg(33), Reg(32)),
+            },
+        );
+        indexed.ops.insert(
+            3,
+            Op {
+                dst: 34,
+                expr: Expr::Table(Reg(4), Reg(33)),
+            },
+        );
+        assert!(indexed.valid());
+        for shift in [23, 32] {
+            let mut invalid = indexed.clone();
+            invalid.ops[1].expr = Expr::Shr32(Reg(7), shift);
+            assert!(!invalid.valid());
+        }
+        let mut invalid = indexed.clone();
+        invalid.ops[3].expr = Expr::Table(Reg(5), Reg(33));
+        assert!(!invalid.valid());
+        let store = Op {
+            dst: 47,
+            expr: Expr::StoreByte(Reg(32)),
+        };
+        indexed.ops.insert(1, store);
+        assert!(!indexed.valid());
+        let mut transform = plan.clone();
+        transform.ops.insert(2, store);
+        assert!(transform.valid() && transform.writes());
+        transform.ops.insert(2, store);
+        assert!(!transform.valid());
+        transform.ops.remove(2);
+        transform.ops[2].expr = Expr::StoreByte(Reg(47));
+        assert!(!transform.valid());
         for extra in [
+            store, // index has already advanced
             Op {
                 dst: 4,
                 expr: Expr::Copy(Imm(0)),

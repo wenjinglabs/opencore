@@ -20,6 +20,7 @@ struct Region {
     start: u64,
     end: u64,
     flags: u32,
+    anonymous: bool,
     data: Vec<u8>,
 }
 
@@ -58,10 +59,124 @@ impl Memory {
             start,
             end,
             flags,
+            anonymous: false,
             data: vec![0; len],
         });
         self.mapped += len;
         Ok(&mut self.regions.last_mut().unwrap().data)
+    }
+
+    // brk advertises a fixed break. Linux reports the unchanged address
+    // on growth failure, so musl uses its anonymous mapping fallback.
+    pub(super) fn fixed_break(&self) -> u64 {
+        self.regions
+            .iter()
+            .filter(|r| !r.anonymous && r.end < STACK_TOP)
+            .map(|r| r.end.next_multiple_of(4096))
+            .max()
+            .unwrap_or(4096)
+    }
+
+    fn data_permissions(prot: u64) -> Option<u32> {
+        // Linux PROT_READ/WRITE bits differ from ELF p_flags. Never add X.
+        match prot {
+            0 => Some(0),
+            1 => Some(R),
+            2 => Some(W),
+            3 => Some(R | W),
+            _ => None,
+        }
+    }
+
+    pub(super) fn anonymous(&mut self, length: u64, prot: u64) -> u64 {
+        const ENOMEM: u64 = (-12i64) as u64;
+        const EINVAL: u64 = (-22i64) as u64;
+        let Some(flags) = Self::data_permissions(prot) else {
+            return EINVAL;
+        };
+        if length == 0 {
+            return EINVAL;
+        }
+        if length > (IMAGE_LIMIT - self.mapped) as u64 || self.regions.len() >= 2048 {
+            return ENOMEM;
+        }
+        let size = length.next_multiple_of(4096);
+        let mut addr = 1u64 << 36;
+        // Leave the original immutable executable and stack mappings alone.
+        // Freed holes and guard-page splits can leave the list unordered.
+        // Sorting keeps first-fit monotonic even after an address is reused.
+        self.regions.sort_unstable_by_key(|r| r.start);
+        for r in &self.regions {
+            if r.end > addr && r.start < addr + size {
+                addr = r.end.next_multiple_of(4096);
+            }
+        }
+        if self.map(addr, size as usize, flags).is_err() {
+            return ENOMEM;
+        }
+        self.regions.last_mut().unwrap().anonymous = true;
+        addr
+    }
+
+    // Only anonymous data mappings are mutable. Permit a subrange of a
+    // single mapping, e.g. a guard page followed by writable musl metadata.
+    pub(super) fn change_mapping(&mut self, addr: u64, length: u64, prot: Option<u64>) -> u64 {
+        const EINVAL: u64 = (-22i64) as u64;
+        if addr & 4095 != 0 || length == 0 || length > IMAGE_LIMIT as u64 {
+            return EINVAL;
+        }
+        let n = length.next_multiple_of(4096) as usize;
+        let Some(i) = self
+            .regions
+            .iter()
+            .position(|r| r.anonymous && r.contains(addr, n, 0))
+        else {
+            return EINVAL;
+        };
+        let new_flags = match prot {
+            Some(p) => match Self::data_permissions(p) {
+                Some(flags) => Some(flags),
+                None => return EINVAL,
+            },
+            None => None,
+        };
+        let end = addr + n as u64;
+        let old = &self.regions[i];
+        let parts = usize::from(addr > old.start)
+            + usize::from(end < old.end)
+            + usize::from(new_flags.is_some());
+        if self.regions.len() - 1 + parts > 2048 {
+            return (-12i64) as u64;
+        }
+        if old.start == addr && old.end == end {
+            if let Some(flags) = new_flags {
+                self.regions[i].flags = flags;
+            } else {
+                self.mapped -= n;
+                self.regions.remove(i);
+            }
+            return 0;
+        }
+        let old = self.regions.remove(i);
+        let slice = |start: u64, end: u64, flags: u32| Region {
+            start,
+            end,
+            flags,
+            anonymous: true,
+            data: old.data[(start - old.start) as usize..(end - old.start) as usize].to_vec(),
+        };
+        if addr > old.start {
+            self.regions.push(slice(old.start, addr, old.flags));
+        }
+        if let Some(flags) = new_flags {
+            self.regions.push(slice(addr, end, flags));
+        } else {
+            self.mapped -= n;
+        }
+        if end < old.end {
+            self.regions.push(slice(end, old.end, old.flags));
+        }
+        0
     }
 
     #[cfg(test)]
@@ -73,7 +188,7 @@ impl Memory {
 
     #[inline]
     fn locate(&self, addr: u64, n: usize, flags: u32) -> Result<(usize, usize), String> {
-        // Guest regions never move in the list. Check permissions and the
+        // A cached index is only a hint. Check permissions and the
         // entire access on every hit, even after a change of access width.
         if flags != X {
             let i = self.last_data.get();
@@ -118,6 +233,33 @@ impl Memory {
     pub(super) fn read(&self, addr: u64, n: usize) -> Result<&[u8], String> {
         let (i, offset) = self.locate(addr, n, R)?;
         Ok(&self.regions[i].data[offset..offset + n])
+    }
+
+    // Native loops may only write back the very byte they read. Check the
+    // whole span before running. Read-only kernels receive the same ABI, but
+    // their verified code has no store to the byte slice.
+    pub(super) fn loop_bytes(
+        &mut self,
+        addr: u64,
+        n: usize,
+        writes: bool,
+        table: Option<u64>,
+    ) -> Option<(&mut [u8], &[u8])> {
+        let (i, offset) = self.locate(addr, n, if writes { R | W } else { R }).ok()?;
+        let Some(base) = table else {
+            return Some((&mut self.regions[i].data[offset..offset + n], &[]));
+        };
+        if writes || base & 7 != 0 {
+            return None;
+        }
+        let (j, pos) = self.locate(base, 2048, R).ok()?;
+        // Separate regions only. Refuse aliasing even for read-only kernels.
+        let [src, lookup] = self.regions.get_disjoint_mut([i, j]).ok()?;
+        let table = &lookup.data[pos..pos + 2048];
+        if table.as_ptr() as usize & 7 != 0 {
+            return None;
+        }
+        Some((&mut src.data[offset..offset + n], table))
     }
 
     #[inline]

@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 //! System V AMD64. RDI points to slots, RSI walks the optional byte slice,
-//! RDX counts iterations. RAX and RCX are scratch registers.
+//! RDX counts iterations. Save the optional host table from RCX before
+//! using RAX and RCX as scratch registers.
 use super::ir::{Bin, Cmp, Expr, Op, Value, SLOTS};
 
 const RAX: u8 = 0;
 const RCX: u8 = 1;
 
-// The first four distinct destinations stay in caller-saved R8..R11 for
-// the entire loop. No eviction, stack storage or alternate entry points.
+// Cache up to four distinct destinations in caller-saved R8..R11, reserving
+// R11 for table loops. No eviction, stack storage or alternate entry points.
 struct Emitter {
     code: Vec<u8>,
     cached: [Option<u8>; 4],
+    can_store: bool,
 }
 
 // ModR/M with a fixed RDI base. No guest value participates in addressing.
@@ -84,6 +86,35 @@ impl Emitter {
             Expr::Byte => {
                 self.code.extend([0x0f, 0xb6, 0x06]); // movzx eax, byte [rsi]
                 self.code.extend([0x48, 0xff, 0xc6]); // inc rsi
+                self.can_store = true;
+            }
+            Expr::StoreByte(value) => {
+                if !self.can_store {
+                    return None;
+                }
+                self.can_store = false;
+                self.load(RAX, value)?;
+                self.code.extend([0x88, 0x46, 0xff]); // mov byte [rsi-1], al
+                return Some(()); // no slot writeback
+            }
+            Expr::Table(_, index) => {
+                // Ignore the guest base. Address only the 256 host entries.
+                self.load(RAX, index)?;
+                self.code.extend([0x0f, 0xb6, 0xc0]); // movzx eax, al
+                self.code.extend([0x49, 0x8b, 0x04, 0xc3]); // mov rax, [r11+rax*8]
+            }
+            Expr::Shl32(value, n) | Expr::Shr32(value, n) => {
+                if n >= 32 {
+                    return None;
+                }
+                self.load(RAX, value)?;
+                if n == 0 {
+                    self.code.extend([0x89, 0xc0]); // mov eax, eax (zero extend)
+                } else if matches!(op.expr, Expr::Shl32(..)) {
+                    self.code.extend([0xc1, 0xe0, n]); // shl eax, n
+                } else {
+                    self.code.extend([0xc1, 0xe8, n]); // shr eax, n
+                }
             }
             Expr::Copy(value) => self.load(RAX, value)?,
             Expr::Binary(kind, width, lhs, rhs) => {
@@ -137,17 +168,23 @@ pub(super) fn emit(ops: &[Op]) -> Option<Vec<u8>> {
     let mut emitter = Emitter {
         code: Vec::with_capacity(ops.len() * 16 + 64),
         cached: [None; 4],
+        can_store: false,
     };
+    let table = ops.iter().any(|op| matches!(op.expr, Expr::Table(..)));
+    let cache_len = if table { 3 } else { 4 };
     for op in ops {
-        if emitter.cached.contains(&Some(op.dst)) {
+        if matches!(op.expr, Expr::StoreByte(_)) || emitter.cached.contains(&Some(op.dst)) {
             continue;
         }
-        let Some(entry) = emitter.cached.iter_mut().find(|r| r.is_none()) else {
+        let Some(entry) = emitter.cached[..cache_len].iter_mut().find(|r| r.is_none()) else {
             break;
         };
         *entry = Some(op.dst);
     }
     emitter.code.extend([0xf3, 0x0f, 0x1e, 0xfa]); // endbr64
+    if table {
+        emitter.code.extend([0x49, 0x89, 0xcb]); // mov r11, rcx
+    }
     emitter.sync(0x8b)?; // load cached slots
     let start = emitter.code.len();
     for (index, &op) in ops.iter().enumerate() {
@@ -164,6 +201,57 @@ pub(super) fn emit(ops: &[Op]) -> Option<Vec<u8>> {
     emitter.sync(0x89)?; // write back cached slots
     emitter.code.push(0xc3); // ret
     Some(emitter.code)
+}
+
+#[test]
+fn table_reserves_r11_and_masks_the_index() {
+    use Value::{Imm, Reg};
+    let op = |dst, expr| Op { dst, expr };
+    let mut ops: Vec<_> = (0..3).map(|dst| op(dst, Expr::Copy(Imm(0)))).collect();
+    ops.extend([
+        op(45, Expr::Shl32(Reg(0), 31)),
+        op(0, Expr::Shr32(Reg(0), 31)),
+        op(0, Expr::Table(Imm(u64::MAX), Reg(0))),
+    ]);
+    let bytes = emit(&ops).unwrap();
+    assert_eq!(&bytes[4..7], &[0x49, 0x89, 0xcb]); // mov r11, rcx
+    let expected = [
+        0xc1, 0xe0, 31, // shl eax, 31
+        0x48, 0x89, 0x87, 0x68, 1, 0, 0, // spill [rdi+360] instead of allocating r11
+        0x49, 0x8b, 0xc0, 0xc1, 0xe8, 31, // mov rax, r8 / shr eax, 31
+        0x49, 0x89, 0xc0, 0x49, 0x8b, 0xc0, // mov r8, rax / mov rax, r8
+        0x0f, 0xb6, 0xc0, // movzx eax, al
+        0x49, 0x8b, 0x04, 0xc3, // mov rax, [r11+rax*8]
+    ];
+    assert!(bytes.windows(expected.len()).any(|w| w == expected));
+    assert!(emit(&[op(1, Expr::Shl32(Reg(0), 32))]).is_none());
+    assert!(emit(&[op(1, Expr::Shr32(Reg(0), 255))]).is_none());
+}
+
+#[test]
+fn store_only_targets_the_byte_just_read() {
+    let load = Op {
+        dst: 1,
+        expr: Expr::Byte,
+    };
+    let store = Op {
+        dst: 47,
+        expr: Expr::StoreByte(Value::Reg(1)),
+    };
+    assert!(emit(&[store]).is_none());
+    assert!(emit(&[load, store, store]).is_none());
+    assert!(emit(&[load, store, load]).is_none());
+    let expected = [
+        0xf3, 0x0f, 0x1e, 0xfa, // endbr64
+        0x4c, 0x8b, 0x47, 0x08, // mov r8, [rdi+8]
+        0x0f, 0xb6, 0x06, 0x48, 0xff, 0xc6, // movzx eax, byte [rsi], inc rsi
+        0x49, 0x89, 0xc0, 0x49, 0x8b, 0xc0, // mov r8, rax / mov rax, r8
+        0x88, 0x46, 0xff, // mov byte [rsi-1], al
+        0x48, 0xff, 0xca, 0x0f, 0x85, 0xe8, 0xff, 0xff, 0xff, // dec rdx / jnz -24
+        0x4c, 0x89, 0x47, 0x08, // mov [rdi+8], r8
+        0xc3,
+    ];
+    assert_eq!(emit(&[load, store]).unwrap(), expected);
 }
 
 #[test]

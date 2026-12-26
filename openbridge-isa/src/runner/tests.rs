@@ -370,3 +370,125 @@ fn invalid_bulk_range_still_faults_on_the_first_bad_byte() {
         .unwrap_err()
         .contains("limit 202"));
 }
+
+#[test]
+fn data_mappings_reuse_holes_without_overwriting_live_pages() {
+    let (_, _, mut mem) = load_bytes(&image(Isa::X64, &[0x90]), &[]).unwrap();
+    let initial = mem.mapped;
+    let base = mem.anonymous(3 * 4096, 3);
+    let next = mem.anonymous(1, 3);
+    assert_eq!(next, base + 3 * 4096);
+    mem.store(next, 8, 0x4567).unwrap();
+    assert_eq!(mem.change_mapping(base, 3 * 4096, None), 0);
+    assert_eq!(mem.anonymous(4096, 3), base);
+    let large = mem.anonymous(3 * 4096, 3);
+    assert_eq!(large, next + 4096);
+    assert_eq!(mem.load(next, 8), Ok(0x4567));
+    assert_eq!(mem.mapped, initial + 5 * 4096);
+    assert_eq!(mem.change_mapping(large, 4096, Some(0)), 0);
+    assert!(mem.read(large, 1).is_err());
+    assert!(mem.writable(large + 4096, 8192).is_ok());
+    assert_eq!(mem.change_mapping(large, 4096, Some(1)), 0);
+    assert_eq!(mem.load(large, 1), Ok(0));
+    assert!(mem.store(large, 1, 1).is_err());
+    assert!(mem.fetch(large, 1).is_err());
+    assert_ne!(mem.change_mapping(large, 4096, Some(7)), 0);
+    assert_ne!(mem.change_mapping(PC, 4096, Some(3)), 0);
+    assert_ne!(mem.change_mapping(DATA, 4096, None), 0);
+    assert_ne!(mem.change_mapping(base + 1, 1, None), 0);
+    assert!((mem.anonymous(u64::MAX, 3) as i64) < 0);
+    assert!((mem.anonymous(4096, 5) as i64) < 0);
+    assert!((mem.anonymous(64 << 20, 3) as i64) < 0);
+    assert_eq!(mem.fetch(PC, 1).unwrap(), [0x90]);
+}
+
+#[test]
+fn loop_buffers_require_full_ranges_and_separate_readable_tables() {
+    let (_, _, mut mem) = load_bytes(&image(Isa::Arm64, &[0; 4]), &[]).unwrap();
+    let table = mem.anonymous(4096, 1);
+    assert!(mem.loop_bytes(DATA, 4096, true, None).is_some());
+    assert!(mem.loop_bytes(DATA, 4097, true, None).is_none());
+    assert!(mem.loop_bytes(PC, 1, true, None).is_none());
+    assert!(mem.loop_bytes(DATA, 1, false, Some(DATA)).is_none());
+    assert!(mem.loop_bytes(DATA, 1, false, Some(table + 1)).is_none());
+    assert!(mem.loop_bytes(DATA, 1, false, Some(table + 2056)).is_none());
+    assert!(mem.loop_bytes(DATA, 1, true, Some(table)).is_none());
+    let (src, lookup) = mem.loop_bytes(DATA, 1, false, Some(table)).unwrap();
+    assert_eq!((src.len(), lookup.len()), (1, 2048));
+    assert_eq!(mem.change_mapping(table, 4096, Some(0)), 0);
+    assert!(mem.loop_bytes(DATA, 1, false, Some(table)).is_none());
+}
+
+#[test]
+fn vector_io_validates_entries_before_transfer_and_closes_guest_fds() {
+    let mut mem = Memory::for_test(DATA, 4096);
+    let mut output = Vec::new();
+    let mut input = &b"abc"[..];
+    let mut io = Io {
+        input: &mut input,
+        output: &mut output,
+        error: &mut io::sink(),
+    };
+    let mut cpu = Cpu::default();
+    let mut call = |mem: &mut Memory, nr, fd, count| {
+        cpu.regs[8] = nr;
+        cpu.regs[..3].copy_from_slice(&[fd, DATA, count]);
+        assert_eq!(io.syscall(Isa::Arm64, &mut cpu, mem), Ok(None));
+        cpu.regs[0] as i64
+    };
+    for (i, word) in [DATA + 64, 2, DATA + 4095, 4].into_iter().enumerate() {
+        mem.store(DATA + 8 * i as u64, 8, word).unwrap();
+    }
+    assert_eq!(call(&mut mem, 65, 0, 2), -14);
+    assert_eq!(call(&mut mem, 65, 0, 1025), -22);
+    mem.store(DATA + 16, 8, DATA + 128).unwrap();
+    assert_eq!(call(&mut mem, 65, 0, 2), 3);
+    assert_eq!(mem.read(DATA + 64, 2).unwrap(), b"ab");
+    assert_eq!(mem.read(DATA + 128, 2).unwrap(), b"c\0");
+    mem.store(DATA + 24, 8, 1).unwrap();
+    assert_eq!(call(&mut mem, 66, 1, 2), 3);
+    assert_eq!(call(&mut mem, 57, 1, 0), 0);
+    assert_eq!(call(&mut mem, 66, 1, 2), -9);
+    assert_eq!(call(&mut mem, 57, 1, 0), -9);
+    assert_eq!(output, b"abc");
+}
+
+#[test]
+fn store_loop_stops_at_the_exact_faulting_instruction() {
+    // mov esi,DATA+4096-100 / mov ecx,200 / movzx eax,[rsi] /
+    // mov [rsi],al / inc rsi / dec rcx / jne loop
+    let mut code = vec![0xbe];
+    code.extend(((DATA + 4096 - 100) as u32).to_le_bytes());
+    code.extend([
+        0xb9, 200, 0, 0, 0, 0x0f, 0xb6, 0x06, 0x88, 0x06, 0x48, 0xff, 0xc6, 0x48, 0xff, 0xc9, 0x75,
+        0xf3,
+    ]);
+    let (result, stats) = compare_modes(Isa::X64, &code, 2000);
+    assert!(result
+        .unwrap_err()
+        .contains("at 0x40000a: unmapped or disallowed access at 0x402000"));
+    assert_eq!(stats.steps, 503);
+    for limit in 92..105 {
+        let _ = compare_modes(Isa::X64, &code, limit);
+    }
+    // A successful read cannot authorize a write to a read-only mapping.
+    let mut f = image(Isa::X64, &code);
+    f[DATA_HEADER + 4] = 4;
+    let (_, mut cpu, mut mem) = load_bytes(&f, &[]).unwrap();
+    cpu.pc = PC + 10;
+    cpu.regs[6] = DATA;
+    cpu.regs[1] = 200;
+    let mut block = Block::<x64::Inst>::default();
+    block.fill(cpu.pc, &mem).unwrap();
+    let mut stats = Stats {
+        mode: jit::Mode::Jit,
+        ..Stats::default()
+    };
+    let mut site = jit::Site::default();
+    for _ in 0..16 {
+        site.run(&block.steps, &mut cpu, &mut mem, 2000, &mut stats);
+    }
+    assert_eq!(stats.native_steps, 0);
+    assert_eq!(stats.jit_loops + stats.declined, 1);
+    assert_eq!(cpu.regs[6], DATA);
+}

@@ -9,7 +9,10 @@ case "$(rustc -vV | awk '/^host:/ {print $2}')" in
     *) echo "AOT requires an ARM64 or x86-64 host" >&2; exit 2 ;;
 esac
 if (( $# == 0 )); then
-    set -- build/guests/{x64,arm64}/{wc,sum}
+    set -- build/guests/{x64,arm64}/{wc,sum,upper,lower,tr}
+    if [[ -f build/sbase/x64/cksum && -f build/sbase/arm64/cksum ]]; then
+        set -- "$@" build/sbase/{x64,arm64}/cksum
+    fi
 fi
 export CARGO_TARGET_DIR="$PWD/build/aot"
 cargo build --offline --locked --release --bin openbridge-isa

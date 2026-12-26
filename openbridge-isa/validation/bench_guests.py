@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def measure(runner, guest, source, expected, mode):
     command = [runner, "run", "--stats", str(guest)]
+    if guest.name == "tr":
+        command += ["o", "x"]
     if mode in ("jit", "aot"):
         command.insert(2, "--" + mode)
     source.seek(0)
@@ -40,7 +42,7 @@ def measure(runner, guest, source, expected, mode):
         match = re.match(rb"openbridge-isa guest=(\w+) instructions=([1-9]\d*)\b", stats)
         if not match or match[1] != guest.parent.name.capitalize().encode():
             raise SystemExit(f"{label}: invalid --stats output: {stats!r}")
-        if mode in ("jit", "aot") and guest.name in ("sum", "wc"):
+        if mode in ("jit", "aot") and guest.name in ("sum", "wc", "upper", "lower", "tr", "cksum"):
             if not re.search(rb"native_instructions=[1-9]\d*", stats) or (mode + "_loops=1").encode() not in stats:
                 raise SystemExit(f"{label}: expected {mode} execution, got {stats!r}")
         rss_kib = usage.ru_maxrss // 1024 if sys.platform == "darwin" else usage.ru_maxrss
@@ -83,6 +85,8 @@ def main():
     parser.add_argument("--guests", type=Path, default=ROOT / "build/guests")
     parser.add_argument("--native", action="store_true",
                         help="also measure JIT and AOT, requires a runner linked by guests/aot.sh")
+    parser.add_argument("--sbase", type=Path,
+                        help="include sbase cksum from DIR (link it before using --native)")
     parser.add_argument("--large-image", action="store_true",
                         help="include the 12 MiB read-only data fixture")
     parser.add_argument("--runs", type=int, default=9, help="measured runs per binary (default 9)")
@@ -104,6 +108,8 @@ def main():
     data = b"one two\n" * 131072
     cases = {"wc": b"131072 262144 1048576\n", "upper": data.upper(), "cat": data}
     if options.native:
+        cases["lower"] = data.lower()
+        cases["tr"] = data.replace(b"o", b"x")
         cases["sum"] = b"%d\n" % sum(data)
     guests = options.guests.resolve()
     with tempfile.TemporaryFile() as source:
@@ -112,6 +118,9 @@ def main():
             for program, expected in cases.items():
                 guest = guests / arch / program
                 benchmark(runners, options.runs, guest, source, expected)
+            if options.sbase:
+                benchmark(runners, options.runs, options.sbase.resolve() / arch / "cksum",
+                          source, b"2938091772 1048576\n")
             if options.large_image:
                 image = guests / arch / "large-image"
                 if not image.is_file() or image.stat().st_size < 12 * 1024 * 1024:

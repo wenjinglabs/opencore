@@ -36,7 +36,10 @@ def main():
                     cmd.extend(["--max-steps", str(budget)])
                 if mode:
                     cmd.append(mode)
-                return subprocess.run(cmd + [str(guest)], stdin=source,
+                cmd.append(str(guest))
+                if guest.name == "tr":
+                    cmd.extend(["a", "z"])
+                return subprocess.run(cmd, stdin=source,
                                       capture_output=True, timeout=10)
 
             ref = execute(None)
@@ -50,24 +53,24 @@ def main():
                         or ref.stderr != NATIVE.sub(b"", got.stderr)):
                     raise SystemExit(f"{label}: interpreter mismatch: {got.stderr!r}")
                 jit, aot, steps, declined = map(int, match.groups())
-                if guest.name in ("wc", "sum") and len(data) >= 256 and budget is None:
+                if guest.name in ("wc", "sum", "upper", "lower", "tr") and len(data) >= 256 and budget is None:
                     expect_jit = mode == "--jit" or args.jit_only
                     if (jit, aot) != (expect_jit, not expect_jit) or not steps or declined:
                         raise SystemExit(f"{label}: native path missing: {got.stderr!r}")
                     hits += 1
-                elif guest.name in ("cat", "upper", "echo") and steps:
+                elif guest.name in ("cat", "echo") and steps:
                     raise SystemExit(f"{label}: expected interpreter fallback")
                 checks += 1
 
     pattern = bytes(range(256)) * 257
     for arch in ("arm64", "x64"):
         guest = args.guests / arch
-        for name in ("wc", "sum"):
+        for name in ("wc", "sum", "upper", "lower", "tr"):
             for size in (0, 1, 15, 16, 17, 18, 256, 4095, 4096, 4097, 65537):
                 verify(guest / name, pattern[:size])
             for limit in (1, 99, 317, 399, 400, 401, 4095, 4096, 4097, 12001):
                 verify(guest / name, pattern[:4097], limit)
-        for name in ("upper", "cat", "echo"):
+        for name in ("cat", "echo"):
             verify(guest / name, pattern[:4097])
     print(f"PASS: {checks} engine comparisons, {hits} verified long native runs")
 

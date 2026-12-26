@@ -3,7 +3,7 @@
 //! runtime cache file or a guest register. Both paths use the same emitters.
 use super::ir::{Plan, SLOTS};
 
-type Entry = unsafe extern "C" fn(*mut u64, *const u8, usize);
+type Entry = unsafe extern "C" fn(*mut u64, *mut u8, usize, *const u8);
 
 #[cfg(openbridge_aot)]
 mod linked {
@@ -22,6 +22,7 @@ pub(super) fn available() -> bool {
 pub(super) struct Kernel {
     entry: Entry,
     reads: bool,
+    indexed: bool,
     // Own the RX mapping for the entire lifetime of the function pointer.
     _page: Option<Page>,
 }
@@ -32,12 +33,14 @@ impl Kernel {
             return None;
         }
         let reads = plan.input.is_some();
+        let indexed = plan.table().is_some();
         if mode != super::Mode::Jit {
             if let Some(&(_, entry)) = ENTRIES.iter().find(|(ops, _)| *ops == plan.ops) {
                 return Some((
                     Self {
                         entry,
                         reads,
+                        indexed,
                         _page: None,
                     },
                     true,
@@ -54,18 +57,34 @@ impl Kernel {
             Self {
                 entry,
                 reads,
+                indexed,
                 _page: Some(page),
             },
             false,
         ))
     }
 
-    pub(super) fn run(&self, slots: &mut [u64; SLOTS], bytes: &[u8], count: usize) {
+    pub(super) fn run(
+        &self,
+        slots: &mut [u64; SLOTS],
+        bytes: &mut [u8],
+        count: usize,
+        table: &[u8],
+    ) {
         assert!(count > 0 && (!self.reads || bytes.len() >= count));
+        assert!(!self.indexed || table.len() == 2048);
         // SAFETY: compile accepts only verified, fixed-address slot operations
-        // and at most one forward byte load per iteration. These slices are
-        // disjoint and valid through the call. The code has no external calls.
-        unsafe { (self.entry)(slots.as_mut_ptr(), bytes.as_ptr(), count) }
+        // and one forward byte load with optional in-place store per iteration.
+        // The optional read-only table index is proven and masked to 8 bits.
+        // Slices are disjoint and valid throughout. No external calls.
+        unsafe {
+            (self.entry)(
+                slots.as_mut_ptr(),
+                bytes.as_mut_ptr(),
+                count,
+                table.as_ptr(),
+            )
+        }
     }
 }
 

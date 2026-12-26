@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //! User-mode ELF execution. Decode straight-line guest basic blocks once, then
 //! interpret their typed operations. Optional native kernels accept only
-//! verified arithmetic and a checked input slice.
+//! verified arithmetic and a checked, optionally writable byte slice.
 #![deny(unsafe_code)]
 mod arm64;
 mod elf;
 mod jit;
+mod linux;
 mod x64;
 pub(crate) use jit::aot::{generate as aot, USAGE as AOT_USAGE};
 
@@ -31,6 +32,10 @@ struct Cpu {
     regs: [u64; 32],
     pc: u64,
     flags: u64,
+    closed: u8,
+    pub(super) tp: u64,
+    pub(super) exclusive: Option<(u64, u8)>,
+    pub(super) vectors: [u128; 32],
 }
 
 #[derive(Default)]
@@ -50,80 +55,6 @@ struct Io<'a> {
     input: &'a mut dyn Read,
     output: &'a mut dyn Write,
     error: &'a mut dyn Write,
-}
-
-fn linux_io(result: io::Result<usize>) -> u64 {
-    match result {
-        Ok(n) => n as u64,
-        Err(e) => {
-            (match e.kind() {
-                io::ErrorKind::Interrupted => -4i64,
-                io::ErrorKind::WouldBlock => -11i64,
-                io::ErrorKind::BrokenPipe => -32i64,
-                _ => -5i64,
-            }) as u64
-        }
-    }
-}
-
-impl Io<'_> {
-    // Standard streams only. Never forward a syscall number or guest file
-    // descriptor to the host kernel.
-    fn syscall(
-        &mut self,
-        isa: Isa,
-        cpu: &mut Cpu,
-        memory: &mut Memory,
-    ) -> Result<Option<u8>, String> {
-        let r = &mut cpu.regs;
-        let (nr, fd, ptr, count) = match isa {
-            Isa::X64 => {
-                r[1] = cpu.pc; // SYSCALL clobbers RCX and R11.
-                r[11] = cpu.flags;
-                (r[0], r[7], r[6], r[2])
-            }
-            Isa::Arm64 => (r[8], r[0], r[1], r[2]),
-        };
-        // A partial transfer is valid for read/write. Limit the length of
-        // each operation independently of the guest's 64-bit argument.
-        let n = count.min(64 * 1024) as usize;
-        r[0] = match (isa, nr) {
-            (Isa::X64, 60 | 231) | (Isa::Arm64, 93 | 94) => return Ok(Some(fd as u8)),
-            (Isa::X64, 0) | (Isa::Arm64, 63) => {
-                if fd != 0 {
-                    (-9i64) as u64
-                } else if n == 0 {
-                    0
-                } else if let Ok(dest) = memory.writable(ptr, n) {
-                    linux_io(self.input.read(dest))
-                } else {
-                    (-14i64) as u64
-                }
-            }
-            (Isa::X64, 1) | (Isa::Arm64, 64) => {
-                if !matches!(fd, 1 | 2) {
-                    (-9i64) as u64
-                } else if n == 0 {
-                    0
-                } else if let Ok(data) = memory.read(ptr, n) {
-                    let stream = if fd == 1 {
-                        &mut self.output
-                    } else {
-                        &mut self.error
-                    };
-                    linux_io(
-                        stream
-                            .write(data)
-                            .and_then(|len| stream.flush().map(|_| len)),
-                    )
-                } else {
-                    (-14i64) as u64
-                }
-            }
-            _ => return Err(format!("unsupported {isa:?} Linux syscall {nr}")),
-        };
-        Ok(None)
-    }
 }
 
 trait Instruction: Copy {
@@ -168,7 +99,7 @@ decoder!(arm64, Arm64, 4);
 
 struct Block<I> {
     start: u64,
-    site: Option<Box<jit::Site>>,
+    site: Option<u8>,
     // Save the fall-through PC with each instruction. It is also the base
     // for RIP-relative operands and the return address for calls.
     steps: Vec<(I, u64)>,
@@ -228,6 +159,9 @@ fn execute<I: Instruction>(
     limit: u64,
     stats: &mut Stats,
 ) -> Result<u8, String> {
+    // A decoded block may be evicted between reads of the same stream.
+    // Keep bounded hotness and native code per PC until this process exits.
+    let mut sites: Vec<(u64, jit::Site)> = Vec::new();
     let mut cache: Vec<Block<I>> = (0..SLOTS).map(|_| Block::default()).collect();
     loop {
         let pc = cpu.pc;
@@ -247,13 +181,22 @@ fn execute<I: Instruction>(
             if stats.mode != jit::Mode::Off
                 && block.steps.last().and_then(|(op, _)| op.loop_target()) == Some(pc)
             {
-                block.site = Some(Box::default());
+                let index = sites.iter().position(|(addr, _)| *addr == pc).or_else(|| {
+                    if sites.len() >= 64 {
+                        return None;
+                    }
+                    sites.push((pc, jit::Site::default()));
+                    Some(sites.len() - 1)
+                });
+                block.site = index.map(|i| i as u8);
             }
         } else {
             stats.hits += 1;
         }
-        if let Some(site) = &mut block.site {
-            site.run(&block.steps, &mut cpu, mem, limit, stats);
+        if let Some(index) = block.site {
+            sites[usize::from(index)]
+                .1
+                .run(&block.steps, &mut cpu, mem, limit, stats);
         }
         // A block ends at its first branch or syscall. Charge the valid
         // prefix once, even when the budget expires mid-block.

@@ -15,13 +15,7 @@ static inline char *decimal(char *end, unsigned long value) {
     return end;
 }
 
-int run(unsigned long argc, char **argv) {
-    (void)argv;
-    if (argc > 1) {
-        static const char message[] = "expected stdin only\n";
-        write_all(2, message, sizeof(message) - 1);
-        return 2;
-    }
+static int stream(void) {
     for (;;) {
         long n = sys_read(0, buffer, sizeof(buffer));
         if (n == INTERRUPTED) continue;
@@ -30,4 +24,16 @@ int run(unsigned long argc, char **argv) {
         if (consume(n)) return io_error();
     }
 }
+
+#ifndef CUSTOM_ARGUMENTS
+int run(unsigned long argc, char **argv) {
+    (void)argv;
+    if (argc > 1) {
+        static const char message[] = "expected stdin only\n";
+        write_all(2, message, sizeof(message) - 1);
+        return 2;
+    }
+    return stream();
+}
+#endif
 #endif

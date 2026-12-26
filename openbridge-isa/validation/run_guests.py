@@ -62,7 +62,11 @@ def main():
                 check(guest / "sum", data=data, out=b"%d\n" % sum(data))
                 check(guest / "cat", data=data, out=data)
                 check(guest / "upper", data=data, out=data.upper())
-            for program in ("wc", "cat", "upper", "sum"):
+                check(guest / "lower", data=data, out=data.lower())
+                check(guest / "tr", "a", "z", data=data, out=data.replace(b"a", b"z"))
+            for args in ([], ["a"], ["a", ""], ["a", "abc"], ["你", "x"], ["a", "b", "c"]):
+                check(guest / "tr", *args, code=2, err=b"expected two single bytes\n")
+            for program in ("wc", "cat", "upper", "lower", "sum"):
                 check(guest / program, "bad", code=2, err=b"expected stdin only\n")
 
             renamed.write_bytes((guest / "upper").read_bytes())

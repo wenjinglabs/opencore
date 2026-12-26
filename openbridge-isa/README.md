@@ -2,7 +2,7 @@
 
 [English quick start](guests/README.md)
 
-独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行一小部分静态 Linux 命令行程序。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
+独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行部分静态 Linux 命令行程序。当前已验证 [28 个 sbase 0.1 工具](#运行-sbase-工具)的代表性用例，包括正则过滤、文本替换和排序。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
 
 ## 运行第一个程序
 
@@ -32,14 +32,45 @@ printf 'hello\n' | "$BIN" run --stats build/guests/arm64/cat
 | `echo` | 命令行参数 | 以空格连接并附加换行，按字面量保留 `-n` 等选项 |
 | `cat` | 标准输入 | 原样复制所有字节，包括零字节 |
 | `upper` | 标准输入 | 仅将 ASCII 小写字母转成大写 |
+| `lower` | 标准输入 | 仅将 ASCII 大写字母转成小写 |
+| `tr` | 两个单字节参数和标准输入 | 把第一个字节替换成第二个，保留其他字节 |
 | `wc` | 标准输入 | 换行符数、单词数、字节数。分隔符为 ASCII 9 至 13 和空格 |
 | `sum` | 标准输入 | 把每个字节作为无符号数相加，对 2⁶⁴ 取模，输出十进制数和换行符。算法与系统的 `sum` 命令不同 |
 
-后四个程序按 4096 字节分批读取。读取本地文件可用 `"$BIN" run build/guests/x64/wc < README.md`。直接传文件名给这些示例会返回 2。示例遇到读写错误时返回 1。可按[自编译示例](guests/README.md#build-your-own-program)替换成自己的 C 程序。
+除 `echo` 外均按 4096 字节分批读取。读取本地文件可用 `"$BIN" run build/guests/x64/wc < README.md`。直接传文件名给这些示例会返回 2。示例遇到读写错误时返回 1。可按[自编译示例](guests/README.md#build-your-own-program)替换成自己的 C 程序。
+
+### 运行 sbase 工具
+
+用以下命令编译 [sbase 0.1](https://core.suckless.org/sbase/) 的原始 C 源码和静态 musl 运行库，并把两个架构的工具串成管道。请先完成上面的示例构建。脚本另需 Python 3.9+、Make、tar 和 Zig 0.14.1。默认用 curl 下载[官方压缩包](https://dl.suckless.org/sbase/sbase-0.1.tar.gz)，校验发布方公布的 [SHA-256](https://dl.suckless.org/sbase/sha256sums.txt) 后解压。可传入本地压缩包路径离线构建。第三方源码及二进制文件仅放在忽略的 `build/` 目录，Cargo 构建不会下载它们。
+
+```sh
+bash guests/sbase.sh
+bash guests/aot.sh
+BIN=build/aot/openbridge-isa
+printf 'pear\napple\napple\nbanana\n' |
+    "$BIN" run --auto build/sbase/x64/grep -E '^(ap|ba)' |
+    "$BIN" run --auto build/sbase/arm64/sort |
+    "$BIN" run --auto build/sbase/x64/uniq -c
+#       2 apple
+#       1 banana
+printf 'apple\n' | "$BIN" run --auto build/sbase/arm64/sed 's/apple/pear/g'
+# pear
+python3 -B validation/run_sbase.py
+# PASS: 304 checks of 28 sbase utilities on both guest architectures
+```
+
+| 类别 | 已验证程序 |
+| --- | --- |
+| 文本查找与编辑 | `grep`、`sed`、`cut`、`tr`、`rev`、`expand`、`unexpand`、`fold` |
+| 排序和行处理 | `sort`、`uniq`、`head`、`tail`、`nl`、`paste`、`wc` |
+| 字节流与校验 | `cat`、`tee`、`strings`、`od`、`cksum` |
+| 参数和表达式 | `basename`、`dirname`、`echo`、`printf`、`expr`、`test`、`true`、`false` |
+
+`build/sbase` 为原版工具，`build/guests` 为独立编写的精简示例，即使同名，选项和性能也会有区别。[验证脚本](validation/run_sbase.py)覆盖特定参数和输入，包含 UTF-8、跨缓冲区、1500 行排序、正则匹配与无匹配退出码。建议用标准输入和 shell 重定向。尚未验证所有选项，`seq` 所需的浮点运算仍不支持。上游 `fold` 遇到制表符和窄行宽时可能反复输出，测试中对含制表符的文本采用了 12 列。只运行可信程序。
 
 ### JIT 和 AOT
 
-先完成上面的构建。普通 release 版即可使用 `--jit`。运行以下命令可在本机额外生成一个预编译版，内含两个架构的 `wc` 和 `sum` 共四个循环。脚本保留原有的 `build/cargo` 构建。
+先完成上面的构建。普通 release 版即可使用 `--jit`。运行以下命令可在本机额外生成一个预编译版，内含两个架构的示例 `wc`、`sum`、`upper`、`lower`、`tr` 共十个循环。如果已构建两版 sbase `cksum`，还会自动预编译其两个查表循环。脚本保留原有的 `build/cargo` 构建。
 
 ```sh
 bash guests/aot.sh
@@ -63,11 +94,14 @@ printf 'one two\n' | "$BIN" run --aot build/guests/x64/wc
 
 开启任一加速模式后，`--stats` 在标准错误另列 JIT 和 AOT 成功选用的循环数、原生执行的客户指令数 `native_instructions` 和未成功选用原生代码的次数 `declined`。短输入可能来不及形成热点。判断是否真正执行过原生代码，请看 `native_instructions` 是否大于零。
 
-**编译范围。** [x64](src/runner/x64/lift.rs) 和 [ARM64](src/runner/arm64/lift.rs) 前端把单基本块循环转为[共用中间表示](src/runner/jit/ir.rs)。两个宿主后端都支持整数运算、无符号比较和条件选择。循环需要固定边界、每次加一或减一的 64 位计数器和不等回跳。每轮最多读取一个字节，读取地址逐轮加一，不允许写内存、调用或系统调用。编译器检查指令和数据依赖，文件名不参与匹配。示例 `upper` 需要写内存，仍然解释执行。
+[x64](src/runner/x64/lift.rs) 和 [ARM64](src/runner/arm64/lift.rs) 前端把单基本块循环转为[共用中间表示](src/runner/jit/ir.rs)。两个宿主后端均支持整数运算、无符号比较、条件选择和部分 32 位移位。循环需要固定边界、每次加一或减一的 64 位计数器和不等回跳。文件名不参与匹配。每轮最多从连续输入读取一个字节，另支持两种互斥的内存操作。
 
-**限制与回退。** 每个循环最多 24 条客户指令、96 个中间操作，生成代码最多 4096 字节。每次运行最多尝试选用 8 个原生循环。JIT 写入可读写页后切换到只读可执行权限，实际分配以宿主页大小为准。分配或权限切换失败时保留解释执行。每批最多执行 65536 轮，先核对指令预算和整段输入的读取范围，保留最后一轮给解释器重建标志位。无法证明安全时由解释器逐条处理，保留出错指令位置。
+- **原位写回**。只允许写回本轮已读的那个字节。源和目标地址必须一致，在写回前不能改动地址寄存器。示例 `upper` 改成每轮都写回转换结果，不需要转换的字符保持原值。
+- **只读查表**。将索引的取值范围证明为 0 至 255，要求固定表基址，整张 256×8 字节表可读且与输入位于不同区域。生成代码只接收经过检查的宿主切片，查表前再次截取低 8 位。sbase `cksum` 使用这一能力。程序外层、启动代码、其他不满足条件的循环仍由解释器处理。
 
-**预编译自己的程序。** 在本模块目录下对包含合适循环的自编译程序执行 `bash guests/aot.sh build/guests/x64/custom`，也可列出多个 ELF。传入的列表会取代默认四个输入。如果完全没有可编译的循环，构建失败，先前成功生成的运行器仍会保留。底层命令 `openbridge-isa aot x64|arm64 FILE [FILE...]` 的架构参数表示宿主，输出供同版本 Rust 运行器链接的代码。最多接受 32 个输入，每个文件最多分析 4096 个候选回跳，最多链接 32 个不同的循环。运行时按已验证的操作序列精确匹配。可跨进程复用的产物是预编译运行器，目前没有通用磁盘 JIT 缓存或整程序 AOT。仅使用可信的 ELF 和构建输入。
+**限制与回退。** 每个循环最多 24 条客户指令、96 个中间操作，生成代码最多 4096 字节。每次运行最多追踪 64 个候选地址，尝试选用 8 个原生循环。代码与热度按入口地址保留，解码缓存冲突不会重复编译同一个循环。JIT 写入可读写页后切换到只读可执行权限，实际分配以宿主页大小为准。分配或权限切换失败时保留解释执行。每批最多执行 65536 轮，先核对指令预算和整段输入的读取范围，保留最后一轮给解释器重建标志位。无法证明安全时由解释器逐条处理，保留出错指令位置。
+
+**预编译自己的程序。** 在本模块目录下对包含合适循环的自编译程序执行 `bash guests/aot.sh build/guests/x64/custom`，也可列出多个 ELF。传入的列表会取代默认输入。如果完全没有可编译的循环，构建失败，先前成功生成的运行器仍会保留。底层命令 `openbridge-isa aot x64|arm64 FILE [FILE...]` 的架构参数表示宿主，输出供同版本 Rust 运行器链接的代码。最多接受 32 个输入，每个文件最多分析 4096 个候选回跳，最多链接 32 个不同的循环。运行时按已验证的操作序列精确匹配。可跨进程复用的产物是预编译运行器，目前没有通用磁盘 JIT 缓存或整程序 AOT。仅使用可信的 ELF 和构建输入。
 
 ### 运行边界
 
@@ -76,8 +110,9 @@ openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG
 ```
 
 - `FILE` 后的参数原样传给程序。运行器在 16 字节对齐的栈上提供 `argc`、`argv`、空环境和最小辅助向量。最多 4096 个参数，包含程序路径。
-- 只支持小端 ELF64、静态非 PIE 的 `ET_EXEC` 和部分整数、访存、分支、调用及返回指令。仅支持 `read(0)`、`write(1/2)`、`exit`、`exit_group`。每次最多传输 64 KiB。标准库启动代码也可能用到尚未实现的指令或系统调用。
-- 暂不支持动态链接、TLS、浮点或 SIMD 程序、线程、打开文件、网络、图形界面、APK 和 Windows EXE。随系统安装的 GNU 工具通常无法直接运行。只使用可信程序，运行器不提供安全沙箱。
+- 仅支持小端 ELF64、静态非 PIE 的 `ET_EXEC`。解释器实现部分整数、访存、分支、调用、返回和向量操作，包括 x64 的条件移动、字符串操作与部分 SSE 指令，以及 ARM64 的部分 NEON、符号扩展和单线程独占访存。x64 的 `REP MOVS/STOS` 按元素扣减指令预算。
+- [Linux 接口](src/runner/linux.rs)支持标准流的 `read`、`write`、`readv`、`writev` 和 `close`、进程退出、部分单线程运行库初始化。单次最多传输 64 KiB，向量数上限为 1024。标准流按管道处理。`brk` 保持固定，musl 可改用私有匿名 `mmap`。`mprotect` 和 `munmap` 仅支持单个匿名数据区域内的范围，不允许新增可执行映射。区域总数上限为 2048。
+- 运行库可使用客户线程指针，ELF 的 `PT_TLS` 段仍不支持。暂不支持动态链接、完整浮点和 SIMD、线程、直接打开文件、网络、图形界面、APK 和 Windows EXE。随系统安装的 GNU 工具通常无法直接运行。运行器不提供安全沙箱。
 - ELF 文件最多 16 MiB，最多 64 个程序头。映射总量上限 64 MiB，包含 1 MiB 栈。按段检查读写执行权限，拒绝可写可执行段和可执行栈。普通文件仅按需读取头表和可加载段，直接写入对应内存区域。管道等无法随机访问的输入仍使用有上限的缓冲区。每次运行使用独立的 256 槽基本块缓存，每槽按需存放最多 24 条已解码指令。
 - 默认上限为 2.5 亿条客户指令。`--max-steps N` 可指定正整数，不限制等待标准输入的时间。程序正常退出时传递其退出码的低 8 位。运行器遇到格式、指令、访存、系统调用或步数错误会在标准错误报告原因并返回 125。
 - `--stats` 将指令数、基本块缓存命中数、解码块次数、系统调用数和映射字节数写入标准错误。`mapped_bytes` 只统计客户内存区域，进程实际内存还受操作系统、缓存和分配器影响。
@@ -89,15 +124,15 @@ openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG
 ```sh
 cargo test --locked --offline
 python3 -B validation/run_guests.py
-# PASS: 98 guest CLI checks (x64 and arm64)
+# PASS: 148 guest CLI checks (x64 and arm64)
 python3 -B validation/run_native.py --runner build/cargo/release/openbridge-isa --jit-only
-# PASS: 180 engine comparisons, 40 verified long native runs
+# PASS: 428 engine comparisons, 100 verified long native runs
 # 完成 bash guests/aot.sh 后
 python3 -B validation/run_native.py
-# PASS: 270 engine comparisons, 60 verified long native runs
+# PASS: 642 engine comparisons, 150 verified long native runs
 ```
 
-本版在 Apple Silicon macOS 上分别测试了普通版和预编译版。脚本逐项对照解释器的输出、退出码、指令计数、缓存统计和步数截断位置。另在 Linux ARM64 虚拟机中运行 x64 示例，在 Linux x64 虚拟机中运行 ARM64 示例，各通过 228 项检查，包括原生路径和回退。虚拟机分别使用 QEMU HVF 和 TCG，测试覆盖程序行为，不能据此推断真机性能。
+本版在 Apple Silicon macOS 上分别测试了普通版和预编译版。脚本逐项对照解释器的输出、退出码、指令计数、缓存统计和步数截断位置。另在 Linux ARM64 虚拟机中运行 x64 示例，在 Linux x64 虚拟机中运行 ARM64 示例，每台通过 336 项示例检查。另在每台虚拟机上用宿主架构的 28 个 sbase 工具作为对照，分别比较另一架构在解释器、JIT、AOT 和自动模式下的退出码及标准输出和错误，每台 112 次对照均一致。虚拟机分别使用 QEMU HVF 和 TCG，测试覆盖程序行为，不能据此推断真机性能。
 
 ### 性能与内存
 
@@ -112,7 +147,30 @@ bash guests/build.sh --large-image
 python3 -B validation/bench_guests.py --large-image --runs 15 --baseline /path/to/previous/openbridge-isa
 ```
 
-#### 循环原生执行
+#### v4 实测
+
+先执行 `bash guests/build.sh`、`bash guests/sbase.sh` 和 `bash guests/aot.sh`，然后运行以下命令。测试需允许创建 JIT 代码页。
+
+```sh
+python3 -B validation/bench_guests.py --native --runner build/aot/openbridge-isa --sbase build/sbase --runs 15
+```
+
+在 Apple Silicon Mac 上使用 Rust 1.101.0 的 release 构建，移除符号。每次从常规文件读取 1 MiB 的 `one two\n` 重复文本。每项预热一次并轮换顺序测量 15 轮。下表是同一运行器从启动到退出的耗时中位数，单位为毫秒。脚本核对输出、指令数和原生执行标志。
+
+| 客户程序 | 解释器 | JIT | AOT | 三种模式中最高 RSS |
+| --- | ---: | ---: | ---: | ---: |
+| x64 / sbase cksum | 30.148 | 3.608 | 3.542 | 2144 KiB |
+| ARM64 / sbase cksum | 22.039 | 3.896 | 3.981 | 2160 KiB |
+| x64 / 示例 upper | 23.698 | 3.584 | 3.462 | 2080 KiB |
+| ARM64 / 示例 upper | 19.350 | 2.449 | 2.329 | 2064 KiB |
+| x64 / 示例 tr | 16.419 | 2.426 | 2.460 | 2064 KiB |
+| ARM64 / 示例 tr | 18.950 | 2.487 | 2.403 | 2064 KiB |
+| x64 / 示例 cat | 2.313 | 2.249 | 2.314 | 2064 KiB |
+| ARM64 / 示例 cat | 1.831 | 1.872 | 1.879 | 2064 KiB |
+
+`cksum` 在 `--auto` 下均输出 `2938091772 1048576`。按 `native_instructions / instructions` 计算，原生执行占比约为 x64 的 99.4% 和 ARM64 的 99.3%。这一比例按客户指令数计算，不能直接当成耗时比例。`cat` 主要做输入输出，未观察到稳定提速。其余 sbase 工具仅验证了功能，实际收益需要按程序和输入测量。
+
+#### 历史结果（v3 循环原生执行）
 
 在 Apple Silicon Mac 上使用 Rust 1.101.0 的 release 构建，移除符号。输入为 1 MiB 的 `one two\n` 重复文本，每项预热一次并轮换顺序测量 15 轮。下表单位为毫秒，包含进程启动和输入输出。对照组为 [v2 解释器](https://github.com/wenjinglabs/opencore/commit/2c378ac111d600400150e172ff0c938165f829ed)。各列使用相同的 Zig 0.14.1 示例文件，后三列使用同一份含四个预编译循环的运行器。
 
@@ -127,7 +185,7 @@ python3 -B validation/bench_guests.py --large-image --runs 15 --baseline /path/t
 | x64 / cat | 1.738 | 1.745 | 1.750 | 1.750 |
 | ARM64 / cat | 1.739 | 1.787 | 1.754 | 1.799 |
 
-相对本版解释器，两个 `wc` 的 AOT 加速比分别约为 6.76× 和 10.27×。JIT 已能获得大部分收益。AOT 的主要用途是让已知循环在禁用运行时编译时也能走原生路径。`upper` 和 `cat` 没有命中可编译循环。默认解释路径较 v2 有小幅回退，x64 的 `upper` 耗时增加约 5.3%。本版各组峰值 RSS 为 2032 至 2048 KiB，v2 为 1984 至 2032 KiB。这些数据只反映本机上的示例程序。
+相对 v3 解释器，两个 `wc` 的 AOT 加速比分别约为 6.76× 和 10.27×。JIT 已能获得大部分收益。AOT 的主要用途是让已知循环在禁用运行时编译时也能走原生路径。当时的 `upper` 和 `cat` 没有命中可编译循环。默认解释路径较 v2 有小幅回退，x64 的 `upper` 耗时增加约 5.3%。本版各组峰值 RSS 为 2032 至 2048 KiB，v2 为 1984 至 2032 KiB。这些数据只反映本机上的示例程序。
 
 #### 历史结果（v1 至 v2）
 

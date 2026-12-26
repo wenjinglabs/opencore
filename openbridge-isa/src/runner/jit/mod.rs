@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Guarded, read-only counted loops. The interpreter owns all faults,
+//! Guarded counted loops, including in-place byte transforms. The interpreter owns all faults,
 //! syscalls, control flow outside the loop and the final flags.
 pub(super) mod aot;
 mod emit_arm64;
@@ -49,6 +49,8 @@ fn emit(isa: Isa, ops: &[ir::Op]) -> Option<Vec<u8>> {
 struct Compiled {
     kernel: native::Kernel,
     input: Option<Input>,
+    writes: bool,
+    table: Option<Value>,
     counter: u8,
     bound: Value,
     down: bool,
@@ -57,7 +59,7 @@ struct Compiled {
 impl Compiled {
     // Run only complete taken iterations. Keeping one iteration in the
     // interpreter reconstructs all architectural flags at loop exit.
-    fn batch(&self, cpu: &mut Cpu, mem: &Memory, budget: u64) -> u64 {
+    fn batch(&self, cpu: &mut Cpu, mem: &mut Memory, budget: u64) -> u64 {
         let current = cpu.regs[self.counter as usize];
         let end = self.bound.get(&cpu.regs);
         let distance = if self.down {
@@ -73,7 +75,7 @@ impl Compiled {
         if n == 0 {
             return 0;
         }
-        let data = if let Some(src) = self.input {
+        let (data, table) = if let Some(src) = self.input {
             let addr = src
                 .base
                 .get(&cpu.regs)
@@ -81,16 +83,20 @@ impl Compiled {
                 .wrapping_add(src.disp);
             // Nothing has committed yet. On a boundary the interpreter will
             // reproduce the exact access and fault PC, if any.
-            let Ok(bytes) = mem.read(addr, n) else {
+            let base = self.table.map(|v| v.get(&cpu.regs));
+            let Some(bytes) = mem.loop_bytes(addr, n, self.writes, base) else {
                 return 0;
             };
             bytes
         } else {
-            &[]
+            (&mut [][..], &[][..])
         };
         let mut slots = [0; ir::SLOTS];
         slots[..32].copy_from_slice(&cpu.regs);
-        self.kernel.run(&mut slots, data, n);
+        if self.writes {
+            cpu.exclusive = None;
+        }
+        self.kernel.run(&mut slots, data, n, table);
         cpu.regs.copy_from_slice(&slots[..32]);
         n as u64
     }
@@ -107,7 +113,7 @@ impl Site {
         &mut self,
         steps: &[(I, u64)],
         cpu: &mut Cpu,
-        mem: &Memory,
+        mem: &mut Memory,
         limit: u64,
         stats: &mut Stats,
     ) {
@@ -138,6 +144,8 @@ impl Site {
                 bound: plan.bound,
                 down: plan.down,
                 input: plan.input,
+                writes: plan.writes(),
+                table: plan.table(),
             });
         }
         if let Some(compiled) = &self.compiled {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! AArch64 integer subset. Decode PC-relative addresses, register 31 and
+//! AArch64 integer and SIMD subset. Decode PC-relative addresses, register 31 and
 //! instruction-specific immediates once, before a block enters the cache.
 mod lift;
 
@@ -99,6 +99,33 @@ enum Index {
 enum Op {
     Nop,
     Svc,
+    ReadTp,
+    WriteTp,
+    Exclusive {
+        status: Option<Reg>,
+        size: u8,
+    },
+    ClearExclusive,
+    VectorFill {
+        lane: Operand,
+        width: u8,
+        full: bool,
+    },
+    InsertDouble {
+        src_shift: u8,
+        dst_shift: u8,
+    },
+    VectorLane {
+        shift: u8,
+        width: u8,
+    },
+    VectorMemory {
+        load: bool,
+        size: u8,
+        offset: u64,
+        index: Index,
+        pair: Option<u8>,
+    },
     Branch {
         target: Operand,
         cond: Condition,
@@ -133,6 +160,7 @@ enum Op {
         invert: bool,
     },
     Bitfield {
+        kind: u8,
         rotate: u8,
         top: u8,
     },
@@ -148,8 +176,20 @@ enum Op {
         sub: bool,
     },
     UMulH(Reg),
+    ShiftReg(Reg, u8),
+    Extract(Reg, u8),
+    UDiv(Reg),
+    Rbit,
+    Clz,
+    LongMultiply {
+        rm: Reg,
+        ra: Reg,
+        signed: bool,
+        sub: bool,
+    },
     Memory {
         load: bool,
+        sign_extend: bool,
         size: u8,
         offset: Operand,
         index: Index,
@@ -217,10 +257,91 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
     let kind = field(29, 2) as u8;
     let shift = field(22, 2) as u8;
     let amount = field(10, 6);
-    let op = if w == 0xd503_201f {
+    let op = if matches!(w, 0xd503_201f | 0xd503_3bbf | 0xd503_3fbf) {
+        // NOP or DMB ISH/SY. Guest execution is single threaded.
         Nop
     } else if w == 0xd400_0001 {
         Svc
+    } else if w & 0xffff_ffe0 == 0xd53b_d040 {
+        bits = 64;
+        ReadTp
+    } else if w & 0xffff_ffe0 == 0xd51b_d040 {
+        WriteTp
+    } else if w & 0xffff_ffe0 == 0xd53b_00e0 {
+        // DCZID_EL0.DZP: advertise that DC ZVA is unavailable.
+        Move(1 << 4)
+    } else if w & 0xffff_f0ff == 0xd503_305f {
+        ClearExclusive
+    } else if w & 0xbfff_7c00 == 0x885f_7c00 || w & 0xbfe0_7c00 == 0x8800_7c00 {
+        // LDXR / LDAXR and STXR / STLXR, W and X forms.
+        rn = Reg(field(5, 5) as u8);
+        let status = if bit(22) {
+            None
+        } else {
+            if rm == rn || rm == rd {
+                return None;
+            }
+            Some(rm)
+        };
+        Exclusive {
+            status,
+            size: if bit(30) { 8 } else { 4 },
+        }
+    } else if w & 0xbfe0_fc00 == 0x0e00_0c00 {
+        // DUP Vd, Rn. Only 128-bit vectors can contain two D lanes.
+        let bytes = field(16, 5) as u8;
+        if !matches!(bytes, 1 | 2 | 4 | 8) || bytes == 8 && !bit(30) {
+            return None;
+        }
+        rd = Reg(field(0, 5) as u8);
+        VectorFill {
+            lane: Operand::Reg(rn),
+            width: bytes * 8,
+            full: bit(30),
+        }
+    } else if w & 0xbff8_fc00 == 0x2f00_e400 {
+        // MOVI Dd or Vd.2D: each immediate bit expands to one byte.
+        let imm = (field(16, 3) << 5) | field(5, 5);
+        let lane = (0..8).fold(0u64, |value, i| {
+            value | ((u64::from((imm >> i) & 1) * 255) << (8 * i))
+        });
+        rd = Reg(field(0, 5) as u8);
+        VectorFill {
+            lane: Imm(lane),
+            width: 64,
+            full: bit(30),
+        }
+    } else if w & 0xffff_fc00 == 0x9e67_0000 {
+        // FMOV Dd, Xn is a bitwise transfer.
+        rd = Reg(field(0, 5) as u8);
+        VectorFill {
+            lane: Operand::Reg(rn),
+            width: 64,
+            full: false,
+        }
+    } else if w & 0xffef_bc00 == 0x6e08_0400 {
+        // INS Vd.D[i], Vn.D[j]
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        InsertDouble {
+            src_shift: u8::from(bit(14)) * 64,
+            dst_shift: u8::from(bit(20)) * 64,
+        }
+    } else if w & 0xbfe0_fc00 == 0x0e00_3c00 {
+        // UMOV. The lowest set bit of imm5 encodes lane size.
+        let imm = field(16, 5);
+        let scale = imm.trailing_zeros();
+        if scale > 3 || bit(30) != (scale == 3) {
+            return None;
+        }
+        let width = 8 << scale;
+        let lane = imm >> (scale + 1);
+        bits = if bit(30) { 64 } else { 32 };
+        rn = Reg(field(5, 5) as u8);
+        VectorLane {
+            shift: (lane * width) as u8,
+            width: width as u8,
+        }
     } else if w & 0x7c00_0000 == 0x1400_0000 {
         // B / BL
         Branch {
@@ -348,15 +469,33 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
                 invert: bit(21),
             }
         }
-    } else if w & 0x7f80_0000 == 0x5300_0000 {
-        // UBFM, including LSL / LSR / UBFX aliases.
+    } else if w & 0x1f80_0000 == 0x1300_0000 && kind != 3 {
+        // SBFM, BFM and UBFM, including shift and extension aliases.
         let rotate = field(16, 6);
         if bit(22) != bit(31) || amount >= bits || rotate >= bits {
             return None;
         }
         Bitfield {
+            kind,
             rotate: rotate as u8,
             top: amount as u8,
+        }
+    } else if w & 0x7fa0_0000 == 0x1380_0000 && bit(22) == bit(31) && amount < bits {
+        Extract(rm, amount as u8)
+    } else if w & 0x7fe0_f000 == 0x1ac0_2000 {
+        ShiftReg(rm, field(10, 2) as u8)
+    } else if w & 0x7fe0_fc00 == 0x1ac0_0800 {
+        UDiv(rm)
+    } else if w & 0x7fff_fc00 == 0x5ac0_0000 {
+        Rbit
+    } else if w & 0x7fff_fc00 == 0x5ac0_1000 {
+        Clz
+    } else if w & 0xff60_0000 == 0x9b20_0000 {
+        LongMultiply {
+            rm,
+            ra: reg(10),
+            signed: !bit(23),
+            sub: bit(15),
         }
     } else if w & 0x7fe0_0000 == 0x1b00_0000 {
         Multiply {
@@ -366,18 +505,89 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
         }
     } else if w & 0xffe0_fc00 == 0x9bc0_7c00 {
         UMulH(rm)
+    } else if w & 0x3e00_0000 == 0x2c00_0000 || w & 0x3e00_0000 == 0x3c00_0000 {
+        // SIMD registers have their own numbering: V31 is a real register.
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        vector_memory(w)?
     } else {
         rn = Reg(field(5, 5) as u8); // The memory base always allows SP.
-        decode_memory(w, rd, rn, rm, reg(10))?
+        let memory = decode_memory(w, rd, rn, rm, reg(10))?;
+        if matches!(
+            memory,
+            Memory {
+                sign_extend: true,
+                ..
+            }
+        ) {
+            bits = if bit(22) { 32 } else { 64 };
+        }
+        memory
     };
     Some(Inst { op, rd, rn, bits })
+}
+
+fn vector_memory(w: u32) -> Option<Op> {
+    use Index::*;
+    let scale = w >> 30;
+    let load = w & (1 << 22) != 0;
+    let (size, offset, index, pair) = if w & (1 << 28) == 0 {
+        let other = ((w >> 10) & 31) as u8;
+        if scale == 3 || (load && w as u8 & 31 == other) {
+            return None;
+        }
+        let index = match (w >> 23) & 3 {
+            1 => Post,
+            2 => Offset,
+            3 => Pre,
+            _ => return None,
+        };
+        let size = 4 << scale;
+        (
+            size,
+            signed(u64::from(w >> 15), 7).wrapping_mul(size),
+            index,
+            Some(other),
+        )
+    } else {
+        let size = match (w >> 23) & 1 {
+            0 => 1 << scale,
+            _ if scale == 0 => 16,
+            _ => return None,
+        };
+        if w & (1 << 24) != 0 {
+            (size, u64::from((w >> 10) & 4095) * size, Offset, None)
+        } else {
+            if w & (1 << 21) != 0 {
+                return None;
+            }
+            let index = match (w >> 10) & 3 {
+                0 => Offset,
+                1 => Post,
+                3 => Pre,
+                _ => return None,
+            };
+            (size, signed(u64::from(w >> 12), 9), index, None)
+        }
+    };
+    Some(Op::VectorMemory {
+        load,
+        size: size as u8,
+        offset,
+        index,
+        pair,
+    })
 }
 
 fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
     use Index::*;
     use Operand::Imm;
-    let load = w & (1 << 22) != 0;
     let scale = w >> 30;
+    let sign_extend = w & (1 << 28) != 0 && w & (1 << 23) != 0;
+    if sign_extend && (scale == 3 || scale == 2 && w & (1 << 22) != 0) {
+        return None;
+    }
+    let load = sign_extend || w & (1 << 22) != 0;
     let (size, offset, index, pair) = if w & 0x7e00_0000 == 0x2800_0000 {
         // LDP / STP, signed offset scaled by the size of one register.
         let size = if scale == 2 { 8 } else { 4 };
@@ -392,10 +602,10 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
         }
         let delta = signed(u64::from(w >> 15), 7).wrapping_mul(size);
         (size as u8, Imm(delta), index, Some(rt2))
-    } else if w & 0x3f80_0000 == 0x3900_0000 {
+    } else if w & 0x3f00_0000 == 0x3900_0000 {
         let offset = u64::from((w >> 10) & 4095) << scale;
         (1 << scale, Imm(offset), Offset, None)
-    } else if w & 0x3fa0_0000 == 0x3800_0000 {
+    } else if w & 0x3f20_0000 == 0x3800_0000 {
         let index = match (w >> 10) & 3 {
             0 => Offset,
             1 => Post,
@@ -403,7 +613,7 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
             _ => return None,
         };
         (1 << scale, Imm(signed(u64::from(w >> 12), 9)), index, None)
-    } else if w & 0x3fa0_4c00 == 0x3820_4800 {
+    } else if w & 0x3f20_4c00 == 0x3820_4800 {
         let option = ((w >> 13) & 7) as u8;
         let shift = if w & 4096 != 0 { scale as u8 } else { 0 };
         (1 << scale, Operand::extend(rm, option, shift), Offset, None)
@@ -416,6 +626,7 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
     }
     Some(Op::Memory {
         load,
+        sign_extend,
         size,
         offset,
         index,
@@ -482,6 +693,87 @@ impl Inst {
         let result = match op {
             Op::Nop => return Ok(false),
             Op::Svc => return Ok(true),
+            Op::ReadTp => cpu.tp,
+            Op::WriteTp => {
+                cpu.tp = rd.get(cpu);
+                return Ok(false);
+            }
+            Op::ClearExclusive => {
+                cpu.exclusive = None;
+                return Ok(false);
+            }
+            Op::Exclusive { status, size } => {
+                let addr = rn.get(cpu);
+                if addr & (u64::from(size) - 1) != 0 {
+                    return Err(format!("unaligned exclusive access at {addr:#x}"));
+                }
+                if let Some(r) = status {
+                    let matched = cpu.exclusive.take() == Some((addr, size));
+                    if matched {
+                        mem.store(addr, usize::from(size), rd.get(cpu))?;
+                    }
+                    r.put(cpu, u64::from(!matched));
+                } else {
+                    let value = mem.load(addr, usize::from(size))?;
+                    rd.put(cpu, value);
+                    cpu.exclusive = Some((addr, size));
+                }
+                return Ok(false);
+            }
+            Op::VectorFill { lane, width, full } => {
+                let mask = mask(u32::from(width));
+                let all = if full {
+                    u128::MAX
+                } else {
+                    u128::from(u64::MAX)
+                };
+                let value = lane.read(cpu, 64) & mask;
+                cpu.vectors[usize::from(rd.0)] = (all / u128::from(mask)) * u128::from(value);
+                return Ok(false);
+            }
+            Op::InsertDouble {
+                src_shift,
+                dst_shift,
+            } => {
+                let value = (cpu.vectors[usize::from(rn.0)] >> src_shift) as u64;
+                let dst = &mut cpu.vectors[usize::from(rd.0)];
+                *dst = (*dst & !(u128::from(u64::MAX) << dst_shift))
+                    | (u128::from(value) << dst_shift);
+                return Ok(false);
+            }
+            Op::VectorLane { shift, width } => {
+                (cpu.vectors[usize::from(rn.0)] >> shift) as u64 & mask(width.into())
+            }
+            Op::VectorMemory {
+                load,
+                size,
+                offset,
+                index,
+                pair,
+            } => {
+                let base = rn.get(cpu);
+                let adjusted = base.wrapping_add(offset);
+                let addr = if index == Index::Post { base } else { adjusted };
+                let size = usize::from(size);
+                let len = if pair.is_some() { size * 2 } else { size };
+                let regs = std::iter::once(rd.0).chain(pair);
+                if load {
+                    for (r, data) in regs.zip(mem.read(addr, len)?.chunks_exact(size)) {
+                        let mut bytes = [0; 16];
+                        bytes[..size].copy_from_slice(data);
+                        cpu.vectors[usize::from(r)] = u128::from_le_bytes(bytes);
+                    }
+                } else {
+                    cpu.exclusive = None;
+                    for (r, data) in regs.zip(mem.writable(addr, len)?.chunks_exact_mut(size)) {
+                        data.copy_from_slice(&cpu.vectors[usize::from(r)].to_le_bytes()[..size]);
+                    }
+                }
+                if index != Index::Offset {
+                    rn.put(cpu, adjusted);
+                }
+                return Ok(false);
+            }
             Op::Branch { target, cond, link } => {
                 if cond.matches(cpu.flags) {
                     let dest = target.read(cpu, 64); // BLR X30 reads the old link.
@@ -541,12 +833,19 @@ impl Inst {
                     }
                 }
             }
-            Op::Bitfield { rotate, top } => {
-                let source = rn.get(cpu) & mask(u32::from(top) + 1);
-                if rotate <= top {
-                    source >> rotate
+            Op::Bitfield { kind, rotate, top } => {
+                let rotate = u32::from(rotate);
+                let top = u32::from(top);
+                let (start, width, shift) = if rotate <= top {
+                    (rotate, top + 1 - rotate, 0)
                 } else {
-                    source << (bits - u32::from(rotate))
+                    (0, top + 1, bits - rotate)
+                };
+                let field = (rn.get(cpu) >> start) & mask(width);
+                match kind {
+                    0 => signed(field, width) << shift,
+                    1 => (rd.get(cpu) & !(mask(width) << shift)) | (field << shift),
+                    _ => field << shift,
                 }
             }
             Op::Select {
@@ -571,8 +870,42 @@ impl Inst {
                 }
             }
             Op::UMulH(rm) => ((u128::from(rn.get(cpu)) * u128::from(rm.get(cpu))) >> 64) as u64,
+            Op::ShiftReg(rm, kind) => {
+                let amount = (rm.get(cpu) as u8) & (bits as u8 - 1);
+                Operand::shift(rn, kind, amount).read(cpu, bits)
+            }
+            Op::Extract(rm, shift) => {
+                let pair = (u128::from(rn.get(cpu)) << bits) | u128::from(rm.get(cpu) & mask(bits));
+                (pair >> shift) as u64
+            }
+            Op::UDiv(rm) => (rn.get(cpu) & mask(bits))
+                .checked_div(rm.get(cpu) & mask(bits))
+                .unwrap_or(0),
+            Op::Rbit => rn.get(cpu).reverse_bits() >> (64 - bits),
+            Op::Clz => u64::from((rn.get(cpu) & mask(bits)).leading_zeros() - (64 - bits)),
+            Op::LongMultiply {
+                rm,
+                ra,
+                signed: is_signed,
+                sub,
+            } => {
+                let extend = |r: Reg| {
+                    if is_signed {
+                        signed(r.get(cpu), 32)
+                    } else {
+                        r.get(cpu) & mask(32)
+                    }
+                };
+                let product = extend(rn).wrapping_mul(extend(rm));
+                if sub {
+                    ra.get(cpu).wrapping_sub(product)
+                } else {
+                    ra.get(cpu).wrapping_add(product)
+                }
+            }
             Op::Memory {
                 load,
+                sign_extend,
                 size,
                 offset,
                 index,
@@ -587,8 +920,16 @@ impl Inst {
                     if let Some(second) = pair {
                         second.put(cpu, mem.load(addr.wrapping_add(size as u64), size)?);
                     }
-                    rd.put(cpu, first);
+                    rd.put(
+                        cpu,
+                        if sign_extend {
+                            signed(first, size as u32 * 8) & mask(bits)
+                        } else {
+                            first
+                        },
+                    );
                 } else {
+                    cpu.exclusive = None;
                     mem.store(addr, size, rd.get(cpu))?;
                     if let Some(second) = pair {
                         mem.store(addr.wrapping_add(size as u64), size, second.get(cpu))?;
@@ -823,6 +1164,122 @@ mod tests {
     }
 
     #[test]
+    fn thread_pointer_and_local_exclusive_monitor() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x2000, 16);
+        cpu.regs[0] = 0x1234_5678_9abc_def0;
+        step(&mut cpu, &mut mem, 0xd51b_d040).unwrap(); // msr tpidr_el0,x0
+        step(&mut cpu, &mut mem, 0xd53b_d041).unwrap(); // mrs x1,tpidr_el0
+        assert_eq!(cpu.regs[1], cpu.regs[0]);
+        cpu.regs[8] = 0x2000;
+        mem.store(0x2000, 4, 13).unwrap();
+        const LOAD: u32 = 0x885f_fd0a; // ldaxr w10,[x8]
+        const STORE: u32 = 0x880b_fd0a; // stlxr w11,w10,[x8]
+        step(&mut cpu, &mut mem, LOAD).unwrap();
+        assert_eq!(cpu.regs[10], 13);
+        cpu.regs[10] = 42;
+        step(&mut cpu, &mut mem, STORE).unwrap();
+        assert_eq!((cpu.regs[11], mem.load(0x2000, 4).unwrap()), (0, 42));
+        for clear in [0xd503_3f5f, 0xb900_011f] {
+            // clrex, str wzr,[x8]
+            step(&mut cpu, &mut mem, LOAD).unwrap();
+            step(&mut cpu, &mut mem, clear).unwrap();
+            cpu.regs[10] = 77;
+            step(&mut cpu, &mut mem, STORE).unwrap();
+            assert_eq!(cpu.regs[11], 1);
+            assert_ne!(mem.load(0x2000, 4).unwrap(), 77);
+        }
+        cpu.regs[8] += 1;
+        assert!(step(&mut cpu, &mut mem, LOAD).is_err());
+    }
+
+    #[test]
+    fn vector_constants_duplication_and_insertion() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::default();
+        cpu.regs[1] = 0xabcd_1234_5678_9abc;
+        step(&mut cpu, &mut mem, 0x6f07_e7ff).unwrap(); // movi v31.2d,#-1
+        assert_eq!(cpu.vectors[31], u128::MAX);
+        step(&mut cpu, &mut mem, 0x2f05_e4bf).unwrap(); // movi d31,byte mask 0xa5
+        assert_eq!(cpu.vectors[31], 0xff00_ff00_00ff_00ff);
+        step(&mut cpu, &mut mem, 0x4e08_0c22).unwrap(); // dup v2.2d,x1
+        let lane = u128::from(cpu.regs[1]);
+        assert_eq!(cpu.vectors[2], lane | (lane << 64));
+        step(&mut cpu, &mut mem, 0x0e02_0c22).unwrap(); // dup v2.4h,w1
+        assert_eq!(cpu.vectors[2], 0x9abc_9abc_9abc_9abc);
+        cpu.vectors[1] = u128::MAX;
+        step(&mut cpu, &mut mem, 0x9e67_0021).unwrap(); // fmov d1,x1
+        assert_eq!(cpu.vectors[1], lane);
+        step(&mut cpu, &mut mem, 0x6e18_0421).unwrap(); // mov v1.d[1],v1.d[0]
+        assert_eq!(cpu.vectors[1], lane | (lane << 64));
+        step(&mut cpu, &mut mem, 0x6e08_443f).unwrap(); // mov v31.d[0],v1.d[1]
+        assert_eq!(cpu.vectors[31], lane);
+        for invalid in [0x0e08_0c22, 0x4e00_0c20, 0x4e00_3c00] {
+            assert!(decode_word(0, invalid).is_none());
+        }
+    }
+
+    #[test]
+    fn vector_lanes_pairs_and_writeback_bounds() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x2000, 32);
+        cpu.regs[1] = 0x1a5;
+        cpu.regs[31] = 0x2020;
+        cpu.vectors[0] = u128::MAX;
+        step(&mut cpu, &mut mem, 0x4e01_0c3f).unwrap(); // dup v31.16b,w1
+        step(&mut cpu, &mut mem, 0x6f00_e400).unwrap(); // movi v0.2d,#0
+        step(&mut cpu, &mut mem, 0xadbf_03ff).unwrap(); // stp q31,q0,[sp,#-32]!
+        assert_eq!(cpu.regs[31], 0x2000);
+        assert_eq!(mem.read(0x2000, 16).unwrap(), [0xa5; 16]);
+        assert_eq!(mem.read(0x2010, 16).unwrap(), [0; 16]);
+        assert!(step(&mut cpu, &mut mem, 0xadbf_03ff).is_err());
+        assert_eq!(cpu.regs[31], 0x2000);
+        step(&mut cpu, &mut mem, 0xacc1_0be1).unwrap(); // ldp q1,q2,[sp],#32
+        assert_eq!(cpu.regs[31], 0x2020);
+        assert_eq!(cpu.vectors[1], cpu.vectors[31]);
+        cpu.vectors[31] = 7 << 64;
+        step(&mut cpu, &mut mem, 0x4e18_3fe3).unwrap(); // mov x3,v31.d[1]
+        assert_eq!(cpu.regs[3], 7);
+    }
+
+    #[test]
+    fn sign_extending_loads_and_integer_widths() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x2000, 8);
+        cpu.regs[0] = 0x2000;
+        mem.store(0x2000, 4, 0x8000_8080).unwrap();
+        for (w, value) in [
+            (0x3980_0001, 0xffff_ffff_ffff_ff80), // ldrsb x1,[x0]
+            (0x39c0_0001, 0x0000_0000_ffff_ff80), // ldrsb w1,[x0]
+            (0x7980_0001, 0xffff_ffff_ffff_8080), // ldrsh x1,[x0]
+            (0xb980_0001, 0xffff_ffff_8000_8080), // ldrsw x1,[x0]
+        ] {
+            step(&mut cpu, &mut mem, w).unwrap();
+            assert_eq!(cpu.regs[1], value);
+        }
+        cpu.regs[0] = 0x1234_5678_8000_0001;
+        cpu.regs[1] = 33;
+        for (w, value) in [
+            (0x1ac1_2002, 2),                             // lsl w2,w0,w1
+            (0x1ac1_2802, 0xc000_0000),                   // asr w2,w0,w1
+            (0x9340_7c02, 0xffff_ffff_8000_0001),         // sxtw x2,w0
+            (0x1381_0402, 0x8000_0010),                   // extr w2,w0,w1,#1
+            (0x9ba1_7c02, 0x8000_0001 * 33),              // umull x2,w0,w1
+            (0x9b21_7c02, (-0x7fff_ffffi64 * 33) as u64), // smull x2,w0,w1
+            (0x1ac1_0802, 0x8000_0001 / 33),              // udiv w2,w0,w1
+            (0x1adf_0802, 0),                             // udiv w2,w0,wzr
+            (0x5ac0_1022, 26),                            // clz w2,w1
+            (0x5ac0_0022, 0x8400_0000),                   // rbit w2,w1
+        ] {
+            step(&mut cpu, &mut mem, w).unwrap();
+            assert_eq!(cpu.regs[2], value, "{w:#x}");
+        }
+        cpu.regs[2] = 0xaaaa_aaaa;
+        step(&mut cpu, &mut mem, 0x3318_1c22).unwrap(); // bfi w2,w1,#8,#8
+        assert_eq!(cpu.regs[2], 0xaaaa_21aa);
+    }
+
+    #[test]
     fn reject_bad_encodings_and_mark_block_boundaries() {
         assert!(decode(0, &[0; 3]).is_err());
         assert!(decode(2, &0xd503_201fu32.to_le_bytes()).is_err());
@@ -834,7 +1291,7 @@ mod tests {
             0x0b00_8000, // 32-bit shifts out of range
             0xb27f_ffff, // reserved logical immediate
             0xf840_8400, // ldr x0,[x0],#8, overlapping writeback
-            0x3dc0_0000, // vector load
+            0x7dc0_0000, // reserved vector load size
         ] {
             assert!(decode_word(0, word).is_none(), "{word:#010x}");
         }

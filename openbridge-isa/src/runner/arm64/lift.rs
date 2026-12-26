@@ -120,7 +120,7 @@ impl Inst {
         if branch.backedge()? != start {
             return None;
         }
-        let mut ops = Vec::with_capacity(body.len());
+        let mut ops = Vec::<ir::Op>::with_capacity(body.len());
         let mut input = None;
         let mut exit = None;
         for (i, (&(Self { op, rd, rn, bits }, _), need)) in
@@ -133,22 +133,57 @@ impl Inst {
                 Op::Nop => continue,
                 Op::Memory {
                     load: true,
+                    sign_extend: false,
+                    size: 8,
+                    offset: Operand::Extend(index, 2 | 3, 3),
+                    index: Index::Offset,
+                    pair: None,
+                } if input.is_some() => {
+                    // The verifier proves the index fits in a byte before
+                    // the load. UXTW and UXTX therefore address the same entry.
+                    Expr::Table(lhs, value(index)?)
+                }
+                Op::Memory {
+                    load,
+                    sign_extend: false,
                     size: 1,
                     offset,
                     index,
                     pair: None,
-                } if i == 0 && dst < 31 => {
+                } => {
                     let (idx, disp) = match (index, offset) {
-                        (Index::Post, Operand::Imm(1)) => (Imm(0), 0),
+                        (Index::Post, Operand::Imm(1)) if load => (Imm(0), 0),
                         (Index::Offset, Operand::Imm(n)) => (Imm(0), n),
                         (Index::Offset, Operand::Reg(r)) => (value(r)?, 0),
                         _ => return None,
                     };
-                    input = Some(Input {
+                    let address = Input {
                         base: lhs,
                         index: idx,
                         disp,
-                    });
+                    };
+                    if !load {
+                        // The native store targets the byte just read. Both
+                        // address registers must still hold their entry values.
+                        if input? != address
+                            || ops.iter().any(|op| {
+                                matches!(op.expr, Expr::StoreByte(_))
+                                    || lhs == Value::Reg(op.dst)
+                                    || idx == Value::Reg(op.dst)
+                            })
+                        {
+                            return None;
+                        }
+                        ops.push(ir::Op {
+                            dst: 47,
+                            expr: Expr::StoreByte(value(rd)?),
+                        });
+                        continue;
+                    }
+                    if i != 0 || dst >= 31 {
+                        return None;
+                    }
+                    input = Some(address);
                     ops.push(ir::Op {
                         dst,
                         expr: Expr::Byte,
@@ -227,6 +262,16 @@ impl Inst {
                         select
                     }
                 }
+                Op::Bitfield {
+                    kind: 2,
+                    rotate,
+                    top: 31,
+                } if bits == 32 && rotate != 0 => Expr::Shr32(lhs, rotate),
+                Op::Bitfield {
+                    kind: 2,
+                    rotate,
+                    top,
+                } if bits == 32 && rotate == top + 1 => Expr::Shl32(lhs, 32 - rotate),
                 Op::Logic {
                     rhs,
                     kind,
@@ -238,12 +283,33 @@ impl Inst {
                         2 => Bin::Xor,
                         _ => return None, // ANDS would also change NZCV.
                     };
-                    Expr::Binary(bin, width, lhs, operand(rhs)?)
+                    // Shift into a temporary even when the old destination
+                    // supplies either operand.
+                    let rhs = match rhs {
+                        Operand::Shift(r, kind @ (0 | 1), amount) if bits == 32 => {
+                            let expr = if kind == 0 {
+                                Expr::Shl32(value(r)?, amount)
+                            } else {
+                                Expr::Shr32(value(r)?, amount)
+                            };
+                            ops.push(ir::Op { dst: TMP, expr });
+                            Value::Reg(TMP)
+                        }
+                        _ => operand(rhs)?,
+                    };
+                    Expr::Binary(bin, width, lhs, rhs)
                 }
                 _ => return None,
             };
             if dst >= 31 {
                 return None;
+            }
+            // A later write must not change the values tested by B.NE.
+            // SUBS itself writes the new counter and sets NZCV together.
+            if !matches!(op, Op::Add { flags: true, .. })
+                && exit.is_some_and(|(r, bound, _)| dst == r || Value::Reg(dst) == bound)
+            {
+                exit = None;
             }
             ops.push(ir::Op { dst, expr });
         }
@@ -308,6 +374,92 @@ mod tests {
             p.ops[7].expr,
             Expr::Select(Value::Reg(PRED), Value::Reg(TMP), Imm(0))
         );
+    }
+
+    #[test]
+    fn shifted_logic_and_guarded_table_preserve_aliases() {
+        let body = [
+            0x3868_6b09, // ldrb w9,[x24,x8]
+            0x9100_0508, // add x8,x8,#1
+            0xeb08_001f, // cmp x0,x8
+            0x4a56_6129, // eor w9,w9,w22,lsr #24
+            0xf869_5ae9, // ldr x9,[x23,w9,uxtw #3]
+            0x4a16_2136, // eor w22,w9,w22,lsl #8
+        ];
+        let p = lift(&body).unwrap();
+        assert_eq!(p.ops[2].expr, Expr::Shr32(Value::Reg(22), 24));
+        assert_eq!(p.ops[4].expr, Expr::Table(Value::Reg(23), Value::Reg(9)));
+        assert_eq!(p.ops[4].dst, 9);
+        assert_eq!(p.ops[5].expr, Expr::Shl32(Value::Reg(22), 8));
+        assert_eq!(p.ops[6].dst, 22);
+        for (i, word) in [
+            (3, 0x4a56_5d29), // LSR #23 leaves nine possible index bits
+            (3, 0x4a96_6129), // ASR may set high bits
+            (4, 0xf869_4ae9), // unscaled UXTW
+            (4, 0xf869_5ac9), // table base x22 is modified
+        ] {
+            let mut changed = body;
+            changed[i] = word;
+            assert!(lift(&changed).is_none(), "{word:#x}");
+        }
+    }
+
+    #[test]
+    fn byte_transforms_store_the_selected_register_before_advancing() {
+        for (offset, adjust) in [
+            (0x5101_852a, 0x5100_812b), // subtract 'a', subtract 32
+            (0x5101_052a, 0x1100_812b), // subtract 'A', add 32
+        ] {
+            let p = lift(&[
+                0x3868_6a69, // ldrb w9,[x19,x8]
+                offset,
+                adjust,
+                0x7100_695f, // cmp w10,#26
+                0x1a89_3169, // csel w9,w11,w9,lo
+                0x3828_6a69, // strb w9,[x19,x8]
+                0x9100_0508, // add x8,x8,#1
+                0xeb08_029f, // cmp x20,x8
+            ])
+            .unwrap();
+            assert_eq!(p.ops[p.ops.len() - 2].expr, Expr::StoreByte(Value::Reg(9)));
+            assert_eq!(p.ops.last().unwrap().dst, 8);
+        }
+        let p = lift(&[
+            0x386a_6a6b, // ldrb w11,[x19,x10]
+            0x6b08_017f, // cmp w11,w8
+            0x1a8b_012b, // csel w11,w9,w11,eq
+            0x382a_6a6b, // strb w11,[x19,x10]
+            0x9100_054a, // add x10,x10,#1
+            0xeb0a_029f, // cmp x20,x10
+        ])
+        .unwrap();
+        assert_eq!(p.ops[p.ops.len() - 2].expr, Expr::StoreByte(Value::Reg(11)));
+    }
+
+    #[test]
+    fn stores_require_the_original_address_and_a_single_byte() {
+        const LOAD: u32 = 0x3868_6a69; // ldrb w9,[x19,x8]
+        const STORE: u32 = 0x3828_6a69;
+        const INC: u32 = 0x9100_0508;
+        const CMP: u32 = 0xeb08_029f;
+        assert!(lift(&[LOAD, STORE, INC, CMP]).is_some());
+        for bad in [
+            0x3828_6a49, // different base
+            0x3829_6a69, // different index
+            0x7828_6a69, // STRH
+            0x3800_1669, // STRB with writeback
+        ] {
+            assert!(lift(&[LOAD, bad, INC, CMP]).is_none());
+        }
+        assert!(lift(&[STORE, INC, CMP]).is_none());
+        assert!(lift(&[LOAD, STORE, STORE, INC, CMP]).is_none());
+        assert!(lift(&[LOAD, INC, STORE, CMP]).is_none());
+        assert!(lift(&[LOAD, STORE, CMP, INC]).is_none());
+        assert!(lift(&[LOAD, STORE, INC, CMP, INC]).is_none());
+        assert!(lift(&[LOAD, STORE, INC, CMP, 0x9100_0694]).is_none()); // bound changed
+
+        // LDRB w9,[x19],#1 moves the base before STRB w9,[x19].
+        assert!(lift(&[0x3840_1669, 0x3900_0269, 0xf100_0400]).is_none());
     }
 
     #[test]

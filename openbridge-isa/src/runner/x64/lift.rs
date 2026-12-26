@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Lift straight-line x86-64 integer loops to the shared iteration IR.
-use super::{Alu, Arg, Base, Inst, Op, Source, NO_INDEX};
+use super::{Address, Alu, Arg, Base, Inst, Op, ShiftKind, Source, NO_INDEX};
 use crate::runner::jit::ir::{
     self, Bin, Cmp, Expr, Input, Plan,
     Value::{self, Imm, Reg},
@@ -40,6 +40,64 @@ fn put(ops: &mut Vec<ir::Op>, dst: u8, size: u8, expr: Expr) {
     }
 }
 
+fn address(addr: Address) -> Option<Input> {
+    if addr.shift != 0 {
+        return None;
+    }
+    Some(Input {
+        base: match addr.base {
+            Base::Reg(r) => Reg(r),
+            Base::Zero => Imm(0),
+            Base::Rip => return None,
+        },
+        index: if addr.index == NO_INDEX {
+            Imm(0)
+        } else {
+            Reg(addr.index)
+        },
+        disp: addr.disp as u64,
+    })
+}
+
+fn changed(ops: &[ir::Op], input: Input) -> bool {
+    ops.iter()
+        .any(|op| Reg(op.dst) == input.base || Reg(op.dst) == input.index)
+}
+
+fn table(addr: Address) -> Option<Expr> {
+    if addr.shift != 3 || addr.index == NO_INDEX {
+        return None;
+    }
+    // The common verifier requires a fixed base and a proven byte index.
+    let base = match addr.base {
+        Base::Zero => Imm(addr.disp as u64),
+        Base::Reg(r) if addr.disp == 0 => Reg(r),
+        _ => return None,
+    };
+    Some(Expr::Table(base, Reg(addr.index)))
+}
+
+fn copy_reg(ops: &mut Vec<ir::Op>, size: u8, dst: u8, from: u8, src: u8) {
+    put(
+        ops,
+        dst,
+        size,
+        Expr::Binary(Bin::And, from, Reg(src), Imm(super::mask(from))),
+    );
+}
+
+fn unsigned(cc: u8) -> Option<Cmp> {
+    Some(match cc {
+        2 => Cmp::Lt,
+        3 => Cmp::Ge,
+        4 => Cmp::Eq,
+        5 => Cmp::Ne,
+        6 => Cmp::Le,
+        7 => Cmp::Gt,
+        _ => return None,
+    })
+}
+
 fn alu(op: Alu, size: u8, dst: u8, src: Value) -> Option<Expr> {
     let kind = match op {
         Alu::Add | Alu::Inc => Bin::Add,
@@ -77,49 +135,126 @@ impl Inst {
             ) => (Reg(*reg), Imm(0), body),
             _ => return None,
         };
+        const BYTE: u8 = 35;
+        const TABLE: u8 = 36;
         let mut ops = Vec::with_capacity(body.len());
         let mut input = None;
         let mut iter = body.iter();
         while let Some(&(Inst(op), _)) = iter.next() {
             match op {
-                Load(size, dst, 1, addr) if ops.is_empty() && addr.shift == 0 => {
-                    input = Some(Input {
-                        base: match addr.base {
-                            Base::Reg(r) => Reg(r),
-                            Base::Zero => Imm(0),
-                            Base::Rip => return None,
-                        },
-                        index: if addr.index == NO_INDEX {
-                            Imm(0)
-                        } else {
-                            Reg(addr.index)
-                        },
-                        disp: addr.disp as u64,
+                Load(size, dst, 1, addr) if input.is_none() => {
+                    let read = address(addr)?;
+                    if changed(&ops, read) {
+                        return None;
+                    }
+                    input = Some(read);
+                    // The byte stream is read at loop entry. If the guest
+                    // reads later, delay the destination write until then.
+                    let expr = if ops.is_empty() {
+                        Expr::Byte
+                    } else {
+                        ops.insert(
+                            0,
+                            ir::Op {
+                                dst: BYTE,
+                                expr: Expr::Byte,
+                            },
+                        );
+                        Expr::Copy(Reg(BYTE))
+                    };
+                    put(&mut ops, dst, size, expr);
+                }
+                Load(8, dst, 8, addr) => put(&mut ops, dst, 8, table(addr)?),
+                Binary(4, Alu::Xor, Arg::Reg(dst), Arg::Mem(addr)) => {
+                    // Only the low dword of each eight-byte entry is used.
+                    ops.push(ir::Op {
+                        dst: TABLE,
+                        expr: table(addr)?,
                     });
-                    put(&mut ops, dst, size, Expr::Byte);
+                    put(
+                        &mut ops,
+                        dst,
+                        4,
+                        Expr::Binary(Bin::Xor, 4, Reg(dst), Reg(TABLE)),
+                    );
+                }
+                Shift(4, kind, Arg::Reg(dst), Some(count)) => {
+                    let expr = match kind {
+                        ShiftKind::Left => Expr::Shl32(Reg(dst), count & 31),
+                        ShiftKind::Right => Expr::Shr32(Reg(dst), count & 31),
+                        _ => return None,
+                    };
+                    put(&mut ops, dst, 4, expr);
+                }
+                Store(1, addr, src) => {
+                    // A store must update this iteration's byte, before any
+                    // change to either component of its guest address.
+                    let read = input?;
+                    if address(addr)? != read
+                        || changed(&ops, read)
+                        || ops.iter().any(|op| matches!(op.expr, Expr::StoreByte(_)))
+                    {
+                        return None;
+                    }
+                    ops.push(ir::Op {
+                        dst: 47,
+                        expr: Expr::StoreByte(Reg(src)),
+                    });
+                }
+                Lea(size, dst, addr) if addr.index == NO_INDEX && addr.shift == 0 => {
+                    let Base::Reg(base) = addr.base else {
+                        return None;
+                    };
+                    put(
+                        &mut ops,
+                        dst,
+                        size,
+                        Expr::Binary(Bin::Add, size, Reg(base), Imm(addr.disp as u64)),
+                    );
                 }
                 NoFlags(size, kind, dst, rhs) => {
                     put(&mut ops, dst, size, alu(kind, size, dst, source(rhs))?);
                 }
                 Compare(size, r, rhs, _) => {
-                    let &(Inst(SetReg(cc, dst)), _) = iter.next()? else {
+                    let &(Inst(next), _) = iter.next()?;
+                    let predicate =
+                        |cc| Some(Expr::Compare(unsigned(cc)?, size, Reg(r), source(rhs)));
+                    if let SetReg(cc, dst) = next {
+                        put(&mut ops, dst, 1, predicate(cc)?);
+                        continue;
+                    }
+                    // CMP may be followed by one flag-preserving register
+                    // move and then CMOVcc. Capture the predicate before
+                    // MOVZX can overwrite an input of CMP (e.g. DL).
+                    const PRED: u8 = 33;
+                    const SELECTED: u8 = 34;
+                    let consumer = if matches!(next, Copy(..)) {
+                        let &(Inst(consumer), _) = iter.next()?;
+                        consumer
+                    } else {
+                        next
+                    };
+                    let Cmov(width, cc, dst, Arg::Reg(src)) = consumer else {
                         return None;
                     };
-                    let cmp = match cc {
-                        2 => Cmp::Lt,
-                        3 => Cmp::Ge,
-                        4 => Cmp::Eq,
-                        5 => Cmp::Ne,
-                        6 => Cmp::Le,
-                        7 => Cmp::Gt,
-                        _ => return None,
-                    };
-                    put(
-                        &mut ops,
-                        dst,
-                        1,
-                        Expr::Compare(cmp, size, Reg(r), source(rhs)),
-                    );
+                    ops.push(ir::Op {
+                        dst: PRED,
+                        expr: predicate(cc)?,
+                    });
+                    if let Copy(w, d, from, s) = next {
+                        copy_reg(&mut ops, w, d, from, s);
+                    }
+                    let select = Expr::Select(Reg(PRED), Reg(src), Reg(dst));
+                    if width == 8 {
+                        put(&mut ops, dst, width, select);
+                    } else {
+                        // CMOV r32 zero extends even on its false path.
+                        ops.push(ir::Op {
+                            dst: SELECTED,
+                            expr: select,
+                        });
+                        copy_reg(&mut ops, width, dst, width, SELECTED);
+                    }
                 }
                 Binary(size, Alu::Test, Arg::Reg(a), Arg::Reg(b)) if a == b => {
                     let &(Inst(SetReg(cc, dst)), _) = iter.next()? else {
@@ -135,14 +270,7 @@ impl Inst {
                 Binary(size, kind, Arg::Reg(dst), rhs) => {
                     put(&mut ops, dst, size, alu(kind, size, dst, arg(rhs)?)?);
                 }
-                Copy(size, dst, from, r) => {
-                    put(
-                        &mut ops,
-                        dst,
-                        size,
-                        Expr::Binary(Bin::And, from, Reg(r), Imm(super::mask(from))),
-                    );
-                }
+                Copy(size, dst, from, r) => copy_reg(&mut ops, size, dst, from, r),
                 Nop => {}
                 _ => return None,
             }
@@ -168,5 +296,96 @@ impl Inst {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lift(body: &[u8]) -> Option<Plan> {
+        let mut code = body.to_vec();
+        // cmp rbx, rax / jne start
+        code.extend([0x48, 0x39, 0xc3, 0x75, (-(body.len() as i8 + 5)) as u8]);
+        let mut steps = Vec::new();
+        let mut pc = 0;
+        while pc < code.len() {
+            let (op, len) = super::super::decode(pc as u64, &code[pc..]).unwrap();
+            pc += len;
+            steps.push((op, pc as u64));
+        }
+        Inst::optimize(&mut steps);
+        Inst::lift(0, &steps)
+    }
+
+    #[test]
+    fn require_same_byte_before_address_changes() {
+        let load = &[0x0f, 0xb6, 0x0c, 0x06][..]; // movzx ecx, [rsi+rax]
+        let store = &[0x88, 0x0c, 0x06][..]; // mov [rsi+rax], cl
+        let inc = &[0x48, 0xff, 0xc0][..]; // inc rax
+        assert!(lift(&[load, store, inc].concat()).unwrap().valid());
+        for other in [
+            &[0x88, 0x0c, 0x30][..],   // swapped base and index
+            &[0x88, 0x0c, 0x46],       // scaled index
+            &[0x88, 0x4c, 0x06, 1],    // different displacement
+            &[0x88, 0x0d, 0, 0, 0, 0], // RIP-relative
+        ] {
+            assert!(lift(&[load, other, inc].concat()).is_none());
+        }
+        assert!(lift(&[load, inc, store].concat()).is_none());
+        assert!(lift(&[load, store, store, inc].concat()).is_none());
+        assert!(lift(&[store, inc].concat()).is_none());
+    }
+
+    #[test]
+    fn shift_and_table_hoist_only_the_input_read() {
+        let body = [
+            0x89, 0xca, // mov edx, ecx
+            0xc1, 0xe2, 8, // shl edx, 8
+            0xc1, 0xe9, 24, // shr ecx, 24
+            0x0f, 0xb6, 0x34, 0x38, // movzx esi, [rax+rdi]
+            0x31, 0xce, // xor esi, ecx
+            0x89, 0xd1, // mov ecx, edx
+            0x33, 0x0c, 0xf5, 0, 0x20, 0, 0, // xor ecx, [rsi*8+0x2000]
+            0x48, 0xff, 0xc0, // inc rax
+        ];
+        let plan = lift(&body).unwrap();
+        assert!(plan.valid());
+        assert_eq!(plan.ops[0].expr, Expr::Byte);
+        assert_eq!(plan.ops[4].expr, Expr::Copy(Reg(plan.ops[0].dst)));
+        assert_eq!(plan.ops[7].expr, Expr::Table(Imm(0x2000), Reg(6)));
+        let mut bad = body;
+        bad[7] = 23; // A nine-bit index cannot be used.
+        assert!(!lift(&bad).unwrap().valid());
+        bad = body;
+        bad[18] = 0xb5; // Scale of four.
+        assert!(lift(&bad).is_none());
+        bad = body;
+        bad[11] = 0x10; // [rax+rdx] with RDX changed before the load.
+        assert!(lift(&bad).is_none());
+    }
+
+    #[test]
+    fn compare_precedes_overwriting_movzx() {
+        let plan = lift(&[
+            0x0f, 0xb6, 0x08, // movzx ecx, [rax]
+            0x8d, 0x51, 0x9f, // lea edx, [rcx-97]
+            0x8d, 0x71, 0xe0, // lea esi, [rcx-32]
+            0x80, 0xfa, 26, // cmp dl, 26
+            0x40, 0x0f, 0xb6, 0xd6, // movzx edx, sil
+            0x0f, 0x43, 0xd1, // cmovae edx, ecx
+            0x88, 0x10, // mov [rax], dl
+            0x48, 0xff, 0xc0, // inc rax
+        ])
+        .unwrap();
+        assert!(plan.valid());
+        assert_eq!(plan.ops[3].expr, Expr::Compare(Cmp::Ge, 1, Reg(2), Imm(26)));
+        assert_eq!(plan.ops[4].dst, 2);
+        assert_eq!(
+            plan.ops[5].expr,
+            Expr::Select(Reg(plan.ops[3].dst), Reg(1), Reg(2))
+        );
+        // No comparison in this iteration. CMOVE must not consume live-in flags.
+        assert!(lift(&[0x0f, 0x44, 0xd1, 0x48, 0xff, 0xc0]).is_none());
     }
 }
