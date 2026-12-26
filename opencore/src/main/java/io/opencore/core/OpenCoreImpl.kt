@@ -16,14 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,9 +49,7 @@ private class AuthImpl(private val config: OpenCoreConfig) : Auth {
     override fun offline(name: String): Account.Offline = Account.offline(name)
 
     override suspend fun microsoft(context: Context): Account.Microsoft {
-        if (config.microsoftClientId.isNullOrBlank()) {
-            throw IllegalStateException("microsoftClientId is not configured (ADR-11)")
-        }
+        check(!config.microsoftClientId.isNullOrBlank()) { "microsoftClientId is not configured (ADR-11)" }
         throw UnsupportedOperationException("Microsoft login is deferred (ADR-11)")
     }
 
@@ -69,13 +60,8 @@ private class AuthImpl(private val config: OpenCoreConfig) : Auth {
 
     override fun listSaved(): List<Account> = saved
 
-    override suspend fun save(account: Account) {
-        saved = saved.filterNot { it.id == account.id } + account
-    }
-
-    override suspend fun remove(account: Account) {
-        saved = saved.filterNot { it.id == account.id }
-    }
+    override suspend fun save(account: Account) { saved = saved.filterNot { it.id == account.id } + account }
+    override suspend fun remove(account: Account) { saved = saved.filterNot { it.id == account.id } }
 }
 
 private class InstallerImpl(private val context: Context, private val packs: RuntimePacksImpl) : Installer {
@@ -186,12 +172,11 @@ private class RuntimePacksImpl(
     private val context: Context,
     private val events: MutableSharedFlow<CoreEvent>,
 ) : RuntimePacks {
-    private val state: MutableStateFlow<Map<RuntimePacks.PackId, RuntimePacks.PackState>> =
-        MutableStateFlow(
-            RuntimePacks.PackId.entries.associateWith { RuntimePacks.PackState.NotDownloaded }
-        )
-    override val status: StateFlow<Map<RuntimePacks.PackId, RuntimePacks.PackState>> =
-        state.asStateFlow()
+    private fun initialState() = RuntimePacks.PackId.entries.associateWith<RuntimePacks.PackId, RuntimePacks.PackState> {
+        RuntimePacks.PackState.NotDownloaded
+    }
+    private val state = MutableStateFlow(initialState())
+    override val status = state.asStateFlow()
 
     val io = GameHealth.io
     @Volatile var sources = ""
@@ -202,7 +187,7 @@ private class RuntimePacksImpl(
         val updated = urls.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
         if (sources == updated) return
         sources = updated
-        state.value = RuntimePacks.PackId.entries.associateWith { RuntimePacks.PackState.NotDownloaded }
+        state.value = initialState()
     }
 
     override suspend fun prefetch(pack: RuntimePacks.PackId) = prefetchAll(listOf(pack))
@@ -218,9 +203,7 @@ private class RuntimePacksImpl(
                 sources
             }
             val root = File(context.filesDir, "runtime")
-            val updates = pending.associateWith<RuntimePacks.PackId, RuntimePacks.PackState> {
-                RuntimePacks.PackState.NotDownloaded
-            }.toMutableMap()
+            val updates = initialState().filterKeys { it in pending }.toMutableMap()
             try {
                 val response = withContext(Dispatchers.IO) {
                     Native.nativeEnsureRuntimePacks(
@@ -311,9 +294,7 @@ private class LaunchHandleImpl(
     override val state: StateFlow<LaunchState> = stateFlow.asStateFlow()
     override val logs: SharedFlow<String> = logFlow.asSharedFlow()
 
-    init {
-        scope.launch { run() }
-    }
+    init { scope.launch { run() } }
 
     override fun attachSurface(surface: Surface?) {
         val attached = Native.nativeAttachSurface(surface, 0, 0)
@@ -337,10 +318,8 @@ private class LaunchHandleImpl(
         }
     }
 
-    private companion object { val active = AtomicBoolean() }
-
     private suspend fun run() {
-        if (!active.compareAndSet(false, true)) {
+        if (!GameHealth.active.compareAndSet(false, true)) {
             stateFlow.value = LaunchState.Crashed("A game launch is already active in this process.")
             return
         }
@@ -375,11 +354,8 @@ private class LaunchHandleImpl(
                 extraJvmArgs += "-Dorg.lwjgl.opengl.libname=libopencore_gl_log.so"
             }
             val renderScale = config.renderScale.takeIf { it.isFinite() }?.coerceIn(0.5f, 1f) ?: 1f
-            val launchEnv = if (renderScale < 1f) {
-                config.extraEnv + ("OPENCORE_RENDER_SCALE" to renderScale.toString())
-            } else {
-                config.extraEnv
-            }
+            val launchEnv = if (renderScale >= 1f) config.extraEnv
+                else config.extraEnv + ("OPENCORE_RENDER_SCALE" to renderScale.toString())
             val request = Json.obj(
                 listOf(
                     "root" to Json.str(context.filesDir.absolutePath),
@@ -459,7 +435,7 @@ private class LaunchHandleImpl(
             logFlow.tryEmit("launch failed: ${error.message}")
             stateFlow.value = LaunchState.Crashed(error.message)
         } finally {
-            active.set(false)
+            GameHealth.active.set(false)
         }
     }
 }

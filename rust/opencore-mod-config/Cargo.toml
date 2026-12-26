@@ -1,0 +1,18 @@
+[package]
+name = "opencore-mod-config"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Local mod settings, lossless scalar edits and versioned pack presets."
+
+[dependencies]
+opencore-instance = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+toml_edit = { workspace = true }
+thiserror = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+nix = { workspace = true }

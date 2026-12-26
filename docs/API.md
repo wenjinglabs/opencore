@@ -154,6 +154,134 @@ packs under `<filesDir>/runtime/extracted/<pack>/`. Runtime binaries are never
 bundled in the AAR. No private mirror is hardcoded in the library; hosts inject
 manifest URLs at runtime.
 
+## Mod settings and publisher presets
+
+`ModConfigs(context, versionId, gameDirectory = null, templates = emptyMap())`
+is the public Kotlin entry point. It works offline on one completed instance.
+By default it resolves files below `instances/<versionId>/.minecraft/config/`.
+With a custom `LaunchConfig.gameDirectory`, pass the same directory here.
+The host owns the account, pack editor, distribution and trust policy.
+
+```kotlin
+import io.opencore.core.ModConfigs
+
+// Inside a coroutine. Names are relative to config/. Keys use JSON Pointer.
+val author = ModConfigs(context, authorInstance)
+val files = author.listFiles()
+val page = author.read("door.json5")
+val updated = author.update(page, mapOf("/duration" to 4000, "/iron" to false))
+val selected = mapOf(updated.file to listOf("/duration", "/iron"))
+val payload = author.exportPreset("doors-pack", 2L, selected)
+
+// On a different installation, use a template shipped by the trusted host
+// if the mod has not generated this file yet.
+val player = ModConfigs(context, playerInstance, templates = mapOf(
+    "door.json5" to """
+        {
+          // min: 0, max: 10000
+          "duration": 2500,
+          "iron": true
+        }
+    """.trimIndent()
+))
+// The receiving host chooses permissions independently of the publisher.
+val allowed = mapOf("door.json5" to listOf("/duration", "/iron"))
+val preview = player.previewPreset("doors-pack", payload, allowed)
+// After review, inspect the actual actions because local values can change.
+val result = player.applyPreset("doors-pack", payload, allowed)
+```
+
+### API contract
+
+All six methods suspend and run file operations on the IO dispatcher.
+
+| Method | Result |
+|---|---|
+| `listFiles()` | Sorted config-relative paths, including trusted templates. Listing checks filenames, not file contents. |
+| `read(file)` | `Document(file, revision, fromTemplate, fields)`. A template is used only if no file exists. Reading never creates the file. |
+| `update(doc, changes: Map<String, Any>)` | Returns the saved document. Pass typed values and reuse the latest document for the next edit. A stale content revision fails with `CONFIG_CHANGED`. |
+| `exportPreset(packId, revision: Long, selection)` | A versioned JSON string containing only selected values and target metadata. Omits comments, file bodies, account metadata, absolute paths and local revision tokens. |
+| `previewPreset(packId, preset, allowed, replaceLocal = false)` | A read-only `List<Change>`. Each change includes `file`, `key`, `action`, `current` and `incoming`. |
+| `applyPreset(packId, preset, allowed, replaceLocal = false)` | Revalidates current content and returns the actual changes. Stages the batch before publication. |
+
+`ModConfigSelection` is a `Map<String, List<String>>` from relative filenames
+to JSON Pointer keys. Use `/graphics/scale` for a nested object, `~1` for a
+literal slash and `~0` for a literal tilde. A dot in a properties key stays
+literal. The file and field names returned by the API can be reused directly.
+Unselected bytes, line endings, comments and unknown options stay intact.
+
+Each `Field` exposes a `key`, `kind`, typed `value`, optional `min` and `max`,
+`choices` and a local `description`. Render `BOOLEAN` as a switch, `INTEGER`
+or `DECIMAL` as a numeric input, and `CHOICE` as a selector. Treat numeric
+values as Kotlin `Number`. Validate choices against the returned list. Common
+comment forms include `min: 0, max: 10000`, `Range: 1 ~ 64` and
+`Allowed Values: FAST, FANCY`. A supported file may have no editable fields.
+
+Supported syntax includes UTF-8 JSON objects, common JSON5 objects (comments,
+bare ASCII keys, single quotes and trailing commas), TOML tables and simple
+one-line `.properties` entries with `=` or `:`. Arrays, arbitrary strings,
+large integers outside the interoperable JSON range, and recognized credential
+keys remain outside the editing surface. This is a constrained data editor.
+It does not execute a mod to infer semantics. Test permissions and ranges
+against the specific mod versions shipped with the pack.
+
+### Delivery and update policy
+
+Use one stable pack ID across updates (1 to 128 ASCII letters, digits or
+`-_.:`) and a positive, increasing publication revision up to 2^53 − 1.
+A publication is a snapshot of the selected options. Only keys
+present in that snapshot participate in the merge. The wire format is
+illustrated below.
+
+```json
+{
+  "format": 1,
+  "packId": "doors-pack",
+  "revision": 2,
+  "minecraft": "1.21.8",
+  "loader": "fabric",
+  "loaderVersion": "0.16.14",
+  "entries": [
+    {"file": "door.json5", "key": "/duration", "value": 4000},
+    {"file": "door.json5", "key": "/iron", "value": false}
+  ]
+}
+```
+
+- Authenticate the publisher and verify the channel in the host or store.
+  Obtain the expected pack ID, field allowlist, template text and any user
+  override decision independently of incoming JSON. Pass only the exported
+  JSON string to the store. Review the selected keys and values for personal
+  data before sharing. No network request is made by these APIs.
+- Core checks pack ID, exact game/loader versions, allowed files and keys,
+  scalar types, ranges and duplicate entries. Old revisions and conflicting
+  payloads at the same revision fail. An identical replay is allowed.
+- `SET` creates a missing file from a trusted local template or updates a
+  field still matching the previous publisher value. `UNCHANGED` means
+  the current value already matches the incoming one. `KEEP_LOCAL` protects
+  player changes, including differing values on a first sync without history.
+  Explicit `replaceLocal = true` lets the host adopt all approved values
+  in this snapshot after local confirmation.
+- Existing files win over templates. Missing files without a template fail
+  with `CONFIG_MISSING`. Generate them once in game, include trusted defaults
+  in the installation, or supply host-owned templates. A payload cannot
+  introduce new keys. Apply updates after installation and before starting
+  the game. The host must coordinate separate Android processes.
+- Use this preset API for subsequent settings updates. Installing a raw
+  `.mrpack` can replace files through archive overrides before a field-level
+  merge runs. Keep managed settings out of those updates.
+- A document is limited to 1 MiB. A preset is limited to 256 KiB, 256 files,
+  2,048 selected keys and 16 MiB of source documents. Ordinary write failures
+  trigger rollback. Publication uses atomic rename per file, with no guarantee
+  of cross-file atomicity during a process kill or power failure.
+- The Android API reports native validation errors as `IllegalArgumentException`
+  with bracketed codes such as `CONFIG_VALUE`,
+  `PRESET_DENIED`, `PRESET_TARGET` and `PRESET_REVISION`. Do not silently
+  retry a conflict with replacement enabled. If the game is active in this
+  process, writes throw `IllegalStateException` with `CONFIG_BUSY`.
+
+The same engine is available in Rust through `opencore_engine::mod_config::Store`.
+
 ## Game health
 
 `OpenCore.launch` runs preflight with repair enabled in `PreparingRuntime`.

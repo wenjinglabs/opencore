@@ -11,8 +11,8 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
-[![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-146%20passing-brightgreen)](#build--test)
+[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.19%20MiB-success)](#performance--size)
+[![Tests](https://img.shields.io/badge/tests-159%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -69,6 +69,7 @@ Zalith reached its first frame fastest and used the least memory on its welcome 
 |---|---|
 | **Rust engine** | Async multi-source downloads (`tokio` + `reqwest`/`rustls`, HTTP/2, Range resume, throughput-aware batch concurrency, adaptive 1–4 ranges per file from 8 MiB), streaming SHA-1/SHA-256/SHA-512 verification, atomic `0444` writes, parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and symlink guards. |
 | **Minecraft + loaders** | Vanilla, Fabric, Forge 1.20.1+ and NeoForge installers; Modrinth `.mrpack` install with base game + loader resolution, Modrinth CDN allowlist, size/SHA checks and valid-file skip on reinstall. |
+| **Mod settings** | [`ModConfigs`](docs/API.md#mod-settings-and-publisher-presets) edits JSON, common JSON5, TOML and simple properties files. Export selected settings and preview or merge versioned store presets while preserving player changes by default. |
 | **Runtime packs** | No JREs, renderers or LWJGL binaries in the AAR. JRE 17/21/25, LWJGL 3.3/3.4/3.4.3 + `lwjgl-sdl`, renderers, OpenAL, SDL3, JNA and `libjsound` are downloaded on demand into a read-only SHA-256 CAS store with a 24-hour manifest cache and blob verification cache. |
 | **Renderers** | MobileGlues, Krypton GL4ES (NG-GL4ES 0.4.5), ANGLE, Zink and Turnip with automatic fallback (`MobileGlues → GL4ES → ANGLE → Zink → Turnip`). |
 | **Custom renderers** | `Renderer.Custom(id, metadata)` and runtime-manifest metadata declare the OpenGL library name, environment flags, supported ABIs, Android API range and LWJGL version range; incompatible packs are skipped before launch. |
@@ -96,7 +97,7 @@ Zalith reached its first frame fastest and used the least memory on its welcome 
 ## Architecture
 
 ```text
-:opencore (Kotlin API shell, 1,490 LOC)
+:opencore (Kotlin API shell, 1,488 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 bridge ────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -133,9 +134,9 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` release AAR (`arm64-v8a`) | **1.77 MiB** (`1,852,707` bytes) |
-| `:opencore` Kotlin shell | **1,490** lines (budget `< 1,500`) |
-| Rust core tests | **146** passing, 2 opt-in benchmarks |
+| `:opencore` single-ABI test AAR (`x86_64`) | **2.19 MiB** (`2,293,295` bytes) |
+| `:opencore` Kotlin shell | **1,488** lines (budget `< 1,500`) |
+| Rust core tests | **159** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |
@@ -161,6 +162,7 @@ In [The Vanilla Experience 7.28](https://modrinth.com/modpack/the-vanilla-experi
 | MC 1.21.8 Fabric 0.20.1 / 1.21.1 NeoForge 21.1.268 | Title screen + sound engine on MobileGlues / Krypton |
 | MC 1.20.2 / 1.20.4 / 26.1 / 26.2 vanilla | Title screen on JRE 17/25 + LWJGL 3.3.3/3.4.1 |
 | `.mrpack` + runtime pack download | Full install and launch from a clean runtime directory |
+| Mod settings (x86_64, snapshot from a 152-mod pack) | Changed 473 values across 102 files. A second instance matched the edited files byte for byte. Replaying made zero changes. Restoring the original values passed. |
 | `:openbridge` Fabric mod integration | Display, sensors, input/haptics, microphone PCM and Camera2 JPEG capture |
 | MC 26.4.1 (`lwjgl-sdl` + LWJGL 3.4.3) | Reached title screen on x86_64 emulator via clean-room `libopencore_sdl.so` (`Sound engine started`, `swap#60`); real device pending |
 | Opt-in EGL frame pacing stats | Set `OPENCORE_EGL_STATS=1` for 300-frame avg/p95/min/max/FPS. [Sample SurfaceFlinger](docs/ARCHITECTURE.md#x86_64-performance-checks) to check actual presentation on high refresh rate displays. |

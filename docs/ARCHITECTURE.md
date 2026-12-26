@@ -12,8 +12,8 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 
 | Layer | Location | Responsibilities | Explicitly Forbidden |
 |---|---|---|---|
-| **Core Engine** | `rust/opencore-{download,extract,mojang,loaders,mrpack,instance,launch,java,overlay,runtime,runtime-packs,orchestrator-types,processors,install,launch-prepare,orchestrator}` + `opencore-engine` façade | Layered Rust workspace crates: multi-source async downloader (`tokio` + `reqwest`/`rustls` + HTTP/2 + Range resume + streaming SHA-1/SHA-256/SHA-512 + atomic `0444`), native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, Mojang 1.20.1+ / Fabric / Forge 1.20.1+ / NeoForge / full `.mrpack` resolution (base game + loader + pack files; Modrinth CDN download URL allowlist, SHA-1 + SHA-512 + size checks and valid-file skip on reinstall), CAS runtime pack manager (`packs.json` + flat `manifest.json`), pure deterministic `LaunchPlan` compiler & Android runtime overlay; `opencore-engine` re-exports the stable single-crate API | Android SDK dependencies (must compile and pass `cargo test` natively on desktop hosts) |
-| **FFI Layer** | `rust/opencore-ffi` | Thin JNI boundary split into `encode` / `launch` / `install` / `runtime` / `jni_util` modules, exporting `libopencore.so` (`arm64-v8a`) | Business logic duplication |
+| **Core Engine** | `rust/opencore-{download,extract,mojang,loaders,mrpack,instance,mod-config,launch,java,overlay,runtime,runtime-packs,orchestrator-types,processors,install,launch-prepare,orchestrator}` + `opencore-engine` façade | Layered Rust workspace crates: multi-source async downloader (`tokio` + `reqwest`/`rustls` + HTTP/2 + Range resume + streaming SHA-1/SHA-256/SHA-512 + atomic `0444`), native parallel `.tar.xz`/`.zip`/`.mrpack` extraction with path-traversal and intra-root symlink guards, Mojang 1.20.1+ / Fabric / Forge 1.20.1+ / NeoForge / full `.mrpack` resolution (base game + loader + pack files; Modrinth CDN download URL allowlist, SHA-1 + SHA-512 + size checks and valid-file skip on reinstall), CAS runtime pack manager (`packs.json` + flat `manifest.json`), pure deterministic `LaunchPlan` compiler & Android runtime overlay; `opencore-engine` re-exports the stable single-crate API | Android SDK dependencies (must compile and pass `cargo test` natively on desktop hosts) |
+| **FFI Layer** | `rust/opencore-ffi` | Thin JNI boundary split into `encode` / `launch` / `install` / `runtime` / `health` / `mod_config` / `jni_util` modules, exporting `libopencore.so` (`arm64-v8a`) | Business logic duplication |
 | **Native Runtime Bridge** | `native/` | Clean-room C11 glue compiled via CMake OBJECT modules (`opencore_jni`/`opencore_jvm`/`opencore_surface`/`opencore_egl`/`opencore_input`, `-Wall -Wextra -Werror`): in-process JVM launch via public JNI Invocation API (`dlopen libjvm.so` → `JNI_CreateJavaVM`) with Java 17+ JPMS flag translation, sequential `URLClassLoader`-isolated Forge/NeoForge processor batch runner (`nativeRunProcessors`), Bionic dependency preloading, thread-safe `ANativeWindow` + Khronos EGL 1.4/1.5 ES3 context/surface bridge, input ring buffer, clean-room 4-symbol `NarratorLinux` → Android `TextToSpeech` shim, and clean-room standard GLFW 3.4 C API layer (`libopencore_glfw.so`) for unmodified official LWJGL jars, and a clean-room SDL3 C API compatibility layer (`libopencore_sdl.so`, `opencore_sdl` target + weak stubs) for Minecraft 26.3+ `lwjgl-sdl` | Any GPL/AGPL/LGPL source code; bundling external JRE/LWJGL/renderer binaries |
 | **Android Kotlin Shell** | `:opencore` (`1,314` LOC, target `< 1,500`) | Public `io.opencore.core` API (`Flow` / `suspend`), JNI forwarding, internal `:opencore_processor` Binder service, `Context` / `Surface` / `TextToSpeech` handoff | Any UI (`Activity`, `Toast`, `Compose` including `compose.runtime`), OkHttp, Ktor, Room, KSP, Gson, Apache Commons |
 | **Optional Compose UI** | `:opencore-compose` | `MinecraftSurface` (`SurfaceView` + touch/key/gamepad input forwarding + edge-to-edge cutout fullscreen + navigation bar safe area); deprecated `GameControlsOverlay` forwarding alias | Reverse coupling into `:opencore` |
@@ -44,6 +44,7 @@ opencore-orchestrator (façade)
   └── orchestrator-types
         ▲
 opencore-engine (façade) ◄── opencore-ffi
+  └── opencore-mod-config ──► instance
 ```
 
 | Crate | Responsibility | Dependencies |
@@ -54,6 +55,7 @@ opencore-engine (façade) ◄── opencore-ffi
 | `opencore-loaders` | Fabric/Forge/NeoForge metadata, processor resolution | opencore-mojang |
 | `opencore-mrpack` | `.mrpack` parsing, allowlist/hash/size policy, download planning | opencore-download, opencore-extract, opencore-mojang |
 | `opencore-instance` | Instance metadata scanner and layout helpers | serde, serde_json, thiserror |
+| `opencore-mod-config` | Local typed scalar edits, pack preset export, validation and merge | instance, serde, serde_json, sha2, toml_edit, nix (Android) |
 | `opencore-launch` | LaunchPlan compiler, placeholders, `RendererMetadata` validation/merge, Android runtime overlay application | serde, serde_json, thiserror |
 | `opencore-java` | Minecraft Java major selection and extracted JRE discovery | std |
 | `opencore-overlay` | Runtime overlay discovery (LWJGL 3.3/3.4/3.4.3, renderer matrix + metadata/sidecar validation, native dirs, JNA) | opencore-launch, serde_json |
@@ -65,7 +67,28 @@ opencore-engine (façade) ◄── opencore-ffi
 | `opencore-launch-prepare` | Launch preparation from installed instance metadata | java/instance/launch/overlay/runtime-packs/types |
 | `opencore-orchestrator` | Compatibility façade re-exporting install and launch-preparation crates | install, launch-prepare, types |
 | `opencore-engine` | Façade re-exports + engine info; zero Android dependencies | all engine crates |
-| `opencore-ffi` | JNI boundary (`encode`/`launch`/`install`/`runtime`/`jni_util`) exporting `libopencore.so` | opencore-engine, jni, serde_json, tokio |
+| `opencore-ffi` | JNI boundary (`encode`/`launch`/`install`/`runtime`/`mod_config`/`health`/`jni_util`) exporting `libopencore.so` | opencore-engine, jni, serde, serde_json, tokio |
+
+### Mod configuration
+
+`opencore-mod-config` edits only scalar spans in existing local documents
+or templates explicitly supplied by the host. Rust discovers fields and
+performs type checks. The Android bridge returns field metadata and delegates
+all edits, publisher selections and merge decisions to the same Rust API.
+
+Configuration input is rooted in the selected game's `config/` folder.
+The instance's private `.opencore-config/` directory stores a lock and the
+last publisher snapshot per game directory and pack ID. A user edit uses
+a content revision. A publisher update uses a separate monotonic release
+number and compares the last publisher value to the current local one.
+A first sync protects existing settings when their provenance is unknown.
+
+Writers use an instance lock across processes, with an owned `flock` guard
+on Android. The engine stages new files and originals beside each target,
+compares the old content before each rename and publishes the snapshot last.
+An ordinary failure triggers reverse-order rollback. A concurrent edit that
+prevents rollback retains the recovery copy and reports `CONFIG_RECOVERY`.
+See [the host contract](API.md#mod-settings-and-publisher-presets).
 
 ### Launch preflight and recovery
 

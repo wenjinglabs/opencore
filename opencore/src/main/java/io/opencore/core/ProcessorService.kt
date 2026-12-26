@@ -22,56 +22,28 @@ import kotlin.concurrent.thread
  * consuming the main app process's single HotSpot JVM slot.
  */
 internal class ProcessorService : Service() {
-    private val incoming = Messenger(
-        Handler(Looper.getMainLooper()) { msg ->
-            if (msg.what == MSG_RUN) {
-                val replyTo = msg.replyTo
-                val data = msg.data
-                thread(name = "opencore-processor-worker") {
-                    val javaBinary = data.getString(KEY_JAVA_BINARY).orEmpty()
-                    val workingDir = data.getString(KEY_WORKING_DIR).orEmpty()
-                    val count = data.getInt(KEY_COUNT, 0)
-                    val mainClasses = Array(count) { i ->
-                        data.getString("${KEY_MAIN_PREFIX}$i").orEmpty()
-                    }
-                    val classpaths = Array(count) { i ->
-                        data.getStringArray("${KEY_CP_PREFIX}$i") ?: emptyArray()
-                    }
-                    val argLists = Array(count) { i ->
-                        data.getStringArray("${KEY_ARGS_PREFIX}$i") ?: emptyArray()
-                    }
-                    val rc = runCatching {
-                        Native.nativeRunProcessors(
-                            javaBinary,
-                            mainClasses,
-                            classpaths,
-                            argLists,
-                            workingDir,
-                        )
-                    }.getOrElse { -99 }
-                    val reply = Message.obtain(null, MSG_RESULT).apply {
-                        arg1 = rc
-                    }
-                    runCatching { replyTo?.send(reply) }
-                    Handler(Looper.getMainLooper()).postDelayed(
-                        { Process.killProcess(Process.myPid()) },
-                        150L,
-                    )
-                }
-                true
-            } else {
-                false
-            }
+    private val incoming = receiver(MSG_RUN) { message ->
+        // The Handler recycles the message as soon as the callback returns.
+        val reply = message.replyTo
+        val data = message.data
+        thread(name = "opencore-processor-worker") {
+            val count = data.getInt(KEY_COUNT, 0)
+            fun arrays(prefix: String) = Array(count) { data.getStringArray("$prefix$it") ?: emptyArray() }
+            val result = runCatching {
+                Native.nativeRunProcessors(
+                    data.getString(KEY_JAVA_BINARY).orEmpty(),
+                    Array(count) { data.getString("$KEY_MAIN_PREFIX$it").orEmpty() },
+                    arrays(KEY_CP_PREFIX), arrays(KEY_ARGS_PREFIX), data.getString(KEY_WORKING_DIR).orEmpty(),
+                )
+            }.getOrElse { -99 }
+            runCatching { reply?.send(Message.obtain(null, MSG_RESULT).apply { arg1 = result }) }
+            Handler(Looper.getMainLooper()).postDelayed({ Process.killProcess(Process.myPid()) }, 150L)
         }
-    )
+    }
 
     override fun onBind(intent: Intent?): IBinder = incoming.binder
 
-    internal data class ProcessorSpec(
-        val mainClass: String,
-        val classpath: Array<String>,
-        val args: Array<String>,
-    )
+    internal data class ProcessorSpec(val mainClass: String, val classpath: Array<String>, val args: Array<String>)
 
     companion object {
         private const val MSG_RUN = 1
@@ -83,6 +55,11 @@ internal class ProcessorService : Service() {
         private const val KEY_CP_PREFIX = "cp_"
         private const val KEY_ARGS_PREFIX = "args_"
 
+        private fun receiver(code: Int, receive: (Message) -> Unit) = Messenger(Handler(Looper.getMainLooper()) {
+            if (it.what == code) receive(it)
+            it.what == code
+        })
+
         suspend fun runInIsolatedProcess(
             context: Context,
             javaBinary: String,
@@ -91,16 +68,7 @@ internal class ProcessorService : Service() {
         ) {
             if (processors.isEmpty()) return
             val result = CompletableDeferred<Int>()
-            val replyMessenger = Messenger(
-                Handler(Looper.getMainLooper()) { msg ->
-                    if (msg.what == MSG_RESULT) {
-                        result.complete(msg.arg1)
-                        true
-                    } else {
-                        false
-                    }
-                }
-            )
+            val replyMessenger = receiver(MSG_RESULT) { result.complete(it.arg1) }
             val connection = object : ServiceConnection {
                 override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                     val remote = Messenger(binder)
@@ -121,25 +89,16 @@ internal class ProcessorService : Service() {
                     runCatching { remote.send(msg) }.onFailure { result.completeExceptionally(it) }
                 }
 
-                override fun onServiceDisconnected(name: ComponentName?) {
-                    if (!result.isCompleted) {
-                        result.complete(-98)
-                    }
-                }
+                override fun onServiceDisconnected(name: ComponentName?) { result.complete(-98) }
             }
             val intent = Intent(context, ProcessorService::class.java)
-            val bound = context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-            if (!bound) {
-                throw IllegalStateException("Failed to bind ProcessorService")
-            }
+            check(context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) { "Failed to bind ProcessorService" }
             val code = try {
                 result.await()
             } finally {
                 runCatching { context.unbindService(connection) }
             }
-            if (code != 0) {
-                throw IllegalStateException("Forge/NeoForge processor batch failed with exit code $code")
-            }
+            check(code == 0) { "Forge/NeoForge processor batch failed with exit code $code" }
         }
     }
 }

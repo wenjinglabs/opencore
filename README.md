@@ -11,8 +11,8 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
-[![AAR](https://img.shields.io/badge/AAR-1.77%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-146%20passing-brightgreen)](#构建与测试)
+[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.19%20MiB-success)](#性能与体积)
+[![Tests](https://img.shields.io/badge/tests-159%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -69,6 +69,7 @@ Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显�
 |---|---|
 | **Rust 引擎** | 基于 `tokio` + `reqwest`/`rustls` 的异步多源下载（HTTP/2、Range 续传、长队列按吞吐量调整并发、8 MiB 起单文件自适应 1–4 路分段下载）、流式 SHA-1/SHA-256/SHA-512 校验、原子 `0444` 落盘，以及带路径穿越与符号链接防护的并行 `.tar.xz`/`.zip`/`.mrpack` 解压。 |
 | **Minecraft 与加载器** | 支持原版、Fabric、Forge 1.20.1+ 与 NeoForge 安装；支持 Modrinth `.mrpack` 安装（解析基础游戏 + 加载器、Modrinth CDN 白名单、文件大小/SHA 校验、重装时跳过已有效文件）。 |
+| **模组配置** | [`ModConfigs`](docs/API.md#mod-settings-and-publisher-presets) 提供 JSON、常见 JSON5、TOML 和简单 properties 配置的读写。作者可导出选定字段，接入方可预览并合并商店下发的版本化预设，默认保留玩家修改。 |
 | **运行库包** | AAR 不包含 JRE、渲染器或 LWJGL 二进制。JRE 17/21/25、LWJGL 3.3/3.4/3.4.3 + `lwjgl-sdl`、渲染器、OpenAL、SDL3、JNA、`libjsound` 都按需下载到只读 SHA-256 CAS 存储，并带 24 小时 manifest 缓存和 blob 校验缓存。 |
 | **渲染器** | 支持 MobileGlues、Krypton GL4ES（NG-GL4ES 0.4.5）、ANGLE、Zink、Turnip，并按 `MobileGlues → GL4ES → ANGLE → Zink → Turnip` 自动回退。 |
 | **自定义渲染器** | `Renderer.Custom(id, metadata)` 与运行时 manifest 元数据可声明 OpenGL 库名、环境变量、支持的 ABI、Android API 范围与 LWJGL 版本范围；不兼容的包会在启动前被跳过。 |
@@ -96,7 +97,7 @@ Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显�
 ## 架构
 
 ```text
-:opencore (Kotlin API 壳，1,490 LOC)
+:opencore (Kotlin API 壳，1,488 LOC)
   ├── opencore-ffi (JNI) ───────────────► libopencore.so        (Rust)
   ├── native C11 桥 ─────────────────────► libopencore_bridge.so
   │                                        libopencore_glfw.so
@@ -133,9 +134,9 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` release AAR（`arm64-v8a`） | **1.77 MiB**（`1,852,707` 字节） |
-| `:opencore` Kotlin 壳 | **1,490** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **146** 条通过，另有 2 条手动性能测试 |
+| `:opencore` 单架构测试 AAR（`x86_64`） | **2.19 MiB**（`2,293,295` 字节） |
+| `:opencore` Kotlin 壳 | **1,488** 行（预算 `< 1,500`） |
+| Rust 核心测试 | **159** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
@@ -161,6 +162,7 @@ rust/  (18 个 crate 的 workspace)
 | MC 1.21.8 Fabric 0.20.1 / 1.21.1 NeoForge 21.1.268 | MobileGlues / Krypton 均可到达标题画面，声音引擎正常 |
 | MC 1.20.2 / 1.20.4 / 26.1 / 26.2 原版 | JRE 17/25 + LWJGL 3.3.3/3.4.1 可到达标题画面 |
 | `.mrpack` + 运行库下载 | 从干净运行库目录完整安装并启动 |
+| 模组配置（x86_64，152 模组包的配置快照） | 102 个文件共 473 项全部改值，在另一实例应用后与作者文件逐字节相同。重复应用零改动，恢复原值通过。 |
 | `:openbridge` Fabric mod 集成 | 显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG 抓拍 |
 | MC 26.4.1（`lwjgl-sdl` + LWJGL 3.4.3） | 通过洁净室 `libopencore_sdl.so` 在 x86_64 模拟器到达标题画面（`Sound engine started`、`swap#60`）；真实设备待做 |
 | EGL 帧时间统计（可选） | 使用 `OPENCORE_EGL_STATS=1` 每 300 帧输出 avg/p95/min/max/FPS。用 [SurfaceFlinger 采样脚本](docs/ARCHITECTURE.md#x86_64-performance-checks) 核对高刷新率下的实际呈现帧率 |

@@ -37,6 +37,9 @@ object Native {
     external fun nativeVersion(): String
     external fun nativeCompileLaunchPlan(inputJson: String): Array<String>
     external fun nativeScanInstances(root: String): Array<String>
+    external fun nativeModConfigs(
+        root: String, id: String, game: String, templates: String, request: String,
+    ): String
     external fun nativeInstanceJars(instanceDir: String): Array<String>
     /** Blocking, no redirects. Validate the source URL before calling. */
     external fun nativeDownloadFile(
@@ -70,11 +73,8 @@ object Native {
     external fun nativeRequestExitJvm()
     external fun nativeKillJvm()
     external fun nativeRunProcessors(
-        javaBinary: String,
-        mainClasses: Array<String>,
-        classpaths: Array<Array<String>>,
-        argLists: Array<Array<String>>,
-        workingDir: String,
+        javaBinary: String, mainClasses: Array<String>, classpaths: Array<Array<String>>,
+        argLists: Array<Array<String>>, workingDir: String,
     ): Int
     /** The effective refresh rate reported by the attached Android display. */
     external fun nativeDisplayRefreshRate(hz: Float)

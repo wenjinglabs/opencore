@@ -2,6 +2,7 @@ package io.opencore.core
 
 import android.content.Context
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,6 +15,7 @@ data class GameIssue(val level: String, val code: String, val detail: String) {
 
 object GameHealth {
     internal val io = Mutex()
+    internal val active = AtomicBoolean()
     private fun decode(values: Array<String>) = values.asList().chunked(3) { GameIssue(it[0], it[1], it[2]) }
 
     /** Read-only by default. Only verified install inputs and runtime packs can be repaired. */

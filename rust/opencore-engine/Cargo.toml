@@ -10,6 +10,7 @@ description = "Facade crate for the opencore Rust engine (zero Android dependenc
 opencore-download = { workspace = true }
 opencore-extract = { workspace = true }
 opencore-instance = { workspace = true }
+opencore-mod-config = { workspace = true }
 opencore-launch = { workspace = true }
 opencore-loaders = { workspace = true }
 opencore-mojang = { workspace = true }

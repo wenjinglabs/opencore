@@ -8,6 +8,7 @@ mod health;
 mod install;
 mod jni_util;
 mod launch;
+mod mod_config;
 mod runtime;
 mod transfer;
 

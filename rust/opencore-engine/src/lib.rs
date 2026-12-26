@@ -8,6 +8,7 @@ pub use opencore_extract as extract;
 pub use opencore_instance as instance;
 pub use opencore_launch as launch;
 pub use opencore_loaders as loaders;
+pub use opencore_mod_config as mod_config;
 pub use opencore_mojang as mojang;
 pub use opencore_mrpack as mrpack;
 pub use opencore_orchestrator as orchestrator;
