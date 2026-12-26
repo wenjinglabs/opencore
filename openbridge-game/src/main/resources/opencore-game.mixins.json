@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "io.opencore.game.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["ClientFrames", "ChunkWork", "EntityShadows", "AmbientEffects"],
+  "injectors": {"defaultRequire": 0}
+}

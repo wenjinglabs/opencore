@@ -12,7 +12,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
 [![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.24%20MiB-success)](#性能与体积)
-[![Tests](https://img.shields.io/badge/tests-169%20passing-brightgreen)](#构建与测试)
+[![Tests](https://img.shields.io/badge/tests-171%20passing-brightgreen)](#构建与测试)
 
 </div>
 
@@ -76,6 +76,7 @@ Zalith 的首帧最快，协议页内存占用最低。三款应用打开后显�
 | **自定义渲染器** | `Renderer.Custom(id, metadata)` 与运行时 manifest 元数据可声明 OpenGL 库名、环境变量、支持的 ABI、Android API 范围与 LWJGL 版本范围；不兼容的包会在启动前被跳过。 |
 | **JVM 优化 Agent** | 可选的内置 `:opencore-optimizer` Java agent（`LaunchConfig.optimizer`），安全应用启动/渲染/线程池调优默认值——关闭 LWJGL 检查、AWT headless、按 CPU 调整 `ForkJoinPool` 并行度——且绝不覆盖宿主显式设置的 `-D` 属性。 |
 | **Native 运行时桥** | 洁净室 C11 实现：通过公开 JNI Invocation API 进程内启动 HotSpot（`dlopen libjvm.so → JNI_CreateJavaVM`）、隔离的 Forge/NeoForge processor 进程、EGL ES3 surface 桥、Android 标准 GLFW 3.4 C API 层（`libopencore_glfw.so`）、Minecraft 26.3+ 的洁净室 SDL3 兼容层（`libopencore_sdl.so`）、输入环形缓冲，以及 `NarratorLinux` → Android `TextToSpeech` 兼容层。 |
+| **游戏内调节** | [`GameControl`](docs/API.md#game-feedback-and-adaptive-rendering) 回传帧耗时、堆占用和策略回执，按负载调整后台区块重建、透明排序、环境特效与阴影。首版适配 x86_64、Minecraft 1.21.8、Fabric Loader 0.16.14。 |
 | **可选模块** | `:opencore-compose`（`MinecraftSurface`）、`:opencore-controls`（触控 + 输入法栏）、`:opencore-optimizer`（Java agent）、`:openbridge` + 动态 dex 模块（显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG）。 |
 | **依赖审查** | 核心采用 Apache-2.0。门禁核对 Cargo 锁定依赖的许可证表达式和随包声明，宿主单独选择运行库。 |
 
@@ -113,7 +114,7 @@ rust/  (18 个 crate 的 workspace)
 
 可选 Android 模块
   :opencore-compose · :opencore-controls · :opencore-optimizer
-  :openbridge · :openbridge-api · :openbridge-{display,sensors,input,audio,camera}
+  :openbridge · :openbridge-api · :openbridge-game · :openbridge-{display,sensors,input,audio,camera}
 ```
 
 | 目录 | 作用 |
@@ -135,9 +136,9 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` 单架构测试 AAR（`x86_64`） | **2.24 MiB**（`2,347,247` 字节） |
+| `:opencore` 单架构测试 AAR（`x86_64`） | **2.24 MiB**（`2,347,901` 字节） |
 | `:opencore` Kotlin 壳 | **1,485** 行（预算 `< 1,500`） |
-| Rust 核心测试 | **169** 条通过，另有 2 条手动性能测试 |
+| Rust 核心测试 | **171** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |
 | 冷启动扫描 64 个实例 | **~2.9 ms**（预算 `< 50 ms`） |
 | 预热后的启动准备（Houdini 模拟器） | **~0.25 s**（原为 `~14.2 s`） |
@@ -163,6 +164,7 @@ rust/  (18 个 crate 的 workspace)
 | MC 1.21.8 Fabric 0.20.1 / 1.21.1 NeoForge 21.1.268 | MobileGlues / Krypton 均可到达标题画面，声音引擎正常 |
 | MC 1.20.2 / 1.20.4 / 26.1 / 26.2 原版 | JRE 17/25 + LWJGL 3.3.3/3.4.1 可到达标题画面 |
 | `.mrpack` + 运行库下载 | 从干净运行库目录完整安装并启动 |
+| [游戏内调节（152 模组，x86_64）](docs/benchmarks/README.md#adaptive-x64) | 各跑一轮。进世界 37.21 → 35.93 秒，转视角 1% Low 90.00 → 93.41 FPS，平均 219.59 → 217.89 FPS，合计内存中位数增加 21.1 MiB。最后一段降低了部分特效。 |
 | 模组配置（x86_64，152 模组包的配置快照） | 102 个文件共 473 项全部改值，在另一实例应用后与作者文件逐字节相同。重复应用零改动，恢复原值通过。 |
 | Forge 1.20.1 模组配置（Android 16 x86_64 离线） | Verity JE 6.0.0 与 MVBA 1.0.0 的脱敏配置共 3 份。13 项预设改值、重放、恢复和 Android Keystore 密钥隔离通过。未启动游戏或调用 AI。 |
 | `:openbridge` Fabric mod 集成 | 显示、传感器、输入/振动、麦克风 PCM、Camera2 JPEG 抓拍 |

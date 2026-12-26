@@ -19,7 +19,8 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 | **Optional Compose UI** | `:opencore-compose` | `MinecraftSurface` (`SurfaceView` + touch/key/gamepad input forwarding + edge-to-edge cutout fullscreen + navigation bar safe area); deprecated `GameControlsOverlay` forwarding alias | Reverse coupling into `:opencore` |
 | **Optional Controls UI** | `:opencore-controls` | `io.opencore.controls.GameControlsOverlay` (on-screen WASD/action buttons, mouse buttons, inventory/Escape/chat, IME text bar); depends on `:opencore` + Compose Foundation/UI, independent from `:opencore-compose` | Reverse coupling into `:opencore`; host-specific Miuix/Material components |
 | **Optional JVM Optimization Agent** | `:opencore-optimizer` | Pure-Java 17 `-javaagent` jar bundled as a `:opencore` asset and extracted on demand: sets `org.lwjgl.util.NoChecks` / headless AWT defaults and tunes `ForkJoinPool.commonPool` parallelism without overriding host `-D` properties or transforming game bytecode | Android imports; GPL/AGPL/LGPL dependencies; overriding explicit host system properties |
-| **Optional Mobile Bridge** | `:openbridge` + `:openbridge-api` | Small Android host runtime + native `libopenbridge.so` relay (`DexClassLoader` dynamic modules, SHA-256 read-only artifact cache, manifest mirror with 24 h cache, permission broker, HotSpot/ART dual-JVM relay) and pure-Java mod API (`OpenBridge`, display/sensor handles); dynamic modules are downloaded on demand | Any Android types in `openbridge-api`; large capability SDKs inside the APK |
+| **Optional Mobile Bridge** | `:openbridge` + `:openbridge-api` + `:openbridge-game` | Small Android host runtime + native `libopenbridge.so` relay (`DexClassLoader` dynamic modules, SHA-256 read-only artifact cache, manifest mirror with 24 h cache, permission broker, HotSpot/ART dual-JVM relay) and pure-Java mod API (`OpenBridge`, display/sensor handles). Includes a client adapter for adaptive rendering. Dynamic capability modules download on demand. | Any Android types in `openbridge-api`; large capability SDKs inside the APK |
+| **Game adapter** | `:openbridge-game` | Client-only Fabric game JAR shipped inside the OpenBridge AAR, scoped to one compatible target, bounded frame measurements and temporary rendering budgets | Game libraries embedded in the artifact, server-side tick changes, persistent changes to player settings |
 | **Dynamic Bridge Modules** | `:openbridge-display`, `:openbridge-sensors`, `:openbridge-input`, `:openbridge-audio`, `:openbridge-camera` | Source modules built into tiny dex-jars (`display` 1.9 KB, `sensors` 4.0 KB, `input` 2.0 KB, `audio` 3.8 KB, `camera` 5.3 KB) providing display, sensors, input + haptics, microphone PCM capture, and Camera2 JPEG capture; downloaded/loaded at runtime, never bundled in the base AAR | Being a compile/runtime dependency of `:openbridge` or the host APK |
 
 ---
@@ -105,6 +106,61 @@ An ordinary failure triggers reverse-order rollback. A concurrent edit that
 prevents rollback retains the recovery copy and reports `CONFIG_RECOVERY`.
 See [the host contract](API.md#mod-settings-and-publisher-presets).
 
+### In-game feedback
+
+The host extracts a separate 1.21.8 client adapter from OpenBridge's
+assets. The Rust launch planner accepts the adapter marker only from
+host JVM arguments, checks the exact loader, loader version, entry point,
+Minecraft version and ABI, then extends the existing Fabric mod path.
+The loader supplies Mixin. The adapter uses production intermediary names
+and contains no game classes. Mixin hooks are optional. A missing hook can
+therefore leave individual optimizations inactive. Check the counters on
+the actual pack when adding support for another target.
+
+A single render-thread callback accumulates a fixed 201-bucket histogram of
+frame intervals. Once per half-second of client renders it resolves a stage
+and passes 16 integers through the system class loader and a JNI relay. The
+relay copies the values into ART and returns four integers. No JNI references
+cross VM boundaries. The Android host samples memory asynchronously at most
+once every two seconds. Replies carry protocol version, command revision,
+mode and pressure. A subsequent report acknowledges the command. The client
+falls back to vanilla budgets if the exchange fails. No render-loop sleeps,
+explicit collections or repeated per-frame IPC are involved.
+
+In automatic mode, two stressed windows trigger load reduction. A P95 of
+10 ms, 72% heap use or a narrow OS memory margin can select level 1. A P95
+of 25 ms or 84% heap use can select level 2. An Android low-memory signal
+or 92% heap use selects level 2 immediately. Eight recovery windows relax
+one level. Entering a menu resets the budget. These thresholds leave the game FPS uncapped.
+
+Only the staging list copied into the uniform array may be reused, with one
+empty list per thread and a retention cutoff of 4,096 entries. Draw-command
+lists belong to the submitted render pass. Background rebuild candidates are
+limited to 20 or 8 per scan under pressure. Unscheduled sections stay dirty
+and every eighth scan has no limit. Synchronous rebuilds and uploads retain
+their original behavior. Distant transparency sorts use divisors 16 and 24
+instead of 8, retaining the near pass and minimum batch. Level 2 trades some
+ambient effects and shadow distance for less work. See [the control contract](API.md#game-feedback-and-adaptive-rendering).
+
+#### Offline hook verification
+
+`scripts/CheckGameHooks.java` checks all eight calls in the four target
+classes using Fabric's Mixin transformer. Run it with JDK 21 and a locally
+prepared 1.21.8 **intermediary** client JAR. Point `LOADER_LIBS` at a flat
+folder containing Fabric Loader 0.16.14, Sponge Mixin 0.15.5+mixin.0.8.7
+and ASM 9.8 (core, analysis, commons, tree and util). Windows uses `;`
+between classpath entries. The game archive stays off the classpath.
+
+```bash
+./gradlew :openbridge-game:jar :openbridge-game:test
+java -cp "$LOADER_LIBS/*:openbridge-game/build/libs/openbridge-game-1.0.0.jar" scripts/CheckGameHooks.java "$CLIENT_INTERMEDIARY"
+```
+
+The check transforms each class in memory and confirms which game method
+calls each handler. It skips game startup, writes no game files and does
+not exercise runtime interactions with other mods. The normal build and
+unit tests need no game archive.
+
 ### Launch preflight and recovery
 
 The installer binds `opencore/repair/<id>.json` under the app files directory
@@ -137,15 +193,16 @@ claims. The loader makes the final compatibility decision. See the
 
 | Metric | Target | Verified Baseline |
 |---|---|---|
-| `:opencore` Release AAR size | **< 5 MB** | **`1.75 MiB`** (`1,830,879` bytes, `arm64-v8a` only) |
+| `:opencore` Release AAR size | **< 5 MB** | **`2.24 MiB`** (`2,347,901` bytes, `x86_64` test build) |
 | Peak heap during concurrent downloads | **< 32 MB** | **`~7.1 MB`** (36 MB benchmark in `r1d_bench.rs`) |
 | `OpenCore.create()` + 64-instance scan | **< 50 ms** | **`~2.9 ms`** |
-| Core unit test suite (`cargo test`) | **< 3 s** | **`90` tests in `~0.2 s`** |
+| Core unit test suite (`cargo test`) | **< 3 s** | **171 passed**, 2 opt-in benchmarks |
 | EGL frame pacing telemetry | opt-in timings, one relaxed counter per successful main swap | `OPENCORE_EGL_STATS=1` emits 300-frame avg/p95/min/max/FPS; use SurfaceFlinger to check presentation at 60 Hz and above |
 | Render resolution scale (`OPENCORE_RENDER_SCALE`) | opt-in `0.5..1.0` | `0.75` -> 810x1440 buffer on a 1080x1920 surface, matching viewport, 60 fps on emulator |
-| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,487` lines** |
-| `:openbridge` Release AAR (`arm64-v8a`) | tiny host runtime, modules downloaded on demand | **`97,352` bytes** |
-| `:openbridge-api` agent/API jar | pure Java, no Android imports | **`40,901` bytes** |
+| `:opencore` Kotlin shell size | **< 1,500 lines** | **`1,485` lines** |
+| `:openbridge` Release AAR (`x86_64`) | host runtime, agent and client adapter | **`122,275` bytes** |
+| `:openbridge-api` agent/API jar | pure Java, no Android imports | **`41,820` bytes** |
+| `:openbridge-game` bundled Fabric adapter | compile-only Mixin dependency | **`11,015` bytes** |
 | First-party dynamic modules (`display` + `sensors` + `input` + `audio` + `camera`) | downloaded at runtime, not in APK | **`17,111` bytes total** |
 
 ---
@@ -182,7 +239,7 @@ the JVM can adapt within that ceiling without an explicit GC request.
 5. **Android Runtime Overlay in `LaunchPlan`**: `launch.rs` / `orchestrator.rs` replaces desktop `org.lwjgl` jars with the extracted clean LWJGL runtime jars (official Maven Central LWJGL jars plus an `OpenCoreGl4es` GL.java hook and merged `glfw`/`opengl` module jar; legacy `lwjgl-lwjglx.jar` is excluded to prevent JPMS split packages under Forge `BootstrapLauncher`), selects the LWJGL 3.3, 3.4 or 3.4.3 (Minecraft 26.3+, including `lwjgl-sdl` and `-Dorg.lwjgl.sdl.libname=opencore_sdl` (bundled clean-room SDL3 compatibility layer)) pack to match the instance's Minecraft version, deduplicates Forge runtime libraries by Maven `(group/artifact, classifier)` while excluding processor-only jars and obfuscated vanilla client jars, consolidates `-Djava.library.path=` / `-Djna.library.path=` / `-Dorg.lwjgl.librarypath=`, sets `-Djna.boot.library.path=` + `-Djna.nounpack=true` so JNA loads Android Bionic `libjnidispatch.so` instead of desktop glibc binaries, sets `-Dorg.lwjgl.glfw.libname=opencore_glfw`, and injects renderer-specific environment variables. Renderer selection validates that the extracted pack contains at least one `.so` and, unless `allowRendererFallback` is disabled, falls back through the built-in matrix (`MobileGlues -> GL4ES -> ANGLE -> Zink -> Turnip`), recording the resolved id in `OPENCORE_RENDERER`/`LIBGL_NAME`; the GL4ES pack ships the NG-GL4ES/Krypton Wrapper implementation with `LIBGL_ES=3`, `LIBGL_GL=31`, `LIBGL_USE_MC_COLOR=1`, `LIBGL_NORMALIZE=1`, `LIBGL_NOERROR=1`, and `RuntimePacks.prefetchRenderer(...)` mirrors the same fallback order when fetching packs on demand.
 6. **First-Class Clean-Room Android TTS Bridge**: Exports the four C symbols expected by Minecraft's `NarratorLinux` JNA binding (`int flite_init()`, `register_cmu_us_kal16`, `flite_text_to_speech`, `delete_wave`) across `libflite.so`, `libfliteWrapper.so`, and `libflite_cmu_us_kal16.so`, forwarding spoken text through `FliteTts` to Android's system `TextToSpeech` with zero third-party Flite source.
 7. **Zero Embedded Secrets or Hardcoded Private Mirrors**: No OAuth client IDs, API keys, tokens, or private CDN URLs are hardcoded in the repository; all mirrors and credentials are injected by the host application at runtime.
-8. **Dynamic Mobile Capability Bridge (openbridge)**: `:openbridge` keeps only a small host runtime, `libopenbridge.so`, and the pure-Java `openbridge-api` agent jar in the APK; Android capabilities are separate dex-jar modules resolved from a host-configured manifest mirror, verified by SHA-256/size, cached as read-only `0444` files, and loaded with `DexClassLoader`. The game JVM talks to the ART-side host through `libopenbridge.so` without sharing JNI environments: cross-VM calls attach the current thread to the target VM, and the mod-class-loader API copy (Fabric/Forge isolation) reaches the system-loader provider through JDK-only types (`SystemBridge`/reflection) so native libraries and API classes are never loaded into a second class loader. Each capability (`display`, `sensors`, `input` + haptics, `audio` microphone, `camera` JPEG capture) is a separate 1.9–5.3 KB dynamically downloaded module; the host AAR carries a consumer R8 keep rule for the stable bridge class names (`io.opencore.openbridge.**`) so host minification cannot break module interface identity or JNI lookup. The permission broker relays `ModuleHost.requestPermissions` through the same dual-VM bridge so mods can request `RECORD_AUDIO`/`CAMERA`/future dangerous permissions via the host Activity. Consumer host release builds use R8 (`isMinifyEnabled = true`, `isShrinkResources = true`), compressed dex (`packaging.dex.useLegacyPackaging = true`), and compressed legacy native packaging; the downstream clean shell dropped from 27.5 MB to 3.12 MB (3,123,876 bytes) unsigned arm64 release APK with this setup (4.66 MB before dex compression), while `opencore-engine` release code uses `opt-level = "z"` (hot compression/hash/JSON crates stay at `opt-level = 3`) to trim the Rust `.so`. Release APK composition at 3.12 MB is dominated by compressed `libopencore.so` (~1.55 MB), compressed `classes.dex` (~1.35 MB), and `resources.arsc` (~64 KB); further major reductions require splitting installer/network/extractor Rust code into an on-demand native pack and/or slimming the host UI stack.
+8. **Dynamic Mobile Capability Bridge (openbridge)**: `:openbridge` bundles a small host runtime, `libopenbridge.so`, the pure-Java `openbridge-api` agent jar and an optional `openbridge-game` adapter. Android capabilities are separate dex-jar modules resolved from a host-configured manifest mirror, verified by SHA-256/size, cached as read-only `0444` files, and loaded with `DexClassLoader`. The game JVM talks to the ART-side host through `libopenbridge.so` without sharing JNI environments: cross-VM calls attach the current thread to the target VM, and the mod-class-loader API copy (Fabric/Forge isolation) reaches the system-loader provider through JDK-only types (`SystemBridge`/reflection) so native libraries and API classes are never loaded into a second class loader. Each capability (`display`, `sensors`, `input` + haptics, `audio` microphone, `camera` JPEG capture) is a separate 1.9–5.3 KB dynamically downloaded module; the host AAR carries a consumer R8 keep rule for the stable bridge class names (`io.opencore.openbridge.**`) so host minification cannot break module interface identity or JNI lookup. The permission broker relays `ModuleHost.requestPermissions` through the same dual-VM bridge so mods can request `RECORD_AUDIO`/`CAMERA`/future dangerous permissions via the host Activity. Consumer host release builds use R8 (`isMinifyEnabled = true`, `isShrinkResources = true`), compressed dex (`packaging.dex.useLegacyPackaging = true`), and compressed legacy native packaging; the downstream clean shell dropped from 27.5 MB to 3.12 MB (3,123,876 bytes) unsigned arm64 release APK with this setup (4.66 MB before dex compression), while `opencore-engine` release code uses `opt-level = "z"` (hot compression/hash/JSON crates stay at `opt-level = 3`) to trim the Rust `.so`. Release APK composition at 3.12 MB is dominated by compressed `libopencore.so` (~1.55 MB), compressed `classes.dex` (~1.35 MB), and `resources.arsc` (~64 KB); further major reductions require splitting installer/network/extractor Rust code into an on-demand native pack and/or slimming the host UI stack.
 9. **Local Purity Gate**: `scripts/gate_core_purity.sh` enforces Kotlin shell purity, line budget, `minSdk = 29` / `arm64-v8a`, Apache-2.0 license compliance across the entire `cargo metadata --locked` dependency graph, `cargo fmt`, `cargo clippy -D warnings`, and `cargo test`.
 10. **16 KB Page-Size Readiness**: Every arm64 native library shipped inside the APK is ELF 16 KB-aligned (`PT_LOAD` `p_align >= 0x4000`): Rust `libopencore.so` via the NDK 27/cargo-ndk toolchain, and all CMake targets (`libopencore_bridge.so`, `libopencore_glfw.so`, `libopencore_sdl.so`, `libflite*.so`, `libopenbridge.so`) via `-Wl,-z,max-page-size=16384`. AndroidX's `libandroidx.graphics.path.so` in the release APK also passes. Downloaded runtime packs are external inputs: after checking the arm64 manifest, `libopenal.so`, ANGLE (`libGLESv2_angle.so`/`libEGL_angle.so`), JNA `libjnidispatch.so`, and `libc++_shared.so` are 16 KB-ready. Rebuilt binaries with `-Wl,-z,max-page-size=16384` were produced, audited, and published to the host mirror for `libjsound.so` (58,808 B arm64 / 56,208 B x86_64), MobileGlues 2.0.1 (6,376,960 B / 6,721,512 B), and GL4ES/Krypton Wrapper `libgl4es_114.so` (NG-GL4ES 0.4.5, arm64 6,193,216 B 16 KB-aligned / x86_64 7,177,544 B); `manifest-x86_64.json` now points at these blobs and the clean x86_64 debug build downloads them from the configured mirror and reaches the MC 1.20.1–26.2 title screens. JRE 17, 21, and 25 arm64 were rebuilt from upstream OpenJDK sources (NDK r21/r21/r28) with `-Wl,-z,max-page-size=16384`; all native `.so` files (31/32/34 respectively) are 16 KB-aligned, and the repacked `bin-arm64.tar.xz` blobs were published to the host mirror (JRE 17 4,646,640 B `b987bfb19f80f099443d32fb5af7b179452f0bfd13678eb5126850eae2a9390e`; JRE 21 4,839,876 B `016041814ae5daa81e5243878874cf9844d80b4fb505cbc1bfc32ec9296187bb`; JRE 25 5,468,968 B `16eb81b34d9933d168818acc25cd837dc57b3d1ad9b949d11f56b29773a25505`). Zink (`libEGL_mesa.so` 267,296 B, `libglapi.so` 360,336 B, `libzink_dri.so` 12,293,192 B from Mesa 23.2.0-devel with `-Wl,-z,max-page-size=16384` and static libdrm) and Turnip (`libvulkan_freedreno.so` 8,455,576 B from Mesa 24.3.4 kgsl-only Android build) were rebuilt and are 16 KB-aligned; both arm64 manifests (`runtime/manifest.json` and `runtime/opencore/manifest.json`) now point at the trimmed 28-entry runtime set (27 entries for `manifest-x86_64.json`): JRE 17/21/25, JNA (7 versions), jsound, libc++_shared, OpenAL, SDL3, MobileGlues, GL4ES/Krypton Wrapper, ANGLE, Zink, Turnip, and the LWJGL 3.3.3/3.4.1/3.4.3 bundles (3.4.3 adds `lwjgl-sdl` for Minecraft 26.3+) (official Maven Central LWJGL jars plus a clean-room Android GLFW layer; native `.so` files and shaderc built with 16 KB alignment). A full audit of the published arm64 manifest checked 175 ELF libraries (including tarballs and zip bundles) with 0 non-aligned; the rebuilt arm64 GL4ES/Krypton blob is also `p_align=0x4000`. This is ELF-static validation plus x86_64 emulator runtime behavior; no real 16 KB-page ARM64 device runtime test has been run yet. Use `python scripts/check_elf_16k.py <so|aar|apk|tar.xz>` to audit any batch. The `lwjgl/3.4.3` bundles were built from official Maven Central LWJGL 3.4.3 jars (including `lwjgl-sdl`, patched `VersionImpl`/`OpenCoreGl4es` GL hook and updated SHA-1 manifests) with rebuilt Android native `liblwjgl.so` (core 3.4.3 JNI, Bionic libffi 3.8.3 statically linked), NDK-built SPIRV-Cross `libspirv-cross.so`, and the 16 KB-aligned 3.4.x Android libraries: arm64 15,309,568 B sha256 `1e8c709b3517e30e4feedd29fea6fb588a79904ff825261255b20af57dd3b46a` (10 ELF, all 16 KB aligned), x86_64 15,813,872 B sha256 `ce7a3f2c01f1a51d27d5a5b40298be57170a42496598d0e3d797fcbcf19effee`; both are published in the runtime manifests (`runtime/manifest.json`, `runtime/opencore/manifest.json`, `runtime/manifest-x86_64.json`). Minecraft 26.4.1 was verified on the x86_64 emulator with LWJGL 3.4.3 + `lwjgl-sdl` and the clean-room `libopencore_sdl.so` layer (title screen, `Sound engine started`, `swap#60`); real ARM64 device verification remains pending.
 
@@ -220,7 +277,7 @@ cargo test --manifest-path rust/Cargo.toml --locked --release -p opencore-engine
 
 # Purity & license gate + Android builds
 bash scripts/gate_core_purity.sh
-./gradlew :opencore:assembleRelease :opencore:test :opencore-compose:assembleRelease :opencore-controls:assembleRelease :openbridge-api:test :openbridge:assembleRelease :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule :openbridge-audio:buildDynamicModule :openbridge-camera:buildDynamicModule :sample:assembleDebug
+./gradlew :opencore:assembleRelease :opencore:test :opencore-compose:assembleRelease :opencore-controls:assembleRelease :openbridge-api:test :openbridge-game:test :openbridge:test :openbridge:assembleRelease :openbridge-display:buildDynamicModule :openbridge-sensors:buildDynamicModule :openbridge-input:buildDynamicModule :openbridge-audio:buildDynamicModule :openbridge-camera:buildDynamicModule :sample:assembleDebug
 python scripts/package_openbridge.py
 python scripts/check_elf_16k.py opencore/build/outputs/aar/opencore-release.aar openbridge/build/outputs/aar/openbridge-release.aar <apk-or-runtime-dir>
 ```

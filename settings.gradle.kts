@@ -21,6 +21,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://maven.fabricmc.net/") {
+            content { includeModule("net.fabricmc", "sponge-mixin") }
+        }
     }
 }
 
@@ -30,6 +33,7 @@ include(":opencore-compose")
 include(":opencore-controls")
 include(":opencore-optimizer")
 include(":openbridge-api")
+include(":openbridge-game")
 include(":openbridge")
 include(":openbridge-display")
 include(":openbridge-sensors")

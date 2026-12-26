@@ -12,7 +12,7 @@ Rust engine · thin JNI bridge · pure Kotlin API · Compose-ready
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#compatibility)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#compatibility)
 [![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.24%20MiB-success)](#performance--size)
-[![Tests](https://img.shields.io/badge/tests-169%20passing-brightgreen)](#build--test)
+[![Tests](https://img.shields.io/badge/tests-171%20passing-brightgreen)](#build--test)
 
 </div>
 
@@ -76,6 +76,7 @@ Zalith reached its first frame fastest and used the least memory on its welcome 
 | **Custom renderers** | `Renderer.Custom(id, metadata)` and runtime-manifest metadata declare the OpenGL library name, environment flags, supported ABIs, Android API range and LWJGL version range; incompatible packs are skipped before launch. |
 | **JVM optimizer** | Optional bundled `:opencore-optimizer` Java agent (`LaunchConfig.optimizer`) applies safe startup/render/thread-pool defaults — LWJGL checks off, headless AWT, CPU-aware `ForkJoinPool` parallelism — without overriding host `-D` properties. |
 | **Native runtime bridge** | Clean-room C11: in-process HotSpot launch via the public JNI Invocation API (`dlopen libjvm.so → JNI_CreateJavaVM`), isolated Forge/NeoForge processor process, EGL ES3 surface bridge, standard GLFW 3.4 C API on Android (`libopencore_glfw.so`), clean-room SDL3 compatibility layer for Minecraft 26.3+ (`libopencore_sdl.so`), input ring buffer and `NarratorLinux` → Android `TextToSpeech` shim. |
+| **Adaptive rendering** | [`GameControl`](docs/API.md#game-feedback-and-adaptive-rendering) reports frame times, heap use and mode acknowledgements. The adapter adjusts background rebuilds, distant transparency sorting, ambient effects and shadows. First target is Minecraft 1.21.8 on Fabric Loader 0.16.14 and x86_64. |
 | **Optional modules** | `:opencore-compose` (`MinecraftSurface`), `:opencore-controls` (touch controls + IME bar), `:opencore-optimizer` (Java agent), `:openbridge` + dynamic dex modules (display, sensors, input/haptics, microphone, Camera2). |
 | **Dependency review** | Apache-2.0 core. The build checks locked Cargo license expressions and packages reviewed notices. Hosts select runtime packs separately. |
 
@@ -113,7 +114,7 @@ rust/  (18-crate workspace)
 
 Optional Android modules
   :opencore-compose · :opencore-controls · :opencore-optimizer
-  :openbridge · :openbridge-api · :openbridge-{display,sensors,input,audio,camera}
+  :openbridge · :openbridge-api · :openbridge-game · :openbridge-{display,sensors,input,audio,camera}
 ```
 
 | Directory | Role |
@@ -135,9 +136,9 @@ Detailed module map, ADRs, dependency graph and future roadmap: **[docs/ARCHITEC
 
 | Metric | Value |
 |---|---|
-| `:opencore` single-ABI test AAR (`x86_64`) | **2.24 MiB** (`2,347,247` bytes) |
+| `:opencore` single-ABI test AAR (`x86_64`) | **2.24 MiB** (`2,347,901` bytes) |
 | `:opencore` Kotlin shell | **1,485** lines (budget `< 1,500`) |
-| Rust core tests | **169** passing, 2 opt-in benchmarks |
+| Rust core tests | **171** passing, 2 opt-in benchmarks |
 | Peak heap, 36 MB concurrent download | **~7.1 MB** (budget `< 32 MB`) |
 | Cold 64-instance scan | **~2.9 ms** (budget `< 50 ms`) |
 | Warm launch prep (Houdini emulator) | **~0.25 s** (down from `~14.2 s`) |
@@ -163,6 +164,7 @@ In [The Vanilla Experience 7.28](https://modrinth.com/modpack/the-vanilla-experi
 | MC 1.21.8 Fabric 0.20.1 / 1.21.1 NeoForge 21.1.268 | Title screen + sound engine on MobileGlues / Krypton |
 | MC 1.20.2 / 1.20.4 / 26.1 / 26.2 vanilla | Title screen on JRE 17/25 + LWJGL 3.3.3/3.4.1 |
 | `.mrpack` + runtime pack download | Full install and launch from a clean runtime directory |
+| [Adaptive rendering (152 mods, x86_64)](docs/benchmarks/README.md#adaptive-x64) | One run per build. Join took 37.21 → 35.93 s. Pan 1% low went from 90.00 to 93.41 FPS, mean from 219.59 to 217.89 FPS, and median combined PSS rose 21.1 MiB. The last pan used reduced effects. |
 | Mod settings (x86_64, snapshot from a 152-mod pack) | Changed 473 values across 102 files. A second instance matched the edited files byte for byte. Replaying made zero changes. Restoring the original values passed. |
 | Forge 1.20.1 mod settings (Android 16 x86_64, offline) | Three sanitized configs from Verity JE 6.0.0 and MVBA 1.0.0. All 13 preset values changed, replayed and restored. Android Keystore isolation passed. No game launch or AI request. |
 | `:openbridge` Fabric mod integration | Display, sensors, input/haptics, microphone PCM and Camera2 JPEG capture |

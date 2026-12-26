@@ -23,6 +23,7 @@ static JavaVM *g_art_vm = NULL;
 static jclass g_art_bridge = NULL;
 static jmethodID g_art_supports = NULL;
 static jmethodID g_art_display_info = NULL;
+static jmethodID g_art_game_exchange = NULL;
 static jmethodID g_art_open_sensors = NULL;
 static jmethodID g_art_close_sensors = NULL;
 static jmethodID g_art_input_devices = NULL;
@@ -570,6 +571,8 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     if (g_art_bridge == NULL) return JNI_VERSION_1_6;
     g_art_supports = (*env)->GetStaticMethodID(
         env, g_art_bridge, "supports", "(Ljava/lang/String;)Z");
+    g_art_game_exchange = (*env)->GetStaticMethodID(env, g_art_bridge, "gameExchange", "([I)[I");
+    if (g_art_game_exchange == NULL) clear_exception(env);
     g_art_display_info = (*env)->GetStaticMethodID(
         env, g_art_bridge, "displayInfo", "()[F");
     g_art_open_sensors = (*env)->GetStaticMethodID(
@@ -613,6 +616,45 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     }
     g_art_vm = vm;
     return JNI_VERSION_1_6;
+}
+
+/* GameProtocol v1. Only fixed-width values cross the VM boundary. */
+JNIEXPORT jintArray JNICALL
+Java_io_opencore_openbridge_NativeMethods_nativeGameExchange(
+        JNIEnv *env, jclass clazz, jintArray report) {
+    (void)clazz;
+    enum { REPORT = 16, COMMAND = 4 };
+    if (!g_art_vm || !g_art_game_exchange || !report ||
+            (*env)->GetArrayLength(env, report) != REPORT) return NULL;
+    jint values[REPORT];
+    (*env)->GetIntArrayRegion(env, report, 0, REPORT, values);
+    if ((*env)->ExceptionCheck(env)) return NULL;
+
+    int attached = 0;
+    JNIEnv *art = attach_art(&attached);
+    if (!art) return NULL;
+    jintArray input = (*art)->NewIntArray(art, REPORT);
+    jintArray reply = NULL;
+    int ok = 0;
+    if (input && !(*art)->ExceptionCheck(art)) {
+        (*art)->SetIntArrayRegion(art, input, 0, REPORT, values);
+        if (!(*art)->ExceptionCheck(art)) {
+            reply = (jintArray)(*art)->CallStaticObjectMethod(
+                    art, g_art_bridge, g_art_game_exchange, input);
+        }
+        if (!(*art)->ExceptionCheck(art) && reply && (*art)->GetArrayLength(art, reply) == COMMAND) {
+            (*art)->GetIntArrayRegion(art, reply, 0, COMMAND, values);
+            ok = !(*art)->ExceptionCheck(art);
+        }
+    }
+    clear_exception(art);
+    if (reply) (*art)->DeleteLocalRef(art, reply);
+    if (input) (*art)->DeleteLocalRef(art, input);
+    detach_art(attached);
+    if (!ok) return NULL;
+    jintArray out = (*env)->NewIntArray(env, COMMAND);
+    if (out) (*env)->SetIntArrayRegion(env, out, 0, COMMAND, values);
+    return out;
 }
 
 JNIEXPORT jboolean JNICALL

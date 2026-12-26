@@ -26,6 +26,14 @@ public final class SystemBridge {
         return OpenBridge.isAvailable(capability);
     }
 
+    /** Called through the system class loader by the game adapter. */
+    public static int[] gameExchange(int[] report) {
+        if (report == null || report.length != GameProtocol.REPORT_SIZE
+                || report[GameProtocol.ABI] != GameProtocol.VERSION) return null;
+        NativeMethods.ensureLoaded();
+        return NativeMethods.nativeGameExchange(report);
+    }
+
     public static float[] displayInfo() {
         try {
             DisplayInfo info = OpenBridge.displayInfo();

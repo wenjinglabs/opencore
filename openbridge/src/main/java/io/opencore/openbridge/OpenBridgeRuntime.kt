@@ -18,7 +18,6 @@ fun interface PermissionRequester {
  */
 object OpenBridgeRuntime {
     const val VERSION = "1.0.0"
-    private const val GAME_BRIDGE_ASSET = "openbridge/openbridge-api.jar"
 
     @Volatile
     private var appContext: Context? = null
@@ -94,7 +93,11 @@ object OpenBridgeRuntime {
      * starts querying capabilities.
      */
     @JvmStatic
-    fun gameJvmArgs(): List<String> {
+    fun gameJvmArgs(): List<String> = gameJvmArgs(enableGameMod = true)
+
+    /** False omits the optional game hooks entirely. Core checks the installed target. */
+    @JvmStatic
+    fun gameJvmArgs(enableGameMod: Boolean): List<String> {
         if (!nativeLoaded) {
             throw BridgeException(
                 BridgeException.NOT_AVAILABLE,
@@ -105,19 +108,25 @@ object OpenBridgeRuntime {
             BridgeException.NOT_AVAILABLE,
             "OpenBridgeRuntime.initialize(context) was not called",
         )
-        val agentJar = extractGameBridgeJar(context)
+        val agentJar = extractGameBridgeJar(context, "openbridge-api")
+        val adapter = if (enableGameMod && android.os.Build.SUPPORTED_ABIS.firstOrNull() == "x86_64") {
+            runCatching { extractGameBridgeJar(context, "openbridge-game") }.getOrNull()
+        } else null
+        GameControl.begin(context, adapter != null)
         val library = context.applicationInfo.nativeLibraryDir.trimEnd('/') + "/libopenbridge.so"
-        return listOf(
+        return listOfNotNull(
             "-javaagent:${agentJar.absolutePath}",
             "-Dopencore.openbridge.library=$library",
             // Fabric's KnotClassLoader only exposes jars it knows as game/mod
             // content to mods; registering the API jar makes OpenBridge visible.
             "-Dfabric.addMods=${agentJar.absolutePath}",
+            adapter?.let { "-Dopencore.openbridge.gameMod=${it.absolutePath}" },
         )
     }
 
     @JvmStatic
     fun shutdown() {
+        GameControl.end()
         manager().shutdown()
         runCatching { io.opencore.openbridge.OpenBridge.uninstall(provider()) }
     }
@@ -140,14 +149,15 @@ object OpenBridgeRuntime {
             "OpenBridgeRuntime.initialize(context) was not called",
         )
 
-    private fun extractGameBridgeJar(context: Context): java.io.File {
+    @Synchronized
+    private fun extractGameBridgeJar(context: Context, name: String): java.io.File {
         val targetDir = java.io.File(context.filesDir, "openbridge/game").apply { mkdirs() }
-        val target = java.io.File(targetDir, "openbridge-api-$VERSION.jar")
-        val bytes = context.assets.open(GAME_BRIDGE_ASSET).use { it.readBytes() }
+        val target = java.io.File(targetDir, "$name-$VERSION.jar")
+        val bytes = context.assets.open("openbridge/$name.jar").use { it.readBytes() }
         if (target.isFile && target.length() == bytes.size.toLong() && target.readBytes().contentEquals(bytes)) {
             return target
         }
-        val temp = java.io.File(targetDir, "openbridge-api-$VERSION.jar.tmp")
+        val temp = java.io.File(targetDir, "$name-$VERSION.jar.tmp")
         try {
             temp.outputStream().use { it.write(bytes) }
             if (target.exists()) target.setWritable(true)

@@ -25,6 +25,9 @@ abstract class SyncOpenBridgeAgentJar : DefaultTask() {
     @get:InputFile
     abstract val inputJar: RegularFileProperty
 
+    @get:InputFile
+    abstract val gameJar: RegularFileProperty
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
@@ -33,11 +36,13 @@ abstract class SyncOpenBridgeAgentJar : DefaultTask() {
         val directory = outputDir.get().asFile.resolve("openbridge")
         directory.mkdirs()
         inputJar.get().asFile.copyTo(directory.resolve("openbridge-api.jar"), overwrite = true)
+        gameJar.get().asFile.copyTo(directory.resolve("openbridge-game.jar"), overwrite = true)
     }
 }
 
 val syncOpenBridgeAgentJar = tasks.register<SyncOpenBridgeAgentJar>("syncOpenBridgeAgentJar") {
     inputJar.set(project(":openbridge-api").tasks.named<Jar>("jar").flatMap { it.archiveFile })
+    gameJar.set(project(":openbridge-game").tasks.named<Jar>("jar").flatMap { it.archiveFile })
     outputDir.set(layout.buildDirectory.dir("generated/openbridgeAssets"))
 }
 
@@ -106,6 +111,7 @@ kotlin {
 
 dependencies {
     api(project(":openbridge-api"))
-    implementation(libs.kotlinx.coroutines.android)
+    // GameControl.status exposes StateFlow to consumers.
+    api(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
 }

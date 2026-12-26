@@ -1,5 +1,6 @@
 //! Launch plan preparation from installed instance metadata.
 
+mod game_mod;
 mod memory;
 
 use std::fs;
@@ -143,6 +144,15 @@ fn prepare(
                 .to_string_lossy()
                 .into_owned()
         });
+    let mut extra_jvm_args = request.extra_jvm_args.clone();
+    game_mod::activate(
+        &mut extra_jvm_args,
+        &metadata.mc_version,
+        metadata.loader.as_deref(),
+        metadata.loader_version.as_deref(),
+        request.platform_abi.as_deref(),
+        &profile.main_class,
+    );
     let mut inputs = opencore_launch::LaunchInputs {
         java_binary: java_binary.clone(),
         main_class: profile.main_class,
@@ -162,7 +172,7 @@ fn prepare(
         launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         memory_mb: request.memory_mb,
         resolution: request.resolution,
-        extra_jvm_args: request.extra_jvm_args.clone(),
+        extra_jvm_args,
         extra_game_args: request.extra_game_args.clone(),
         extra_env: request.extra_env.clone(),
     };

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "opencore_game",
+  "version": "1.0.0",
+  "name": "OpenCore Game",
+  "description": "Frame telemetry and adaptive client rendering for OpenBridge.",
+  "environment": "client",
+  "license": "Apache-2.0",
+  "mixins": ["opencore-game.mixins.json"],
+  "depends": {
+    "minecraft": "1.21.8",
+    "java": ">=21",
+    "fabricloader": ">=0.16.14",
+    "openbridge": ">=1.0.0"
+  }
+}

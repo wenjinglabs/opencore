@@ -596,6 +596,74 @@ Optional `:opencore-controls` artifact (hosts can use it independently of
   import `io.opencore.controls.GameControlsOverlay` and depend on
   `io.opencore:opencore-controls`.
 
+## Game feedback and adaptive rendering
+
+The optional OpenBridge adapter is a client-only Fabric mod. The first target
+is **Minecraft 1.21.8, Fabric Loader 0.16.14, KnotClient, Android x86_64**.
+It is an asset of `:openbridge`. Upgrade `:opencore`, `:openbridge` and
+`:openbridge-api` together. `OpenBridgeRuntime.gameJvmArgs()` offers the
+adapter to Core. When the installed target matches, Core appends it to the
+existing OpenBridge API jar list in `fabric.addMods`. Other targets keep the
+ordinary bridge. Nothing is copied to the modpack's `mods/` directory.
+Use `gameJvmArgs(enableGameMod = false)` to omit hooks for a whole session,
+including when troubleshooting a renderer or mod conflict.
+
+The host calls the following **in the process hosting the game JVM**. An
+Activity in another process needs an app-owned IPC connection. Collect
+`GameControl.status` to observe the latest snapshot. A null value means
+there has been no report for this session or the bridge has shut down.
+
+```kotlin
+import io.opencore.openbridge.GameControl
+import io.opencore.openbridge.GameMode
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+// In a coroutine, after the game has reported. New requests supersede older ones.
+val id = GameControl.requestMode(GameMode.AUTO)
+val ack = id?.let { wanted ->
+    withTimeoutOrNull(3000) {
+        GameControl.status.filterNotNull().first { it.appliedRevision == wanted && it.mode == GameMode.AUTO }
+    }
+}
+// No acknowledgement can mean an unsupported game, a loading screen,
+// a newer request, or an inactive bridge. Show the last confirmed state.
+```
+
+| Mode | Effect while playing |
+|---|---|
+| `AUTO` | Default. Reuse temporary uniform staging lists. Adjust work from render intervals, Java heap occupancy and Android memory pressure. |
+| `OFF` | Return to original budgets and allocations. Keep reporting so the host can resume adaptive mode. |
+| `BALANCED` | Fixed level 1. Batch background chunk work and reduce distant transparency sorting frequency. |
+| `RELIEF` | Fixed level 2. Tighter batches, a 12-block entity shadow fade radius in place of 16, and 334 ambient display samples in place of 667. |
+
+`requestMode` returns a revision, or null until a report is available.
+Newer requests supersede older ones. Use the returned revision and reported
+mode to verify adoption. Each report contains the stage at sampling time
+and the budget used over the preceding window. After entering a menu or
+screen, allow one report for the level to return to zero. Level
+zero in AUTO still allows staging list reuse. Mode changes do not edit
+options, simulation distance, world state, FPS limit or resolution. A
+deferred background chunk can appear later. Some ambient effects and
+distant shadows are less visible at level 2.
+
+`GameStatus` includes `stage` (MENU, PLAYING, SCREEN), `mode`,
+`appliedRevision`, `level`, `renderFps`, `p95Micros`, `windowMs`,
+`heapUsedMiB`, `heapLimitMiB`, OS pressure (0–2), monotonic
+`receivedAtMs` and cumulative counters. Render-loop cadence is distinct
+from physical presentation rate. A shadow check counts an adjusted fade
+calculation, a deferral counts one attempt, and a reuse counts a temporary
+list acquisition. None of these counters measure time saved. Use
+`SystemClock.elapsedRealtime()` to detect stale reports. A stopped or
+blocked render loop cannot acknowledge commands.
+
+Only the bounded mode selection travels to the game. The interface has
+no arbitrary command, file, script, network or credential operation.
+Treat reports as untrusted telemetry. Mods sharing the game JVM can use
+the same public API. The control surface is process-local and provides no
+remote administration or permission elevation.
+
 ## openbridge dynamic capability modules
 
 Optional `:openbridge` artifact (`io.opencore:openbridge:1.0.0`), its pure-Java
@@ -613,7 +681,8 @@ implementations in the APK.
   - `setPermissionRequester(PermissionRequester?)` routes runtime permission
     requests to the host Activity/UI.
   - `gameJvmArgs()` returns JVM arguments that install the openbridge Java agent
-    (and expose the API jar to Fabric) in the game JVM. Append them to
+    and expose the API jar to Fabric. For the supported x86_64 target, this
+    also offers the [game adapter](#game-feedback-and-adaptive-rendering). Append the arguments to
     `LaunchConfig.jvmArgs` after calling `prepare` in the game process.
   - `isAvailable(capability)`, `loadedCapabilities()`, `loadedModules()`,
     `invalidateManifest()`, `shutdown()`.

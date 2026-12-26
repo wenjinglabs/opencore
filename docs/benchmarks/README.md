@@ -139,3 +139,48 @@ The Vanilla Experience 7.28 · Minecraft 1.21.8 · Fabric 0.16.14 · Android 14 
 **Sampling**　Three pan windows in a single session per build. FPS pools 5,356 / 4,772 presented intervals over 29.63 / 29.56 seconds, excluding gaps between windows. The 1% low uses the mean duration of the slowest 1% of intervals rounded up in count. Long intervals are counted after rounding to 0.01 ms. Both runs logged GC pauses with the same options. Pauses are assigned by end timestamp. In-game PSS uses 62 paired samples per build. The peak includes saving and exiting.
 
 [输入哈希、帧间隔分布与内存采样 / Hashes, interval histograms and memory samples](core-memory-x64.json)
+
+<a id="adaptive-x64"></a>
+
+## 游戏内自适应调节 / Adaptive rendering on x86_64
+
+本次只比较 OpenCore `a53873f` 与加入 `opencore_game` 的测试版。两版各进同一存档一次。新版进世界早 1.28 秒，转视角 1% Low 高 3.41 FPS。平均帧率略降，内存中位数增加。最后一段转视角降低了部分特效。单轮数据不足以确认稳定增益。
+
+One launch per build, with the same save restored. The candidate reached local login 1.28 s earlier and had a higher pan 1% low. Mean FPS fell slightly and median PSS rose. Effects changed on the last pan. These observations do not establish a repeatable speedup.
+
+| 指标 / Metric | 基线 / Baseline | 自适应 / AUTO | 变化 / Delta |
+|---|---:|---:|---:|
+| 点击到标题 / Tap to title (s) | 30.50 | 29.18 | −1.32 |
+| 点击到进世界 / Tap to join (s) | 37.21 | 35.93 | −1.28 |
+| 静止 / Stationary (FPS) | 196.99 | 193.39 | −3.60 |
+| 静止 / Stationary 1% low (FPS) | 80.00 | 82.62 | +2.62 |
+| 转视角 / Pan (FPS) | 219.59 | 217.89 | −1.70 |
+| 转视角 / Pan 1% low (FPS) | 90.00 | 93.41 | +3.41 |
+| 转视角 / Pan P95 / P99 (ms) | 8.33 / 8.33 | 8.33 / 8.33 | 0 / 0 |
+| 转视角最长帧 / Longest pan interval (ms) | 50.00 | 25.00 | −25.00 |
+| 转视角 ≥25 ms / Pan intervals ≥25 ms | 1 | 1 | 0 |
+| 转视角 GC 暂停总计 / Pan GC pauses (ms) | 60.89 | 57.75 | −3.14 |
+| 游戏 PSS 中位数 / Game median (MiB) | 1,021.7 | 1,045.5 | +23.8 |
+| 合计 PSS 中位数 / Combined median (MiB) | 1,092.4 | 1,113.5 | +21.1 |
+| 游戏内合计峰值 / Combined in-world peak (MiB) | 1,109.0 | 1,126.2 | +17.2 |
+| 全程合计峰值 / Combined session peak (MiB) | 1,195.1 | 1,195.1 | 0.0 |
+
+| 转视角 / Pan | 平均 FPS / Mean | 1% Low | 宿主机 CPU / Host CPU | 新版档位 / AUTO level |
+|---|---:|---:|---:|---:|
+| 1 | 213.76 → 216.69 | 91.03 → 91.03 | 33.8% → 33.5% | 1 |
+| 2 | 224.90 → 224.30 | 104.15 → 95.17 | 32.0% → 33.8% | 1 |
+| 3 | 220.14 → 212.68 | 78.81 → 96.00 | 33.3% → 40.5% | 2 |
+
+**条件与采样**　OpenLauncher `6654ec8` 测试宿主，The Vanilla Experience 7.28，Minecraft 1.21.8，Fabric Loader 0.16.14。核对原包 152 个 JAR、135 份覆盖配置、存档、游戏选项和启动配置的哈希。新版通过 `fabric.addMods` 单独加载适配器，Fabric 总加载项 199 → 200。雷电 14，Android 14 x86_64，6 vCPU，2,048 MiB，240 Hz 虚拟显示。Java 21 堆上限 1,024 MiB，Krypton GL4ES，1920 × 1080，视距 6，模拟距离 5，关闭垂直同步，不限帧。
+
+计时从点击开始的命令起算。标题包含纹理加载后固定等待 4.8 秒，进世界取本地玩家登入日志。Android SurfaceFlinger 的游戏图层记录了 6,509 / 6,454 个转视角呈现间隔，共 29.64 / 29.62 秒。合并三段并排除段间停顿。1% Low 取最慢 1% 间隔的平均时长再求倒数，样本数向上取整。25 ms 阈值按 0.01 ms 四舍五入。游戏内合计内存先把游戏与启动器同步 PSS 相加，再取 63 / 62 次采样的中位数，含进世界后的预热。全程峰值包含退出。两轮启动时 Android 可用内存分别为 1,167.5 / 1,129.6 MiB。
+
+**调节记录**　新版静止和前两段转视角为 1 档。第三段出现 Android 内存压力，升至 2 档，实体阴影淡出距离从 16 格缩到 12 格，环境特效采样上限由 667 降到 334。此时宿主机负载也变化了。到最后一段结束前，已记录 10,916 次临时列表复用，未触发后台区块延期。计时结束后测试入口依次下发 `OFF → RELIEF → AUTO`，游戏回报版本号 2、3、4。测试入口仅用于对照 APK。
+
+**复核范围**　实测版本在每次判断循环上限时累计环境特效计数，一次完整的 334 次循环判断了 335 次。数据文件仅对该计数除以 335，帧率、延迟、内存和调节档位均独立采样。交付版在循环结束时计一次，调节预算未变。只做离线复核，未重跑游戏。最终 JAR 的 8 处挂钩已用同版客户端字节码检查。离线测试覆盖 291 次特效循环和 4,096 个模拟待重建区块的排队逻辑。
+
+**Setup and method**　Same OpenLauncher `6654ec8` QA host, restored The Vanilla Experience 7.28 (152 JARs, 135 overrides), Minecraft 1.21.8, Fabric 0.16.14. The adapter loaded separately, bringing Fabric's component count from 199 to 200. LDPlayer 14, Android 14 x86_64, 6 vCPUs, 2,048 MiB, 240 Hz virtual display. Java 21, 1,024 MiB heap cap, Krypton GL4ES, 1080p, distances 6/5, VSync off and unlimited FPS. Timing starts at the play command. Title includes a fixed 4.8 s wait. Join ends at the local login log. Android SurfaceFlinger recorded 6,509 / 6,454 intervals across three pan segments in 29.64 / 29.62 s excluding gaps. The 1% low inverts the average of the slowest 1% of intervals, rounded up in count. PSS uses 63 / 62 paired in-world samples including warm-up. The session peak includes exit.
+
+**Interpretation**　Android memory pressure rose during the last pan. Level 2 reduced the shadow fade radius to 12 blocks and the ambient sample limit to 334. Host CPU load also changed. The game reported 10,916 staging list reuses and zero deferred rebuilds through the last pan. Mode confirmations for `OFF → RELIEF → AUTO` came after timing. The measured build counted 335 loop checks per reduced ambient tick. Only that diagnostic was divided by 335. The delivered build counts once per completed loop with unchanged budgets. The final adapter passed an offline eight-hook check and synthetic tests without another game run.
+
+[输入哈希、帧间隔、同步 PSS、策略回执与构建差异 / Evidence and build hashes](adaptive-x64.json)

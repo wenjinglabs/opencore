@@ -1,0 +1,779 @@
+{
+  "baseCore": "a53873f",
+  "optimizedCore": "OpenCore Game 1.0.0",
+  "host": "OpenLauncher 6654ec8 QA",
+  "pack": "The Vanilla Experience 7.28",
+  "packId": "s0dIxtYD",
+  "packSha512": "77001194487fcee8885cefd8676bebe64d7fafae974ed41260b8bcb873d13f9af11fce34f86e9492e6a72815c1a04f6be8e9e9b455e4d19217c3cfa6578ee122",
+  "minecraft": "1.21.8",
+  "loader": "Fabric 0.16.14",
+  "modJars": 152,
+  "overrides": 135,
+  "inputs": {
+    "optionsSha256": "4cae6cdf2de85485227caae658f234f0cb7b6be0f1cc647b09123b530c81826c",
+    "modTreeSha256": "63e21958293b86c3dbab0df5628a94ad7d7e165e1ad7d61bd31e288d5f4357e2",
+    "configTreeSha256": "90edb4590fd527e6e4eed4c234df1b1eaf1874d52394ac9a922d00cf27a241ef",
+    "saveTreeSha256": "514c4bf33edb82fe0461cb225713f1b78009aea8d353e5ddb6cec7ea51d09011",
+    "launchProfileSha256": "21860021a58e6b793f439a9f287923d8678f5d8800e90b0142df9b633c1424bb"
+  },
+  "device": "LDPlayer 14, Android 14, x86_64, 6 vCPU, 2048 MiB, 240 Hz",
+  "jre": "21.0.13.1",
+  "renderer": "Krypton GL4ES",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "heapLimitMiB": 1024,
+  "renderDistance": 6,
+  "simulationDistance": 5,
+  "vsync": false,
+  "uncapped": true,
+  "before": {
+    "apkSha256": "3fc5420a4d655295502e471746f6f9da2dd714d7ed367e01ae5ee05a0d2e9d04",
+    "coreSoSha256": "cdb60dcdbe094189b39ed9518d183a7c2e5ca7332716e25e528ad79bb741d156",
+    "aarSha256": "f075c0405b8d41a2db21cc75c70a24f6b97cb2eebc3aa24df5f8e871afe4bfbf",
+    "initialHeapMiB": 128,
+    "markingWorkers": 1,
+    "guestAvailableAtStartMiB": 1167.5,
+    "tapToTitleSeconds": 30.5,
+    "tapToJoinSeconds": 37.21,
+    "scriptToTitleSeconds": 33.02,
+    "scriptToJoinSeconds": 39.73,
+    "stationary": {
+      "segments": [
+        {
+          "frames": 2125,
+          "elapsedNs": 10787498274,
+          "fps": 196.99,
+          "onePercentLowFps": 80.0,
+          "p99Ms": 8.333,
+          "maxMs": 20.833,
+          "atLeast25Ms": 0,
+          "hostCpuPct": 40.0,
+          "hostMinAvailableMiB": 5389,
+          "intervalNsHistogram": {
+            "4166666": 1683,
+            "8333332": 422,
+            "12499998": 19,
+            "20833330": 1
+          }
+        }
+      ],
+      "frames": 2125,
+      "seconds": 10.7875,
+      "fps": 196.99,
+      "onePercentLowFps": 80.0,
+      "p95Ms": 8.333,
+      "p99Ms": 8.333,
+      "maxMs": 20.833,
+      "atLeast25Ms": 0,
+      "medianCommittedAtYoungGcMiB": 520,
+      "pauseCounts": {
+        "Young": 15
+      },
+      "pauseSumMs": 21.525,
+      "hostCpuPct": 40.0,
+      "hostMinAvailableMiB": 5389,
+      "intervalNsHistogram": {
+        "4166666": 1683,
+        "8333332": 422,
+        "12499998": 19,
+        "20833330": 1
+      }
+    },
+    "pan": {
+      "segments": [
+        {
+          "frames": 2118,
+          "elapsedNs": 9908331748,
+          "fps": 213.76,
+          "onePercentLowFps": 91.03,
+          "p99Ms": 8.333,
+          "maxMs": 16.667,
+          "atLeast25Ms": 0,
+          "hostCpuPct": 33.8,
+          "hostMinAvailableMiB": 5790,
+          "intervalNsHistogram": {
+            "4166666": 1872,
+            "8333332": 233,
+            "12499998": 12,
+            "16666664": 1
+          }
+        },
+        {
+          "frames": 2219,
+          "elapsedNs": 9866665088,
+          "fps": 224.9,
+          "onePercentLowFps": 104.15,
+          "p99Ms": 8.333,
+          "maxMs": 12.5,
+          "atLeast25Ms": 0,
+          "hostCpuPct": 32.0,
+          "hostMinAvailableMiB": 5791,
+          "intervalNsHistogram": {
+            "4166666": 2077,
+            "8333332": 135,
+            "12499998": 7
+          }
+        },
+        {
+          "frames": 2172,
+          "elapsedNs": 9866665088,
+          "fps": 220.14,
+          "onePercentLowFps": 78.81,
+          "p99Ms": 8.333,
+          "maxMs": 50.0,
+          "atLeast25Ms": 1,
+          "hostCpuPct": 33.3,
+          "hostMinAvailableMiB": 5724,
+          "intervalNsHistogram": {
+            "4166666": 1999,
+            "8333332": 162,
+            "12499998": 8,
+            "16666664": 1,
+            "20833330": 1,
+            "49999992": 1
+          }
+        }
+      ],
+      "frames": 6509,
+      "seconds": 29.6417,
+      "fps": 219.59,
+      "onePercentLowFps": 90.0,
+      "p95Ms": 8.333,
+      "p99Ms": 8.333,
+      "maxMs": 50.0,
+      "atLeast25Ms": 1,
+      "medianCommittedAtYoungGcMiB": 520,
+      "pauseCounts": {
+        "Young": 37
+      },
+      "pauseSumMs": 60.89,
+      "hostCpuPct": 33.1,
+      "hostMinAvailableMiB": 5724,
+      "intervalNsHistogram": {
+        "4166666": 5948,
+        "8333332": 530,
+        "12499998": 27,
+        "16666664": 2,
+        "20833330": 1,
+        "49999992": 1
+      }
+    },
+    "gameMedianMiB": 1021.7,
+    "combinedMedianMiB": 1092.4,
+    "combinedGamePeakMiB": 1109.0,
+    "combinedSessionPeakMiB": 1195.1,
+    "minAvailableMiB": 71.8,
+    "sessionPauseMs": 1105.53,
+    "sessionFullGc": 0,
+    "modsReported": 199,
+    "commandsConfirmed": 0,
+    "stageStartPanIndex": 23,
+    "postGcRetainedMiB": [
+      119,
+      228,
+      227,
+      365,
+      365,
+      367,
+      365,
+      365,
+      365
+    ],
+    "pssKiB": {
+      "game": [
+        893788,
+        986144,
+        1044914,
+        1046284,
+        1047601,
+        1051464,
+        1053845,
+        1053490,
+        1057742,
+        1046540,
+        1054465,
+        1041651,
+        1046192,
+        1052658,
+        1044513,
+        1057718,
+        1042933,
+        1041996,
+        1050389,
+        1058391,
+        1060557,
+        1045430,
+        1037352,
+        1038881,
+        1052184,
+        1048695,
+        1046851,
+        1042423,
+        1034245,
+        1041686,
+        1050339,
+        1052829,
+        1048964,
+        1049137,
+        1044697,
+        1046231,
+        1046993,
+        1036280,
+        1036933,
+        1036372,
+        1047417,
+        1043101,
+        1044203,
+        1047253,
+        1045775,
+        1046297,
+        1036576,
+        1049632,
+        1044900,
+        1045391,
+        1038928,
+        1039093,
+        1058527,
+        1058781,
+        1059695,
+        1058215,
+        1055998,
+        1035444,
+        1037090,
+        1036591,
+        1036764,
+        1039373,
+        1040119
+      ],
+      "host": [
+        80122,
+        78859,
+        75415,
+        75420,
+        75416,
+        75413,
+        75415,
+        75416,
+        75416,
+        75408,
+        75406,
+        75089,
+        75085,
+        75088,
+        75087,
+        75085,
+        75088,
+        75089,
+        75087,
+        75085,
+        75087,
+        75091,
+        75088,
+        75044,
+        72099,
+        72093,
+        72749,
+        72748,
+        72745,
+        72748,
+        72677,
+        72606,
+        72568,
+        72399,
+        72286,
+        72043,
+        71682,
+        71236,
+        71227,
+        71229,
+        71230,
+        71228,
+        71229,
+        71228,
+        71230,
+        71225,
+        71231,
+        71227,
+        71233,
+        71245,
+        71225,
+        71228,
+        71654,
+        72198,
+        72198,
+        72196,
+        72201,
+        72179,
+        72177,
+        72174,
+        72176,
+        72168,
+        72182
+      ]
+    },
+    "openbridgeAarSha256": "1eed5ca0a674b9e4016649700e7156025c35382c20ad231cf087dd959a5944d4",
+    "playingPssSamples": 63
+  },
+  "after": {
+    "apkSha256": "4328c4657b04b157c194829f1c1a49e33ee7e9b0f0ac2efd8f69ecb2c62b8774",
+    "coreSoSha256": "33fda72d7d67f198e849635a1bf85479ca8de116804a4b6876ae14e388aac810",
+    "aarSha256": "cfc99f6d54067af00e541b86ca6a42a3a097c844a621e970b077f756394cd071",
+    "initialHeapMiB": 128,
+    "markingWorkers": 1,
+    "guestAvailableAtStartMiB": 1129.6,
+    "tapToTitleSeconds": 29.18,
+    "tapToJoinSeconds": 35.93,
+    "scriptToTitleSeconds": 31.73,
+    "scriptToJoinSeconds": 38.48,
+    "stationary": {
+      "segments": [
+        {
+          "frames": 2087,
+          "elapsedNs": 10791664940,
+          "fps": 193.39,
+          "onePercentLowFps": 82.62,
+          "p99Ms": 8.333,
+          "maxMs": 25.0,
+          "atLeast25Ms": 1,
+          "hostCpuPct": 38.2,
+          "hostMinAvailableMiB": 5101,
+          "intervalNsHistogram": {
+            "4166666": 1603,
+            "8333332": 469,
+            "12499998": 13,
+            "16666664": 1,
+            "24999996": 1
+          }
+        }
+      ],
+      "frames": 2087,
+      "seconds": 10.7917,
+      "fps": 193.39,
+      "onePercentLowFps": 82.62,
+      "p95Ms": 8.333,
+      "p99Ms": 8.333,
+      "maxMs": 25.0,
+      "atLeast25Ms": 1,
+      "medianCommittedAtYoungGcMiB": 531.0,
+      "pauseCounts": {
+        "Young": 14
+      },
+      "pauseSumMs": 20.155,
+      "hostCpuPct": 38.2,
+      "hostMinAvailableMiB": 5101,
+      "intervalNsHistogram": {
+        "4166666": 1603,
+        "8333332": 469,
+        "12499998": 13,
+        "16666664": 1,
+        "24999996": 1
+      }
+    },
+    "pan": {
+      "segments": [
+        {
+          "frames": 2138,
+          "elapsedNs": 9866665088,
+          "fps": 216.69,
+          "onePercentLowFps": 91.03,
+          "p99Ms": 8.333,
+          "maxMs": 16.667,
+          "atLeast25Ms": 0,
+          "hostCpuPct": 33.5,
+          "hostMinAvailableMiB": 5482,
+          "intervalNsHistogram": {
+            "4166666": 1922,
+            "8333332": 203,
+            "12499998": 12,
+            "16666664": 1
+          }
+        },
+        {
+          "frames": 2214,
+          "elapsedNs": 9870831754,
+          "fps": 224.3,
+          "onePercentLowFps": 95.17,
+          "p99Ms": 8.333,
+          "maxMs": 25.0,
+          "atLeast25Ms": 1,
+          "hostCpuPct": 33.8,
+          "hostMinAvailableMiB": 5573,
+          "intervalNsHistogram": {
+            "4166666": 2071,
+            "8333332": 136,
+            "12499998": 4,
+            "16666664": 2,
+            "24999996": 1
+          }
+        },
+        {
+          "frames": 2102,
+          "elapsedNs": 9883331752,
+          "fps": 212.68,
+          "onePercentLowFps": 96.0,
+          "p99Ms": 8.333,
+          "maxMs": 16.667,
+          "atLeast25Ms": 0,
+          "hostCpuPct": 40.5,
+          "hostMinAvailableMiB": 5091,
+          "intervalNsHistogram": {
+            "4166666": 1843,
+            "8333332": 250,
+            "12499998": 7,
+            "16666664": 2
+          }
+        }
+      ],
+      "frames": 6454,
+      "seconds": 29.6208,
+      "fps": 217.89,
+      "onePercentLowFps": 93.41,
+      "p95Ms": 8.333,
+      "p99Ms": 8.333,
+      "maxMs": 25.0,
+      "atLeast25Ms": 1,
+      "medianCommittedAtYoungGcMiB": 531,
+      "pauseCounts": {
+        "Young": 35
+      },
+      "pauseSumMs": 57.749,
+      "hostCpuPct": 35.9,
+      "hostMinAvailableMiB": 5091,
+      "intervalNsHistogram": {
+        "4166666": 5836,
+        "8333332": 589,
+        "12499998": 23,
+        "16666664": 5,
+        "24999996": 1
+      }
+    },
+    "gameMedianMiB": 1045.5,
+    "combinedMedianMiB": 1113.5,
+    "combinedGamePeakMiB": 1126.2,
+    "combinedSessionPeakMiB": 1195.1,
+    "minAvailableMiB": 63.5,
+    "sessionPauseMs": 1060.7,
+    "sessionFullGc": 0,
+    "modsReported": 200,
+    "commandsConfirmed": 3,
+    "stageStartPanIndex": 23,
+    "postGcRetainedMiB": [
+      138,
+      248,
+      286,
+      381,
+      382,
+      383,
+      381,
+      381,
+      381
+    ],
+    "adapter": {
+      "counterNote": "Measured build incremented ambientSamplesSaved at every loop check. Divided by 335 for each complete reduced 334-iteration loop. Counter fixed after this pair.",
+      "sampledIntervals": [
+        {
+          "samples": 20,
+          "stage": {
+            "PLAYING": 20
+          },
+          "modes": {
+            "AUTO": 20
+          },
+          "levels": {
+            "1": 20
+          },
+          "osPressure": {
+            "1": 20
+          },
+          "reusedBuffers": 1853,
+          "deferredChunks": 0,
+          "shadowChecks": 0,
+          "ambientSamplesSaved": 0,
+          "reducedSortPasses": 1853,
+          "transitions": 0
+        },
+        {
+          "samples": 19,
+          "stage": {
+            "PLAYING": 19
+          },
+          "modes": {
+            "AUTO": 19
+          },
+          "levels": {
+            "1": 19
+          },
+          "osPressure": {
+            "1": 19
+          },
+          "reusedBuffers": 2100,
+          "deferredChunks": 0,
+          "shadowChecks": 0,
+          "ambientSamplesSaved": 0,
+          "reducedSortPasses": 2100,
+          "transitions": 0
+        },
+        {
+          "samples": 19,
+          "stage": {
+            "PLAYING": 19
+          },
+          "modes": {
+            "AUTO": 19
+          },
+          "levels": {
+            "1": 19
+          },
+          "osPressure": {
+            "1": 19
+          },
+          "reusedBuffers": 2066,
+          "deferredChunks": 0,
+          "shadowChecks": 0,
+          "ambientSamplesSaved": 0,
+          "reducedSortPasses": 2066,
+          "transitions": 0
+        },
+        {
+          "samples": 19,
+          "stage": {
+            "PLAYING": 19
+          },
+          "modes": {
+            "AUTO": 19
+          },
+          "levels": {
+            "2": 19
+          },
+          "osPressure": {
+            "2": 14,
+            "1": 5
+          },
+          "reusedBuffers": 1914,
+          "deferredChunks": 0,
+          "shadowChecks": 3335,
+          "ambientSamplesSaved": 60273,
+          "reducedSortPasses": 1914,
+          "transitions": 0
+        }
+      ],
+      "throughLastPan": {
+        "samples": 107,
+        "stage": {
+          "PLAYING": 107
+        },
+        "modes": {
+          "AUTO": 107
+        },
+        "levels": {
+          "0": 3,
+          "1": 84,
+          "2": 20
+        },
+        "osPressure": {
+          "0": 6,
+          "1": 85,
+          "2": 16
+        },
+        "reusedBuffers": 10916,
+        "deferredChunks": 0,
+        "shadowChecks": 3574,
+        "ambientSamplesSaved": 66933,
+        "reducedSortPasses": 10834,
+        "transitions": 2
+      },
+      "countersAtLastPan": {
+        "reusedBuffers": 10916,
+        "deferredChunks": 0,
+        "shadowChecks": 3574,
+        "ambientSamplesSaved": 66933,
+        "reducedSortPasses": 10834,
+        "transitions": 2
+      },
+      "postPanAcks": [
+        {
+          "mode": "OFF",
+          "appliedRevision": 2,
+          "level": 0,
+          "stage": "PLAYING"
+        },
+        {
+          "mode": "RELIEF",
+          "appliedRevision": 3,
+          "level": 2,
+          "stage": "PLAYING"
+        },
+        {
+          "mode": "AUTO",
+          "appliedRevision": 4,
+          "level": 2,
+          "stage": "PLAYING"
+        }
+      ],
+      "totalReports": 157,
+      "sampleOrder": [
+        "stationary",
+        "pan1",
+        "pan2",
+        "pan3"
+      ],
+      "gameJarSha256": "3c078bdc2820f5bb6da664b8fa74e67f2eb60179c4af047dd106574b33b5cfe8"
+    },
+    "pssKiB": {
+      "game": [
+        944008,
+        1017572,
+        1064606,
+        1080490,
+        1079245,
+        1077914,
+        1080163,
+        1080146,
+        1078169,
+        1077861,
+        1068874,
+        1063784,
+        1072778,
+        1071479,
+        1073757,
+        1071186,
+        1075143,
+        1069499,
+        1070627,
+        1082786,
+        1078404,
+        1079200,
+        1058795,
+        1064258,
+        1078116,
+        1078689,
+        1075830,
+        1073437,
+        1064064,
+        1059572,
+        1063947,
+        1072164,
+        1070476,
+        1069967,
+        1063457,
+        1079253,
+        1073763,
+        1075198,
+        1072888,
+        1066122,
+        1061776,
+        1073452,
+        1069291,
+        1069691,
+        1072904,
+        1056484,
+        1056808,
+        1074606,
+        1071897,
+        1067194,
+        1066416,
+        1065767,
+        1071148,
+        1065918,
+        1066703,
+        1065623,
+        1072536,
+        1065525,
+        1067204,
+        1069194,
+        1068481,
+        1069977
+      ],
+      "host": [
+        78698,
+        73973,
+        72725,
+        72723,
+        72723,
+        72726,
+        72722,
+        72723,
+        72722,
+        69921,
+        69919,
+        69920,
+        69918,
+        69919,
+        69933,
+        69919,
+        69921,
+        69920,
+        69922,
+        69919,
+        69921,
+        69931,
+        69929,
+        69910,
+        69514,
+        69511,
+        69255,
+        69062,
+        69065,
+        69062,
+        69060,
+        69065,
+        69065,
+        69067,
+        69065,
+        69074,
+        69070,
+        69059,
+        69064,
+        69063,
+        69051,
+        69055,
+        69048,
+        69044,
+        68955,
+        68949,
+        68955,
+        68950,
+        68961,
+        68964,
+        68950,
+        68951,
+        70308,
+        70308,
+        70311,
+        70308,
+        70306,
+        70230,
+        70210,
+        70083,
+        70062,
+        69894
+      ]
+    },
+    "openbridgeAarSha256": "86b92b3250fd956fe723f2422ff02f74fbd2cbe01944a8622af66bc74a96aabe",
+    "playingPssSamples": 62
+  },
+  "trialsPerBuild": 1,
+  "notes": "One session per build. Identical launcher sources, test-only post-pan provider, restored inputs and video options. The new adapter lowers some effects at level 2. Only the new build exercised the mode probe after timing. Session GC and peak data include exit. PSS medians include in-world warm-up.",
+  "offlineVerification": {
+    "releaseGameJarSha256": "e45f23bef3905759a9cfcaf5445b3627a81b7c8b3de5bb08c999a080a4f2ab66",
+    "releaseOpenbridgeAarSha256": "83959982cacd12e263a0201e938296490e92bd0abbdea2634228c11b0aaec524",
+    "changedClasses": [
+      "io/opencore/game/GameLoop.class",
+      "io/opencore/game/mixin/AmbientEffects.class"
+    ],
+    "inGameRetest": false,
+    "note": "Post-run fix counts omitted ambient samples once at loop completion. The render budgets are unchanged. The Gradle publication exposes the existing coroutine dependency at compile time.",
+    "verifiedMixinCalls": 8,
+    "classesChecked": 4,
+    "syntheticAmbientTicks": 291,
+    "syntheticDirtySections": 4096
+  },
+  "sampling": {
+    "frameSource": "Android SurfaceFlinger, game SurfaceView presentation intervals. Gaps between pan segments excluded.",
+    "lowFps": "Inverse of the mean of the longest ceil(n / 100) intervals.",
+    "pss": "Same-index entries in pssKiB.game and pssKiB.host are paired. Indexing starts at zero.",
+    "startup": "Tap command to log marker. Title includes a 4.8 s wait after atlas load. Join ends at local player login."
+  }
+}

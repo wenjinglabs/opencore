@@ -34,6 +34,8 @@ final class NativeMethods {
 
     static native float[] nativeDisplayInfo();
 
+    static native int[] nativeGameExchange(int[] report);
+
     static native int nativeOpenSensors(int[] typeOrdinals, SensorListener listener);
 
     static native void nativeCloseSensors(int handle);

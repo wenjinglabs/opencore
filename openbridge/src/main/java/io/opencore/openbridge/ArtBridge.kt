@@ -14,6 +14,9 @@ object ArtBridge {
     private val nextAudioHandle = AtomicInteger(0)
 
     @JvmStatic
+    fun gameExchange(report: IntArray): IntArray? = GameControl.exchange(report)
+
+    @JvmStatic
     fun supports(capability: String): Boolean = try {
         OpenBridgeRuntime.provider().supports(capability)
     } catch (_: Throwable) {
