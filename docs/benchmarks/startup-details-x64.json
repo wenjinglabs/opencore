@@ -1,0 +1,55 @@
+{
+  "pack": "The Vanilla Experience 7.28",
+  "minecraft": "1.21.8",
+  "fabric": "0.16.14",
+  "modFiles": 152,
+  "modsSHA256": "59bbadf0fbafdd8d275a1dc54ccbc1b1e038346b112bcb4e862ce02891c34a20",
+  "system": "x86_64 Android emulator, 6 vCPU, 2048 MiB, 1024 MiB Java heap, GL4ES",
+  "host": "6654ec8",
+  "testedApkSHA256": "4b5ee3a48ef9cf4ee69b4aa6070a967cf3a293e191e8e59da4421da6cc2cffea",
+  "method": "Normal UI path, 4 seconds on home, same save. Restarted both processes between runs. Timings from Play include navigation. ETA uses Core clock. Signals count sampled items except mod entries. One observation per run.",
+  "runs": [
+    {
+      "launch": 1,
+      "playToMenuMs": 16590,
+      "playToWorldMs": 22450,
+      "playToOverlayDismissedMs": 15581,
+      "coreToOverlayDismissedMs": 14870,
+      "firstEstimateMs": null,
+      "firstEstimateAtCoreMs": null,
+      "signals": {
+        "CLASS": 61,
+        "MOD": 206,
+        "DONE": 206,
+        "PACK": 9,
+        "SOUND_EVENT": 1,
+        "SOUND": 2,
+        "TEXTURE": 13,
+        "READY": 1
+      },
+      "maxWorldIdleMs": 3320,
+      "savedAndExited": true
+    },
+    {
+      "launch": 2,
+      "playToMenuMs": 17180,
+      "playToWorldMs": 23162,
+      "playToOverlayDismissedMs": 16127,
+      "coreToOverlayDismissedMs": 15334,
+      "firstEstimateMs": 14829,
+      "firstEstimateAtCoreMs": 20,
+      "signals": {
+        "CLASS": 64,
+        "MOD": 206,
+        "DONE": 206,
+        "PACK": 9,
+        "SOUND_EVENT": 1,
+        "SOUND": 2,
+        "TEXTURE": 13,
+        "READY": 1
+      },
+      "maxWorldIdleMs": 3114,
+      "savedAndExited": true
+    }
+  ]
+}

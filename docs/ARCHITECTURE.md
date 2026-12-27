@@ -215,6 +215,24 @@ running with the app's privileges. Keep the cache out of modpack exports.
 Core maps known events to [startup progress](API.md#startup-progress) in
 the game process. Detailed counters are emitted independently of profiling.
 The optional Compose artifact owns localized text and the phase indicator.
+The optimizer observes Fabric container metadata before initializer invocation
+and reports the elapsed microseconds after a successful return. The game
+adapter samples pack reads and sound registration and paths, then stops
+sampling on splash dismissal. The Core session keeps the visible stage
+monotone while exposing parallel tasks on a separate stream. It distinguishes
+current initializer work from recent samples. A per-session worker refreshes
+the clock and writes bounded atomic checkpoints about every 250 ms and at
+phase or alert transitions. The timer ends on PLAYING or exit. No disk IO
+runs inside the native log callback.
+
+The private startup directory contains optional `<id>.last` snapshots and
+`<id>.eta` timing history. Both are removed with the instance. ETA compares
+game directory, mod list, profile and file metadata plus a host-supplied
+revision. It takes the median historical time from the current phase to
+splash dismissal and subtracts phase age. The two storage switches are
+independent of launch and bytecode caches. Snapshot file contents and
+game signals are diagnostic only.
+See the [two-run x64 detail test](benchmarks/startup-details-x64.json).
 See the [single-pair x64 measurement](benchmarks/fabric-cache-x64.json).
 
 After publishing the index, a local warm-up can verify up to 64 installed

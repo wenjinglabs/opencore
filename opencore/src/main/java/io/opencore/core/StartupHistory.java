@@ -1,0 +1,244 @@
+package io.opencore.core;
+
+import android.content.Context;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import static io.opencore.core.StartupProgress.Phase;
+
+/** Private, best-effort storage. File operations belong on a worker thread. */
+public final class StartupHistory {
+    private static final int FORMAT = 0x4f435301, MAX = 256 * 1024;
+    private final File root;
+    private final String id;
+    private final File custom;
+    private final StartupOptions options;
+    private final List<Map<Phase, Long>> runs = new ArrayList<>();
+    private byte[] key;
+
+    StartupHistory(File root, String id, File custom, StartupOptions options) {
+        this.root = root;
+        this.id = id;
+        this.custom = custom;
+        this.options = options;
+    }
+
+    private static Path path(File root, String id, String suffix, boolean create) throws IOException {
+        if (id.isEmpty() || id.equals(".") || id.equals("..") || id.contains("/") || id.contains("\\")
+                || id.contains(":") || id.indexOf('\0') >= 0) throw new IOException("Invalid instance");
+        Path home = root.getCanonicalFile().toPath();
+        for (String part : new String[]{"opencore", "startup"}) {
+            home = home.resolve(part);
+            if (create && Files.notExists(home, LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(home);
+            if (!Files.isDirectory(home, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing directory");
+        }
+        return home.resolve(id + suffix);
+    }
+
+    private static DataInputStream input(Path file) throws IOException {
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > MAX) throw new IOException();
+        DataInputStream data = new DataInputStream(new ByteArrayInputStream(Files.readAllBytes(file)));
+        if (data.readInt() != FORMAT) throw new IOException();
+        return data;
+    }
+
+    private interface Writer { void write(DataOutputStream out) throws IOException; }
+
+    private void save(String suffix, Writer writer) {
+        try {
+            Path target = path(root, id, suffix, true);
+            Path temp = Files.createTempFile(target.getParent(), ".startup", ".tmp");
+            try {
+                try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
+                    out.writeInt(FORMAT);
+                    writer.write(out);
+                }
+                if (Files.size(temp) <= MAX)
+                    Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally { Files.deleteIfExists(temp); }
+        } catch (IOException | RuntimeException ignored) {}
+    }
+
+    /** Latest checkpoint, which may be incomplete if the process disappeared. */
+    public static StartupProgress last(Context context, String versionId) {
+        return last(context.getFilesDir(), versionId);
+    }
+
+    static StartupProgress last(File root, String id) {
+        try (DataInputStream in = input(path(root, id, ".last", false))) {
+            return readProgress(in);
+        } catch (IOException | RuntimeException ignored) { return null; }
+    }
+
+    /** Call when the instance is idle. Does not affect game files or optimization caches. */
+    public static void clear(Context context, String versionId) throws IOException {
+        for (String suffix : new String[]{".last", ".eta"}) {
+            Path file = path(context.getFilesDir(), versionId, suffix, true);
+            Files.deleteIfExists(file);
+        }
+    }
+
+    void checkpoint(StartupProgress p) {
+        if (!options.checkpoints) return;
+        save(".last", out -> writeProgress(out, p));
+    }
+
+    /** Versioned, self-contained record for host-owned IPC and replay. */
+    public static byte[] encode(StartupProgress snapshot) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeInt(FORMAT);
+            writeProgress(out, snapshot);
+        }
+        if (bytes.size() > MAX) throw new IOException("Snapshot too large");
+        return bytes.toByteArray();
+    }
+
+    /** Returns null for incompatible or truncated host messages. */
+    public static StartupProgress decode(byte[] bytes) {
+        if (bytes == null || bytes.length > MAX) return null;
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
+            if (in.readInt() != FORMAT) return null;
+            StartupProgress p = readProgress(in);
+            return in.available() == 0 ? p : null;
+        } catch (IOException | RuntimeException ignored) { return null; }
+    }
+
+    private static StartupProgress readProgress(DataInputStream in) throws IOException {
+        Phase phase = Phase.valueOf(in.readUTF());
+        int completed = in.readInt(), total = in.readInt();
+        long elapsed = in.readLong(), age = in.readLong(), idle = in.readLong(), remaining = in.readLong();
+        int samples = in.readInt();
+        boolean stalled = in.readBoolean();
+        Map<Phase, Long> times = readTimes(in);
+        StartupTask task = in.readBoolean() ? readTask(in) : null;
+        List<StartupTask> recent = new ArrayList<>();
+        int count = in.readUnsignedByte();
+        if (count > 128) return null;
+        for (int i = 0; i < count; i++) recent.add(readTask(in));
+        return new StartupProgress(phase, completed, total, elapsed, age, idle, remaining, samples,
+                stalled, task, recent, times);
+    }
+
+    private static void writeProgress(DataOutputStream out, StartupProgress p) throws IOException {
+        if (p.recent.size() > 128) throw new IOException("Too many tasks");
+        out.writeUTF(p.phase.name());
+        out.writeInt(p.completed);
+        out.writeInt(p.total);
+        out.writeLong(p.elapsedMs);
+        out.writeLong(p.phaseElapsedMs);
+        out.writeLong(p.idleMs);
+        out.writeLong(p.remainingMs);
+        out.writeInt(p.historySamples);
+        out.writeBoolean(p.stalled);
+        writeTimes(out, p.phaseTimesMs);
+        out.writeBoolean(p.task != null);
+        if (p.task != null) writeTask(out, p.task);
+        out.writeByte(p.recent.size());
+        for (StartupTask task : p.recent) writeTask(out, task);
+    }
+
+    private static void writeTask(DataOutputStream out, StartupTask t) throws IOException {
+        out.writeUTF(t.kind.name());
+        out.writeUTF(t.id);
+        out.writeUTF(t.displayName);
+        out.writeLong(t.startedMs);
+        out.writeLong(t.durationUs);
+        out.writeUTF(t.phase.name());
+        out.writeInt(t.index);
+        out.writeInt(t.total);
+    }
+
+    private static StartupTask readTask(DataInputStream in) throws IOException {
+        return new StartupTask(StartupTask.Kind.valueOf(in.readUTF()), in.readUTF(), in.readUTF(),
+                in.readLong(), in.readLong(), Phase.valueOf(in.readUTF()), in.readInt(), in.readInt());
+    }
+
+    private static void writeTimes(DataOutputStream out, Map<Phase, Long> times) throws IOException {
+        out.writeByte(times.size());
+        for (Map.Entry<Phase, Long> entry : times.entrySet()) {
+            out.writeUTF(entry.getKey().name());
+            out.writeLong(entry.getValue());
+        }
+    }
+
+    private static Map<Phase, Long> readTimes(DataInputStream in) throws IOException {
+        Map<Phase, Long> result = new EnumMap<>(Phase.class);
+        for (int i = in.readUnsignedByte(); i > 0; i--) {
+            Phase phase = Phase.valueOf(in.readUTF());
+            long duration = in.readLong();
+            if (duration < 0 || duration > 31536000000L) throw new IOException();
+            result.put(phase, duration);
+        }
+        return result;
+    }
+
+    private byte[] fingerprint() throws Exception {
+        MessageDigest hash = MessageDigest.getInstance("SHA-256");
+        File instance = new File(new File(root, "instances"), id);
+        File game = custom == null ? new File(instance, ".minecraft") : custom;
+        hash.update((options.historyKey + "\0" + game.getCanonicalPath()).getBytes(StandardCharsets.UTF_8));
+        List<File> inputs = new ArrayList<>();
+        inputs.add(new File(instance, "launch-profile.json"));
+        inputs.add(new File(instance, "instance.json"));
+        File[] mods = new File(game, "mods").listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".jar"));
+        if (mods != null) {
+            Arrays.sort(mods);
+            Collections.addAll(inputs, mods);
+        }
+        for (File f : inputs) hash.update(("\0" + f.getName() + "\0" + f.length() + "\0" +
+                f.lastModified()).getBytes(StandardCharsets.UTF_8));
+        return hash.digest();
+    }
+
+    void load() {
+        if (!options.estimates) return;
+        try {
+            Path file = path(root, id, ".eta", true);
+            key = fingerprint();
+            try (DataInputStream in = input(file)) {
+                byte[] stored = new byte[32];
+                in.readFully(stored);
+                if (!Arrays.equals(stored, key)) return;
+                int n = in.readUnsignedByte();
+                if (n > 5) return;
+                for (int i = 0; i < n; i++) runs.add(readTimes(in));
+            }
+        } catch (Exception ignored) { runs.clear(); }
+    }
+
+    int samples() { return runs.size(); }
+
+    /** Median time from this phase to dismissal, excluding all user/menu time. */
+    long remaining(Phase phase, long age) {
+        if (phase == Phase.READY) return 0;
+        if (phase.ordinal() > Phase.READY.ordinal()) return -1;
+        long[] predictions = new long[runs.size()];
+        int n = 0;
+        for (Map<Phase, Long> times : runs) {
+            if (!times.containsKey(phase)) continue;
+            long duration = 0;
+            for (Map.Entry<Phase, Long> item : times.entrySet())
+                if (item.getKey().ordinal() >= phase.ordinal()) duration += item.getValue();
+            predictions[n++] = duration;
+        }
+        if (n == 0) return -1;
+        Arrays.sort(predictions, 0, n);
+        long left = (predictions[(n - 1) / 2] + predictions[n / 2]) / 2 - age;
+        return left > 0 ? left : -1;
+    }
+
+    void learn(StartupProgress p) {
+        if (key == null || p.phase != Phase.READY || p.elapsedMs > 3600000) return;
+        List<Map<Phase, Long>> next = new ArrayList<>(runs);
+        if (next.size() == 5) next.remove(0);
+        next.add(p.phaseTimesMs);
+        save(".eta", out -> {
+            out.write(key);
+            out.writeByte(next.size());
+            for (Map<Phase, Long> run : next) writeTimes(out, run);
+        });
+    }
+}

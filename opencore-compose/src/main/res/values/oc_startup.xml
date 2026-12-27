@@ -14,4 +14,19 @@
     <string name="oc_playing">World ready</string>
     <string name="oc_stopped">Game stopped</string>
     <string name="oc_failed">Launch failed</string>
+    <string name="oc_ready">Loading screen dismissed</string>
+    <string name="oc_class">Class sampled</string>
+    <string name="oc_active">Initializing</string>
+    <string name="oc_done">Initialized</string>
+    <string name="oc_pack">Resource pack read</string>
+    <string name="oc_sound_event">Sound event</string>
+    <string name="oc_sound">Sound file</string>
+    <string name="oc_texture">Texture atlas</string>
+    <string name="oc_elapsed">Elapsed %1$.1f s</string>
+    <string name="oc_eta">About %1$d s left</string>
+    <string name="oc_quiet">No new signal for %1$.1f s</string>
+    <string name="oc_waiting">%1$s has been initializing for %2$.1f s</string>
+    <string name="oc_collapse">Hide details</string>
+    <string name="oc_expand">Show details</string>
+    <string name="oc_ms">%1$.2f ms</string>
 </resources>

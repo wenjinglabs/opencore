@@ -25,6 +25,8 @@ interface OpenCore {
     val events: SharedFlow<CoreEvent>
 
     fun launch(config: LaunchConfig): LaunchHandle
+    fun launch(config: LaunchConfig, options: StartupOptions): LaunchHandle =
+        throw UnsupportedOperationException("Startup options require an updated Core implementation")
 
     companion object {
         @JvmStatic

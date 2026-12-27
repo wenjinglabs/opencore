@@ -11,7 +11,7 @@ Rust 引擎 · 极薄 JNI 桥 · 纯 Kotlin API · 可直接接入 Compose
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-10%2B%20%28API%2029%29-3ddc84?logo=android&logoColor=white)](#兼容性)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a%20release-orange)](#兼容性)
-[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.34%20MiB-success)](#性能与体积)
+[![AAR](https://img.shields.io/badge/AAR%20%28x86__64%29-2.36%20MiB-success)](#性能与体积)
 [![Tests](https://img.shields.io/badge/tests-177%20passing-brightgreen)](#构建与测试)
 
 </div>
@@ -135,7 +135,7 @@ rust/  (18 个 crate 的 workspace)
 
 ## 启动进度
 
-通过 `handle.startup` 观察当前启动阶段。Compose 可直接使用 `GameLoadingProgress(handle)`。模组入口有明确总数时显示完成数，其他阶段显示当前任务。[接入示例](docs/API.md#startup-progress)
+通过 `handle.startup` 观察当前启动阶段。Compose 可直接使用 `GameLoadingProgress(handle)`。可展开查看模组名、类名、资源标识和耗时。上层可独立订阅 `startupSession.tasks`，控制采样频率、卡顿提醒、历史估时和快照保存。[接入示例](docs/API.md#startup-progress) · [上层控制接口](docs/API.md#host-controls) · [152 模组实测](docs/benchmarks/startup-details-x64.json)
 
 [152 模组 x86_64 单次对照](docs/benchmarks/fabric-cache-x64.json)中，点击到进入同一存档首次从 26.89 秒降到 22.63 秒，重启后从 22.44 秒降到 21.54 秒。新版在安装阶段单独花了 4.33 秒重映射。计入这段准备时间，首次总耗时基本持平。每种情况只测了一次。
 
@@ -143,7 +143,7 @@ rust/  (18 个 crate 的 workspace)
 
 | 指标 | 数值 |
 |---|---|
-| `:opencore` 单架构测试 AAR（`x86_64`） | **2.34 MiB**（`2,452,829` 字节） |
+| `:opencore` 单架构测试 AAR（`x86_64`） | **2.36 MiB**（`2,478,385` 字节） |
 | `:opencore` Kotlin 壳 | **1,499** 行（预算 `< 1,500`） |
 | Rust 核心测试 | **177** 条通过，另有 2 条手动性能测试 |
 | 36 MB 并发下载峰值堆内存 | **~7.1 MB**（预算 `< 32 MB`） |

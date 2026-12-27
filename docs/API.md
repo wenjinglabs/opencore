@@ -632,18 +632,98 @@ fun LoadingOverlay(handle: LaunchHandle?) {
 Show the overlay while preparing and launching. Dismiss it when the host
 reveals its game surface. `GameRunning` indicates backend readiness, which
 can precede the title screen. Never wait for `PLAYING` to reveal the menu.
-For a separate UI process relay the phase name, completed and total through
-host IPC and pass the reconstructed value to `GameLoadingProgress(progress)`.
-The flow is local to the process that owns the handle.
+The adapter on the tested Fabric client emits `READY` after the startup
+splash dismisses. Other environments may skip it. Use `handle.state` for
+errors and exits. All detail signals are best effort and may be missing,
+delayed or produced by game code. Do not use them to authorize actions.
 
-Other UI frameworks can observe `handle.startup` directly. The latest
-snapshot has fields `phase`, `completed` and `total`. A zero total indicates
-unknown work. Only calculate a fraction inside a stage with a positive total.
-Common and client counts refer to Fabric entrypoints, which can differ from
-both the number of installed JARs and the loader's mod count. Class counts
-are samples every 1,000 transforms. These events can skip steps and must
-never control lifecycle or input. The game adapter reports world entry.
-Use `handle.state` for exits and errors.
+### Host controls
+
+```kotlin
+val options = StartupOptions.Builder()
+    .refreshMs(125).sampleMs(125).stallMs(3000)
+    .recentLimit(16).details(true).checkpoints(true).estimates(true)
+    .historyKey("pack-revision-1")
+    .classNames(mapOf("net.minecraft.class_310" to "MinecraftClient"))
+    .build()
+val handle = core.launch(config, options)
+val session = requireNotNull(handle.startupSession)
+session.refreshMs = 200
+session.stallMs = 5000
+val current = session.snapshot()
+```
+
+The original `launch(config)` uses `StartupOptions.DEFAULT`. The class
+map and history key default to empty. The other builder values above are
+defaults. The Core handle provides a session. Third-party handles may
+expose only `startup`.
+
+| Host API | Behavior |
+| --- | --- |
+| `handle.startup` or `session.progress` | Latest immutable snapshot in a StateFlow. Timed updates default to 125 ms. Stage transitions and alerts appear immediately. |
+| `session.events` | SharedFlow of observed display changes, including stall transitions, without regular clock ticks. |
+| `session.tasks` | SharedFlow of named observations, including parallel samples that do not take over the visible phase. Mod start and completion are separate records. |
+| `session.snapshot()` | Synchronous latest state, including changes between display refreshes. |
+| `session.refreshMs`, `session.stallMs` | Mutable per session. Ranges 40–5000 ms and 100–600000 ms respectively. Zero disables stall alerts. |
+| `sampleMs` | JVM-side sampling interval for class and resource probes, 0–5000 ms. Zero attempts every observation and can substantially increase logging. Mod entries and atlas messages are independent. |
+| `details`, `recentLimit` | Enable structured item collection and keep 0–128 recent observations. Zero keeps only the single current task. Game logs are separate. |
+| `classNames` | Optional exact runtime class ID to display name map. Supply mappings for the selected game version. Raw names remain available in `task.id`. |
+| `estimates`, `historyKey` | Learn timings for this instance and optional host revision. Only a hash of the key enters the timing file. |
+| `checkpoints` | Enable local snapshots for diagnostics. Set both persistence flags false to avoid storing startup details and timings. Existing files stay until cleared. |
+
+Subscribe immediately in the owning process. Both SharedFlows use zero replay
+and a 512-element drop-oldest buffer. Collect off the UI thread for analysis.
+Neither the game nor its log reader waits for subscribers. For cross-process
+UIs use `StartupHistory.encode(progress)` and `StartupHistory.decode(bytes)`
+over a trusted host channel. Decode returns null for unsupported versions
+and malformed records. Each snapshot is limited to 256 KiB. Core sends
+nothing over the network.
+
+`StartupProgress` reports `phase`, `completed`, `total`, `task` (nullable),
+`recent` (oldest first), `elapsedMs`, `phaseElapsedMs`, `phaseTimesMs`,
+`idleMs`, `stalled`, `remainingMs` and `historySamples`. Durations are
+monotonic and relative to the Core session. Total zero means unknown work.
+Only use a fraction for a positive total. Entry counts differ from JAR
+counts and the loader's mod count. A stall indicates silence for at least
+the threshold, evaluated at the next display tick. The game can still be
+working. No timeout, termination or mod disabling is triggered.
+
+Each `StartupTask` includes `kind`, `phase`, `id`, `displayName`,
+`startedMs`, `durationUs`, `index` and `total`. A MOD has a one-based entry
+index, an active flag and a duration on completion. A negative duration
+means unavailable. CLASS has a one-based transformation ordinal. PACK
+is a sampled read, SOUND_EVENT is registration, SOUND is a resolved
+sound path and TEXTURE comes from a created atlas. These are recent
+observations and can occur on parallel workers. They do not indicate
+playback or a cause of failure. Raw class IDs may use intermediary names.
+
+```kotlin
+@Composable
+fun ControlledLoading(
+    progress: StartupProgress, expanded: Boolean,
+    toggle: (Boolean) -> Unit, inspect: (StartupTask) -> Unit,
+) {
+    StartupPanel(
+        progress, expanded, toggle,
+        showTime = true, showEstimate = true, showStalls = true, showNames = true,
+        onTaskClick = inspect, name = { it.displayName },
+        actions = { /* Host-owned controls, e.g. handle.requestExit() */ },
+    )
+}
+```
+
+Import `io.opencore.compose.StartupPanel` and `io.opencore.core.StartupTask`.
+The host can also replace phase titles via `title`, style the panel and
+supply null for the expansion callback to hide the toggle. The convenience
+component remembers its own expansion state.
+
+On IO, read `StartupHistory.last(context, versionId)` **before relaunch**
+or call `StartupHistory.clear(context, versionId)` while idle. The latest
+checkpoint can lag a process kill and may be a normal run. Combine it
+with `GameHealth.diagnoseLast` and the host's exit status. Use the
+last five matching splash dismissals to estimate time to `READY`.
+Negative remaining time means unknown, including first use, overdue
+predictions or stalls. No world-selection delay is part of this estimate.
 
 On x86_64, installation before `Completed` and `GameHealth.prewarm` can
 prepare the default directory's Minecraft 1.21.8 client using Fabric Loader

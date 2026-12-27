@@ -23,8 +23,9 @@ internal class OpenCoreImpl(
     override val installer: Installer = InstallerImpl(context, packs, scope)
     override val runtimePacks: RuntimePacks = packs
 
-    override fun launch(config: LaunchConfig): LaunchHandle =
-        LaunchHandleImpl(context, scope, config, packs, eventBus)
+    override fun launch(config: LaunchConfig) = launch(config, StartupOptions.DEFAULT)
+    override fun launch(config: LaunchConfig, options: StartupOptions): LaunchHandle =
+        LaunchHandleImpl(context, scope, config, packs, eventBus, options)
 
     override fun toString(): String = "OpenCore ${Native.nativeVersion()}"
 
@@ -148,7 +149,7 @@ internal fun removeInstance(root: File, versionId: String) {
     })
     val store = root.toPath().resolve("opencore")
     if (Files.isSymbolicLink(store)) return
-    for ((folder, suffix) in listOf("repair" to "json", "startup" to "json", "startup" to "mix")) {
+    for ((folder, suffix) in listOf("repair" to "json", "startup" to "json", "startup" to "mix", "startup" to "eta", "startup" to "last")) {
         val dir = store.resolve(folder)
         if (!Files.isSymbolicLink(dir)) Files.deleteIfExists(dir.resolve("$versionId.$suffix"))
     }
@@ -260,15 +261,12 @@ private fun RendererMetadata.asMap() = buildMap<String, Any> {
 }
 
 private class LaunchHandleImpl(
-    private val context: Context,
-    scope: CoroutineScope,
-    private val config: LaunchConfig,
+    private val context: Context, scope: CoroutineScope, private val config: LaunchConfig,
     private val packs: RuntimePacksImpl,
-    private val events: MutableSharedFlow<CoreEvent>,
+    private val events: MutableSharedFlow<CoreEvent>, private val options: StartupOptions,
 ) : LaunchHandle {
     private val stateFlow = MutableStateFlow<LaunchState>(LaunchState.PreparingRuntime)
-    private val progress = MutableStateFlow(StartupProgress(StartupProgress.Phase.CHECKING))
-    override val startup = progress.asStateFlow()
+    override val startupSession = StartupSession(context.filesDir, config.versionId, config.gameDirectory, options)
     private val logFlow = MutableSharedFlow<String>(extraBufferCapacity = 128)
     private val closed = ExitRequests()
     override val state: StateFlow<LaunchState> = stateFlow.asStateFlow()
@@ -299,11 +297,12 @@ private class LaunchHandleImpl(
 
     private suspend fun run() {
         if (!GameHealth.active.compareAndSet(false, true)) {
-            progress.value = StartupProgress(StartupProgress.Phase.FAILED)
+            startupSession.finish(true)
             stateFlow.value = LaunchState.Crashed("A game launch is already active in this process.")
             return
         }
         try {
+            startupSession.start()
             val issues = GameHealth.check(
                 context, config.versionId, config.gameDirectory, repair = true, runtimeSources = packs.sources.lines(),
             )
@@ -316,7 +315,7 @@ private class LaunchHandleImpl(
             issues.firstOrNull { it.level == "ERROR" }?.let { error(it.toString()) }
             val remap = runCatching { FabricPreparation.instance(context.filesDir, config.versionId) }.getOrNull()
             if (FabricPreparation.busy(remap)) {
-                progress.value = StartupProgress(StartupProgress.Phase.REMAPPING)
+                startupSession.phase(StartupProgress.Phase.REMAPPING)
                 withTimeoutOrNull(45000L) { while (!closed.get() && FabricPreparation.busy(remap)) delay(80) }
             }
             val account = config.account
@@ -331,6 +330,8 @@ private class LaunchHandleImpl(
             val extraJvmArgs = (optimizer?.let {
                 Optimizer.merge(Optimizer.jvmArgs(context, it), host, deferRatios = balanced)
             } ?: host).toMutableList()
+            extraJvmArgs += "-Dopencore.startup.details=${options.details}"
+            extraJvmArgs += "-Dopencore.startup.sampleMs=${options.sampleMs}"
             if (platformAbi == "x86_64" && optimizer != null && config.gameDirectory == null)
                 extraJvmArgs += "-Dopencore.startup.instance=" + File(context.filesDir, "instances/${config.versionId}").absolutePath
             if (platformAbi == "x86_64" &&
@@ -374,12 +375,8 @@ private class LaunchHandleImpl(
                 synchronized(tail) {
                     if (tail.size == 96) tail.removeFirst()
                     tail.addLast(line.takeLast(1024))
-                    val update = progress.value.next(line)
-                    if (update !== progress.value) {
-                        progress.value = update
-                        android.util.Log.d("OpenCorePhase", "${update.phase} ${update.completed}/${update.total}")
-                    }
                 }
+                startupSession.accept(line)
                 logFlow.tryEmit(line)
                 val backendReady = line.contains("Backend library: LWJGL")
                 if (backendReady && config.optimizer?.boostRenderThread == true && renderThreadTuned.compareAndSet(false, true)) {
@@ -389,7 +386,7 @@ private class LaunchHandleImpl(
                     stateFlow.compareAndSet(LaunchState.Launching, LaunchState.GameRunning)
                 }
             }
-            progress.value = StartupProgress(StartupProgress.Phase.JVM)
+            startupSession.phase(StartupProgress.Phase.JVM)
             stateFlow.value = LaunchState.Launching
             if (closed.get()) {
                 stateFlow.value = LaunchState.Exited(0)
@@ -412,7 +409,7 @@ private class LaunchHandleImpl(
             logFlow.tryEmit("launch failed: ${error.message}")
             stateFlow.value = LaunchState.Crashed(error.message)
         } finally {
-            progress.value = StartupProgress(if (stateFlow.value is LaunchState.Crashed) StartupProgress.Phase.FAILED else StartupProgress.Phase.STOPPED)
+            startupSession.finish(stateFlow.value is LaunchState.Crashed)
             GameHealth.active.set(false)
         }
     }

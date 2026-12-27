@@ -70,8 +70,9 @@ private val DEFAULT_STARTUP = kotlinx.coroutines.flow.MutableStateFlow(StartupPr
  */
 interface LaunchHandle {
     val state: StateFlow<LaunchState>
-    /** Live phase, with local counters only when the current operation exposes a total. */
-    val startup: StateFlow<StartupProgress> get() = DEFAULT_STARTUP
+    /** Session diagnostics and runtime controls. Older handle implementations may expose only startup. */
+    val startupSession: StartupSession? get() = null
+    val startup: StateFlow<StartupProgress> get() = startupSession?.progress ?: DEFAULT_STARTUP
 
     /** Game stdout/stderr lines, also the assertion surface for headless E2E tests. */
     val logs: SharedFlow<String>

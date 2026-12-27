@@ -14,4 +14,19 @@
     <string name="oc_playing">已进入世界</string>
     <string name="oc_stopped">游戏已停止</string>
     <string name="oc_failed">启动失败</string>
+    <string name="oc_ready">游戏加载画面已关闭</string>
+    <string name="oc_class">最近处理的类</string>
+    <string name="oc_active">正在初始化</string>
+    <string name="oc_done">已初始化</string>
+    <string name="oc_pack">最近读取的资源包</string>
+    <string name="oc_sound_event">声音事件</string>
+    <string name="oc_sound">声音文件</string>
+    <string name="oc_texture">纹理图集</string>
+    <string name="oc_elapsed">已用 %1$.1f 秒</string>
+    <string name="oc_eta">预计还需 %1$d 秒</string>
+    <string name="oc_quiet">已 %1$.1f 秒没有新进度</string>
+    <string name="oc_waiting">%1$s 已初始化 %2$.1f 秒，仍在执行</string>
+    <string name="oc_collapse">收起详情</string>
+    <string name="oc_expand">展开详情</string>
+    <string name="oc_ms">%1$.2f 毫秒</string>
 </resources>

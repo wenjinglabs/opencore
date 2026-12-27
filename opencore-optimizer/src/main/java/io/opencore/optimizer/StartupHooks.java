@@ -87,16 +87,24 @@ public final class StartupHooks implements ClassFileTransformer, Opcodes {
         count.report();
     }
 
+    public static void initializing(Object container, String stage) {
+        Count count = progress.get();
+        if (count != null && count.stage.equals(stage))
+            StartupItems.begin(container, stage, count.done, count.total);
+    }
+
     public static void step(String stage) {
         Count count = progress.get();
         if (count == null || !count.stage.equals(stage)) return;
+        StartupItems.done(stage, count.done + 1);
         if (++count.done == count.total || count.done % Math.max(1, count.total / 10) == 0) count.report();
         if (count.done >= count.total) progress.remove();
     }
 
-    public static void classSeen() {
+    public static void classSeen(String name) {
         if (ended.get()) return;
         int n = classes.incrementAndGet();
+        if (progress.get() == null) StartupItems.transforming(name, n);
         if (n % 1000 == 0) System.out.println("[oc-progress] classes " + n + " 0");
     }
 
@@ -143,7 +151,10 @@ public final class StartupHooks implements ClassFileTransformer, Opcodes {
                     @Override public void visitCode() {
                         super.visitCode();
                         if (end) call(HOOK, "finish", "()V");
-                        if (transform) call(HOOK, "classSeen", "()V");
+                        if (transform) {
+                            mv.visitVarInsn(ALOAD, 2);
+                            call(HOOK, "classSeen", "(Ljava/lang/String;)V");
+                        }
                     }
                     @Override public void visitVarInsn(int op, int slot) {
                         super.visitVarInsn(op, slot);
@@ -176,6 +187,12 @@ public final class StartupHooks implements ClassFileTransformer, Opcodes {
                         if (transform && reuse && fn.equals("writeClass")) {
                             call(REUSE, "write", "(Ljava/lang/Object;" + NODE + ")[B");
                             return;
+                        }
+                        if (entry && fn.equals("getEntrypoint")
+                                && owner.equals("net/fabricmc/loader/api/entrypoint/EntrypointContainer")) {
+                            mv.visitInsn(DUP);
+                            mv.visitVarInsn(ALOAD, 1);
+                            call(HOOK, "initializing", "(Ljava/lang/Object;Ljava/lang/String;)V");
                         }
                         super.visitMethodInsn(op, owner, fn, type, itf);
                         if (entry && fn.equals("getEntrypointContainers")) {
