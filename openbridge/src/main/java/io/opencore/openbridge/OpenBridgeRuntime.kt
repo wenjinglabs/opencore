@@ -136,6 +136,7 @@ object OpenBridgeRuntime {
             // content to mods; registering the API jar makes OpenBridge visible.
             "-Dfabric.addMods=${agentJar.absolutePath}",
             adapter?.let { "-Dopencore.openbridge.gameMod=${it.absolutePath}" },
+            adapter?.let { "-Dopencore.game.cacheDir=${context.cacheDir.absolutePath}/oc-game-v1" },
         )
     }
 

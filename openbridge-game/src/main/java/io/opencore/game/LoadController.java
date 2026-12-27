@@ -8,16 +8,21 @@ final class LoadController {
     int revision;
     int level;
     int transitions;
+    int trial;
     private int up, down;
 
     boolean apply(int[] command, int stage, int p95Us, int usedMiB, int limitMiB) {
-        if (command == null || command.length != COMMAND_SIZE || command[ABI] != VERSION
+        boolean extended = command != null && command.length == PERF_COMMAND_SIZE
+                && command[ABI] == PERF_VERSION && command[TRIAL] >= 0 && command[TRIAL] <= 2;
+        if ((!extended && (command == null || command.length != COMMAND_SIZE || command[ABI] != VERSION))
                 || command[REVISION] <= 0 || command[MODE] < AUTO || command[MODE] > RELIEF
                 || command[PRESSURE] < 0 || command[PRESSURE] > 2) {
             reset();
             return false;
         }
-        if (mode != command[MODE] || revision != command[REVISION]) {
+        int previous = level;
+        boolean changed = mode != command[MODE] || revision != command[REVISION];
+        if (changed) {
             mode = command[MODE];
             revision = command[REVISION];
             up = down = 0;
@@ -38,6 +43,8 @@ final class LoadController {
             else if (level == 2) recover();
             else up = down = 0;
         }
+        trial = extended && !changed && level == previous && stage == PLAYING && mode == AUTO
+                ? command[TRIAL] : 0;
         return true;
     }
 
@@ -62,6 +69,7 @@ final class LoadController {
     void reset() {
         mode = OFF;
         revision = 0;
+        trial = 0;
         set(0);
     }
 }

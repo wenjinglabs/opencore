@@ -8,7 +8,7 @@ import static io.opencore.openbridge.GameProtocol.*;
 public final class GameLoop {
     private static final FrameWindow window = new FrameWindow();
     private static final LoadController control = new LoadController();
-    private static final int[] report = new int[REPORT_SIZE];
+    private static final int[] report = new int[PERF_REPORT_SIZE];
     private static Method exchange;
     private static Field world, screen;
     private static boolean disabled;
@@ -34,7 +34,7 @@ public final class GameLoop {
             Runtime jvm = Runtime.getRuntime();
             int used = (int) ((jvm.totalMemory() - jvm.freeMemory()) >> 20);
             int limit = (int) (jvm.maxMemory() >> 20);
-            report[ABI] = VERSION;
+            report[ABI] = PERF_VERSION;
             report[REVISION] = control.revision;
             report[MODE] = control.mode;
             report[STAGE] = stage;
@@ -45,6 +45,11 @@ public final class GameLoop {
             report[USED_MIB] = used;
             report[MAX_MIB] = limit;
             report[SWITCHES] = control.transitions;
+            report[SHAPE_HITS] = total(StaticShapes.hits);
+            report[SHAPE_READS] = Math.max(report[SHAPE_HITS], total(StaticShapes.reads));
+            report[MERGED_MARKS] = total(Rebuilds.marks);
+            report[MERGED_TASKS] = Rebuilds.batch.duplicates;
+            StartupCache.report(report);
             int[] command = (int[]) exchange.invoke(null, (Object) report);
             int p95 = stage == lastStage ? window.p95Micros : 0;
             if (!control.apply(command, stage, p95, used, limit)) {
@@ -52,6 +57,11 @@ public final class GameLoop {
                 return;
             }
             playing = stage == PLAYING && control.mode != OFF;
+            Rebuilds.active = control.mode != OFF;
+            if (stage == PLAYING && lastStage != stage) {
+                StaticShapes.finish();
+                StartupCache.finish();
+            }
             if (lastStage != stage) {
                 System.out.println("[opencore-game] stage=" + stage + " applied=" + control.revision
                         + " mode=" + control.mode + " level=" + control.level);
@@ -67,21 +77,35 @@ public final class GameLoop {
     private static void disable(String reason) {
         disabled = true;
         playing = false;
+        Rebuilds.active = false;
+        Rebuilds.batch.clear();
         control.reset();
         System.err.println("[opencore-game] vanilla fallback: " + reason);
+    }
+
+    static int total(java.util.concurrent.atomic.LongAdder a) {
+        return (int) Math.min(Integer.MAX_VALUE, a.sum());
     }
 
     static void count(int index, int amount) {
         if (report[index] <= Integer.MAX_VALUE - amount) report[index] += amount;
     }
 
-    public static void beginScan() { ++scan; }
+    public static void beginScan() {
+        Rebuilds.batch.clear();
+        ++scan;
+    }
+
+    public static void endScan() { Rebuilds.batch.clear(); }
 
     public static boolean queue(java.util.List<Object> pending, Object section) {
-        if (defer(control.level, scan, pending.size())) {
+        boolean uploads = control.trial == 2 && (scan & 7) != 0
+                && pending.size() >= (control.level == 2 ? 6 : 12);
+        if (uploads || defer(control.level, scan, pending.size())) {
             count(DEFERRED, 1);
             return false;
         }
+        if (Rebuilds.batch.duplicate(pending, section)) return false;
         return pending.add(section);
     }
 
@@ -92,6 +116,10 @@ public final class GameLoop {
     }
 
     public static int sortDivisor(int original) {
+        if (control.trial == 1) {
+            count(SORT_PASSES, 1);
+            return control.level == 2 ? 32 : control.level == 1 ? 24 : 16;
+        }
         if (control.level == 0) return original;
         count(SORT_PASSES, 1);
         return control.level == 2 ? 24 : 16;

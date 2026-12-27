@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "frame_load.h"
 
 #define TAG "opencore-egl"
 #define FRAME_STATS_WINDOW 300
@@ -30,6 +31,7 @@ typedef struct {
     int is_main;
     int swap_interval;
     int interval_set;
+    OcFrameLoad load;
 } OcEglContext;
 
 typedef void (*GlfwCharCb)(long long window, unsigned int codepoint);
@@ -389,6 +391,52 @@ void opencore_egl_make_current(void *handle) {
 }
 
 static unsigned long g_swap_count = 0;
+/* Called by ART from the same render thread via the game exchange. Without
+ * a matching current context there is no sample. No cross-thread GL calls. */
+JNIEXPORT jintArray JNICALL
+Java_io_opencore_openbridge_GameControl_nativeFrameWindow(JNIEnv *env, jclass cls, jboolean enable) {
+    (void)cls;
+    OcEglContext *ctx = t_current_ctx;
+    if (!ctx || !ctx->is_main || g_display == EGL_NO_DISPLAY ||
+            eglGetCurrentContext() != ctx->context) return NULL;
+    OcFrameLoad *load = &ctx->load;
+    if (!enable || ctx->is_pbuffer) {
+        frame_load_discard(load);
+        return NULL;
+    }
+    if (!load->fences) {
+        EGLint version = 0;
+        load->fences = eglQueryContext(g_display, ctx->context,
+                EGL_CONTEXT_CLIENT_VERSION, &version) && version >= 3 ? 1 : -1;
+    }
+    int64_t now = monotonic_ns(), cpu = render_cpu_ns();
+    int64_t span = now - load->wall_start;
+    jintArray out = NULL;
+    if (load->wall_start && load->cpu_start && cpu >= load->cpu_start &&
+            span >= 100000000LL && span <= 2000000000LL && load->submitted > 0) {
+        jint samples = 0, pending = 0;
+        for (int i = 0; i < 12; ++i) {
+            if (load->completed[i] > 0 && now - load->completed[i] <= 1500000000LL) {
+                ++samples;
+                pending += load->missed[i];
+            }
+        }
+        jint values[] = {
+            frame_load_ratio(cpu - load->cpu_start, span),
+            frame_load_ratio(load->swap_ns, span),
+            (jint)load->submitted, samples, pending, (jint)(load->probe_ns / 1000)
+        };
+        out = (*env)->NewIntArray(env, 6);
+        if (out) (*env)->SetIntArrayRegion(env, out, 0, 6, values);
+    }
+    load->wall_start = now;
+    load->cpu_start = cpu;
+    load->swap_ns = 0;
+    load->submitted = 0;
+    load->probe_ns = 0;
+    return out;
+}
+
 static atomic_llong g_submitted_frames;
 
 JNIEXPORT jlong JNICALL Java_io_opencore_core_Native_nativeSubmittedFrames(JNIEnv *env, jobject thiz) {
@@ -436,12 +484,20 @@ void opencore_egl_swap_buffers(void *handle) {
                 g_swap_count, sw, sh, vp[0], vp[1], vp[2], vp[3],
                 vend ? vend : "?", rend ? rend : "?", ver ? ver : "?");
         }
+        int64_t swap_start = 0;
+        if (ctx == t_current_ctx && ctx->load.wall_start && !ctx->is_pbuffer) {
+            swap_start = frame_load_probe(&ctx->load, monotonic_ns());
+        }
         if (!eglSwapBuffers(g_display, ctx->surface)) {
             EGLint err = eglGetError();
             if (err == EGL_BAD_SURFACE || err == EGL_BAD_NATIVE_WINDOW) {
                 ctx->bound_gen = 0;
             }
         } else if (ctx->is_main && !ctx->is_pbuffer) {
+            if (swap_start) {
+                ctx->load.swap_ns += monotonic_ns() - swap_start;
+                ++ctx->load.submitted;
+            }
             atomic_fetch_add_explicit(&g_submitted_frames, 1, memory_order_relaxed);
         }
     }
@@ -477,6 +533,8 @@ void opencore_egl_set_window_hint(int hint, int value) {
 void opencore_egl_terminate(void) {
     pthread_mutex_lock(&g_egl_lock);
     if (g_display != EGL_NO_DISPLAY) {
+        if (t_current_ctx && eglGetCurrentContext() == t_current_ctx->context)
+            frame_load_discard(&t_current_ctx->load);
         eglMakeCurrent(g_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         eglTerminate(g_display);
         g_display = EGL_NO_DISPLAY;

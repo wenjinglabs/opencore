@@ -618,32 +618,33 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     return JNI_VERSION_1_6;
 }
 
-/* GameProtocol v1. Only fixed-width values cross the VM boundary. */
+/* GameProtocol v1/v2. Only fixed-width values cross the VM boundary. */
 JNIEXPORT jintArray JNICALL
 Java_io_opencore_openbridge_NativeMethods_nativeGameExchange(
         JNIEnv *env, jclass clazz, jintArray report) {
     (void)clazz;
-    enum { REPORT = 16, COMMAND = 4 };
-    if (!g_art_vm || !g_art_game_exchange || !report ||
-            (*env)->GetArrayLength(env, report) != REPORT) return NULL;
-    jint values[REPORT];
-    (*env)->GetIntArrayRegion(env, report, 0, REPORT, values);
+    if (!g_art_vm || !g_art_game_exchange || !report) return NULL;
+    const jsize size = (*env)->GetArrayLength(env, report);
+    if (size != 16 && size != 24) return NULL;
+    const jsize command_size = size == 16 ? 4 : 5;
+    jint values[24];
+    (*env)->GetIntArrayRegion(env, report, 0, size, values);
     if ((*env)->ExceptionCheck(env)) return NULL;
 
     int attached = 0;
     JNIEnv *art = attach_art(&attached);
     if (!art) return NULL;
-    jintArray input = (*art)->NewIntArray(art, REPORT);
+    jintArray input = (*art)->NewIntArray(art, size);
     jintArray reply = NULL;
     int ok = 0;
     if (input && !(*art)->ExceptionCheck(art)) {
-        (*art)->SetIntArrayRegion(art, input, 0, REPORT, values);
+        (*art)->SetIntArrayRegion(art, input, 0, size, values);
         if (!(*art)->ExceptionCheck(art)) {
             reply = (jintArray)(*art)->CallStaticObjectMethod(
                     art, g_art_bridge, g_art_game_exchange, input);
         }
-        if (!(*art)->ExceptionCheck(art) && reply && (*art)->GetArrayLength(art, reply) == COMMAND) {
-            (*art)->GetIntArrayRegion(art, reply, 0, COMMAND, values);
+        if (!(*art)->ExceptionCheck(art) && reply && (*art)->GetArrayLength(art, reply) == command_size) {
+            (*art)->GetIntArrayRegion(art, reply, 0, command_size, values);
             ok = !(*art)->ExceptionCheck(art);
         }
     }
@@ -652,8 +653,8 @@ Java_io_opencore_openbridge_NativeMethods_nativeGameExchange(
     if (input) (*art)->DeleteLocalRef(art, input);
     detach_art(attached);
     if (!ok) return NULL;
-    jintArray out = (*env)->NewIntArray(env, COMMAND);
-    if (out) (*env)->SetIntArrayRegion(env, out, 0, COMMAND, values);
+    jintArray out = (*env)->NewIntArray(env, command_size);
+    if (out) (*env)->SetIntArrayRegion(env, out, 0, command_size, values);
     return out;
 }
 

@@ -18,6 +18,9 @@ abstract class ChunkWork {
         GameLoop.beginScan();
     }
 
+    @Inject(method = "method_3269", at = @At("RETURN"))
+    private void openCoreFinishScan(CallbackInfo ci) { GameLoop.endScan(); }
+
     // updateChunks adds deferred rebuilds here. Synchronous rebuilds, uploads
     // and dirty-bit clearing are performed separately by the game.
     @Redirect(method = "method_3269", at = @At(value = "INVOKE",

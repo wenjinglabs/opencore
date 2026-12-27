@@ -23,6 +23,7 @@ public final class StartupResources {
     }
 
     public static void pack(Object resource) {
+        StartupCache.start();
         if (!sample(packs)) return;
         try {
             Method method = packId;
@@ -43,6 +44,10 @@ public final class StartupResources {
     }
 
     public static void ready() {
-        if (finished.compareAndSet(false, true)) System.out.println("[oc-item] READY");
+        if (finished.compareAndSet(false, true)) {
+            System.out.println("[oc-item] READY");
+            StaticShapes.finish();
+            StartupCache.finish();
+        }
     }
 }

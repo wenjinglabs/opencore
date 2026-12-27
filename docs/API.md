@@ -1075,7 +1075,60 @@ list acquisition. None of these counters measure time saved. Use
 `SystemClock.elapsedRealtime()` to detect stale reports. A stopped or
 blocked render loop cannot acknowledge commands.
 
-Only the bounded mode selection travels to the game. The interface has
+The v2 adapter also publishes `GameControl.performance` in the game process.
+Collect it as a nullable `StateFlow<GamePerformance?>`. Match `receivedAtMs`
+with `GameStatus` when joining samples. Older v1 adapters can still exchange
+16-integer reports and 4-integer replies. V2 pairs 24-integer reports with
+5-integer replies. A null performance value means there is no v2 sample.
+
+```kotlin
+val report = GameControl.performance.value
+val cause = report?.bottleneck
+val modelHits = report?.modelHits
+val candidate = report?.decision?.policy
+```
+
+- `load` contains render-thread CPU time and time inside successful window
+  swaps as parts per thousand of elapsed time, plus the current window's
+  submission count and `probeMicros`. Fence observations cover up to 1.5 s.
+  GLES 3 probes poll a previous frame with timeout zero and slow down when
+  the driver makes sampling expensive. These are diagnostic signals.
+  `GPU_BACKLOG` indicates outstanding GPU or driver work. It does not
+  estimate GPU utilization. `RENDER_CPU`, `PRESENT_WAIT`, `MIXED`, `BALANCED`
+  and `UNKNOWN` distinguish other evidence. Load can be absent outside
+  gameplay, with OFF, after a surface change or on unsupported backends.
+- `decision` exposes the next work policy, trial phase, control and trial
+  p95 values, accepted count and rollback count. AUTO compares five stable
+  windows before and during a change to distant sorting or upload budgets.
+  A possible gain requires a second check at the original budget. A tie,
+  a regression or improving scene load alone restores the original policy.
+  Manual mode, a screen transition, a changed pressure level or a new
+  revision cancels the experiment. Every eighth scan remains unrestricted.
+- `coalescedDirtyMarks` counts already-dirty sections that did not need
+  a priority upgrade. `duplicateRebuildTasks` counts repeated identities
+  in a single pending list during one scan. Neither suppresses a later
+  edit after dirty-bit clearing or a synchronous rebuild.
+- `staticFaceHits` and `staticFaceReads` refer to an ordered shape pair
+  and one built-in coverage predicate during static state initialization.
+  The bounded table is discarded at startup completion. Dynamic states
+  and custom shape implementations use the normal game path.
+- `modelHits` / `modelReads` and `textureHits` / `textureReads` describe
+  eligible startup assets. The host offers a private Android cache path.
+  One bounded file stores up to 1 MiB of model text and 4 MiB of decoded
+  pixel data, plus indexing overhead. Local JSON parsing can overlap
+  bootstrap on a later launch. Each hit requires the same model text or
+  PNG digest and dimensions. The current game or Fabric adapter still
+  constructs each model. Restored images own independent pixel buffers.
+  Missing, oversized or corrupt records fall through to normal decoding.
+  These caches stop at the end of startup and never intercept live reloads.
+
+For focused diagnostics add `-Dopencore.game.modelCache=false`,
+`-Dopencore.game.textureCache=false`, `-Dopencore.game.staticShapes=false`
+or `-Dopencore.game.mergeRebuilds=false` to the game JVM. Runtime mode
+changes cannot undo completed startup work. To disable the entire adapter
+use the host's `enableGameMod` argument before launch.
+
+Only bounded policy values travel to the game. The interface has
 no arbitrary command, file, script, network or credential operation.
 Treat reports as untrusted telemetry. Mods sharing the game JVM can use
 the same public API. The control surface is process-local and provides no
