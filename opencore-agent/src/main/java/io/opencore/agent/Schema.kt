@@ -44,6 +44,10 @@ class Schema private constructor(
     internal val isObject get() = shape["type"] == JsonPrimitive("object")
 
     companion object {
+        /** Bounded JSON input for hosts sharing the tool argument format. */
+        fun parseObject(text: String): JsonObject =
+            parseJson(text) as? JsonObject ?: throw IllegalArgumentException("Expected an object")
+
         fun obj(vararg properties: Pair<String, Schema>, optional: Set<String> = emptySet()): Schema {
             val fields = properties.toMap()
             require(fields.size == properties.size && fields.keys.all(IDENTIFIER::matches))

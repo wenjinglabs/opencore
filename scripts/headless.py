@@ -19,7 +19,7 @@ from headless_android import run_android
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPORT = ROOT / "build/headless/report.json"
 MODULES = {"opencore": "testDebugUnitTest", "opencore-agent": "testDebugUnitTest",
-           "opencore-compose": "testDebugUnitTest",
+           "opencore-plugins": "testDebugUnitTest", "opencore-compose": "testDebugUnitTest",
            "opencore-optimizer": "test", "openbridge": "testDebugUnitTest",
            "openbridge-api": "test", "openbridge-game": "test"}
 

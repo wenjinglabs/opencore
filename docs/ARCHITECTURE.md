@@ -34,6 +34,15 @@ to the public installer, config editor, diagnostics and launch APIs. An in-memor
 adapter implements the same tool contract. Replay operates only on captured responses.
 The game JVM optimization agent remains independent. See [Agent integration](AGENT.md).
 
+## Community plugins
+
+The optional `:opencore-plugins` library depends on `:opencore-agent`. The host
+selects the origin, tools, persistence directory, approval policy and refresh
+schedule. Declarative steps and bounded scripts both call scoped Agent sessions.
+Each revision switch commits one state file before replacing the session and
+publishing the new cards. Community content has no OpenBridge class loader
+entry point. [Plugin lifecycle and format](PLUGINS.md) documents the boundaries.
+
 ## Rust Workspace Crates
 
 The engine is split into single-responsibility crates with a strict dependency DAG; `opencore-engine` is a thin façade that re-exports them so existing `opencore_engine::*` imports and the FFI layer stay unchanged.

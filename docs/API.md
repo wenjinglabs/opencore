@@ -15,6 +15,15 @@ Use `AgentRegistry.register` for custom tools, `games` for scoped `CoreGame` or
 JSON-RPC messages. `AgentRecording` and `AgentReplay` support opt-in offline playback.
 All grants default to empty. Every non-read call also requires host approval.
 
+## Hot-reloadable plugins
+
+`:opencore-plugins` adds [declarative actions and bounded scripts](PLUGINS.md)
+in `io.opencore.plugins`. Use `PluginPackage.parse`, a host-owned `PluginMarket`
+and `PluginRuntime.open`. Observe `cards`, approve installation with `install`,
+refresh using `update` and invoke a specific revision with `run`. The module
+also supports `setEnabled`, `rollback` and `uninstall`. `Schema.parseObject`
+provides the same bounded JSON input rules to host integrations.
+
 ## Entry point
 
 - `OpenCore.create(context, OpenCoreConfig(microsoftClientId = ...))`
