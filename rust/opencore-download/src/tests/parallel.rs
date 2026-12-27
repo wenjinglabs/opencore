@@ -340,6 +340,70 @@ async fn cancellation_retains_only_completed_prefix_for_untagged_digest_resume()
     );
 }
 
+#[tokio::test]
+async fn direct_restart_pins_validator_and_rejects_replaced_content() {
+    for changed in [false, true] {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let dest = dir.path("market");
+        let meta = part_path(&dest).with_extension("part.etag");
+        let client = || {
+            Downloader::with_default_config()
+                .unwrap()
+                .for_resources()
+                .unwrap()
+        };
+        let request = DownloadRequest::new(&dest, [server.url("/archive")]);
+        server.route("/archive", route(Behavior::BlockTail));
+        let progress = DownloadProgress::default();
+        {
+            let first = client();
+            let active = first.download_limited(request.clone(), SIZE as u64, &progress);
+            tokio::pin!(active);
+            tokio::select! {
+                _ = &mut active => panic!("tail should still be waiting"),
+                _ = tokio::time::sleep(Duration::from_secs(10)) => panic!("no prefix"),
+                _ = async {while progress.snapshot().0 == 0 {tokio::time::sleep(Duration::from_millis(5)).await;}} => {}
+            }
+        }
+        assert_eq!(
+            std::fs::metadata(part_path(&dest)).unwrap().len(),
+            2 * CHUNK as u64
+        );
+        assert!(meta.is_file());
+        assert!(
+            validator::Validator::load(&part_path(&dest), &server.url("/other"), 1)
+                .await
+                .prior
+                .is_none()
+        );
+        let mut body = data();
+        if changed {
+            body.fill(42);
+        }
+        server.route(
+            "/archive",
+            MockRoute {
+                bounded: if changed {
+                    Behavior::Changed
+                } else {
+                    Behavior::Normal
+                },
+                ..MockRoute::ok(body.clone())
+            },
+        );
+        let before = server.shared.conditional.load(Ordering::SeqCst);
+        let done = client().download(request).await.unwrap();
+        assert!(server.shared.conditional.load(Ordering::SeqCst) > before);
+        assert_eq!(
+            done.resumed_from,
+            if changed { 0 } else { 2 * CHUNK as u64 }
+        );
+        assert_eq!(std::fs::read(dest).unwrap(), body);
+        assert!(!meta.exists());
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn resource_and_core_clients_share_the_same_bounded_slots() {
     let server = MockServer::start().await;

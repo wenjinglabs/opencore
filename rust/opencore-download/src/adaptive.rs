@@ -5,7 +5,22 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use tokio::sync::{Semaphore, SemaphorePermit};
 
-pub(super) const MAX_LANES: usize = 4;
+// MemTotal excludes reserved memory, so allow headroom below marketed capacities.
+pub(super) fn device_slots(cpus: usize, meminfo: &str) -> usize {
+    let mib = meminfo
+        .lines()
+        .find_map(|line| {
+            let mut fields = line.strip_prefix("MemTotal:")?.split_whitespace();
+            let kib = fields.next()?.parse::<u64>().ok()?;
+            (fields.next()? == "kB").then_some(kib / 1024)
+        })
+        .unwrap_or_default();
+    match (cpus, mib) {
+        (8.., 6656..) => 16,
+        (4.., 3328..) => 12,
+        _ => super::DEFAULT_MAX_CONCURRENCY,
+    }
+}
 const MIN_GAIN: f64 = 1.12;
 const HOLD_WINDOWS: u8 = 4;
 
@@ -184,6 +199,7 @@ impl Feedback {
 /// The parent owns the first slot. Extra slots are borrowed without waiting.
 /// Shrinking drains in-flight work before a permit can be reused elsewhere.
 pub(super) struct Window<'a> {
+    ceiling: usize,
     pool: &'a Semaphore,
     extra: Vec<SemaphorePermit<'a>>,
     lanes: usize,
@@ -200,8 +216,10 @@ impl<'a> Window<'a> {
         pool: &'a Semaphore,
         second: SemaphorePermit<'a>,
         feedback: &'a Feedback,
+        slots: usize,
     ) -> Self {
         Self {
+            ceiling: (slots / 2).clamp(2, 8),
             pool,
             extra: vec![second],
             lanes: 2,
@@ -258,7 +276,7 @@ impl<'a> Window<'a> {
                 .as_secs_f64()
                 .max(0.000001);
             self.policy
-                .observe(self.lanes, bytes as f64 / elapsed, 1, MAX_LANES)
+                .observe(self.lanes, bytes as f64 / elapsed, 1, self.ceiling)
         };
         let desired = if target > self.lanes && unscheduled < target as u64 {
             self.lanes
@@ -396,11 +414,36 @@ mod tests {
     }
 
     #[test]
+    fn device_ceiling_and_throughput_trials() {
+        for (cpus, mib, expected) in [(8, 7168, 16), (4, 3550, 12), (8, 2048, 8), (2, 8192, 8)] {
+            let budget = device_slots(cpus, &format!("MemTotal:  {} kB", mib * 1024));
+            assert_eq!(budget, expected);
+            let slots = Semaphore::new(budget);
+            let feedback = Feedback::default();
+            let mut w = Window::new(&slots, slots.try_acquire().unwrap(), &feedback, budget);
+            for bytes in [1000, 2000, 4000] {
+                let epoch = w.dispatched();
+                w.started = Some(Instant::now() - Duration::from_secs(1));
+                feedback.record(bytes);
+                for _ in 0..w.lanes() {
+                    w.complete(epoch, 100);
+                }
+            }
+            assert_eq!(w.lanes(), expected / 2);
+            feedback.retry();
+            let epoch = w.dispatched();
+            w.complete(epoch, 100);
+            assert_eq!(w.lanes(), expected / 4);
+        }
+        assert_eq!(device_slots(16, ""), 8);
+    }
+
+    #[test]
     fn includes_partial_bytes_from_unfinished_workers_in_the_trial() {
         let slots = Semaphore::new(4);
         let _first = slots.try_acquire().unwrap();
         let feedback = Feedback::default();
-        let mut w = Window::new(&slots, slots.try_acquire().unwrap(), &feedback);
+        let mut w = Window::new(&slots, slots.try_acquire().unwrap(), &feedback, 8);
         let step = |w: &mut Window<'_>, amount: u64| {
             let epoch = w.dispatched();
             w.started = Some(Instant::now() - Duration::from_secs(1));
@@ -422,7 +465,7 @@ mod tests {
         let slots = Semaphore::new(4);
         let _first = slots.try_acquire().unwrap();
         let feedback = Feedback::default();
-        let mut w = Window::new(&slots, slots.try_acquire().unwrap(), &feedback);
+        let mut w = Window::new(&slots, slots.try_acquire().unwrap(), &feedback, 8);
         assert_eq!(w.dispatched(), 0);
         feedback.record(200);
         w.complete(0, 10);

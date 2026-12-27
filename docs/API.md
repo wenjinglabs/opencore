@@ -118,15 +118,24 @@ reset the offset. A successful return means that a nonempty file passed the
 size and digest checks and was atomically published. A host file remains
 writable.
 
-Files of at least 8 MiB can use up to four concurrent HTTP ranges when spare
+Android uses `Downloader::for_device()`. `Native.nativeDownloadBudget(): Int`
+and Rust `request_budget()` expose the shared request ceiling. At least 8
+available CPUs and 6656 MiB MemTotal allow 16 requests, at least 4 CPUs and
+3328 MiB allow 12, and smaller or unknown devices use 8.
+
+Files of at least 8 MiB can use up to half the device budget (4, 6 or 8 ranges) when spare
 slots and either a digest or a strong ETag are available. The downloader
 starts with two ranges, measures aggregate response throughput and adapts
-the target between one and four. A range is a logical HTTP request. Several
+the target down to one under pressure. A range is a logical HTTP request. Several
 can use the same HTTP/2 connection and Tokio worker threads. If the server
 ignores the request, the downloader consumes its full response. If range
-metadata changes, it retries once without ranges. Keep `destination.part` for
-resume with a digest or remove it after cancellation. A transfer without a
-digest starts fresh on the next call.
+metadata changes, it retries once without ranges. Reserve `destination.part`
+and `destination.part.etag` in private storage. Retain both on pause and remove
+both on discard. A supplied digest verifies the complete file on retry.
+Without a digest, a direct transfer can resume only with the same URL,
+known entity length and strong ETag. The sidecar stores a URL fingerprint,
+length and tag. Resume sends If-Range and checks the response tag and range.
+An ETag establishes version continuity only. Prefer a trusted digest.
 
 The Rust `Downloader::for_resources()` client shares the original client's
 request budget and disables redirects. `Downloader::download_limited` accepts

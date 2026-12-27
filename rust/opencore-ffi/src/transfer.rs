@@ -9,6 +9,14 @@ use opencore_engine::{
 };
 use std::sync::OnceLock;
 
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativeDownloadBudget(
+    _env: JNIEnv<'_>,
+    _this: JObject<'_>,
+) -> jni::sys::jint {
+    shared_downloader().map_or(1, |client| client.request_budget() as jni::sys::jint)
+}
+
 fn resource_client() -> Result<&'static Downloader, String> {
     static CLIENT: OnceLock<Result<Downloader, String>> = OnceLock::new();
     CLIENT

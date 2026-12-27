@@ -54,7 +54,7 @@ pub(crate) fn run_async<F: std::future::Future>(future: F) -> Result<F::Output, 
 pub(crate) fn shared_downloader() -> Result<&'static Downloader, String> {
     static DOWNLOADER: OnceLock<Result<Downloader, String>> = OnceLock::new();
     DOWNLOADER
-        .get_or_init(|| Downloader::with_default_config().map_err(|err| err.to_string()))
+        .get_or_init(|| Downloader::for_device().map_err(|err| err.to_string()))
         .as_ref()
         .map_err(Clone::clone)
 }

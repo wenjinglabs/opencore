@@ -17,6 +17,7 @@ use tokio::io::{AsyncWriteExt, BufWriter};
 
 mod adaptive;
 mod ranges;
+mod validator;
 
 use tokio::sync::Semaphore;
 
@@ -162,6 +163,7 @@ impl DownloadProgress {
 }
 
 struct Transfer<'a> {
+    validator: Option<&'a validator::Validator>,
     counter: Option<&'a AtomicU64>,
     progress: Option<&'a DownloadProgress>,
     limit: u64,
@@ -169,6 +171,10 @@ struct Transfer<'a> {
 }
 
 impl Transfer<'_> {
+    fn prior(&self, offset: u64) -> Option<&(u64, reqwest::header::HeaderValue)> {
+        self.validator?.prior.as_ref().filter(|_| offset > 0)
+    }
+
     fn start(
         &self,
         offset: u64,
@@ -261,6 +267,22 @@ impl Downloader {
         Self::new(DownloaderConfig::default())
     }
 
+    /// Size the shared HTTP budget once per client, retaining conservative
+    /// defaults if the OS does not expose its processor or memory limits.
+    pub fn for_device() -> Result<Self, DownloadError> {
+        let cpus = std::thread::available_parallelism().map_or(1, usize::from);
+        let meminfo = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
+        Self::new(DownloaderConfig {
+            max_concurrency: adaptive::device_slots(cpus, &meminfo),
+            ..Default::default()
+        })
+    }
+
+    /// Maximum concurrent logical HTTP requests, including file slices.
+    pub fn request_budget(&self) -> usize {
+        self.config.max_concurrency.clamp(1, Semaphore::MAX_PERMITS)
+    }
+
     /// Downloads one file, falling back through `request.sources` in order.
     pub async fn download(
         &self,
@@ -303,6 +325,7 @@ impl Downloader {
             .expect("private download semaphore");
         let part = part_path(&request.destination);
         let transfer = Transfer {
+            validator: None,
             counter: self.counter.as_deref(),
             progress,
             limit,
@@ -456,16 +479,29 @@ async fn download_from_source(
     let has_digest = request.expected_sha1.is_some()
         || request.expected_sha256.is_some()
         || request.expected_sha512.is_some();
-    // A previous unverified host transfer has no persisted entity validator.
-    let prefix = if !downloader.direct || has_digest {
-        tokio::fs::metadata(part)
+    let mut prefix = tokio::fs::metadata(part)
+        .await
+        .ok()
+        .filter(|m| m.is_file())
+        .map_or(0, |m| m.len());
+    let mut validator = None;
+    if downloader.direct && !has_digest {
+        let entity = validator::Validator::load(part, url, prefix).await;
+        if entity.prior.is_none() {
+            prefix = 0;
+        }
+        validator = Some(entity);
+    } else if downloader.direct && prefix > 0 {
+        // The caller may have switched from an unverified to a pinned resource.
+        remove_file_if_exists(&part.with_extension("part.etag"))
             .await
-            .ok()
-            .filter(|m| m.is_file())
-            .map_or(0, |m| m.len())
-    } else {
-        0
+            .map_err(io_failure)?;
+    }
+    let session = Transfer {
+        validator: validator.as_ref(),
+        ..*transfer
     };
+    let transfer = &session;
 
     // At most one fresh, non-ranged GET after a stale prefix or server
     // inconsistency. A 200 response to the first probe is already that GET.
@@ -517,6 +553,9 @@ async fn download_from_source(
                             .header(ACCEPT_ENCODING, "identity");
                         if offset > 0 {
                             builder = builder.header(RANGE, format!("bytes={offset}-"));
+                            if let Some((_, tag)) = transfer.prior(offset) {
+                                builder = builder.header(reqwest::header::IF_RANGE, tag);
+                            }
                         }
                         builder.send().await.map_err(transport)?
                     }
@@ -528,6 +567,11 @@ async fn download_from_source(
                         else {
                             continue;
                         };
+                        if transfer.prior(offset).is_some_and(|(size, tag)| {
+                            total != *size || ranges::strong_etag(&response).as_ref() != Some(tag)
+                        }) {
+                            continue;
+                        }
                         (offset, Some(total))
                     }
                     StatusCode::RANGE_NOT_SATISFIABLE if offset > 0 => {
@@ -542,7 +586,8 @@ async fn download_from_source(
                     }
                 };
                 transfer.start(start, announced.or(request.expected_size), 1)?;
-                let written = write_body(response, part, start, &mut hasher, transfer).await?;
+                let written =
+                    write_body(response, part, start, announced, &mut hasher, transfer).await?;
                 let total = start + written;
                 if let Some(expected) = announced.filter(|size| *size != total) {
                     let _ = tokio::fs::remove_file(part).await;
@@ -616,6 +661,9 @@ async fn download_from_source(
             return Err(io_failure(err));
         }
 
+        if let Some(entity) = validator {
+            entity.clear();
+        }
         return Ok(DownloadResult {
             path: request.destination.clone(),
             bytes: total,
@@ -654,38 +702,43 @@ async fn write_body(
     response: reqwest::Response,
     part: &Path,
     resumed_from: u64,
+    announced: Option<u64>,
     hasher: &mut StreamingHasher,
     transfer: &Transfer<'_>,
 ) -> Result<u64, SourceFailureKind> {
     let length = response.content_length();
+    let tag = transfer
+        .validator
+        .and_then(|_| ranges::strong_etag(&response));
     let mut stream = response.bytes_stream();
     // Many assets arrive in one HTTP frame. Keep that frame, and perform the
     // open, write and durable sync in one blocking job. Partial frames still
     // go through the resumable streaming writer below.
-    let first = if resumed_from == 0 && matches!(length, Some(1..=16384)) {
-        match stream.next().await {
-            Some(Ok(data)) if Some(data.len() as u64) == length => {
-                check_tail(&mut stream).await?;
-                let bytes = data.len() as u64;
-                hasher.update(&data);
-                let path = part.to_owned();
-                tokio::task::spawn_blocking(move || {
-                    use std::io::Write;
-                    let mut file = std::fs::File::create(path)?;
-                    file.write_all(&data)?;
-                    file.sync_all()
-                })
-                .await
-                .map_err(|e| SourceFailureKind::LocalIo(e.to_string()))?
-                .map_err(io_failure)?;
-                transfer.written(bytes);
-                return Ok(bytes);
+    let first =
+        if transfer.validator.is_none() && resumed_from == 0 && matches!(length, Some(1..=16384)) {
+            match stream.next().await {
+                Some(Ok(data)) if Some(data.len() as u64) == length => {
+                    check_tail(&mut stream).await?;
+                    let bytes = data.len() as u64;
+                    hasher.update(&data);
+                    let path = part.to_owned();
+                    tokio::task::spawn_blocking(move || {
+                        use std::io::Write;
+                        let mut file = std::fs::File::create(path)?;
+                        file.write_all(&data)?;
+                        file.sync_all()
+                    })
+                    .await
+                    .map_err(|e| SourceFailureKind::LocalIo(e.to_string()))?
+                    .map_err(io_failure)?;
+                    transfer.written(bytes);
+                    return Ok(bytes);
+                }
+                first => first,
             }
-            first => first,
-        }
-    } else {
-        None
-    };
+        } else {
+            None
+        };
     let file = if resumed_from > 0 {
         let file = tokio::fs::OpenOptions::new()
             .append(true)
@@ -704,6 +757,9 @@ async fn write_body(
             .map_err(io_failure)?
     };
 
+    if let (0, Some(entity)) = (resumed_from, transfer.validator) {
+        entity.begin(announced, tag.as_ref()).await?;
+    }
     // Coalesce fragmented, unknown-length HTTP bodies before dispatching
     // blocking file writes. Fixed-length bodies retain the direct fast path.
     let capacity = if length.is_none() { COALESCE_BYTES } else { 0 };
@@ -899,6 +955,7 @@ mod tests {
 
     #[derive(Clone, Default)]
     struct MockRoute {
+        tag: Option<&'static str>,
         body: Arc<Vec<u8>>,
         bounded: parallel::Behavior,
         status: Option<u16>,
@@ -1070,6 +1127,13 @@ mod tests {
                 return parallel::respond(socket, shared, headers, &route, range).await;
             }
         }
+        let tag = route
+            .tag
+            .map(|v| format!("ETag: {v}\r\n"))
+            .unwrap_or_default();
+        if headers.get("if-range").is_some_and(|v| v == "\"one\"") {
+            shared.conditional.fetch_add(1, Ordering::SeqCst);
+        }
         if let Some(after) = route.drop_once_after {
             let first = shared.dropped_once.lock().unwrap().insert(path.to_string());
             if first {
@@ -1086,7 +1150,7 @@ mod tests {
                     )
                 };
                 socket
-                    .write_all(format!("HTTP/1.1 200 OK\r\n{framing}").as_bytes())
+                    .write_all(format!("HTTP/1.1 200 OK\r\n{tag}{framing}").as_bytes())
                     .await?;
                 socket.write_all(body).await?;
                 if route.chunked {
@@ -1117,7 +1181,7 @@ mod tests {
             }
             let slice = &route.body[start..];
             let head = format!(
-                "HTTP/1.1 206 Partial Content\r\nContent-Length: {}\r\nContent-Range: bytes {}-{}/{}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 206 Partial Content\r\n{tag}Content-Length: {}\r\nContent-Range: bytes {}-{}/{}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
                 slice.len(),
                 start,
                 route.body.len() - 1,
@@ -1459,6 +1523,38 @@ mod tests {
         assert_eq!(result.resumed_from, 4097);
         assert_eq!(server.range_headers(), ["bytes=4097-"]);
         assert_eq!(std::fs::read(dest).unwrap(), body);
+    }
+
+    #[tokio::test]
+    async fn unpinned_single_stream_requires_a_strong_validator() {
+        for tag in [Some("\"one\""), Some("W/\"one\""), None] {
+            let server = MockServer::start().await;
+            let dir = TestDir::new();
+            let dest = dir.path("pack");
+            let body = vec![42; 4096];
+            server.route(
+                "/pack",
+                MockRoute {
+                    tag,
+                    ..MockRoute::ok(body.clone()).drop_first_after(736)
+                },
+            );
+            let request =
+                DownloadRequest::new(&dest, [server.url("/pack")]).with_expected_size(4096);
+            let client = Downloader::with_default_config()
+                .unwrap()
+                .for_resources()
+                .unwrap();
+            assert!(client.download(request.clone()).await.is_err());
+            let result = client.download(request).await.unwrap();
+            let strong = tag == Some("\"one\"");
+            assert_eq!(
+                server.shared.conditional.load(Ordering::SeqCst),
+                usize::from(strong)
+            );
+            assert_eq!(result.resumed_from, if strong { 736 } else { 0 });
+            assert_eq!(std::fs::read(dest).unwrap(), body);
+        }
     }
 
     #[tokio::test]

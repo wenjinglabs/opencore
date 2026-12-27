@@ -66,16 +66,22 @@ pub(super) fn validate(
     Some(total)
 }
 
-fn strong_etag(response: &Response) -> Option<HeaderValue> {
-    let value = response.headers().get(ETAG)?;
+pub(super) fn strong_etag(response: &Response) -> Option<HeaderValue> {
+    response
+        .headers()
+        .get(ETAG)
+        .filter(|v| is_strong(v))
+        .cloned()
+}
+
+pub(super) fn is_strong(value: &HeaderValue) -> bool {
     let bytes = value.as_bytes();
-    (bytes.len() >= 2
+    bytes.len() >= 2
         && bytes.first() == Some(&b'"')
         && bytes.last() == Some(&b'"')
         && bytes[1..bytes.len() - 1]
             .iter()
-            .all(|b| *b == 0x21 || (0x23..=0x7e).contains(b) || *b >= 0x80))
-    .then(|| value.clone())
+            .all(|b| *b == 0x21 || (0x23..=0x7e).contains(b) || *b >= 0x80)
 }
 
 fn get(
@@ -110,7 +116,8 @@ pub(super) async fn try_parallel(
     } else {
         2 * MIB
     };
-    let eligible = match request.expected_size {
+    let prior = transfer.prior(offset);
+    let eligible = match request.expected_size.or_else(|| prior.map(|p| p.0)) {
         Some(size) => size >= MIN_SIZE && size.saturating_sub(offset) > chunk,
         None => transfer.probe_unknown && transfer.limit >= MIN_SIZE && offset == 0,
     };
@@ -126,7 +133,7 @@ pub(super) async fn try_parallel(
     // Probe using the first real data request. Never download a second copy
     // when the server ignores Range and returns the full representation.
     let end = offset.saturating_add(chunk - 1);
-    let probe = get(&downloader.client, url, offset, end, None)
+    let probe = get(&downloader.client, url, offset, end, prior.map(|p| &p.1))
         .send()
         .await
         .map_err(transport)?;
@@ -157,9 +164,12 @@ pub(super) async fn try_parallel(
     let has_digest = request.expected_sha1.is_some()
         || request.expected_sha256.is_some()
         || request.expected_sha512.is_some();
-    // Never splice different versions of an unverified resource. A new
-    // validator cannot authenticate an old prefix from a previous session.
-    if (tag.is_none() || offset != 0) && !has_digest || total < MIN_SIZE {
+    if !has_digest
+        && (tag.is_none()
+            || (offset != 0
+                && prior.is_none_or(|(size, old)| total != *size || tag.as_ref() != Some(old))))
+        || total < MIN_SIZE
+    {
         return Ok(Outcome::Restart);
     }
 
@@ -185,6 +195,8 @@ pub(super) async fn try_parallel(
         .map_err(io_failure)?;
     if offset != 0 {
         hash_existing_part(part, offset, hasher).await?;
+    } else if let Some(entity) = transfer.validator {
+        entity.begin(Some(total), source.tag.as_ref()).await?;
     }
     let mut writer = Writer {
         file: file.into_std().await,
@@ -192,7 +204,12 @@ pub(super) async fn try_parallel(
     };
     let mut spare = None;
     // Exclude the initial TLS handshake and prefix verification from speed measurements.
-    let mut window = Window::new(&downloader.slots, second, &source.feedback);
+    let mut window = Window::new(
+        &downloader.slots,
+        second,
+        &source.feedback,
+        downloader.request_budget(),
+    );
     while written < total {
         window.release_idle(jobs.len() + pending.len());
         while next < total && jobs.len() + pending.len() < window.lanes() {
