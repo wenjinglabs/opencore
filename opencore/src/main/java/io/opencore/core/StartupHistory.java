@@ -10,7 +10,7 @@ import static io.opencore.core.StartupProgress.Phase;
 
 /** Private, best-effort storage. File operations belong on a worker thread. */
 public final class StartupHistory {
-    private static final int FORMAT = 0x4f435301, MAX = 256 * 1024;
+    private static final int FORMAT = 0x4f435301, WITH_NAMES = 0x4f435302, MAX = 256 * 1024;
     private final File root;
     private final String id;
     private final File custom;
@@ -39,9 +39,7 @@ public final class StartupHistory {
 
     private static DataInputStream input(Path file) throws IOException {
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > MAX) throw new IOException();
-        DataInputStream data = new DataInputStream(new ByteArrayInputStream(Files.readAllBytes(file)));
-        if (data.readInt() != FORMAT) throw new IOException();
-        return data;
+        return new DataInputStream(new ByteArrayInputStream(Files.readAllBytes(file)));
     }
 
     private interface Writer { void write(DataOutputStream out) throws IOException; }
@@ -52,7 +50,7 @@ public final class StartupHistory {
             Path temp = Files.createTempFile(target.getParent(), ".startup", ".tmp");
             try {
                 try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
-                    out.writeInt(FORMAT);
+                    out.writeInt(suffix.equals(".last") ? WITH_NAMES : FORMAT);
                     writer.write(out);
                 }
                 if (Files.size(temp) <= MAX)
@@ -89,7 +87,7 @@ public final class StartupHistory {
     public static byte[] encode(StartupProgress snapshot) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
-            out.writeInt(FORMAT);
+            out.writeInt(WITH_NAMES);
             writeProgress(out, snapshot);
         }
         if (bytes.size() > MAX) throw new IOException("Snapshot too large");
@@ -100,24 +98,25 @@ public final class StartupHistory {
     public static StartupProgress decode(byte[] bytes) {
         if (bytes == null || bytes.length > MAX) return null;
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
-            if (in.readInt() != FORMAT) return null;
             StartupProgress p = readProgress(in);
             return in.available() == 0 ? p : null;
         } catch (IOException | RuntimeException ignored) { return null; }
     }
 
     private static StartupProgress readProgress(DataInputStream in) throws IOException {
+        int format = in.readInt();
+        if (format != FORMAT && format != WITH_NAMES) throw new IOException();
         Phase phase = Phase.valueOf(in.readUTF());
         int completed = in.readInt(), total = in.readInt();
         long elapsed = in.readLong(), age = in.readLong(), idle = in.readLong(), remaining = in.readLong();
         int samples = in.readInt();
         boolean stalled = in.readBoolean();
         Map<Phase, Long> times = readTimes(in);
-        StartupTask task = in.readBoolean() ? readTask(in) : null;
+        StartupTask task = in.readBoolean() ? readTask(in, format) : null;
         List<StartupTask> recent = new ArrayList<>();
         int count = in.readUnsignedByte();
         if (count > 128) return null;
-        for (int i = 0; i < count; i++) recent.add(readTask(in));
+        for (int i = 0; i < count; i++) recent.add(readTask(in, format));
         return new StartupProgress(phase, completed, total, elapsed, age, idle, remaining, samples,
                 stalled, task, recent, times);
     }
@@ -149,11 +148,14 @@ public final class StartupHistory {
         out.writeUTF(t.phase.name());
         out.writeInt(t.index);
         out.writeInt(t.total);
+        out.writeBoolean(t.mappedClassName != null);
+        if (t.mappedClassName != null) out.writeUTF(t.mappedClassName);
     }
 
-    private static StartupTask readTask(DataInputStream in) throws IOException {
+    private static StartupTask readTask(DataInputStream in, int format) throws IOException {
         return new StartupTask(StartupTask.Kind.valueOf(in.readUTF()), in.readUTF(), in.readUTF(),
-                in.readLong(), in.readLong(), Phase.valueOf(in.readUTF()), in.readInt(), in.readInt());
+                in.readLong(), in.readLong(), Phase.valueOf(in.readUTF()), in.readInt(), in.readInt(),
+                format == WITH_NAMES && in.readBoolean() ? in.readUTF() : null);
     }
 
     private static void writeTimes(DataOutputStream out, Map<Phase, Long> times) throws IOException {
@@ -199,6 +201,7 @@ public final class StartupHistory {
             Path file = path(root, id, ".eta", true);
             key = fingerprint();
             try (DataInputStream in = input(file)) {
+                if (in.readInt() != FORMAT) return;
                 byte[] stored = new byte[32];
                 in.readFully(stored);
                 if (!Arrays.equals(stored, key)) return;

@@ -10,12 +10,20 @@ public final class StartupTask {
     public enum Kind { CLASS, MOD, PACK, SOUND_EVENT, SOUND, TEXTURE }
     public final Kind kind;
     public final String id, displayName;
+    /** Fully qualified Yarn name, or null if this observation has no applicable mapping. */
+    public final String mappedClassName;
     public final long startedMs, durationUs;
     public final StartupProgress.Phase phase;
     public final int index, total;
 
     public StartupTask(Kind kind, String id, String displayName, long startedMs, long durationUs,
                        StartupProgress.Phase phase, int index, int total) {
+        this(kind, id, displayName, startedMs, durationUs, phase, index, total, null);
+    }
+
+    public StartupTask(Kind kind, String id, String displayName, long startedMs, long durationUs,
+                       StartupProgress.Phase phase, int index, int total, String mappedClassName) {
+        this.mappedClassName = mappedClassName;
         this.kind = kind;
         this.id = id;
         this.displayName = displayName;

@@ -103,3 +103,33 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeDownloadFile<'local>(
         }
     }
 }
+
+/// Optional Yarn lookup. Missing mappings must never fail the game launch.
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativeClassMappings<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    root: JString<'local>,
+    id: JString<'local>,
+    mode: jni::sys::jint,
+) -> jni::sys::jbyteArray {
+    let result = (|| -> Result<Vec<u8>, String> {
+        let root = jstring_arg(&mut env, &root)?;
+        let id = jstring_arg(&mut env, &id)?;
+        let client = match mode {
+            1 | 2 => Some(resource_client()?),
+            _ => None,
+        };
+        run_async(opencore_engine::orchestrator::health::yarn::resolve(
+            std::path::Path::new(&root),
+            &id,
+            client,
+            mode == 2,
+        ))
+    })();
+    result
+        .ok()
+        .and_then(|data| env.byte_array_from_slice(&data).ok())
+        .map(|array| array.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}

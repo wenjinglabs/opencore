@@ -13,6 +13,10 @@ import static io.opencore.core.StartupProgress.Phase;
 public final class StartupSession {
     public final StartupOptions options;
     private final StartupHistory history;
+    private final File root;
+    private final String instanceId;
+    private final MutableStateFlow<ClassMappings> mappings;
+    private final StateFlow<ClassMappings> classMappings;
     private final LongSupplier time;
     private final long start;
     private final ScheduledExecutorService worker;
@@ -34,11 +38,21 @@ public final class StartupSession {
     private ScheduledFuture<?> ticker;
 
     StartupSession(File root, String id, File custom, StartupOptions options) {
-        this(options, new StartupHistory(root, id, custom, options), () -> System.nanoTime() / 1_000_000);
+        this(options, new StartupHistory(root, id, custom, options), () -> System.nanoTime() / 1_000_000, root, id);
     }
 
     StartupSession(StartupOptions options, StartupHistory history, LongSupplier time) {
+        this(options, history, time, null, null);
+    }
+
+    private StartupSession(StartupOptions options, StartupHistory history, LongSupplier time, File root, String id) {
+        this.root = root;
+        this.instanceId = id;
         this.options = options;
+        boolean enabled = options.details && options.mappings != ClassMappings.Mode.OFF;
+        mappings = StateFlowKt.MutableStateFlow(ClassMappings.empty(
+                enabled ? ClassMappings.Status.PENDING : ClassMappings.Status.DISABLED));
+        classMappings = FlowKt.asStateFlow(mappings);
         this.history = history;
         this.time = time;
         this.start = time.getAsLong();
@@ -51,6 +65,7 @@ public final class StartupSession {
         });
     }
 
+    public StateFlow<ClassMappings> getClassMappings() { return classMappings; }
     public StateFlow<StartupProgress> getProgress() { return progress; }
     public SharedFlow<StartupProgress> getEvents() { return events; }
     /** Includes concurrent samples even when another task owns the visible stage. */
@@ -80,6 +95,8 @@ public final class StartupSession {
 
     synchronized void start() {
         if (ticker != null || ended) return;
+        if (root != null && mappings.getValue().status == ClassMappings.Status.PENDING)
+            ClassMappings.prepare(root, instanceId, options.mappings).thenAccept(this::loadedMappings);
         worker.execute(() -> {
             history.load();
             synchronized (this) { loaded = true; }
@@ -143,13 +160,32 @@ public final class StartupSession {
         publish(now, true, true);
     }
 
-    private StartupTask observe(StartupTask value) {
-        if (value.kind == StartupTask.Kind.CLASS) {
-            String alias = options.classNames.get(value.id);
-            if (alias != null && !alias.isEmpty() && alias.length() <= 200)
-                value = new StartupTask(value.kind, value.id, alias, value.startedMs, value.durationUs,
-                        value.phase, value.index, value.total);
+    synchronized void loadedMappings(ClassMappings result) {
+        mappings.setValue(result);
+        if (result.size() == 0 || stopped || ended) return;
+        // A cache miss can finish after the first probes. Relabel the current window
+        // without synthesizing task events or resetting the inactivity clock.
+        if (task != null) task = named(task);
+        int count = recent.size();
+        for (int i = 0; i < count; i++) recent.addLast(named(recent.removeFirst()));
+        if (count > 0 || task != null) state.setValue(snapshot(now()));
+    }
+
+    private StartupTask named(StartupTask value) {
+        if (value.kind != StartupTask.Kind.CLASS) return value;
+        String fullName = mappings.getValue().lookup(value.id);
+        String label = options.classNames.get(value.id);
+        if (label == null || label.isEmpty() || label.length() > 200) {
+            label = fullName == null ? mappings.getValue().displayName(value.id)
+                    : fullName.substring(fullName.lastIndexOf('.') + 1);
+            if (label == null) return value;
         }
+        return new StartupTask(value.kind, value.id, label, value.startedMs, value.durationUs,
+                value.phase, value.index, value.total, fullName);
+    }
+
+    private StartupTask observe(StartupTask value) {
+        value = named(value);
         observations.tryEmit(value);
         return value;
     }

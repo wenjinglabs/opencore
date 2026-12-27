@@ -636,6 +636,20 @@ fn transport(err: reqwest::Error) -> SourceFailureKind {
     SourceFailureKind::Transport(err.without_url().to_string())
 }
 
+// HTTP/2 may signal END_STREAM in a final empty DATA frame.
+async fn check_tail<B: AsRef<[u8]>>(
+    stream: &mut (impl futures_util::Stream<Item = Result<B, reqwest::Error>> + Unpin),
+) -> Result<(), SourceFailureKind> {
+    while let Some(frame) = stream.next().await {
+        if !frame.map_err(transport)?.as_ref().is_empty() {
+            return Err(SourceFailureKind::Protocol(
+                "bytes after content length".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 async fn write_body(
     response: reqwest::Response,
     part: &Path,
@@ -651,12 +665,7 @@ async fn write_body(
     let first = if resumed_from == 0 && matches!(length, Some(1..=16384)) {
         match stream.next().await {
             Some(Ok(data)) if Some(data.len() as u64) == length => {
-                if let Some(tail) = stream.next().await {
-                    tail.map_err(|e| SourceFailureKind::Transport(e.to_string()))?;
-                    return Err(SourceFailureKind::Protocol(
-                        "bytes after content length".into(),
-                    ));
-                }
+                check_tail(&mut stream).await?;
                 let bytes = data.len() as u64;
                 hasher.update(&data);
                 let path = part.to_owned();
@@ -876,6 +885,17 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::{TcpListener, TcpStream};
     use tokio::task::JoinHandle;
+
+    #[tokio::test]
+    async fn empty_end_stream_is_legal_but_trailing_payload_is_not() {
+        let mut empty = futures_util::stream::iter([Ok(b"")]);
+        assert!(check_tail(&mut empty).await.is_ok());
+        let mut extra = futures_util::stream::iter([Ok(&b""[..]), Ok(&b"x"[..])]);
+        assert!(matches!(
+            check_tail(&mut extra).await,
+            Err(SourceFailureKind::Protocol(_))
+        ));
+    }
 
     #[derive(Clone, Default)]
     struct MockRoute {

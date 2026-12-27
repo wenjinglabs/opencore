@@ -225,6 +225,18 @@ the clock and writes bounded atomic checkpoints about every 250 ms and at
 phase or alert transitions. The timer ends on PLAYING or exit. No disk IO
 runs inside the native log callback.
 
+A separate mapping worker runs independently from both startup sampling
+and the game VM. Rust validates the instance, bounds the Fabric metadata,
+checksum and JAR downloads, verifies the digest, and streams Tiny v2 class
+rows by namespace. No mapping archive joins the classpath. The derived,
+sorted index under `opencore/mappings/yarn-<mcVersion>.v1` has a SHA-256
+checksum for corruption detection and is replaced via a same-directory-tree
+rename. It is shared by instances of the same Minecraft version. AUTO
+reuses a valid index until an explicit refresh. The Android view holds a
+byte array and an offset per class for binary search. Missing mappings
+never block launch. Host labels, runtime IDs and exact names are separate
+fields. See [automatic class names](API.md#automatic-class-names).
+
 The private startup directory contains optional `<id>.last` snapshots and
 `<id>.eta` timing history. Both are removed with the instance. ETA compares
 game directory, mod list, profile and file metadata plus a host-supplied

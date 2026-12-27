@@ -96,9 +96,9 @@ pub(super) fn regular(root: &Path, relative: &str) -> io::Result<fs::Metadata> {
 }
 
 // A private directory also isolates the downloader's .part and range state.
-struct Stage(PathBuf);
+pub(super) struct Stage(pub(super) PathBuf);
 impl Stage {
-    fn new(dir: &Path) -> io::Result<Self> {
+    pub(super) fn new(dir: &Path) -> io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         for _ in 0..32 {
             let name = format!(

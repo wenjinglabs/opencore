@@ -9,6 +9,7 @@ public final class StartupOptions {
     public final int refreshMs, sampleMs, stallMs, recentLimit;
     public final String historyKey;
     public final Map<String, String> classNames;
+    public final ClassMappings.Mode mappings;
 
     private StartupOptions(Builder b) {
         details = b.details;
@@ -20,6 +21,7 @@ public final class StartupOptions {
         recentLimit = range(b.recentLimit, 0, 128);
         if (b.historyKey == null || b.historyKey.length() > 256) throw new IllegalArgumentException("historyKey");
         historyKey = b.historyKey;
+        mappings = b.mappings;
         classNames = Collections.unmodifiableMap(new HashMap<>(b.classNames));
     }
 
@@ -33,6 +35,7 @@ public final class StartupOptions {
         private int refreshMs = 125, sampleMs = 125, stallMs = 3000, recentLimit = 16;
         private Map<String, String> classNames = Collections.emptyMap();
         private String historyKey = "";
+        private ClassMappings.Mode mappings = ClassMappings.Mode.AUTO;
         public Builder details(boolean value) { details = value; return this; }
         public Builder estimates(boolean value) { estimates = value; return this; }
         public Builder checkpoints(boolean value) { checkpoints = value; return this; }
@@ -41,6 +44,7 @@ public final class StartupOptions {
         public Builder stallMs(int value) { stallMs = value; return this; }
         public Builder recentLimit(int value) { recentLimit = value; return this; }
         public Builder historyKey(String value) { historyKey = value; return this; }
+        public Builder mappings(ClassMappings.Mode value) { mappings = Objects.requireNonNull(value); return this; }
         public Builder classNames(Map<String, String> value) { classNames = Objects.requireNonNull(value); return this; }
         public StartupOptions build() { return new StartupOptions(this); }
     }

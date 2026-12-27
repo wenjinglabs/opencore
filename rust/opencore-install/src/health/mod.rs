@@ -3,6 +3,7 @@ mod diagnose;
 mod mods;
 mod repair;
 mod startup;
+pub mod yarn;
 pub use startup::StartupStats;
 
 pub use diagnose::{diagnose, diagnose_last};

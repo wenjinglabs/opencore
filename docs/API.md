@@ -644,7 +644,7 @@ val options = StartupOptions.Builder()
     .refreshMs(125).sampleMs(125).stallMs(3000)
     .recentLimit(16).details(true).checkpoints(true).estimates(true)
     .historyKey("pack-revision-1")
-    .classNames(mapOf("net.minecraft.class_310" to "MinecraftClient"))
+    .mappings(ClassMappings.Mode.AUTO)
     .build()
 val handle = core.launch(config, options)
 val session = requireNotNull(handle.startupSession)
@@ -667,7 +667,8 @@ expose only `startup`.
 | `session.refreshMs`, `session.stallMs` | Mutable per session. Ranges 40–5000 ms and 100–600000 ms respectively. Zero disables stall alerts. |
 | `sampleMs` | JVM-side sampling interval for class and resource probes, 0–5000 ms. Zero attempts every observation and can substantially increase logging. Mod entries and atlas messages are independent. |
 | `details`, `recentLimit` | Enable structured item collection and keep 0–128 recent observations. Zero keeps only the single current task. Game logs are separate. |
-| `classNames` | Optional exact runtime class ID to display name map. Supply mappings for the selected game version. Raw names remain available in `task.id`. |
+| `mappings` | `AUTO` checks the local index first, then fetches missing Yarn names asynchronously. Use `CACHE_ONLY` or `OFF` for offline startup. `REFRESH` checks the latest build and retains a valid cache on failure. |
+| `classNames` | Optional runtime ID to display label overrides. These take priority over automatic labels and never replace the raw ID or the exact Yarn name. |
 | `estimates`, `historyKey` | Learn timings for this instance and optional host revision. Only a hash of the key enters the timing file. |
 | `checkpoints` | Enable local snapshots for diagnostics. Set both persistence flags false to avoid storing startup details and timings. Existing files stay until cleared. |
 
@@ -734,6 +735,56 @@ reuse requires the pinned 0.15.5+mixin.0.8.7 build. Add
 `-Dopencore.mixinCache=false` to `LaunchConfig.jvmArgs` to disable reuse.
 Profiling is independent. Other environments receive best-effort phase
 changes from recognized log messages.
+
+### Automatic class names
+
+A normal `core.launch(config)` with startup details enabled needs no mapping
+file from the caller. Class sampling still requires the supported Fabric
+optimizer hooks. For a Fabric instance, Core reads the exact `mcVersion`
+from local instance metadata, queries [Fabric Meta](https://meta.fabricmc.net/)
+for the highest matching Yarn build on a cache miss and checks the v2 JAR
+against the SHA-256 published on [Fabric Maven](https://maven.fabricmc.net/net/fabricmc/yarn/).
+The host app needs Android INTERNET permission for this online lookup.
+Only the game version and mapping coordinates are sent to the fixed
+endpoints. `GameHealth.prewarm` and listing instances stay offline.
+
+```kotlin
+val session = requireNotNull(handle.startupSession)
+val mappings = session.classMappings.value  // StateFlow<ClassMappings>
+val fullName = mappings.lookup("net.minecraft.class_310")
+val shortName = mappings.displayName("net.minecraft.class_310")
+val task = handle.startup.value.task
+val runtimeId = task?.id
+val exactName = task?.mappedClassName
+val uiLabel = task?.displayName
+```
+
+For [Minecraft 1.21.8](https://maven.fabricmc.net/docs/yarn-1.21.8+build.1/net/minecraft/client/MinecraftClient.html)
+the example resolves to `net.minecraft.client.MinecraftClient` and
+`MinecraftClient`. Names follow Yarn's named namespace. Exact lookup accepts
+dots or slashes and returns null for unknown IDs. For unnamed anonymous
+classes the label may combine a known outer name and numeric suffix.
+`mappedClassName` stays null in that case. Unsupported loaders and third-party
+classes without a matching row keep their original labels.
+
+Observe `session.classMappings` for status, `gameVersion`, `mappingVersion`,
+`size()` and lookup access. Optional early preparation returns a
+`CompletableFuture<ClassMappings>` from
+`ClassMappings.prepare(context, versionId, ClassMappings.Mode.AUTO)`.
+Call it when selecting an installed instance to have names ready before the
+first sample. Avoid waiting on a UI thread. A table arriving mid-launch
+updates the current and recent snapshots without duplicating tasks.
+To enrich older immutable records, look up their IDs in the new table.
+
+| Status | Meaning |
+| --- | --- |
+| `PENDING`, `DISABLED` | Preparing, or disabled by policy or by turning off details. |
+| `CACHED`, `DOWNLOADED` | Loaded a verified local index, or downloaded and published one. |
+| `MEMORY_ONLY`, `STALE` | Valid result without a successful disk write, or previous index retained on failed refresh. |
+| `UNSUPPORTED`, `MISSING`, `UNAVAILABLE` | Unsupported instance, offline cache miss, or failed lookup. Launch continues. |
+
+Snapshot format v2 includes exact mapped names. Readers still accept v1.
+Use matching versions on both sides of a host IPC channel.
 
 ## Startup profiler
 

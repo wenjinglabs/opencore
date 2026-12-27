@@ -27,7 +27,6 @@ object Native {
     }
 
     @JvmStatic fun onNativeLog(line: String) { logSink?.invoke(line) }
-
     /** ABI of the loaded bridge, including on devices with binary translation. */
     external fun nativeAbi(): String
     external fun nativeVersion(): String
@@ -45,6 +44,7 @@ object Native {
         root: String, request: String, archive: String, sources: String, progress: java.util.function.LongPredicate,
     ): Array<String>
     external fun nativeWarmGame(root: String, id: String)
+    external fun nativeClassMappings(root: String, id: String, mode: Int): ByteArray?
     external fun nativeCheckGame(root: String, id: String, game: String, sources: String, repair: Boolean): Array<String>
     external fun nativeDiagnose(log: String): Array<String>
     external fun nativeDiagnoseLast(root: String, id: String, game: String): Array<String>

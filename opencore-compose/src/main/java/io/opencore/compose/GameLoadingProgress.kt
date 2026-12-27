@@ -149,7 +149,9 @@ fun StartupPanel(
                     val clickable = if (onTaskClick == null) Modifier else Modifier.clickable { onTaskClick(item) }
                     val duration = if (item.durationUs < 0) "" else "  ·  " +
                         stringResource(R.string.oc_ms, item.durationUs / 1000f)
-                    BasicText(taskLabel(item) + "  " + item.id + duration, clickable, style = small)
+                    val detail = item.mappedClassName?.takeIf { it != item.id }
+                        ?.let { "$it  ·  ${item.id}" } ?: item.id
+                    BasicText(taskLabel(item) + "  " + detail + duration, clickable, style = small)
                 }
                 if (showTime) for ((phase, ms) in progress.phaseTimesMs) {
                     BasicText(title(phase) + "  ·  " + stringResource(R.string.oc_ms, ms.toFloat()), style = small)
