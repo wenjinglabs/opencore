@@ -17,6 +17,7 @@ use tokio::io::{AsyncWriteExt, BufWriter};
 
 mod adaptive;
 mod batch;
+mod mirrors;
 pub use batch::{BatchSnapshot, BatchStage, BatchTracker};
 mod ranges;
 mod validator;
@@ -217,6 +218,7 @@ fn too_large() -> SourceFailureKind {
 /// Async downloader sharing one HTTP/2 connection-pooled client.
 #[derive(Clone)]
 pub struct Downloader {
+    mirrors: Arc<mirrors::Mirrors>,
     tracker: Option<Arc<BatchTracker>>,
     client: reqwest::Client,
     config: DownloaderConfig,
@@ -235,7 +237,14 @@ impl Downloader {
     pub fn for_resources(&self) -> Result<Self, DownloadError> {
         let mut strict = Self::build(self.config.clone(), true)?;
         strict.slots = self.slots.clone();
+        strict.mirrors = self.mirrors.clone();
         Ok(strict)
+    }
+
+    /// Replace host-selected HTTPS prefix pairs on this client and its clones.
+    /// One origin and mirror separated by a tab per line. Empty clears them.
+    pub fn configure_mirrors(&self, rules: &str) -> Result<(), &'static str> {
+        self.mirrors.replace(rules)
     }
 
     fn build(config: DownloaderConfig, direct: bool) -> Result<Self, DownloadError> {
@@ -250,6 +259,7 @@ impl Downloader {
             .build()
             .map_err(|err| DownloadError::Client(err.to_string()))?;
         Ok(Self {
+            mirrors: Arc::default(),
             tracker: None,
             client,
             slots: Arc::new(Semaphore::new(
@@ -348,13 +358,16 @@ impl Downloader {
             probe_unknown,
         };
         let mut failures = Vec::new();
-        for url in &request.sources {
-            match download_from_source(self, url, request, &part, &transfer).await {
-                Ok(result) => return Ok(result),
-                Err(kind) => failures.push(SourceFailure {
-                    url: url.clone(),
-                    kind,
-                }),
+        for origin in &request.sources {
+            let mirror = self.mirrors.candidate(request, origin);
+            for url in mirror.iter().chain(std::iter::once(origin)) {
+                match download_from_source(self, url, request, &part, &transfer).await {
+                    Ok(result) => return Ok(result),
+                    Err(kind) => failures.push(SourceFailure {
+                        url: url.clone(),
+                        kind,
+                    }),
+                }
             }
         }
         Err(DownloadError::AllSourcesFailed { failures })
@@ -1782,6 +1795,42 @@ mod tests {
             assert_eq!(result.unwrap().path, dir.path(id));
         }
         assert!(server.max_active() <= 2);
+    }
+
+    #[tokio::test]
+    async fn mirrors_prefer_verified_bytes_then_fall_back_to_origin() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let host = Downloader::with_default_config().unwrap();
+        let direct = host.for_resources().unwrap();
+        host.mirrors
+            .use_loopback(server.url("/original/"), server.url("/mirror/"));
+        server.route("/mirror/a", MockRoute::ok(b"good".to_vec()));
+        server.route("/mirror/b", MockRoute::ok(b"fake".to_vec()));
+        for name in ["a", "b", "c", "d"] {
+            let origin = format!("/original/{name}");
+            server.route(&origin, MockRoute::ok(b"good".to_vec()));
+            let req = DownloadRequest::new(dir.path(name), [server.url(&origin)])
+                .with_expected_size(4)
+                .with_sha256(sha256_hex(b"good"));
+            if name == "d" {
+                host.configure_mirrors("").unwrap();
+            }
+            let client = if name == "c" { &host } else { &direct };
+            let done = client.download(req).await.unwrap();
+            assert_eq!(std::fs::read(done.path).unwrap(), b"good");
+        }
+        assert_eq!(
+            *server.shared.request_paths.lock().unwrap(),
+            [
+                "/mirror/a",
+                "/mirror/b",
+                "/original/b",
+                "/mirror/c",
+                "/original/c",
+                "/original/d"
+            ]
+        );
     }
 
     #[tokio::test]

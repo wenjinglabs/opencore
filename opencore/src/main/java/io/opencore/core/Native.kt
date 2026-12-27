@@ -35,6 +35,7 @@ object Native {
     external fun nativeModConfigs(root: String, id: String, game: String, templates: String, request: String): String
     external fun nativeInstanceJars(instanceDir: String): Array<String>
     external fun nativeDownloadBudget(): Int
+    external fun nativeConfigureDownloadMirrors(rules: String)
     /** Blocking, no redirects. Validate the source URL before calling. */
     external fun nativeDownloadFile(
         url: String, destination: String, expectedSize: Long, digest: String,

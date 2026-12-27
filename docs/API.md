@@ -139,6 +139,17 @@ reset the offset. A successful return means that a nonempty file passed the
 size and digest checks and was atomically published. A host file remains
 writable.
 
+`Native.nativeConfigureDownloadMirrors(rules)` replaces the shared Android
+download mirror list. Rust hosts use `Downloader::configure_mirrors`. Supply
+up to 16 lines of `originPrefix<TAB>mirrorPrefix` (8192 bytes total). Both
+prefixes are canonical HTTPS URLs ending in a slash. Empty (the default)
+disables mirrors. Invalid lists leave the previous rules unchanged.
+Only trusted hosts should set these rules, never an imported pack. The first
+matching prefix is tried before its original URL for digest-pinned files
+without queries or fragments. Full-file verification still applies. Failure
+falls back to the original URL. Direct client redirect restrictions remain
+in effect. Shared clients pick up changes on their next source selection.
+
 Android uses `Downloader::for_device()`. `Native.nativeDownloadBudget(): Int`
 and Rust `request_budget()` expose the shared request ceiling. At least 8
 available CPUs and 6656 MiB MemTotal allow 16 requests, at least 4 CPUs and

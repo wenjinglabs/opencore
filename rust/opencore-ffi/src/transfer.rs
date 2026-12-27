@@ -10,6 +10,24 @@ use opencore_engine::{
 use std::sync::OnceLock;
 
 #[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativeConfigureDownloadMirrors<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    rules: JString<'local>,
+) {
+    let result = jstring_arg(&mut env, &rules).and_then(|rules| {
+        shared_downloader()?
+            .configure_mirrors(&rules)
+            .map_err(str::to_owned)
+    });
+    if let Err(message) = result {
+        if !env.exception_check().unwrap_or(true) {
+            let _ = env.throw_new("java/lang/IllegalArgumentException", message);
+        }
+    }
+}
+
+#[no_mangle]
 pub extern "system" fn Java_io_opencore_core_Native_nativeDownloadBudget(
     _env: JNIEnv<'_>,
     _this: JObject<'_>,
