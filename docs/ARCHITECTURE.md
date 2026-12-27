@@ -25,6 +25,15 @@ All heavy I/O, networking, hashing, archive extraction, manifest parsing, CAS st
 
 ---
 
+## Optional agent integration
+
+`:opencore-agent` depends on `:opencore`. Its Kotlin registry routes direct calls,
+function calls and MCP tools through one session policy. The host supplies identity,
+transport, approvals, instance scope and any model integration. A real adapter forwards
+to the public installer, config editor, diagnostics and launch APIs. An in-memory
+adapter implements the same tool contract. Replay operates only on captured responses.
+The game JVM optimization agent remains independent. See [Agent integration](AGENT.md).
+
 ## Rust Workspace Crates
 
 The engine is split into single-responsibility crates with a strict dependency DAG; `opencore-engine` is a thin façade that re-exports them so existing `opencore_engine::*` imports and the FFI layer stay unchanged.

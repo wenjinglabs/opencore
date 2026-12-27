@@ -86,6 +86,20 @@ class ProbeActivity : Activity(), SurfaceHolder.Callback {
                         }
                         if (frames >= initialFrames + 3) {
                             val d = session.diagnostics.value
+                            if (intent.getBooleanExtra("agent", false)) {
+                                try {
+                                    emit(checkAgent(applicationContext, core, game, id, frames, readyRequired))
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    val line = e.stackTrace.firstOrNull { it.fileName == "AgentProbe.kt" }?.lineNumber
+                                    emit("AGENT_ERROR ${e.javaClass.simpleName} ${line ?: 0}")
+                                    val reason = (e as? io.opencore.agent.ToolFailure)?.code?.name ?: "CHECK"
+                                    emit("FAIL AGENT_$reason")
+                                    game.requestExit()
+                                    return@launch
+                                }
+                            }
                             emit("PASS $reached $frames $milestoneMs ${d.completedCount} ${d.failedCount} ${frames - initialFrames}")
                             game.requestExit()
                             return@launch

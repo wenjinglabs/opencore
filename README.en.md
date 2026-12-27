@@ -180,6 +180,8 @@ The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no p
 
 ## Build & Test
 
+The optional [Agent module](docs/AGENT.md) supports custom tools, scoped approvals, auditing, JSON Schema, MCP tools, simulated instances and offline replay.
+
 Run `python -B scripts/headless.py` for offline Rust, JVM and Python checks without a device.
 See [headless checks and JSON output](docs/HEADLESS.md) for local JAR verification and the opt-in x64 game smoke test.
 

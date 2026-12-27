@@ -35,6 +35,17 @@ class HeadlessTest(unittest.TestCase):
         self.assertTrue(self.parse("PASS ready 60 10 206 0 4"))
         self.assertEqual(self.result["callbacks"], 206)
 
+    def test_agent_requires_current_probe_and_audit(self):
+        self.result["agent_required"] = True
+        for event in ["AGENT 152 0 DENIED REPLAY", "AGENT 152 5 DENIED"]:
+            self.parse(event)
+            with self.assertRaisesRegex(RuntimeError, "missing Agent"):
+                self.parse("PASS ready 60 10 206 0 4")
+        self.parse("AGENT 152 5 DENIED REPLAY")
+        self.assertTrue(self.parse("PASS ready 60 10 206 0 4"))
+        self.assertEqual(self.result["agent"]["mod_jars"], 152)
+        self.assertTrue(self.result["agent"]["stop_denied"])
+
     def test_failure_and_weak_goal(self):
         with self.assertRaisesRegex(RuntimeError, "SHADERS"):
             self.parse("FAIL SHADERS")

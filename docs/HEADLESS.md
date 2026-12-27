@@ -4,7 +4,7 @@
 
 | 层级 | 检查范围 | 是否启动游戏 |
 | --- | --- | --- |
-| L1 | Rust 工作区、Core、Compose、优化代理、OpenBridge 的宿主机测试以及 Python 脚本测试 | 否 |
+| L1 | Rust 工作区、Core、Agent 工具、Compose、优化代理、OpenBridge 的宿主机测试以及 Python 脚本测试 | 否 |
 | L2 | 本地模组元数据和入口类、真实客户端 Mixin 注入点、加载器字节码 | 否 |
 | L3 | 独立测试 APK、真实 x64 Android JVM、渲染、启动事件、退出与清理 | 是 |
 
@@ -45,6 +45,12 @@ python -B scripts/headless.py --levels 1,2,3 --fixture /data/test/files --instan
 - 运行时使用离线身份，映射仅读缓存，禁用自动渲染器回退。默认 MobileGlues，也可选 `gl4es` 或 `angle`。必须在数据中准备相应渲染器。游戏会执行真实模组，请只运行可信整合包。
 - 默认 `--goal ready` 要求游戏状态为 GameRunning、出现 READY 且随后实际提交至少三帧。当前 READY 需要 1.21.8、Fabric Loader 0.16.14 和内置游戏适配器。其他版本可显式选用较弱的 `--goal frames`，要求至少到达音频或图集阶段并继续出帧。此结果不保证已进入主菜单。两者都不验证画面内容、真实设备 FPS 或存档加载。
 - 启动超时从 Activity 启动后计算。着色器加载失败、堆溢出、崩溃、观测到的回调异常或超时会导致失败。成功后请求正常退出，若进程仍在运行，约四秒后强制停止测试包。脚本核对 APK 哈希后卸载本次安装的包。若宿主进程被外部强制终止，可能需要手动清理专用测试环境。
+
+## Agent 检查
+
+L1 默认测试 [Agent 接口](AGENT.md)，包括模拟实例、配置并发修改、权限、MCP 握手和离线回放。日常开发可单独运行 `./gradlew :opencore-agent:testDebugUnitTest`。
+
+在上面的 L3 命令后加 `--agent` 可验证真实游戏实例。测试从同一个会话读取实例、模组 JAR、MCP 启动快照和函数调用返回的提交帧数，再尝试未授权的停止操作。报告中的 `L3.game.agent` 记录 JAR 数量、五次审计、拒绝停止和四次只读调用的回放结果。测试进程负责最后退出游戏。无需模型或 API 密钥。
 
 ## 结果
 

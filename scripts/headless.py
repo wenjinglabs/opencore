@@ -18,7 +18,8 @@ from headless_android import run_android
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPORT = ROOT / "build/headless/report.json"
-MODULES = {"opencore": "testDebugUnitTest", "opencore-compose": "testDebugUnitTest",
+MODULES = {"opencore": "testDebugUnitTest", "opencore-agent": "testDebugUnitTest",
+           "opencore-compose": "testDebugUnitTest",
            "opencore-optimizer": "test", "openbridge": "testDebugUnitTest",
            "openbridge-api": "test", "openbridge-game": "test"}
 
@@ -175,10 +176,13 @@ def arguments():
     target.add_argument("--serial", help="existing dedicated x64 Android SDK emulator")
     parser.add_argument("--port", type=int, default=5672)
     parser.add_argument("--goal", choices=["ready", "frames"], default="ready")
+    parser.add_argument("--agent", action="store_true", help="also verify the live Agent session during L3")
     parser.add_argument("--renderer", choices=["gl4es", "mobileglues", "angle"], default="mobileglues")
     parser.add_argument("--timeout", type=int, default=180, help="game startup deadline in seconds")
     args = parser.parse_args()
     args.levels = set(args.levels.split(","))
+    if args.agent and "3" not in args.levels:
+        parser.error("--agent requires level 3")
     if not args.levels <= {"1", "2", "3"} or args.timeout < 1:
         parser.error("invalid levels or deadline")
     if args.fixture and args.instance:

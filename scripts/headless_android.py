@@ -110,6 +110,10 @@ def parse_events(log, run_id, goal, result):
         if not line.startswith(run_id + " "):
             continue
         event = line[33:]
+        agent = re.fullmatch(r"AGENT (\d+) (\d+) DENIED REPLAY", event)
+        if agent and int(agent[2]) == 5:
+            result["agent"] = {"mod_jars": int(agent[1]), "audited_calls": int(agent[2]),
+                               "stop_denied": True, "replay": True}
         if re.fullmatch(r"PHASE [A-Z_]+", event):
             phase = event.split()[1]
             if phase not in result["phases"]:
@@ -118,6 +122,8 @@ def parse_events(log, run_id, goal, result):
             raise RuntimeError(event)
         match = re.fullmatch(r"PASS (ready|frames) (\d+) (\d+) (\d+) (\d+) (\d+)", event)
         if match:
+            if result.get("agent_required") and "agent" not in result:
+                raise RuntimeError("missing Agent assertions")
             reached, frames, millis, completed, failed, delta = match.groups()
             if (goal == "ready" and reached != goal) or not 3 <= int(delta) <= int(frames):
                 raise RuntimeError("insufficient startup evidence")
@@ -133,9 +139,11 @@ def parse_events(log, run_id, goal, result):
 def observe(serial, args, result):
     run_id = uuid.uuid4().hex
     result["phases"] = []
+    result["agent_required"] = args.agent
     launch = adb(serial, "shell", "am", "start", "-W", "-n", PACKAGE + "/.ProbeActivity",
                  "--es", "run", run_id, "--es", "instance", args.instance,
-                 "--es", "renderer", args.renderer, "--es", "goal", args.goal)
+                 "--es", "renderer", args.renderer, "--es", "goal", args.goal,
+                 "--ez", "agent", str(args.agent).lower())
     if "Status: ok" not in launch:
         raise RuntimeError("test activity did not start")
     deadline = time.monotonic() + args.timeout

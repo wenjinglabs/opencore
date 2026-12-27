@@ -24,6 +24,7 @@ android {
 kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
 dependencies {
     implementation(project(":opencore"))
+    implementation(project(":opencore-agent"))
     implementation(project(":openbridge"))
     implementation(libs.kotlinx.coroutines.android)
 }

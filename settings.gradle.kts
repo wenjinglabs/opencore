@@ -29,6 +29,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "opencore"
 include(":opencore")
+include(":opencore-agent")
 include(":opencore-compose")
 include(":opencore-controls")
 include(":opencore-optimizer")

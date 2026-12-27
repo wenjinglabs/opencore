@@ -5,6 +5,16 @@ Starting with 1.0, the API follows semantic versioning: breaking signature or
 behaviour changes require a major version bump; additive changes may land in
 minor versions. `:opencore` remains a thin Kotlin/JNI shell over the Rust engine.
 
+## Agent tools
+
+The optional [`:opencore-agent` module](AGENT.md) exposes `io.opencore.agent`.
+Use `AgentRegistry.register` for custom tools, `games` for scoped `CoreGame` or
+`SimulatedGame` instances and `installs` for fixed recipes. Create an
+`AgentSession` per authenticated caller. The session provides `tools`, `functions`,
+`call`, `callFunction`, `audit` and `close`. `McpAdapter.handle` accepts individual
+JSON-RPC messages. `AgentRecording` and `AgentReplay` support opt-in offline playback.
+All grants default to empty. Every non-read call also requires host approval.
+
 ## Entry point
 
 - `OpenCore.create(context, OpenCoreConfig(microsoftClientId = ...))`
