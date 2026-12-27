@@ -180,6 +180,9 @@ The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no p
 
 ## Build & Test
 
+Run `python -B scripts/headless.py` for offline Rust, JVM and Python checks without a device.
+See [headless checks and JSON output](docs/HEADLESS.md) for local JAR verification and the opt-in x64 game smoke test.
+
 **Prerequisites:** Python 3.11+, `cargo-ndk`, Rust 1.97+ with `aarch64-linux-android` target, Android NDK 27 (`27.0.12077973`), CMake `3.22.1`, JDK 17/21, Android SDK 37.
 
 ```bash

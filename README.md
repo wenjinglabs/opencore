@@ -188,6 +188,9 @@ arm64 运行时 manifest 已通过 16 KB 对齐静态审计；尚未在真实 16
 
 ## 构建与测试
 
+运行 `python -B scripts/headless.py` 即可离线检查 Rust、JVM 和 Python 测试，无需启动模拟器或游戏。
+加入本地 JAR 验证或 x64 无窗口实测，参见[三级测试与 JSON 报告](docs/HEADLESS.md)。
+
 **环境要求：** Python 3.11+, `cargo-ndk`, Rust 1.97+（含 `aarch64-linux-android` target）、Android NDK 27（`27.0.12077973`）、CMake `3.22.1`、JDK 17/21、Android SDK 37。
 
 ```bash

@@ -144,7 +144,7 @@ ambient effects and shadow distance for less work. See [the control contract](AP
 
 #### Offline hook verification
 
-`scripts/CheckGameHooks.java` checks all eight calls in the four target
+`scripts/CheckGameHooks.java` checks twelve calls in eight target
 classes using Fabric's Mixin transformer. Run it with JDK 21 and a locally
 prepared 1.21.8 **intermediary** client JAR. Point `LOADER_LIBS` at a flat
 folder containing Fabric Loader 0.16.14, Sponge Mixin 0.15.5+mixin.0.8.7

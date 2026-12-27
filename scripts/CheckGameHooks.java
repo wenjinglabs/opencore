@@ -46,6 +46,10 @@ public final class CheckGameHooks extends FabricLauncherBase {
                     "62198/sortDivisor", "72157/staging"));
             audit.check(mixin, "638", List.of("2941/ambient", "2941/finishAmbientTick"));
             audit.check(mixin, "898", List.of("68834/shadow"));
+            audit.check(mixin, "425", List.of("25394/ready"));
+            audit.check(mixin, "3298", List.of("14482/pack"));
+            audit.check(mixin, "1144$class_4009", List.of("18187/sound"));
+            audit.check(mixin, "1111", List.of("4766/sound"));
         }
     }
 
@@ -60,7 +64,8 @@ public final class CheckGameHooks extends FabricLauncherBase {
         Map<String, String> handlers = new HashMap<>();
         for (var method : node.methods) {
             for (var instruction : method.instructions) {
-                if (instruction instanceof MethodInsnNode call && call.owner.equals("io/opencore/game/GameLoop")) {
+                if (instruction instanceof MethodInsnNode call && (call.owner.equals("io/opencore/game/GameLoop")
+                        || call.owner.equals("io/opencore/game/StartupResources"))) {
                     handlers.put(method.name + method.desc, call.name);
                 }
             }

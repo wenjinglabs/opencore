@@ -4,6 +4,7 @@
 .kotlin
 .DS_Store
 .vscode/
+__pycache__/
 /local.properties
 local.properties
 /build
