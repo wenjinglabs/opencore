@@ -499,6 +499,12 @@ verified repair of their base files.
 
 ## Launching and rendering
 
+Create one `FliteTts(context, offlineOnly = true)` in the game process to route
+Minecraft's native narrator to an installed Android offline voice. Use
+`withTimeoutOrNull(1500) { tts.awaitReady() } == true` before enabling a mod's
+native narration. No voice data is downloaded. Call `shutdown()` on teardown.
+The one-argument constructor keeps the system language and voice policy.
+
 - `Renderer`: `MobileGlues`, `Gl4es` (ships NG-GL4ES/Krypton Wrapper), `Angle`, `Zink`, `Turnip`,
   `Custom(id, metadata = null)`
   - `RendererMetadata`: optional `library` (OpenGL `.so` filename), `env`

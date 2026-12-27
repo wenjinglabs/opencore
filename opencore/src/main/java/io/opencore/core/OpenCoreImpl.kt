@@ -268,7 +268,8 @@ private class LaunchHandleImpl(
 ) : LaunchHandle {
     private val stateFlow = MutableStateFlow<LaunchState>(LaunchState.PreparingRuntime)
     override val startupSession = StartupSession(context.filesDir, config.versionId, config.gameDirectory, options)
-    private val logFlow = MutableSharedFlow<String>(extraBufferCapacity = 128)
+    private val logFlow = MutableSharedFlow<String>(replay = 32, extraBufferCapacity = 96,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     private val closed = ExitRequests()
     override val state: StateFlow<LaunchState> = stateFlow.asStateFlow()
     override val logs = logFlow.asSharedFlow()
