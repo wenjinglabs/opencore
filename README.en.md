@@ -244,3 +244,9 @@ A runtime can include OpenJDK (GPLv2 with the Classpath Exception where designat
 ## License
 
 [Apache License 2.0](LICENSE)
+
+## Acknowledgements
+
+Thanks to Cloudflare, Inc. for the credits we received through [Cloudflare for Startups](https://www.cloudflare.com/startups/). We use Cloudflare to protect our web tools.
+
+<a href="https://www.cloudflare.com/startups/"><img src="./docs/assets/cloudflare-web-badge.png" width="160" alt="Our web tools are protected by Cloudflare"></a>

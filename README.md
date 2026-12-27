@@ -252,3 +252,9 @@ AAR 内含 Android 桥、Rust 引擎和优化器，游戏运行库由宿主单�
 ## 许可证
 
 [Apache License 2.0](LICENSE)
+
+## 致谢
+
+感谢 Cloudflare, Inc. 通过 [Cloudflare for Startups](https://www.cloudflare.com/startups/) 提供的云服务额度。我们的在线工具也使用 Cloudflare 的网站防护服务。
+
+<a href="https://www.cloudflare.com/startups/"><img src="./docs/assets/cloudflare-web-badge.png" width="160" alt="我们的在线工具网站由 Cloudflare 提供防护"></a>
