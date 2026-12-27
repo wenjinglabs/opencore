@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "id": "instance-check",
+  "version": 1,
+  "name": "开玩前检查",
+  "description": "查看已安装游戏数量和下载状态。只读，不会启动游戏。",
+  "actions": [
+    {
+      "id": "count",
+      "title": "已安装游戏",
+      "steps": [{"tool": "library.summary"}]
+    },
+    {
+      "id": "check",
+      "title": "检查下载",
+      "script": "call downloads.summary\nif previous.failed > 0\n  return \"有下载失败，请打开下载管理。\"\nelse\n  return \"没有失败的下载。\"\nend"
+    }
+  ]
+}

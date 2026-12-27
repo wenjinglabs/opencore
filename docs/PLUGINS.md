@@ -1,5 +1,12 @@
 # Community plugins
 
+For Songxu Launcher see [the Chinese author guide](PLUGIN_DEVELOPMENT.zh-CN.md)
+and a [runnable JSON example](../opencore-plugins/src/test/resources/instance-check.json).
+The tool names below describe a custom host. Each host supplies its own registry.
+For a separate Android project, run `python3 scripts/publish_android.py` in a Git
+clone and use the printed Maven repository with `mavenLocal()`. This builds
+`io.opencore:opencore-plugins:1.0.0` and its dependencies locally.
+
 Use `implementation(project(":opencore-plugins"))` in the host. The optional
 library uses `io.opencore.plugins`. The host provides an authenticated origin,
 tool registry, UI and a private storage directory. No background worker starts

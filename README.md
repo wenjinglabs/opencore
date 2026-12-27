@@ -186,6 +186,12 @@ arm64 运行时 manifest 已通过 16 KB 对齐静态审计；尚未在真实 16
 
 ---
 
+## 插件开发
+
+只想给嵩序启动器加一个按钮或检查工具，可以直接下载 [可导入的 JSON 示例](opencore-plugins/src/test/resources/instance-check.json)，在「插件 → 导入 / 上传 → 安装到本机」测试。无需编译启动器。参阅 [插件开发指南与 22 项宿主工具](docs/PLUGIN_DEVELOPMENT.zh-CN.md)。
+
+开发 Android 宿主时，使用 [opencore-plugins](opencore-plugins) 和 [opencore-agent](opencore-agent)。运行 `python3 scripts/publish_android.py` 会构建并检查 7 个本地 Maven 模块。引擎移植、原生代码与旧版游戏适配需要宿主另行实现，详见 [运行引擎接入要求](docs/PLUGIN_DEVELOPMENT.zh-CN.md#engine)。
+
 ## 构建与测试
 
 可选的 [Agent 模块](docs/AGENT.md) 支持从上层注册工具、按会话授权、审批和审计，提供 JSON Schema、MCP 工具、模拟实例与离线回放。

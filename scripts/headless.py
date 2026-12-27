@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPORT = ROOT / "build/headless/report.json"
 MODULES = {"opencore": "testDebugUnitTest", "opencore-agent": "testDebugUnitTest",
            "opencore-plugins": "testDebugUnitTest", "opencore-compose": "testDebugUnitTest",
+           "opencore-controls": "testDebugUnitTest",
            "opencore-optimizer": "test", "openbridge": "testDebugUnitTest",
            "openbridge-api": "test", "openbridge-game": "test"}
 

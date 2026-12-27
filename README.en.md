@@ -178,6 +178,12 @@ The arm64 runtime manifests are statically audit-clean for 16 KB alignment; no p
 
 ---
 
+## Plugin development
+
+Import the [tested action and script example](opencore-plugins/src/test/resources/instance-check.json) directly into a compatible launcher. Read the [host integration guide](docs/PLUGINS.md) or the [Songxu tool list and engine requirements in Chinese](docs/PLUGIN_DEVELOPMENT.zh-CN.md).
+
+For Android hosts, `python3 scripts/publish_android.py` builds and checks seven local Maven modules including [opencore-plugins](opencore-plugins) and [opencore-agent](opencore-agent). The plugin API runs actions registered by the host. Game engines and native code require separate host integration.
+
 ## Build & Test
 
 The optional [Agent module](docs/AGENT.md) supports custom tools, scoped approvals, auditing, JSON Schema, MCP tools, simulated instances and offline replay.
