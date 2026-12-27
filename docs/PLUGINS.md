@@ -53,6 +53,23 @@ Each invocation gets a separate session. Actual arguments pass through Agent
 validation. Non-read tools require an additional host approval on each call.
 Use the runtime's audit callback for persistent host-side auditing.
 
+A trusted host can connect a model or an MCP client to an installed revision.
+Use a new adapter per client and keep its connection inside the block.
+
+```kotlin
+runtime.withAgent(listing) { session ->
+    val definitions = session.functions()
+    val rpc = McpAdapter(session)
+    // Forward definitions to the host model or use rpc.handle(message) for MCP.
+    // Run session.callFunction(alias, argumentsJson) with the model's response.
+}
+```
+
+Only tools authorized for that plugin are visible. The session closes on block
+exit, update, disable or uninstall. An unavailable revision raises `ToolFailure`.
+The optional recording captures sensitive arguments and results. Keep it local
+and pass it explicitly only when needed. See [Agent replay](AGENT.md).
+
 ## Script rules
 
 A script contains up to 8,192 UTF-16 code units, 64 instructions, 16 calls
@@ -62,6 +79,10 @@ lines beginning with `#` after trimming are ignored.
 | Instruction | Meaning |
 | --- | --- |
 | `call queue.count` | Invoke a literal tool name and replace the previous result |
+| `function queue.count` | Invoke the same scoped tool through its function alias |
+| `agent tools` | List this plugin's canonical tool names in `message` and `count` |
+| `agent functions` | List its function aliases in `message` and `count` |
+| `agent audit` | Inspect this action's completed call names and outcomes only |
 | `call queue.item {"id":{"input":"id"}}` | Bind a scalar argument from host input |
 | `let n = previous.count` | Save a scalar field |
 | `if var.n > 0`, `else`, `end` | Conditional execution with optional alternative |

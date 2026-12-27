@@ -164,20 +164,35 @@ class PluginRuntime private constructor(
     suspend fun run(
         listing: PluginListing, button: String, input: JsonObject = JsonObject(emptyMap()),
     ): AgentResult {
-        val (action, session) = synchronized(this) {
+        return try {
+            withAgent(listing) { session ->
+                val action = synchronized(this) {
+                    installed[listing.id]?.takeIf { it.enabled && it.listing == listing }?.current?.actions?.get(button)
+                } ?: return@withAgent AgentResult(error = AgentError.UNKNOWN_TOOL)
+                action.execute(session, input)
+            }
+        } catch (failure: ToolFailure) {
+            AgentResult(error = failure.code)
+        }
+    }
+
+    /** For trusted hosts integrating a model or McpAdapter. Authority expires on return or revision change. */
+    suspend fun <T> withAgent(
+        listing: PluginListing, recording: AgentRecording? = null, block: suspend (AgentSession) -> T,
+    ): T {
+        val session = synchronized(this) {
             val active = installed[listing.id]
             if (active == null || !active.enabled || active.listing != listing)
-                return AgentResult(error = AgentError.CLOSED)
-            val action = active.current.actions[button] ?: return AgentResult(error = AgentError.UNKNOWN_TOOL)
+                throw ToolFailure(AgentError.CLOSED)
             val permissions = active.current.permissions
             if (!registry.tools().map { it.name }.containsAll(permissions))
-                return AgentResult(error = AgentError.UNAVAILABLE)
+                throw ToolFailure(AgentError.UNAVAILABLE)
             val session = registry.session("plugin_" + listing.id, permissions,
-                approve = { approve(listing, it) }, onAudit = { audit(listing, it) })
+                approve = { approve(listing, it) }, onAudit = { audit(listing, it) }, recording = recording)
             sessions.getOrPut(listing.id) { mutableSetOf() }.add(session)
-            action to session
+            session
         }
-        return try { action.execute(session, input) } finally {
+        return try { block(session) } finally {
             session.close()
             synchronized(this) { sessions[listing.id]?.remove(session) }
         }

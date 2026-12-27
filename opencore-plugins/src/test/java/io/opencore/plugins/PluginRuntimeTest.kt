@@ -151,4 +151,21 @@ call save {"n":{"previous":"n"}}""")
         val unknown = plugin(4, "call unregistered")
         expectInvalid { PluginRuntime.open(dir.root, reg).install(unknown.item, unknown, unknown.permissions) }
     }
+
+    @Test fun scopedAgentAndScriptSharePermissionsAndRevokeOnReturn() = runTest {
+        val pkg = plugin(4, "agent functions\nfunction count\nagent audit\nreturn previous.message")
+        val host = PluginRuntime.open(dir.root, reg)
+        host.install(pkg.item, pkg, pkg.permissions)
+        assertEquals(JsonPrimitive("count OK"), host.run(pkg.item, "run").value["message"])
+        val recording = AgentRecording()
+        val expired = host.withAgent(pkg.item, recording) { session ->
+            assertEquals(1, session.functions().size)
+            assertEquals(AgentError.DENIED, session.call("save").error)
+            assertTrue(session.callFunction("count", "{}").ok)
+            session
+        }
+        assertEquals(AgentError.CLOSED, expired.call("count").error)
+        assertTrue(recording.replay().expect("count").ok)
+        assertEquals(0, writes)
+    }
 }

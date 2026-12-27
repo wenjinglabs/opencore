@@ -4,7 +4,7 @@ import io.opencore.agent.*
 import kotlinx.serialization.json.*
 
 internal sealed interface Instruction
-internal class Call(val tool: String, val args: JsonObject) : Instruction {
+internal class Call(val tool: String, val args: JsonObject, val function: Boolean = false) : Instruction {
     init {
         require(toolName.matches(tool) && args.size <= 32 && args.keys.all(fieldName::matches))
         for (arg in args.values) when (arg) {
@@ -19,6 +19,7 @@ internal class Call(val tool: String, val args: JsonObject) : Instruction {
 }
 private class Let(val key: String, val expr: JsonElement) : Instruction
 private class Return(val expr: JsonElement) : Instruction
+private class Inspect(val kind: String) : Instruction
 private class Branch(val left: JsonElement, val op: String, val right: JsonElement) : Instruction
 private object Otherwise : Instruction
 private object End : Instruction
@@ -43,7 +44,12 @@ internal fun compileScript(text: String): List<Instruction> {
     val ops = lines.map { line ->
         val rest = line.substringAfter(' ', "").trim()
         when (line.substringBefore(' ')) {
-            "call" -> Call(rest.substringBefore(' '), Schema.parseObject(rest.substringAfter(' ', "{}")))
+            "call", "function" -> Call(rest.substringBefore(' '), Schema.parseObject(rest.substringAfter(' ', "{}")),
+                function = line.startsWith("function "))
+            "agent" -> {
+                require(rest in setOf("tools", "functions", "audit"))
+                Inspect(rest)
+            }
             "let" -> {
                 val key = rest.substringBefore('=').trim()
                 require(fieldName.matches(key))
@@ -112,8 +118,21 @@ internal suspend fun Action.execute(session: AgentSession, inputs: JsonObject): 
                 op === Otherwise -> stack[stack.lastIndex] = !stack.last()
                 op === End -> stack.removeAt(stack.lastIndex)
                 !active -> continue
+                op is Inspect -> {
+                    val names = when (op.kind) {
+                        "audit" -> session.audit().map { it.tool + " " + (it.error?.name ?: "OK") }
+                        "functions" -> session.tools().map { it.functionName }
+                        else -> session.tools().map { it.name }
+                    }
+                    last = buildJsonObject {
+                        put("count", names.size)
+                        put("message", names.joinToString(", "))
+                    }
+                }
                 op is Call -> {
-                    val result = session.call(op.tool, JsonObject(op.args.mapValues { resolve(it.value) }))
+                    val args = JsonObject(op.args.mapValues { resolve(it.value) })
+                    val result = if (op.function) session.callFunction(op.tool.replace('.', '_'), args.toString())
+                        else session.call(op.tool, args)
                     if (!result.ok) return result
                     last = result.value
                 }

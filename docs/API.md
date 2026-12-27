@@ -21,7 +21,9 @@ All grants default to empty. Every non-read call also requires host approval.
 in `io.opencore.plugins`. Use `PluginPackage.parse`, a host-owned `PluginMarket`
 and `PluginRuntime.open`. Observe `cards`, approve installation with `install`,
 refresh using `update` and invoke a specific revision with `run`. The module
-also supports `setEnabled`, `rollback` and `uninstall`. `Schema.parseObject`
+also supports `setEnabled`, `rollback` and `uninstall`. `withAgent(listing, recording)`
+provides a scoped Agent session to a trusted host until the callback returns.
+`Schema.parseObject`
 provides the same bounded JSON input rules to host integrations.
 
 ## Entry point
