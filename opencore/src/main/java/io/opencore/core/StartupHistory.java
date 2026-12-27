@@ -10,7 +10,7 @@ import static io.opencore.core.StartupProgress.Phase;
 
 /** Private, best-effort storage. File operations belong on a worker thread. */
 public final class StartupHistory {
-    private static final int FORMAT = 0x4f435301, WITH_NAMES = 0x4f435302, MAX = 256 * 1024;
+    private static final int FORMAT = 0x4f435301, WITH_NAMES = 0x4f435302, WITH_MODS = 0x4f435303, MAX = 256 * 1024;
     private final File root;
     private final String id;
     private final File custom;
@@ -50,7 +50,7 @@ public final class StartupHistory {
             Path temp = Files.createTempFile(target.getParent(), ".startup", ".tmp");
             try {
                 try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
-                    out.writeInt(suffix.equals(".last") ? WITH_NAMES : FORMAT);
+                    out.writeInt(suffix.equals(".last") ? WITH_MODS : FORMAT);
                     writer.write(out);
                 }
                 if (Files.size(temp) <= MAX)
@@ -87,7 +87,7 @@ public final class StartupHistory {
     public static byte[] encode(StartupProgress snapshot) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
-            out.writeInt(WITH_NAMES);
+            out.writeInt(WITH_MODS);
             writeProgress(out, snapshot);
         }
         if (bytes.size() > MAX) throw new IOException("Snapshot too large");
@@ -105,7 +105,7 @@ public final class StartupHistory {
 
     private static StartupProgress readProgress(DataInputStream in) throws IOException {
         int format = in.readInt();
-        if (format != FORMAT && format != WITH_NAMES) throw new IOException();
+        if (format != FORMAT && format != WITH_NAMES && format != WITH_MODS) throw new IOException();
         Phase phase = Phase.valueOf(in.readUTF());
         int completed = in.readInt(), total = in.readInt();
         long elapsed = in.readLong(), age = in.readLong(), idle = in.readLong(), remaining = in.readLong();
@@ -150,12 +150,23 @@ public final class StartupHistory {
         out.writeInt(t.total);
         out.writeBoolean(t.mappedClassName != null);
         if (t.mappedClassName != null) out.writeUTF(t.mappedClassName);
+        out.writeInt(t.token);
+        for (String value : new String[]{t.loader, t.stage, t.modVersion, t.errorClass})
+            out.writeUTF(value == null ? "" : value);
+    }
+
+    private static String optional(DataInputStream in, int format) throws IOException {
+        if (format != WITH_MODS) return null;
+        String value = in.readUTF();
+        return value.isEmpty() ? null : value;
     }
 
     private static StartupTask readTask(DataInputStream in, int format) throws IOException {
         return new StartupTask(StartupTask.Kind.valueOf(in.readUTF()), in.readUTF(), in.readUTF(),
                 in.readLong(), in.readLong(), Phase.valueOf(in.readUTF()), in.readInt(), in.readInt(),
-                format == WITH_NAMES && in.readBoolean() ? in.readUTF() : null);
+                format != FORMAT && in.readBoolean() ? in.readUTF() : null,
+                format == WITH_MODS ? in.readInt() : 0, optional(in, format), optional(in, format),
+                optional(in, format), optional(in, format));
     }
 
     private static void writeTimes(DataOutputStream out, Map<Phase, Long> times) throws IOException {

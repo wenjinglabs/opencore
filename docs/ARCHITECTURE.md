@@ -216,7 +216,11 @@ Core maps known events to [startup progress](API.md#startup-progress) in
 the game process. Detailed counters are emitted independently of profiling.
 The optional Compose artifact owns localized text and the phase indicator.
 The optimizer observes Fabric container metadata before initializer invocation
-and reports the elapsed microseconds after a successful return. The game
+and reports elapsed microseconds after a successful return. Java FML
+construction and setup and Quilt consumer invocations use paired tokens.
+Their probes preserve exception propagation. The session aggregates overlapping
+callbacks by token and bounds the running, slowest and failed lists separately.
+The x64 observation-only mode leaves optimizer flags and caches untouched. The game
 adapter samples pack reads and sound registration and paths, then stops
 sampling on splash dismissal. The Core session keeps the visible stage
 monotone while exposing parallel tasks on a separate stream. It distinguishes
@@ -226,12 +230,12 @@ phase or alert transitions. The timer ends on PLAYING or exit. No disk IO
 runs inside the native log callback.
 
 A separate mapping worker runs independently from both startup sampling
-and the game VM. Rust validates the instance, bounds the Fabric metadata,
-checksum and JAR downloads, verifies the digest, and streams Tiny v2 class
-rows by namespace. No mapping archive joins the classpath. The derived,
-sorted index under `opencore/mappings/yarn-<mcVersion>.v1` has a SHA-256
+and the game VM. Rust validates the instance, bounds provider downloads,
+verifies the digest and reads Tiny v2 or ProGuard class rows. Forge-family
+instances use readable runtime IDs directly. No mapping archive joins the classpath.
+The sorted index under `opencore/mappings/<provider>-<mcVersion>.v1` has a SHA-256
 checksum for corruption detection and is replaced via a same-directory-tree
-rename. It is shared by instances of the same Minecraft version. AUTO
+rename. It is shared by instances with the same provider and Minecraft version. AUTO
 reuses a valid index until an explicit refresh. The Android view holds a
 byte array and an offset per class for binary search. Missing mappings
 never block launch. Host labels, runtime IDs and exact names are separate

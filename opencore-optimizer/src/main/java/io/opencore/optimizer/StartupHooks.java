@@ -50,10 +50,10 @@ public final class StartupHooks implements ClassFileTransformer, Opcodes {
         return MixinResults.hex(MixinResults.digest().digest(bytes)).equals(PINS.get(name));
     }
 
-    static void install(Instrumentation instrumentation) {
+    static void install(Instrumentation instrumentation, boolean allowCache) {
         boolean reuse = false;
         try {
-            if (Boolean.parseBoolean(System.getProperty("opencore.mixinCache", "true")) && supported()) {
+            if (allowCache && Boolean.parseBoolean(System.getProperty("opencore.mixinCache", "true")) && supported()) {
                 MixinResults cache = MixinResults.open(Path.of(System.getProperty("opencore.startup.instance")).toRealPath());
                 if (cache != null) {
                     MixinReuse.store = cache;

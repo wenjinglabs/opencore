@@ -5,7 +5,7 @@ import java.util.*;
 /** Per-launch policy. Changing a builder cannot affect an active session. */
 public final class StartupOptions {
     public static final StartupOptions DEFAULT = new Builder().build();
-    public final boolean details, estimates, checkpoints;
+    public final boolean details, estimates, checkpoints, standaloneProbes;
     public final int refreshMs, sampleMs, stallMs, recentLimit;
     public final String historyKey;
     public final Map<String, String> classNames;
@@ -13,6 +13,7 @@ public final class StartupOptions {
 
     private StartupOptions(Builder b) {
         details = b.details;
+        standaloneProbes = b.standaloneProbes;
         estimates = b.estimates;
         checkpoints = b.checkpoints;
         refreshMs = range(b.refreshMs, 40, 5000);
@@ -31,11 +32,13 @@ public final class StartupOptions {
     }
 
     public static final class Builder {
-        private boolean details = true, estimates = true, checkpoints = true;
+        private boolean details = true, estimates = true, checkpoints = true, standaloneProbes;
         private int refreshMs = 125, sampleMs = 125, stallMs = 3000, recentLimit = 16;
         private Map<String, String> classNames = Collections.emptyMap();
         private String historyKey = "";
         private ClassMappings.Mode mappings = ClassMappings.Mode.AUTO;
+        /** Attach just the startup observer when LaunchConfig.optimizer is absent. x64 only. */
+        public Builder standaloneProbes(boolean value) { standaloneProbes = value; return this; }
         public Builder details(boolean value) { details = value; return this; }
         public Builder estimates(boolean value) { estimates = value; return this; }
         public Builder checkpoints(boolean value) { checkpoints = value; return this; }

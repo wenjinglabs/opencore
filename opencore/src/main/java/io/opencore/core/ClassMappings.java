@@ -10,15 +10,17 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Verified Fabric intermediary to Yarn names. The game bytecode is never rewritten here. */
+/** Loader-aware class labels. The game bytecode is never rewritten here. */
 public final class ClassMappings {
     public enum Mode { OFF, CACHE_ONLY, AUTO, REFRESH }
+    public enum Source { UNKNOWN, YARN, QUILT, MOJANG, RUNTIME }
     public enum Status {
-        DISABLED, PENDING, UNSUPPORTED, MISSING, UNAVAILABLE, CACHED, DOWNLOADED, MEMORY_ONLY, STALE
+        DISABLED, PENDING, UNSUPPORTED, MISSING, UNAVAILABLE, CACHED, DOWNLOADED, MEMORY_ONLY, STALE, RUNTIME
     }
 
     public final Status status;
-    public final String gameVersion, mappingVersion;
+    public final String gameVersion, mappingVersion, loader;
+    public final Source source;
     private final byte[] table;
     private final int[] offsets;
 
@@ -29,8 +31,12 @@ public final class ClassMappings {
     });
     private static final Map<String, CompletableFuture<ClassMappings>> pending = new HashMap<>();
 
-    private ClassMappings(Status status, String game, String version, byte[] data, int[] starts) {
+    private ClassMappings(Status status, String game, String version, String loader, byte[] data, int[] starts) {
         this.status = status;
+        this.loader = loader;
+        source = status == Status.RUNTIME ? Source.RUNTIME :
+                "fabric".equals(loader) ? Source.YARN : "quilt".equals(loader) ? Source.QUILT :
+                "vanilla".equals(loader) ? Source.MOJANG : Source.UNKNOWN;
         gameVersion = game;
         mappingVersion = version;
         table = data;
@@ -38,15 +44,19 @@ public final class ClassMappings {
     }
 
     static ClassMappings empty(Status status) {
-        return new ClassMappings(status, "", "", new byte[0], new int[0]);
+        return new ClassMappings(status, "", "", "", new byte[0], new int[0]);
     }
 
     public int size() { return offsets.length; }
 
     /** Exact runtime ID, with dots or slashes. Returns a fully qualified name or null on a miss. */
     public String lookup(String runtimeId) {
-        if (runtimeId == null || runtimeId.length() > 384 || offsets.length == 0) return null;
+        if (runtimeId == null || runtimeId.length() > 384) return null;
         String id = runtimeId.replace('/', '.');
+        if (source == Source.RUNTIME && (id.startsWith("net.minecraft.") || id.startsWith("com.mojang."))
+                && !id.startsWith("net.minecraft.class_") && !id.startsWith("net.minecraft.unmapped.")
+                && !id.startsWith("net.minecraft.src.C_")
+                && id.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+")) return id;
         int low = 0, high = offsets.length - 1;
         while (low <= high) {
             int mid = (low + high) >>> 1;
@@ -120,8 +130,8 @@ public final class ClassMappings {
         try { status = Status.valueOf(parts[0]); }
         catch (IllegalArgumentException invalid) { return empty(Status.UNAVAILABLE); }
         if (header == data.length) return new ClassMappings(status, parts.length > 1 ? parts[1] : "",
-                "", new byte[0], new int[0]);
-        if (parts.length != 3 || data[data.length - 1] != '\n') return empty(Status.UNAVAILABLE);
+                "", parts.length == 3 ? parts[2] : parts.length == 2 ? "fabric" : "", new byte[0], new int[0]);
+        if ((parts.length != 3 && parts.length != 4) || data[data.length - 1] != '\n') return empty(Status.UNAVAILABLE);
         int count = 0, start = header + 1, separator = -1;
         for (int i = start; i < data.length; i++) {
             if (data[i] == '\t') separator = i;
@@ -133,6 +143,6 @@ public final class ClassMappings {
         int[] offsets = new int[count];
         int index = 0;
         for (int i = header; i < data.length - 1; i++) if (data[i] == '\n') offsets[index++] = i + 1;
-        return new ClassMappings(status, parts[1], parts[2], data, offsets);
+        return new ClassMappings(status, parts[1], parts[2], parts.length == 4 ? parts[3] : "fabric", data, offsets);
     }
 }

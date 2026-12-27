@@ -6,17 +6,10 @@ import java.io.File
 sealed interface ModLoader {
     val id: String
 
-    data object Fabric : ModLoader {
-        override val id: String get() = "fabric"
-    }
-
-    data object Forge : ModLoader {
-        override val id: String get() = "forge"
-    }
-
-    data object NeoForge : ModLoader {
-        override val id: String get() = "neoforge"
-    }
+    data object Fabric : ModLoader { override val id: String get() = "fabric" }
+    data object Quilt : ModLoader { override val id: String get() = "quilt" }
+    data object Forge : ModLoader { override val id: String get() = "forge" }
+    data object NeoForge : ModLoader { override val id: String get() = "neoforge" }
 }
 
 /** What to download and install: a modern Minecraft version, optionally with a mod loader. */

@@ -145,6 +145,12 @@ fn prepare(
                 .into_owned()
         });
     let mut extra_jvm_args = request.extra_jvm_args.clone();
+    if request.platform_abi.as_deref() == Some("x86_64") {
+        extra_jvm_args.push(format!(
+            "-Dopencore.startup.loader={}",
+            metadata.loader.as_deref().unwrap_or("vanilla")
+        ));
+    }
     game_mod::activate(
         &mut extra_jvm_args,
         &metadata.mc_version,

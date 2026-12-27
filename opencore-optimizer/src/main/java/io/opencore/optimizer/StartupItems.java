@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /** Reports sampled transforms, but brackets each actual mod initializer. */
 final class StartupItems {
     private StartupItems() {}
-    private static final long PERIOD = Math.max(0, Math.min(5000,
+    static final long PERIOD = Math.max(0, Math.min(5000,
             Integer.getInteger("opencore.startup.sampleMs", 125))) * 1_000_000L;
     static final boolean ENABLED = Boolean.parseBoolean(System.getProperty("opencore.startup.details", "true"));
     private static final AtomicLong next = new AtomicLong(Long.MIN_VALUE);
@@ -22,11 +22,12 @@ final class StartupItems {
     }
 
     private static final class Fabric {
-        final Method provider, metadata, id, name;
+        final Method provider, metadata, id, name, version;
         Fabric() throws ReflectiveOperationException {
             provider = Class.forName("net.fabricmc.loader.api.entrypoint.EntrypointContainer").getMethod("getProvider");
             metadata = provider.getReturnType().getMethod("getMetadata");
             id = metadata.getReturnType().getMethod("getId");
+            version = metadata.getReturnType().getMethod("getVersion");
             name = metadata.getReturnType().getMethod("getName");
         }
     }
@@ -44,7 +45,8 @@ final class StartupItems {
             String label = (String) api.name.invoke(data);
             if (label == null || label.isBlank() || label.length() > 96) label = id;
             String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(label.getBytes(StandardCharsets.UTF_8));
-            System.out.println("[oc-item] MOD " + stage + " " + completed + " " + total + " " + id + " " + encoded);
+            String version = StartupMonitor.version(api.version.invoke(data));
+            System.out.println("[oc-item] MOD " + stage + " " + completed + " " + total + " " + id + " " + encoded + " " + version);
             started.set(System.nanoTime());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // Loader metadata can be unavailable. Counts remain useful on their own.

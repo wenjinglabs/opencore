@@ -77,4 +77,25 @@ public class ClassMappingsTest {
         assertEquals(ClassMappings.Status.DISABLED, session.getClassMappings().getValue().status);
         session.finish(false);
     }
+
+    @Test public void providersRespectTheirOwnNamespacesAndLateResults() {
+        StartupSession s = session(StartupOptions.DEFAULT);
+        s.accept("[oc-item] CLASS 13 net.minecraft.client.Minecraft");
+        ClassMappings runtime = ClassMappings.decode("RUNTIME\t1.21.1\tneoforge".getBytes(StandardCharsets.US_ASCII));
+        s.loadedMappings(runtime);
+        assertEquals("neoforge", runtime.loader);
+        assertEquals(ClassMappings.Source.RUNTIME, runtime.source);
+        assertNull(runtime.lookup("net.minecraft.class_310"));
+        assertNull(runtime.lookup("other.mod.Class"));
+        assertEquals("net.minecraft.client.Minecraft", s.snapshot().task.mappedClassName);
+        ClassMappings quilt = ClassMappings.decode(("CACHED\t1.20.1\t1.20.1+build.23\tquilt\n" +
+                "net.minecraft.unmapped.C_ayfeobid\tnet.minecraft.client.MinecraftClient\n").getBytes(StandardCharsets.US_ASCII));
+        assertEquals(ClassMappings.Source.QUILT, quilt.source);
+        assertEquals("MinecraftClient", quilt.displayName("net/minecraft/unmapped/C_ayfeobid"));
+        ClassMappings vanilla = ClassMappings.decode(("CACHED\t1.20.1\tmojang-abc\tvanilla\n" +
+                "enn\tnet.minecraft.client.Minecraft\n").getBytes(StandardCharsets.US_ASCII));
+        assertEquals(ClassMappings.Source.MOJANG, vanilla.source);
+        assertEquals("Minecraft", vanilla.displayName("enn"));
+        assertEquals(ClassMappings.Source.YARN, sample().source);
+    }
 }

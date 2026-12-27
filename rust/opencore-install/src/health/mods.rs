@@ -241,8 +241,11 @@ pub(super) fn inspect(
             || archive
                 .index_for_name("META-INF/neoforge.mods.toml")
                 .is_some();
-        if (fabric && forge && !has_fabric)
-            || (!fabric && has_fabric && !forge)
+        let quilt = graph.loader.as_deref() == Some("quilt");
+        let has_quilt = archive.index_for_name("quilt.mod.json").is_some();
+        if ((fabric || quilt) && forge && !has_fabric && !(quilt && has_quilt))
+            || (!fabric && !quilt && has_fabric && !forge)
+            || (!quilt && has_quilt && !has_fabric && !forge)
             || (instance.loader.is_none() && forge)
         {
             issues.push(Issue::warning(

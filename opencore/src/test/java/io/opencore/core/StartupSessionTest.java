@@ -142,4 +142,100 @@ public class StartupSessionTest {
         assertNull(StartupHistory.decode(new byte[262145]));
         s.finish(false);
     }
+
+    @Test public void parallelEntriesUseCompletionOrderAndKeepTheOldestActive() throws Exception {
+        StartupSession s = session(StartupOptions.DEFAULT);
+        s.accept("[oc-item] AGENT neoforge");
+        s.accept("[oc-item] BEGIN 7 neoforge construct alpha QWxwaGE 1.2.3");
+        s.accept("[oc-item] BEGIN 9 neoforge construct beta QmV0YQ 2.0+mc1.21.1");
+        s.accept("[oc-item] BEGIN 9 neoforge construct ignored QmV0YQ -");
+        StartupDiagnostics both = s.getDiagnostics().getValue();
+        assertEquals("neoforge", both.agentLoader);
+        assertEquals(2, both.activeMods.size());
+        assertEquals("alpha", s.snapshot().task.id);
+        assertEquals(0, s.snapshot().completed);
+        assertEquals(0, s.snapshot().total);
+        s.accept("[oc-item] END 9 580 java.lang.IllegalArgumentException");
+        s.accept("[oc-item] END 9 1000 -");
+        s.accept("[oc-item] END 7 200 /tmp/foo");
+        assertEquals(1, s.snapshot().completed);
+        assertEquals("alpha", s.snapshot().task.id);
+        s.accept("Backend library: LWJGL");
+        assertEquals("alpha", s.snapshot().task.id);
+        s.accept("[oc-item] END 7 1200 -");
+        StartupDiagnostics d = s.getDiagnostics().getValue();
+        assertEquals(2, both.activeMods.size());
+        assertTrue(d.activeMods.isEmpty());
+        assertEquals(2, d.completedCount);
+        assertEquals(1, d.failedCount);
+        assertEquals("beta", d.failedMods.get(0).id);
+        assertEquals("alpha", d.slowestMods.get(0).id);
+        assertEquals(1200, d.slowestMods.get(0).durationUs);
+        assertEquals(GRAPHICS, s.snapshot().phase);
+        StartupProgress restored = StartupHistory.decode(StartupHistory.encode(s.snapshot()));
+        assertEquals("construct", restored.task.stage);
+        assertEquals(7, restored.task.token);
+        assertEquals("neoforge", restored.task.loader);
+        assertEquals("2.0+mc1.21.1", restored.recent.get(0).modVersion);
+        assertEquals("java.lang.IllegalArgumentException", restored.recent.get(0).errorClass);
+    }
+
+    @Test public void fmlPhasesCountObservedEntriesAndKeepStageKeys() {
+        StartupSession s = session(StartupOptions.DEFAULT);
+        s.accept("[oc-item] AGENT forge");
+        s.accept("[oc-item] BEGIN 1 neoforge construct other RGVtbw 1.0");
+        assertTrue(s.getDiagnostics().getValue().activeMods.isEmpty());
+        s.accept("[oc-item] BEGIN 1 forge common_setup demo RGVtbw 1.0");
+        s.accept("[oc-item] END 1 450 -");
+        assertEquals(1, s.snapshot().completed);
+        s.accept("[oc-item] BEGIN 2 forge client_setup demo RGVtbw 1.0");
+        assertEquals(0, s.snapshot().completed);
+        assertEquals(CLIENT_MODS, s.snapshot().phase);
+        assertEquals("client_setup", s.snapshot().task.stage);
+        s.finish(true);
+        assertTrue(s.getDiagnostics().getValue().activeMods.isEmpty());
+        assertEquals(0, s.getDiagnostics().getValue().failedCount);
+    }
+
+    @Test public void boundedReportsAndOptOut() {
+        StartupSession s = session(new StartupOptions.Builder().recentLimit(0).build());
+        for (int i = 1; i <= 50; i++) {
+            s.accept("[oc-item] BEGIN " + i + " forge construct demo RGVtbw -");
+            s.accept("[oc-item] END " + i + " " + i + " java.lang.RuntimeException");
+        }
+        StartupDiagnostics d = s.getDiagnostics().getValue();
+        assertEquals(50, d.failedCount);
+        assertEquals(32, d.failedMods.size());
+        assertEquals(32, d.slowestMods.size());
+        assertEquals(50, d.slowestMods.get(0).durationUs);
+        assertEquals(19, d.slowestMods.get(31).durationUs);
+        assertEquals(50, s.snapshot().completed);
+        assertTrue(s.snapshot().recent.isEmpty());
+        s = session(new StartupOptions.Builder().details(false).build());
+        s.accept("[oc-item] AGENT forge");
+        s.accept("[oc-item] BEGIN 1 forge construct demo RGVtbw 1.0");
+        assertNull(s.getDiagnostics().getValue().agentLoader);
+        assertTrue(s.getDiagnostics().getValue().activeMods.isEmpty());
+    }
+
+    @Test public void quiltAndFabricKeepVersionAndResourceSamples() {
+        StartupSession s = session(StartupOptions.DEFAULT);
+        s.accept("[oc-item] BEGIN 1 quilt client_init demo RGVtbw 0.30.2");
+        assertEquals(CLIENT_MODS, s.snapshot().phase);
+        s.accept("[oc-item] END 1 100 -");
+        s.accept("[oc-item] MODEL demo:models/item/test.json");
+        assertEquals(StartupTask.Kind.MODEL, s.snapshot().task.kind);
+        s.accept("[oc-item] IMAGE demo:textures/item/test.png");
+        s.accept("[oc-item] RESOURCE demo:../private");
+        assertEquals(StartupTask.Kind.IMAGE, s.snapshot().task.kind);
+        assertTrue(s.getDiagnostics().getValue().observed.contains(StartupTask.Kind.MODEL));
+        s = session(StartupOptions.DEFAULT);
+        s.accept(ENTRY + " 10.0.0-beta.1");
+        s.accept("[oc-item] DONE client 27 1354");
+        assertEquals("10.0.0-beta.1", s.snapshot().task.modVersion);
+        assertEquals("fabric", s.snapshot().task.loader);
+        assertEquals(1, s.getDiagnostics().getValue().completedCount);
+        s.accept("[oc-item] UNAVAILABLE RESOURCE");
+        assertTrue(s.getDiagnostics().getValue().unavailable.contains(StartupTask.Kind.RESOURCE));
+    }
 }

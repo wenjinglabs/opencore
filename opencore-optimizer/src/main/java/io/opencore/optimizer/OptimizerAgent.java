@@ -22,6 +22,10 @@ public final class OptimizerAgent {
     }
 
     public static void premain(String args, Instrumentation instrumentation) {
+        if ("observe".equals(args)) {
+            installProbes(instrumentation, false);
+            return;
+        }
         OptimizerConfig config = OptimizerConfig.parse(args);
         String summary = apply(config);
         try {
@@ -34,13 +38,19 @@ public final class OptimizerAgent {
         } catch (Exception | LinkageError ignored) {
             System.err.println("[opencore-startup] profiler unavailable");
         }
-        try {
-            if (System.getProperty("opencore.startup.instance") != null) StartupHooks.install(instrumentation);
-        } catch (Exception | LinkageError ignored) {
-            System.err.println("[oc-mixin] disabled");
-        }
+        if (System.getProperty("opencore.startup.instance") != null) installProbes(instrumentation, true);
         if (config.verbose) {
             System.err.println("[opencore-optimizer] " + summary);
+        }
+    }
+
+    private static void installProbes(Instrumentation instrumentation, boolean allowCache) {
+        try {
+            String loader = System.getProperty("opencore.startup.loader", "fabric");
+            if (StartupItems.ENABLED) StartupMonitor.install(instrumentation, loader);
+            if ("fabric".equals(loader)) StartupHooks.install(instrumentation, allowCache);
+        } catch (Exception | LinkageError ignored) {
+            System.err.println("[opencore-startup] probes unavailable");
         }
     }
 

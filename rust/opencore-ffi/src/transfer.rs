@@ -104,7 +104,7 @@ pub extern "system" fn Java_io_opencore_core_Native_nativeDownloadFile<'local>(
     }
 }
 
-/// Optional Yarn lookup. Missing mappings must never fail the game launch.
+/// Optional startup class lookup. Missing mappings must never fail the game launch.
 #[no_mangle]
 pub extern "system" fn Java_io_opencore_core_Native_nativeClassMappings<'local>(
     mut env: JNIEnv<'local>,

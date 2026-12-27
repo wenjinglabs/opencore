@@ -1,6 +1,7 @@
 //! Minecraft, loader and modpack installation orchestration.
 
 pub mod health;
+mod quilt;
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
@@ -322,9 +323,60 @@ pub fn build_fabric_install_plan(
     target: &PlatformTarget,
     asset_base_url: &str,
 ) -> Result<InstanceInstallPlan, OrchestratorError> {
-    let mut plan =
-        build_mojang_install_plan(version_json, asset_index_json, target, asset_base_url)?;
+    let plan = build_mojang_install_plan(version_json, asset_index_json, target, asset_base_url)?;
     let profile = fabric_profile_from_meta(mc_version, loader_version, fabric_meta_json)?;
+    let loader_version = profile
+        .id
+        .trim_start_matches("fabric-loader-")
+        .trim_end_matches(&format!("-{mc_version}"))
+        .to_string();
+    merge_knot(plan, profile, "fabric", loader_version, target)
+}
+
+async fn knot_plan(
+    request: &RemoteInstallRequest,
+    downloader: &Downloader,
+    loader: &str,
+    version_json: &str,
+    asset_index_json: &str,
+    target: &PlatformTarget,
+) -> Result<InstanceInstallPlan, OrchestratorError> {
+    let game = &request.mc_version;
+    if loader == "quilt" {
+        let (version, profile) =
+            quilt::profile(downloader, game, request.loader_version.as_deref(), target).await?;
+        let base = build_mojang_install_plan(
+            version_json,
+            asset_index_json,
+            target,
+            &request.asset_base_url,
+        )?;
+        return merge_knot(base, profile, loader, version, target);
+    }
+    let meta_url = request.fabric_meta_url.replace("{mc_version}", game);
+    let meta = downloader.fetch_text(&meta_url).await?;
+    let resolved = match &request.loader_version {
+        Some(version) => version.clone(),
+        None => pick_fabric_loader_version(&meta, true)?.version,
+    };
+    build_fabric_install_plan(
+        game,
+        Some(&resolved),
+        &meta,
+        version_json,
+        asset_index_json,
+        target,
+        &request.asset_base_url,
+    )
+}
+
+fn merge_knot(
+    mut plan: InstanceInstallPlan,
+    profile: opencore_loaders::LoaderProfile,
+    loader: &str,
+    loader_version: String,
+    target: &PlatformTarget,
+) -> Result<InstanceInstallPlan, OrchestratorError> {
     let mut extra = Vec::new();
     for file in profile.resolve_libraries(target, "https://maven.fabricmc.net/")? {
         extra.push(PlannedFile {
@@ -339,15 +391,8 @@ pub fn build_fabric_install_plan(
     plan.launch_profile.main_class = profile.main_class;
     plan.launch_profile.jvm_args.extend(profile.jvm_args);
     plan.launch_profile.game_args.extend(profile.game_args);
-    let loader_version = profile
-        .id
-        .trim_start_matches("fabric-loader-")
-        .split('-')
-        .next()
-        .unwrap_or_default()
-        .to_string();
     plan.id = profile.id;
-    plan.loader = Some("fabric".to_string());
+    plan.loader = Some(loader.to_string());
     plan.loader_version = Some(loader_version);
     Ok(plan)
 }
@@ -699,11 +744,7 @@ async fn apply_mrpack_contents(
 }
 
 fn mrpack_instance_metadata(index: &MrpackIndex) -> InstanceMetadata {
-    let (loader, loader_version) = match &index.loader {
-        opencore_mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
-        opencore_mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
-        opencore_mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
-    };
+    let (loader, loader_version) = (index.loader.kind(), index.loader.version().to_string());
     InstanceMetadata {
         id: index.version_id.clone(),
         name: index.name.clone(),
@@ -1028,24 +1069,16 @@ async fn resolve_and_install_prepare_with_instance_id(
                 pending_processors: Vec::new(),
             })
         }
-        "fabric" => {
-            let meta_url = request
-                .fabric_meta_url
-                .replace("{mc_version}", &request.mc_version);
-            let meta_json = downloader.fetch_text(&meta_url).await?;
-            let resolved = match &request.loader_version {
-                Some(version) => Some(version.clone()),
-                None => Some(pick_fabric_loader_version(&meta_json, true)?.version),
-            };
-            let mut plan = build_fabric_install_plan(
-                &request.mc_version,
-                resolved.as_deref(),
-                &meta_json,
+        "fabric" | "quilt" => {
+            let mut plan = knot_plan(
+                request,
+                downloader,
+                &loader,
                 &version_json,
                 &asset_index_json,
                 &target,
-                &request.asset_base_url,
-            )?;
+            )
+            .await?;
             if let Some(id) = instance_id {
                 plan.id = id.to_string();
             }
@@ -1176,11 +1209,7 @@ pub async fn resolve_and_install_mrpack_prepare_with_options(
         forge_installer_url: None,
         java_binary: None,
     });
-    let (loader, loader_version) = match &index.loader {
-        opencore_mrpack::MrpackLoader::Fabric { version } => ("fabric", version.clone()),
-        opencore_mrpack::MrpackLoader::Forge { version } => ("forge", version.clone()),
-        opencore_mrpack::MrpackLoader::NeoForge { version } => ("neoforge", version.clone()),
-    };
+    let (loader, loader_version) = (index.loader.kind(), index.loader.version().to_string());
     request.root = root.to_string_lossy().into_owned();
     request.mc_version = index.mc_version.clone();
     request.loader = Some(loader.to_string());
@@ -1199,7 +1228,7 @@ pub async fn resolve_and_install_mrpack_prepare_with_options(
     Ok(prepared)
 }
 
-/// Resolves remote manifests and installs a vanilla, Fabric, Forge or NeoForge instance.
+/// Resolves remote manifests and installs a vanilla, Fabric, Quilt, Forge or NeoForge instance.
 pub async fn resolve_and_install(
     request: &RemoteInstallRequest,
     downloader: &Downloader,
@@ -1254,24 +1283,16 @@ pub async fn resolve_and_install_with_runner(
             )?;
             execute_install_plan(&plan, Path::new(&request.root), downloader).await
         }
-        "fabric" => {
-            let meta_url = request
-                .fabric_meta_url
-                .replace("{mc_version}", &request.mc_version);
-            let meta_json = downloader.fetch_text(&meta_url).await?;
-            let resolved = match &request.loader_version {
-                Some(version) => Some(version.clone()),
-                None => Some(pick_fabric_loader_version(&meta_json, true)?.version),
-            };
-            let plan = build_fabric_install_plan(
-                &request.mc_version,
-                resolved.as_deref(),
-                &meta_json,
+        "fabric" | "quilt" => {
+            let plan = knot_plan(
+                request,
+                downloader,
+                &loader,
                 &version_json,
                 &asset_index_json,
                 &target,
-                &request.asset_base_url,
-            )?;
+            )
+            .await?;
             execute_install_plan(&plan, Path::new(&request.root), downloader).await
         }
         "forge" | "neoforge" => {

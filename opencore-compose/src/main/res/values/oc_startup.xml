@@ -29,4 +29,8 @@
     <string name="oc_collapse">Hide details</string>
     <string name="oc_expand">Show details</string>
     <string name="oc_ms">%1$.2f ms</string>
+    <string name="oc_mod_failed">Initialization failed</string>
+    <string name="oc_image">Image</string>
+    <string name="oc_model">Model</string>
+    <string name="oc_resource">Resource</string>
 </resources>

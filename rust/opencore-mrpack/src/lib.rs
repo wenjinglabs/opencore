@@ -67,6 +67,7 @@ struct RawMrpackEnv {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MrpackLoader {
+    Quilt { version: String },
     Fabric { version: String },
     Forge { version: String },
     NeoForge { version: String },
@@ -75,6 +76,7 @@ pub enum MrpackLoader {
 impl MrpackLoader {
     pub fn kind(&self) -> &'static str {
         match self {
+            Self::Quilt { .. } => "quilt",
             Self::Fabric { .. } => "fabric",
             Self::Forge { .. } => "forge",
             Self::NeoForge { .. } => "neoforge",
@@ -83,9 +85,10 @@ impl MrpackLoader {
 
     pub fn version(&self) -> &str {
         match self {
-            Self::Fabric { version } | Self::Forge { version } | Self::NeoForge { version } => {
-                version
-            }
+            Self::Quilt { version }
+            | Self::Fabric { version }
+            | Self::Forge { version }
+            | Self::NeoForge { version } => version,
         }
     }
 }
@@ -160,10 +163,10 @@ impl MrpackIndex {
             MrpackLoader::Forge {
                 version: version.clone(),
             }
-        } else if raw.dependencies.contains_key("quilt-loader") {
-            return Err(MrpackError::Unsupported(
-                "quilt-loader is not supported".to_string(),
-            ));
+        } else if let Some(version) = raw.dependencies.get("quilt-loader") {
+            MrpackLoader::Quilt {
+                version: version.clone(),
+            }
         } else {
             return Err(MrpackError::Unsupported(
                 "missing supported mod loader dependency".to_string(),
@@ -603,11 +606,18 @@ mod tests {
     }
 
     #[test]
+    fn parses_quilt_dependency() {
+        let pack = MrpackIndex::parse(&INDEX.replace("fabric-loader", "quilt-loader")).unwrap();
+        assert_eq!(pack.loader.kind(), "quilt");
+        assert_eq!(pack.loader.version(), "0.16.10");
+    }
+
+    #[test]
     fn rejects_invalid_mrpack_documents() {
         let cases = [
             INDEX.replace("\"formatVersion\": 1", "\"formatVersion\": 2"),
             INDEX.replace("\"minecraft\": \"1.20.1\"", "\"minecraft\": \"1.19.4\""),
-            INDEX.replace("\"fabric-loader\": \"0.16.10\"", "\"quilt-loader\": \"0.26.0\""),
+            INDEX.replace("\"fabric-loader\": \"0.16.10\"", "\"unknown-loader\": \"0.26.0\""),
             INDEX.replace("mods/example.jar", "../evil.jar"),
             INDEX.replace(
                 "\"hashes\": {\"sha1\": \"1111111111111111111111111111111111111111\", \"sha512\": \"aaaa\"}",

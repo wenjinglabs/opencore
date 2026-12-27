@@ -29,4 +29,8 @@
     <string name="oc_collapse">收起详情</string>
     <string name="oc_expand">展开详情</string>
     <string name="oc_ms">%1$.2f 毫秒</string>
+    <string name="oc_mod_failed">初始化失败</string>
+    <string name="oc_image">纹理</string>
+    <string name="oc_model">模型</string>
+    <string name="oc_resource">资源</string>
 </resources>

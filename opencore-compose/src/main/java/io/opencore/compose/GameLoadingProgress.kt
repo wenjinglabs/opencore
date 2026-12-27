@@ -70,7 +70,14 @@ private fun phaseLabel(phase: Phase) = stringResource(when (phase) {
 @Composable
 private fun taskLabel(task: StartupTask) = stringResource(when (task.kind) {
     StartupTask.Kind.CLASS -> R.string.oc_class
-    StartupTask.Kind.MOD -> if (task.isActive) R.string.oc_active else R.string.oc_done
+    StartupTask.Kind.MOD -> when {
+        task.errorClass != null -> R.string.oc_mod_failed
+        task.isActive -> R.string.oc_active
+        else -> R.string.oc_done
+    }
+    StartupTask.Kind.IMAGE -> R.string.oc_image
+    StartupTask.Kind.MODEL -> R.string.oc_model
+    StartupTask.Kind.RESOURCE -> R.string.oc_resource
     StartupTask.Kind.PACK -> R.string.oc_pack
     StartupTask.Kind.SOUND_EVENT -> R.string.oc_sound_event
     StartupTask.Kind.SOUND -> R.string.oc_sound
@@ -151,7 +158,9 @@ fun StartupPanel(
                         stringResource(R.string.oc_ms, item.durationUs / 1000f)
                     val detail = item.mappedClassName?.takeIf { it != item.id }
                         ?.let { "$it  ·  ${item.id}" } ?: item.id
-                    BasicText(taskLabel(item) + "  " + detail + duration, clickable, style = small)
+                    val version = item.modVersion?.let { "  ·  $it" }.orEmpty()
+                    val error = item.errorClass?.let { "  ·  $it" }.orEmpty()
+                    BasicText(taskLabel(item) + "  " + detail + version + duration + error, clickable, style = small)
                 }
                 if (showTime) for ((phase, ms) in progress.phaseTimesMs) {
                     BasicText(title(phase) + "  ·  " + stringResource(R.string.oc_ms, ms.toFloat()), style = small)

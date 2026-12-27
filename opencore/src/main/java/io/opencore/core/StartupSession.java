@@ -17,6 +17,10 @@ public final class StartupSession {
     private final String instanceId;
     private final MutableStateFlow<ClassMappings> mappings;
     private final StateFlow<ClassMappings> classMappings;
+    private final StartupDiagnostics.Tracker tracker = new StartupDiagnostics.Tracker();
+    private final MutableStateFlow<StartupDiagnostics> diagnostics = StateFlowKt.MutableStateFlow(tracker.snapshot());
+    private final StateFlow<StartupDiagnostics> diagnosticFlow = FlowKt.asStateFlow(diagnostics);
+    private final EnumMap<Phase, Integer> finishedEntries = new EnumMap<>(Phase.class);
     private final LongSupplier time;
     private final long start;
     private final ScheduledExecutorService worker;
@@ -65,6 +69,7 @@ public final class StartupSession {
         });
     }
 
+    public StateFlow<StartupDiagnostics> getDiagnostics() { return diagnosticFlow; }
     public StateFlow<ClassMappings> getClassMappings() { return classMappings; }
     public StateFlow<StartupProgress> getProgress() { return progress; }
     public SharedFlow<StartupProgress> getEvents() { return events; }
@@ -162,7 +167,7 @@ public final class StartupSession {
 
     synchronized void loadedMappings(ClassMappings result) {
         mappings.setValue(result);
-        if (result.size() == 0 || stopped || ended) return;
+        if (stopped || ended || result.size() == 0 && result.status != ClassMappings.Status.RUNTIME) return;
         // A cache miss can finish after the first probes. Relabel the current window
         // without synthesizing task events or resetting the inactivity clock.
         if (task != null) task = named(task);
@@ -186,6 +191,7 @@ public final class StartupSession {
 
     private StartupTask observe(StartupTask value) {
         value = named(value);
+        if (tracker.record(value)) diagnostics.setValue(tracker.snapshot());
         observations.tryEmit(value);
         return value;
     }
@@ -197,6 +203,31 @@ public final class StartupSession {
         recent.addLast(value);
     }
 
+    private void clearActive() {
+        if (!tracker.active.isEmpty()) {
+            tracker.active.clear();
+            diagnostics.setValue(tracker.snapshot());
+        }
+    }
+
+    private void parallel(StartupTask item, long now) {
+        if (tracker.loader != null && !tracker.loader.equals(item.loader)) return;
+        if (item.isActive()) {
+            if (tracker.active.size() >= 128 || tracker.active.containsKey(item.token)) return;
+        } else {
+            recent.remove(tracker.active.get(item.token));
+            finishedEntries.merge(item.phase, 1, Integer::sum);
+        }
+        boolean force = false;
+        if (item.phase.ordinal() >= current.phase.ordinal()) {
+            force = update(new StartupProgress(item.phase, finishedEntries.getOrDefault(item.phase, 0), 0), now);
+        }
+        remember(observe(item));
+        if (!tracker.active.isEmpty()) task = tracker.active.values().iterator().next();
+        lastActivity = now;
+        publish(now, force || item.errorClass != null, true);
+    }
+
     synchronized void accept(String line) {
         if (ended || stopped || line.length() > 4096) return;
         long now = now();
@@ -206,16 +237,31 @@ public final class StartupSession {
         if (options.details && current.phase.ordinal() < Phase.READY.ordinal()) {
             int marker = line.indexOf("[oc-item] ");
             String payload = marker < 0 ? null : line.substring(marker + 10);
+            if (payload != null && tracker.signal(payload)) {
+                diagnostics.setValue(tracker.snapshot());
+                return;
+            }
+            if (payload != null && payload.startsWith("END ")) {
+                Matcher end = StartupTask.END.matcher(payload);
+                if (end.matches()) {
+                    StartupTask active = tracker.active.get(Integer.parseInt(end.group(1)));
+                    if (active != null) parallel(active.completed(Long.parseLong(end.group(2)), end.group(3)), now);
+                }
+                return;
+            }
             Matcher done = payload == null ? null : StartupTask.DONE.matcher(payload);
-            if (done != null && done.matches() && task != null && task.isActive()
+            if (done != null && done.matches() && task != null && task.token == 0 && task.isActive()
                     && task.phase == StartupTask.phase(done.group(1)) && task.index == Integer.parseInt(done.group(2))) {
                 if (recent.peekLast() == task) recent.removeLast();
-                remember(observe(new StartupTask(task.kind, task.id, task.displayName, task.startedMs,
-                        Long.parseLong(done.group(3)), task.phase, task.index, task.total)));
+                remember(observe(task.completed(Long.parseLong(done.group(3)), null)));
                 update(new StartupProgress(task.phase, task.index, task.total), now);
                 changed = true;
             } else {
                 StartupTask item = StartupTask.parse(payload, line, current.phase, now);
+                if (item != null && item.token > 0) {
+                    parallel(item, now);
+                    return;
+                }
                 if (item != null) item = observe(item);
                 if (item != null && item.phase.ordinal() >= current.phase.ordinal()
                         && (item.isActive() || task == null || !task.isActive())) {
@@ -230,6 +276,9 @@ public final class StartupSession {
                 }
             }
         }
+        if (current.phase.ordinal() >= Phase.READY.ordinal()) clearActive();
+        else if (changed && !tracker.active.isEmpty() && (task == null || !task.isActive()))
+            task = tracker.active.values().iterator().next();
         if (changed) publish(now, force, true);
         if (current.phase == Phase.PLAYING) stopWorker();
     }
@@ -243,6 +292,7 @@ public final class StartupSession {
     synchronized void finish(boolean failed) {
         if (ended) return;
         ended = true;
+        clearActive();
         long now = now();
         update(new StartupProgress(failed ? Phase.FAILED : Phase.STOPPED), now);
         publish(now, true, true);

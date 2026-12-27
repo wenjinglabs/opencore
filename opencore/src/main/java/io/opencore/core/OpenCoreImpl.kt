@@ -115,6 +115,7 @@ private class InstallerImpl(private val context: Context, private val packs: Run
             if (parts.size < 6) return@mapNotNull null
             val loader = when (parts[3]) {
                 "fabric" -> ModLoader.Fabric
+                "quilt" -> ModLoader.Quilt
                 "forge" -> ModLoader.Forge
                 "neoforge" -> ModLoader.NeoForge
                 else -> null
@@ -323,13 +324,14 @@ private class LaunchHandleImpl(
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
             val platformAbi = Native.nativeAbi()
             val host = config.jvmArgs
-            val optimizer = config.optimizer?.takeUnless {
-                host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }
-            }
+            val hasAgent = host.any { it.startsWith("-javaagent:") && it.contains("opencore-optimizer") }
+            val optimizer = config.optimizer?.takeUnless { hasAgent }
             val balanced = optimizer?.profile == OptimizerProfile.BALANCED && platformAbi == "x86_64"
             val extraJvmArgs = (optimizer?.let {
                 Optimizer.merge(Optimizer.jvmArgs(context, it), host, deferRatios = balanced)
             } ?: host).toMutableList()
+            if (platformAbi == "x86_64" && options.details && options.standaloneProbes && optimizer == null && !hasAgent)
+                extraJvmArgs += "-javaagent:${Optimizer.ensureAgent(context).absolutePath}=observe"
             extraJvmArgs += "-Dopencore.startup.details=${options.details}"
             extraJvmArgs += "-Dopencore.startup.sampleMs=${options.sampleMs}"
             if (platformAbi == "x86_64" && optimizer != null && config.gameDirectory == null)
