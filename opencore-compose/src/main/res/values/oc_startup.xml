@@ -1,0 +1,17 @@
+<resources>
+    <string name="oc_checking">Checking game files</string>
+    <string name="oc_remapping">Remapping game files</string>
+    <string name="oc_jvm">Starting Java</string>
+    <string name="oc_discovery">Finding mods</string>
+    <string name="oc_mixins">Processing game classes</string>
+    <string name="oc_common">Running common mod entrypoints</string>
+    <string name="oc_client">Running client mod entrypoints</string>
+    <string name="oc_graphics">Starting graphics</string>
+    <string name="oc_resources">Loading resources</string>
+    <string name="oc_audio">Starting audio</string>
+    <string name="oc_textures">Loading textures</string>
+    <string name="oc_entering">Entering world</string>
+    <string name="oc_playing">World ready</string>
+    <string name="oc_stopped">Game stopped</string>
+    <string name="oc_failed">Launch failed</string>
+</resources>

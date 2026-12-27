@@ -1,0 +1,17 @@
+<resources>
+    <string name="oc_checking">正在检查游戏文件</string>
+    <string name="oc_remapping">正在重映射游戏文件</string>
+    <string name="oc_jvm">正在启动 Java</string>
+    <string name="oc_discovery">正在查找模组</string>
+    <string name="oc_mixins">正在处理游戏类</string>
+    <string name="oc_common">正在初始化模组入口</string>
+    <string name="oc_client">正在初始化客户端模组入口</string>
+    <string name="oc_graphics">正在启动图形引擎</string>
+    <string name="oc_resources">正在加载资源</string>
+    <string name="oc_audio">正在启动音频引擎</string>
+    <string name="oc_textures">正在加载纹理</string>
+    <string name="oc_entering">正在进入世界</string>
+    <string name="oc_playing">已进入世界</string>
+    <string name="oc_stopped">游戏已停止</string>
+    <string name="oc_failed">启动失败</string>
+</resources>

@@ -418,7 +418,8 @@ val previous = GameHealth.diagnoseLast(context, versionId)
   on IO for the instance with the newest `.minecraft/logs/latest.log`. Ties
   use list order. A host can also invoke it when the selected instance changes.
   Keep the action button available while it runs. Check and repair still run
-  during launch. Warm-up never downloads, repairs or starts a JVM.
+  during launch. Warm-up stays offline. For the pinned Fabric build it can
+  run a disposable tool JVM, as described under [Startup progress](#startup-progress).
   This is best effort and uses the default game directory. A custom directory
   still gets a fresh mod scan. Read-only health checks do not write the index.
 - `suspend GameHealth.check(context: Context, versionId: String,
@@ -557,7 +558,8 @@ verified repair of their base files.
     "-XX:-BytecodeVerificationRemote")`. It skips remote bytecode verification
     of classpath jars and measurably shortens Fabric/Minecraft class-loading
     startup; unknown flags are ignored by `JNI_CreateJavaVM` on newer JREs.
-- `LaunchHandle`: `state: StateFlow<LaunchState>`, `logs: SharedFlow<String>`,
+- `LaunchHandle`: `state: StateFlow<LaunchState>`, `startup: StateFlow<StartupProgress>`,
+  `logs: SharedFlow<String>`,
   `attachSurface(surface?)`, `requestExit()`, `kill()`. The game JVM is embedded
   in the hosting process; `requestExit()`/`kill()` end that process, so hosts
   that must survive the game should run its activity in a dedicated Android
@@ -607,6 +609,51 @@ Optional `:opencore-controls` artifact (hosts can use it independently of
   deprecated forwarding alias in `:opencore-compose` for 1.x; new code should
   import `io.opencore.controls.GameControlsOverlay` and depend on
   `io.opencore:opencore-controls`.
+
+## Startup progress
+
+Use the existing handle in a screen with the optional `:opencore-compose`
+artifact. Keep the render surface attached behind the overlay. Start the game
+once in the host lifecycle, outside composition.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import io.opencore.compose.GameLoadingProgress
+import io.opencore.core.LaunchHandle
+import io.opencore.core.StartupProgress
+
+@Composable
+fun LoadingOverlay(handle: LaunchHandle?) {
+    if (handle == null) GameLoadingProgress(StartupProgress(StartupProgress.Phase.CHECKING))
+    else GameLoadingProgress(handle)
+}
+```
+
+Show the overlay while preparing and launching. Dismiss it when the host
+reveals its game surface. `GameRunning` indicates backend readiness, which
+can precede the title screen. Never wait for `PLAYING` to reveal the menu.
+For a separate UI process relay the phase name, completed and total through
+host IPC and pass the reconstructed value to `GameLoadingProgress(progress)`.
+The flow is local to the process that owns the handle.
+
+Other UI frameworks can observe `handle.startup` directly. The latest
+snapshot has fields `phase`, `completed` and `total`. A zero total indicates
+unknown work. Only calculate a fraction inside a stage with a positive total.
+Common and client counts refer to Fabric entrypoints, which can differ from
+both the number of installed JARs and the loader's mod count. Class counts
+are samples every 1,000 transforms. These events can skip steps and must
+never control lifecycle or input. The game adapter reports world entry.
+Use `handle.state` for exits and errors.
+
+On x86_64, installation before `Completed` and `GameHealth.prewarm` can
+prepare the default directory's Minecraft 1.21.8 client using Fabric Loader
+0.16.14 and an installed Java 21 runtime. Unsupported or missing files fall
+back to Fabric at launch. Enable the bundled optimizer with the default
+instance directory for detailed entrypoint counts and Mixin reuse. Mixin
+reuse requires the pinned 0.15.5+mixin.0.8.7 build. Add
+`-Dopencore.mixinCache=false` to `LaunchConfig.jvmArgs` to disable reuse.
+Profiling is independent. Other environments receive best-effort phase
+changes from recognized log messages.
 
 ## Startup profiler
 

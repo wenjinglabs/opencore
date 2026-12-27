@@ -3,20 +3,17 @@ package io.opencore.core
 import android.content.Context
 import android.os.Build
 import android.view.Surface
-import java.io.File
-import java.io.IOException
+import java.io.*
 import java.nio.file.*
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.*
 import org.json.JSONObject
 
 internal class OpenCoreImpl(
-    private val context: Context,
-    config: OpenCoreConfig,
+    private val context: Context, config: OpenCoreConfig,
 ) : OpenCore {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val eventBus = MutableSharedFlow<CoreEvent>(extraBufferCapacity = 32)
@@ -36,7 +33,6 @@ internal class OpenCoreImpl(
 
 private class AuthImpl(private val config: OpenCoreConfig) : Auth {
     private var saved: List<Account> = emptyList()
-
     override fun offline(name: String): Account.Offline = Account.offline(name)
 
     override suspend fun microsoft(context: Context): Account.Microsoft {
@@ -48,9 +44,7 @@ private class AuthImpl(private val config: OpenCoreConfig) : Auth {
         if (account.expiresAtEpochMs > System.currentTimeMillis()) return account
         throw UnsupportedOperationException("Microsoft token refresh is deferred (ADR-11)")
     }
-
     override fun listSaved(): List<Account> = saved
-
     override suspend fun save(account: Account) { saved = saved.filterNot { it.id == account.id } + account }
     override suspend fun remove(account: Account) { saved = saved.filterNot { it.id == account.id } }
 }
@@ -66,9 +60,7 @@ private class InstallerImpl(private val context: Context, private val packs: Run
             "loaderVersion" to request.loaderVersion,
         )).toString(), null,
     )
-
     override fun installModpack(mrpack: File): Flow<InstallEvent> = prepare("", mrpack)
-
     override fun installModpack(mrpack: File, instanceId: String): Flow<InstallEvent> {
         require(instanceId.isNotBlank())
         return prepare(instanceId, mrpack)
@@ -109,13 +101,13 @@ private class InstallerImpl(private val context: Context, private val packs: Run
                 if (processors.isNotEmpty()) withContext(Dispatchers.IO) { Native.nativeFinalizeInstall(instanceDir) }
                 versionId
             }
+            GameHealth.prepareFabric(context, version)
             send(InstallEvent.Completed(version))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             send(InstallEvent.Failed(error, retriable = error is IOException))
         }
     }
-
     override fun listInstalled(): List<InstalledVersion> =
         Native.nativeScanInstances(root).mapNotNull { record ->
             val parts = record.split('\u001f')
@@ -133,7 +125,6 @@ private class InstallerImpl(private val context: Context, private val packs: Run
                 if (!GameHealth.active.get()) runCatching { GameHealth.prewarm(context, recent.id) }
             }
         }
-
     override fun remove(versionId: String) = removeInstance(File(root), versionId)
 }
 
@@ -156,19 +147,18 @@ internal fun removeInstance(root: File, versionId: String) {
         }
     })
     val store = root.toPath().resolve("opencore")
-    if (!Files.isSymbolicLink(store)) for (folder in listOf("repair", "startup")) {
+    if (Files.isSymbolicLink(store)) return
+    for ((folder, suffix) in listOf("repair" to "json", "startup" to "json", "startup" to "mix")) {
         val dir = store.resolve(folder)
-        if (!Files.isSymbolicLink(dir)) Files.deleteIfExists(dir.resolve("$versionId.json"))
+        if (!Files.isSymbolicLink(dir)) Files.deleteIfExists(dir.resolve("$versionId.$suffix"))
     }
 }
 
 private class RuntimePacksImpl(
-    private val context: Context,
-    private val events: MutableSharedFlow<CoreEvent>,
+    private val context: Context, private val events: MutableSharedFlow<CoreEvent>,
 ) : RuntimePacks {
-    private fun initialState() = RuntimePacks.PackId.entries.associateWith<RuntimePacks.PackId, RuntimePacks.PackState> {
-        RuntimePacks.PackState.NotDownloaded
-    }
+    private fun initialState(): Map<RuntimePacks.PackId, RuntimePacks.PackState> =
+        RuntimePacks.PackId.entries.associateWith { RuntimePacks.PackState.NotDownloaded }
     private val state = MutableStateFlow(initialState())
     override val status = state.asStateFlow()
 
@@ -183,7 +173,6 @@ private class RuntimePacksImpl(
         sources = updated
         state.value = initialState()
     }
-
     override suspend fun prefetch(pack: RuntimePacks.PackId) = prefetchAll(listOf(pack))
 
     // Recheck the extraction index even for Ready packs. A previous request may
@@ -278,11 +267,12 @@ private class LaunchHandleImpl(
     private val events: MutableSharedFlow<CoreEvent>,
 ) : LaunchHandle {
     private val stateFlow = MutableStateFlow<LaunchState>(LaunchState.PreparingRuntime)
+    private val progress = MutableStateFlow(StartupProgress(StartupProgress.Phase.CHECKING))
+    override val startup = progress.asStateFlow()
     private val logFlow = MutableSharedFlow<String>(extraBufferCapacity = 128)
     private val closed = ExitRequests()
     override val state: StateFlow<LaunchState> = stateFlow.asStateFlow()
-    override val logs: SharedFlow<String> = logFlow.asSharedFlow()
-
+    override val logs = logFlow.asSharedFlow()
     init { scope.launch { run() } }
 
     override fun attachSurface(surface: Surface?) {
@@ -309,6 +299,7 @@ private class LaunchHandleImpl(
 
     private suspend fun run() {
         if (!GameHealth.active.compareAndSet(false, true)) {
+            progress.value = StartupProgress(StartupProgress.Phase.FAILED)
             stateFlow.value = LaunchState.Crashed("A game launch is already active in this process.")
             return
         }
@@ -323,6 +314,11 @@ private class LaunchHandleImpl(
                 events.tryEmit(CoreEvent.Notice(issue.toString(), severity))
             }
             issues.firstOrNull { it.level == "ERROR" }?.let { error(it.toString()) }
+            val remap = runCatching { FabricPreparation.instance(context.filesDir, config.versionId) }.getOrNull()
+            if (FabricPreparation.busy(remap)) {
+                progress.value = StartupProgress(StartupProgress.Phase.REMAPPING)
+                withTimeoutOrNull(45000L) { while (!closed.get() && FabricPreparation.busy(remap)) delay(80) }
+            }
             val account = config.account
             val rendererKey = config.renderer.key
             val optimizerRequested = (config.renderer as? Renderer.Custom)?.metadata
@@ -335,6 +331,8 @@ private class LaunchHandleImpl(
             val extraJvmArgs = (optimizer?.let {
                 Optimizer.merge(Optimizer.jvmArgs(context, it), host, deferRatios = balanced)
             } ?: host).toMutableList()
+            if (platformAbi == "x86_64" && optimizer != null && config.gameDirectory == null)
+                extraJvmArgs += "-Dopencore.startup.instance=" + File(context.filesDir, "instances/${config.versionId}").absolutePath
             if (platformAbi == "x86_64" &&
                 (config.renderer == Renderer.MobileGlues || config.renderer == Renderer.Gl4es) &&
                 File("/system/lib64/libfastpipe.so").exists() &&
@@ -376,6 +374,11 @@ private class LaunchHandleImpl(
                 synchronized(tail) {
                     if (tail.size == 96) tail.removeFirst()
                     tail.addLast(line.takeLast(1024))
+                    val update = progress.value.next(line)
+                    if (update !== progress.value) {
+                        progress.value = update
+                        android.util.Log.d("OpenCorePhase", "${update.phase} ${update.completed}/${update.total}")
+                    }
                 }
                 logFlow.tryEmit(line)
                 val backendReady = line.contains("Backend library: LWJGL")
@@ -386,6 +389,7 @@ private class LaunchHandleImpl(
                     stateFlow.compareAndSet(LaunchState.Launching, LaunchState.GameRunning)
                 }
             }
+            progress.value = StartupProgress(StartupProgress.Phase.JVM)
             stateFlow.value = LaunchState.Launching
             if (closed.get()) {
                 stateFlow.value = LaunchState.Exited(0)
@@ -408,6 +412,7 @@ private class LaunchHandleImpl(
             logFlow.tryEmit("launch failed: ${error.message}")
             stateFlow.value = LaunchState.Crashed(error.message)
         } finally {
+            progress.value = StartupProgress(if (stateFlow.value is LaunchState.Crashed) StartupProgress.Phase.FAILED else StartupProgress.Phase.STOPPED)
             GameHealth.active.set(false)
         }
     }

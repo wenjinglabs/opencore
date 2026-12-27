@@ -60,6 +60,8 @@ sealed interface LaunchState {
     data class Exited(val exitCode: Int) : LaunchState
 }
 
+private val DEFAULT_STARTUP = kotlinx.coroutines.flow.MutableStateFlow(StartupProgress(StartupProgress.Phase.CHECKING))
+
 /**
  * A running (or finished) game session.
  *
@@ -68,6 +70,8 @@ sealed interface LaunchState {
  */
 interface LaunchHandle {
     val state: StateFlow<LaunchState>
+    /** Live phase, with local counters only when the current operation exposes a total. */
+    val startup: StateFlow<StartupProgress> get() = DEFAULT_STARTUP
 
     /** Game stdout/stderr lines, also the assertion surface for headless E2E tests. */
     val logs: SharedFlow<String>

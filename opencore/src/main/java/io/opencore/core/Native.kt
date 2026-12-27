@@ -13,8 +13,7 @@ fun interface FileProgress {
  * (`libopencore_bridge.so`).
  */
 object Native {
-    @Volatile
-    var logSink: ((String) -> Unit)? = null
+    @Volatile var logSink: ((String) -> Unit)? = null
 
     init {
         System.loadLibrary("opencore")
@@ -27,19 +26,14 @@ object Native {
         runCatching { System.loadLibrary("flite_cmu_us_kal16") }
     }
 
-    @JvmStatic
-    fun onNativeLog(line: String) {
-        logSink?.invoke(line)
-    }
+    @JvmStatic fun onNativeLog(line: String) { logSink?.invoke(line) }
 
     /** ABI of the loaded bridge, including on devices with binary translation. */
     external fun nativeAbi(): String
     external fun nativeVersion(): String
     external fun nativeCompileLaunchPlan(inputJson: String): Array<String>
     external fun nativeScanInstances(root: String): Array<String>
-    external fun nativeModConfigs(
-        root: String, id: String, game: String, templates: String, request: String,
-    ): String
+    external fun nativeModConfigs(root: String, id: String, game: String, templates: String, request: String): String
     external fun nativeInstanceJars(instanceDir: String): Array<String>
     /** Blocking, no redirects. Validate the source URL before calling. */
     external fun nativeDownloadFile(
@@ -51,9 +45,7 @@ object Native {
         root: String, request: String, archive: String, sources: String, progress: java.util.function.LongPredicate,
     ): Array<String>
     external fun nativeWarmGame(root: String, id: String)
-    external fun nativeCheckGame(
-        root: String, id: String, game: String, sources: String, repair: Boolean,
-    ): Array<String>
+    external fun nativeCheckGame(root: String, id: String, game: String, sources: String, repair: Boolean): Array<String>
     external fun nativeDiagnose(log: String): Array<String>
     external fun nativeDiagnoseLast(root: String, id: String, game: String): Array<String>
     external fun nativePrepareInstall(requestJson: String): Array<String>
@@ -61,12 +53,8 @@ object Native {
     external fun nativeInstallMrpack(archivePath: String, root: String): String
     external fun nativePrepareMrpackInstall(archivePath: String, root: String): Array<String>
     external fun nativePrepareLaunch(requestJson: String): Array<String>
-    external fun nativeEnsureRuntimePack(
-        runtimeRoot: String, packKey: String, manifestPath: String, sourcesLines: String,
-    ): String
-    external fun nativeEnsureRuntimePacks(
-        runtimeRoot: String, packKeys: String, manifestPath: String, sourcesLines: String,
-    ): String
+    external fun nativeEnsureRuntimePack(runtimeRoot: String, packKey: String, manifestPath: String, sourcesLines: String): String
+    external fun nativeEnsureRuntimePacks(runtimeRoot: String, packKeys: String, manifestPath: String, sourcesLines: String): String
     external fun nativeLaunchJvm(
         javaBinary: String, jvmArgs: Array<String>, mainClass: String,
         gameArgs: Array<String>, env: Array<String>, workingDir: String,

@@ -14,7 +14,7 @@ import java.lang.instrument.Instrumentation;
  *       other parallel game work (host-configurable, respects explicit properties)</li>
  * </ul>
  *
- * <p>Default tuning never overrides explicit properties or transforms classes.
+ * <p>Default tuning respects explicit properties. Core can enable version-pinned startup hooks.
  * The optional startup profiler instruments selected loader calls only.</p>
  */
 public final class OptimizerAgent {
@@ -33,6 +33,11 @@ public final class OptimizerAgent {
             if (Boolean.getBoolean("opencore.startup.profile")) StartupProfile.start(instrumentation);
         } catch (Exception | LinkageError ignored) {
             System.err.println("[opencore-startup] profiler unavailable");
+        }
+        try {
+            if (System.getProperty("opencore.startup.instance") != null) StartupHooks.install(instrumentation);
+        } catch (Exception | LinkageError ignored) {
+            System.err.println("[oc-mixin] disabled");
         }
         if (config.verbose) {
             System.err.println("[opencore-optimizer] " + summary);

@@ -1,27 +1,17 @@
 package io.opencore.core
 
 import android.app.Service
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.Bundle
-import android.os.Handler
-import android.os.IBinder
-import android.os.Looper
-import android.os.Message
-import android.os.Messenger
+import android.content.*
+import android.os.*
 import android.os.Process
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.concurrent.thread
 
-/**
- * Isolated helper process (`:opencore_processor`) that runs Forge/NeoForge
- * installer processors via `JNI_CreateJavaVM` without calling `execv()` on
- * app-writable JRE binaries (blocked by SELinux on Android 10+) and without
- * consuming the main app process's single HotSpot JVM slot.
- */
-internal class ProcessorService : Service() {
+/** A separate disposable HotSpot slot for local Fabric preparation. */
+internal class RemapService : ProcessorService()
+
+/** Run installer processors without consuming the app process JVM slot. */
+internal open class ProcessorService : Service() {
     private val incoming = receiver(MSG_RUN) { message ->
         // The Handler recycles the message as soon as the callback returns.
         val reply = message.replyTo
@@ -71,7 +61,6 @@ internal class ProcessorService : Service() {
             val replyMessenger = receiver(MSG_RESULT) { result.complete(it.arg1) }
             val connection = object : ServiceConnection {
                 override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                    val remote = Messenger(binder)
                     val bundle = Bundle().apply {
                         putString(KEY_JAVA_BINARY, javaBinary)
                         putString(KEY_WORKING_DIR, workingDir)
@@ -82,23 +71,21 @@ internal class ProcessorService : Service() {
                             putStringArray("${KEY_ARGS_PREFIX}$i", spec.args)
                         }
                     }
-                    val msg = Message.obtain(null, MSG_RUN).apply {
-                        data = bundle
-                        replyTo = replyMessenger
-                    }
-                    runCatching { remote.send(msg) }.onFailure { result.completeExceptionally(it) }
+                    val msg = Message.obtain(null, MSG_RUN).apply { data = bundle; replyTo = replyMessenger }
+                    runCatching { Messenger(binder).send(msg) }.onFailure { result.completeExceptionally(it) }
                 }
 
                 override fun onServiceDisconnected(name: ComponentName?) { result.complete(-98) }
             }
-            val intent = Intent(context, ProcessorService::class.java)
+            val service = if (processors.singleOrNull()?.mainClass == FabricPreparation.MAIN) RemapService::class.java else ProcessorService::class.java
+            val intent = Intent(context, service)
             check(context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) { "Failed to bind ProcessorService" }
             val code = try {
                 result.await()
             } finally {
                 runCatching { context.unbindService(connection) }
             }
-            check(code == 0) { "Forge/NeoForge processor batch failed with exit code $code" }
+            check(code == 0) { "JVM processor failed with exit code $code" }
         }
     }
 }
