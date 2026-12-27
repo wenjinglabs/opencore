@@ -34,12 +34,13 @@ data class InstalledVersion(
 sealed interface InstallEvent {
     enum class Phase { MANIFEST, RUNTIME_PACK, LIBRARIES, ASSETS, MOD_LOADER, MODPACK, VERIFY }
 
-    data class Progress(
+    data class Progress @JvmOverloads constructor(
         val phase: Phase,
         val currentFile: String?,
         val downloadedBytes: Long,
         /** Null when the server does not report a content length. */
         val totalBytes: Long?,
+        val batch: InstallBatch? = null,
     ) : InstallEvent
 
     data class Completed(val versionId: String) : InstallEvent

@@ -68,18 +68,18 @@ private class InstallerImpl(private val context: Context, private val packs: Run
     }
 
     private fun prepare(payload: String, archive: File?): Flow<InstallEvent> = channelFlow {
-        val phase = if (archive == null) InstallEvent.Phase.LIBRARIES else InstallEvent.Phase.MODPACK
-        if (archive == null) send(InstallEvent.Progress(InstallEvent.Phase.MANIFEST, null, 0, null))
-        send(InstallEvent.Progress(phase, archive?.name, 0, null))
+        send(InstallEvent.Progress(InstallEvent.Phase.MANIFEST, archive?.name, 0, null))
         var bytes = 0L
         try {
             val version = installs.withLock {
                 val prepared = packs.io.withLock {
                     withContext(Dispatchers.IO) {
-                        Native.nativePrepareSession(root, payload, archive?.absolutePath.orEmpty(), packs.sources) { count ->
-                            if (count != bytes) {
-                                bytes = count
-                                trySend(InstallEvent.Progress(phase, archive?.name, bytes, null))
+                        var last = ""
+                        Native.nativePrepareTracked(root, payload, archive?.absolutePath.orEmpty(), packs.sources) { row ->
+                            if (row != last) {
+                                val event = InstallBatch.decode(row)
+                                bytes = event.downloadedBytes
+                                if (trySend(event).isSuccess) last = row
                             }
                             isActive
                         }

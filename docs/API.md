@@ -83,7 +83,7 @@ be logged by hosts.
 - `Installer.listInstalled(): List<InstalledVersion>`
 - `Installer.remove(versionId)` removes one instance. Invalid IDs, missing
   instances and symbolic link roots are ignored. Nested links are not followed.
-- `InstallEvent`: `Progress(phase, currentFile, downloadedBytes, totalBytes)`,
+- `InstallEvent`: `Progress(phase, currentFile, downloadedBytes, totalBytes, batch = null)`,
   `Completed(versionId)`, `Failed(cause, retriable)`
 
 Collecting the flow starts the install. Cancelling the collector interrupts
@@ -92,6 +92,27 @@ extraction and an already dispatched processor batch can still finish.
 Progress reports newly transferred file bytes, including retries and excluding
 previous partial data. The overall total is unknown. Transient transport errors
 and HTTP 408, 429 and 5xx responses are marked retriable.
+
+For a stage bar, use `progress.batch?.fraction`. Null means indeterminate.
+An `InstallBatch` covers CHECKING, GAME (client, libraries and assets),
+PACK (files listed by the archive), EXTRACTING or RUNTIME. GAME and PACK
+count only the files still needed after local checks. Read `completedFiles`,
+`totalFiles`, `activeFiles`, `readyBytes` and `totalBytes` from the batch.
+Ready bytes include reusable prefixes and can decrease when a transfer
+restarts. Measure speed from changes in the outer `downloadedBytes` instead.
+The fraction uses bytes when the entire batch size is known and verified file
+counts otherwise. A new stage starts a new bar. Only `Completed` means the
+instance is ready. `currentFile` names one active file, favoring large files.
+`fileBytes` and `fileTotal` refer to that file. Zero byte totals mean unknown.
+Short stages can finish between samples. Processing and verification can
+emit events without a batch. Rebuild hosts using generated Kotlin data-class
+copy methods. The four-argument Progress constructor is still available.
+
+Rust hosts can attach one `Arc<BatchTracker>` per sequential install with
+`Downloader::with_batch_tracker`, call `download_stage` or `download_batch`
+and poll `snapshot()`. Use `set_stage` for non-download work. Android uses
+`Native.nativePrepareTracked` internally. The original byte-only
+`nativePrepareSession` callback is unchanged.
 
 Configure runtime sources before installing Forge/NeoForge. When processors
 are pending, the Android installer prepares the required JRE and checks for

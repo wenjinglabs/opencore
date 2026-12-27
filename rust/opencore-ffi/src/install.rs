@@ -2,6 +2,7 @@
 
 use jni::objects::JValue;
 use opencore_engine::{
+    download::{BatchStage, BatchTracker},
     orchestrator::{
         ensure_android_processor_java, resolve_and_install_mrpack_prepare_with_options,
     },
@@ -233,13 +234,38 @@ fn retryable(error: &OrchestratorError) -> bool {
 /// functions for callers that manage the processor runtime themselves.
 #[no_mangle]
 pub extern "system" fn Java_io_opencore_core_Native_nativePrepareSession<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _this: JObject<'local>,
     root: JString<'local>,
     request: JString<'local>,
     archive: JString<'local>,
     sources: JString<'local>,
     progress: JObject<'local>,
+) -> jobjectArray {
+    prepare_session(env, root, request, archive, sources, progress, false)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_io_opencore_core_Native_nativePrepareTracked<'local>(
+    env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    root: JString<'local>,
+    request: JString<'local>,
+    archive: JString<'local>,
+    sources: JString<'local>,
+    progress: JObject<'local>,
+) -> jobjectArray {
+    prepare_session(env, root, request, archive, sources, progress, true)
+}
+
+fn prepare_session<'local>(
+    mut env: JNIEnv<'local>,
+    root: JString<'local>,
+    request: JString<'local>,
+    archive: JString<'local>,
+    sources: JString<'local>,
+    progress: JObject<'local>,
+    tracked: bool,
 ) -> jobjectArray {
     let mut exception = "java/lang/RuntimeException";
     let result = (|| -> Result<Vec<String>, String> {
@@ -252,9 +278,13 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareSession<'local>
             .map(str::to_owned)
             .collect();
         let bytes = Arc::new(AtomicU64::new(0));
-        let downloader = shared_downloader()?
+        let tracker = Arc::new(BatchTracker::default());
+        let mut downloader = shared_downloader()?
             .clone()
             .with_byte_counter(bytes.clone());
+        if tracked {
+            downloader = downloader.with_batch_tracker(tracker.clone());
+        }
         let work = async {
             let mut prepared = if archive.is_empty() {
                 let mut parsed: RemoteInstallRequest = serde_json::from_str(&request)?;
@@ -271,11 +301,48 @@ pub extern "system" fn Java_io_opencore_core_Native_nativePrepareSession<'local>
                 )
                 .await?
             };
+            if !prepared.pending_processors.is_empty() {
+                downloader.set_stage(BatchStage::Runtime);
+            }
             ensure_android_processor_java(&mut prepared, root, &sources, &downloader).await?;
             Ok::<_, OrchestratorError>(prepared)
         };
         let done = run_async(observe(work, || {
             let count = bytes.load(Ordering::Relaxed) as i64;
+            if tracked {
+                let s = tracker.snapshot();
+                let stage = match s.stage {
+                    BatchStage::Checking => "CHECKING",
+                    BatchStage::Game => "GAME",
+                    BatchStage::Pack => "PACK",
+                    BatchStage::Extracting => "EXTRACTING",
+                    BatchStage::Runtime => "RUNTIME",
+                };
+                let record = format!(
+                    "{count}\t{stage}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                    s.completed,
+                    s.files,
+                    s.ready_bytes,
+                    s.total_bytes.unwrap_or(0),
+                    s.active,
+                    s.file_bytes,
+                    s.file_total,
+                    s.current_file
+                );
+                let Ok(text) = env.new_string(record) else {
+                    return false;
+                };
+                let value = env.auto_local(text);
+                return env
+                    .call_method(
+                        &progress,
+                        "test",
+                        "(Ljava/lang/Object;)Z",
+                        &[JValue::Object(&value)],
+                    )
+                    .and_then(|v| v.z())
+                    .unwrap_or(false);
+            }
             env.call_method(&progress, "test", "(J)Z", &[JValue::Long(count)])
                 .and_then(|v| v.z())
                 .unwrap_or(false)

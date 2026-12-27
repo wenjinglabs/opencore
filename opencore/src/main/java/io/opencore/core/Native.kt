@@ -41,6 +41,9 @@ object Native {
         maxBytes: Long, progress: FileProgress,
     )
     external fun nativeInstall(requestJson: String): String
+    external fun nativePrepareTracked(
+        root: String, request: String, archive: String, sources: String, progress: java.util.function.Predicate<String>,
+    ): Array<String>
     external fun nativePrepareSession(
         root: String, request: String, archive: String, sources: String, progress: java.util.function.LongPredicate,
     ): Array<String>

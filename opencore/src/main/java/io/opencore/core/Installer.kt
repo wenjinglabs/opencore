@@ -3,10 +3,7 @@ package io.opencore.core
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
-/**
- * Installs game versions (and their runtime packs) into the core-managed
- * game directory.
- */
+/** Installs game versions and runtime packs into the managed game directory. */
 interface Installer {
     /**
      * Cold flow: collecting it starts the install; cancelling the collector

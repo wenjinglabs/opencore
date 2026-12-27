@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use zip::ZipArchive;
 
-use opencore_download::{DownloadError, DownloadRequest, Downloader};
+use opencore_download::{BatchStage, DownloadError, DownloadRequest, Downloader};
 use opencore_extract::{apply_mrpack_overrides, extract_zip, ExtractOptions, ExtractReport};
 use opencore_instance::InstanceMetadata;
 use opencore_java::{default_java_major, discover_extracted_java};
@@ -738,7 +738,10 @@ async fn apply_mrpack_contents(
     fs::create_dir_all(game_dir)?;
     let requests = index.into_missing_requests(game_dir);
     let download_count = requests.len();
-    let bytes = downloader.download_batch(requests, 0).await?;
+    let bytes = downloader
+        .download_stage(BatchStage::Pack, requests, 2)
+        .await?;
+    downloader.set_stage(BatchStage::Extracting);
     let overrides = apply_mrpack_overrides(archive, game_dir, extract_options)?;
     Ok((download_count, bytes, overrides))
 }

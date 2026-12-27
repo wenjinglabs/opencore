@@ -16,6 +16,8 @@ use sha2::{Sha256, Sha512};
 use tokio::io::{AsyncWriteExt, BufWriter};
 
 mod adaptive;
+mod batch;
+pub use batch::{BatchSnapshot, BatchStage, BatchTracker};
 mod ranges;
 mod validator;
 
@@ -215,6 +217,7 @@ fn too_large() -> SourceFailureKind {
 /// Async downloader sharing one HTTP/2 connection-pooled client.
 #[derive(Clone)]
 pub struct Downloader {
+    tracker: Option<Arc<BatchTracker>>,
     client: reqwest::Client,
     config: DownloaderConfig,
     counter: Option<Arc<AtomicU64>>,
@@ -247,6 +250,7 @@ impl Downloader {
             .build()
             .map_err(|err| DownloadError::Client(err.to_string()))?;
         Ok(Self {
+            tracker: None,
             client,
             slots: Arc::new(Semaphore::new(
                 config.max_concurrency.clamp(1, Semaphore::MAX_PERMITS),
@@ -261,6 +265,18 @@ impl Downloader {
     pub fn with_byte_counter(mut self, counter: Arc<AtomicU64>) -> Self {
         self.counter = Some(counter);
         self
+    }
+
+    /// Attach a fresh tracker for one install with sequential download stages.
+    pub fn with_batch_tracker(mut self, tracker: Arc<BatchTracker>) -> Self {
+        self.tracker = Some(tracker);
+        self
+    }
+
+    pub fn set_stage(&self, stage: BatchStage) {
+        if let Some(tracker) = &self.tracker {
+            tracker.begin(stage, &[]);
+        }
     }
 
     pub fn with_default_config() -> Result<Self, DownloadError> {
@@ -380,6 +396,7 @@ impl Downloader {
     fn completions(
         &self,
         requests: Vec<DownloadRequest>,
+        tracked: bool,
     ) -> impl futures_util::Stream<Item = Completion> + '_ {
         // Avoid speculative range requests for batches of unsized metadata.
         let single = requests.len() == 1;
@@ -396,7 +413,14 @@ impl Downloader {
                         break;
                     };
                     active.push(async move {
-                        let result = self.download_inner(&request, u64::MAX, None, single).await;
+                        let tracker = self.tracker.as_ref().filter(|_| tracked);
+                        let progress = tracker.map(|t| t.open(&request));
+                        let result = self
+                            .download_inner(&request, u64::MAX, progress.as_deref(), single)
+                            .await;
+                        if let (Some(t), Some(p)) = (tracker, progress) {
+                            t.close(&p, result.as_ref().ok());
+                        }
                         (index, request, result)
                     });
                 }
@@ -414,7 +438,7 @@ impl Downloader {
         requests: Vec<DownloadRequest>,
     ) -> Vec<Result<DownloadResult, DownloadError>> {
         let mut results: Vec<_> = (0..requests.len()).map(|_| None).collect();
-        let mut jobs = self.completions(requests);
+        let mut jobs = self.completions(requests, false);
         while let Some((index, _, result)) = jobs.next().await {
             results[index] = Some(result);
         }
@@ -430,12 +454,25 @@ impl Downloader {
     /// input order. Mirror failures of any other kind are not retried.
     pub async fn download_batch(
         &self,
+        requests: Vec<DownloadRequest>,
+        transport_retries: u8,
+    ) -> Result<u64, DownloadError> {
+        self.download_stage(BatchStage::Game, requests, transport_retries)
+            .await
+    }
+
+    pub async fn download_stage(
+        &self,
+        stage: BatchStage,
         mut requests: Vec<DownloadRequest>,
         mut transport_retries: u8,
     ) -> Result<u64, DownloadError> {
+        if let Some(tracker) = &self.tracker {
+            tracker.begin(stage, &requests);
+        }
         let mut bytes = 0;
         loop {
-            let mut jobs = self.completions(requests);
+            let mut jobs = self.completions(requests, true);
             let mut retry = Vec::new();
             let mut failed: Option<(usize, DownloadError)> = None;
             while let Some((index, request, result)) = jobs.next().await {
@@ -1748,6 +1785,60 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn tracks_current_batch_prefixes_and_retries_without_recounting() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let tracker = Arc::new(BatchTracker::default());
+        let counter = Arc::new(AtomicU64::new(0));
+        let client = Downloader::with_default_config()
+            .unwrap()
+            .with_batch_tracker(tracker.clone())
+            .with_byte_counter(counter.clone());
+        let gate = Arc::new(tokio::sync::Notify::new());
+        server.route("/one", MockRoute::ok(b"one".to_vec()));
+        server.route(
+            "/two",
+            MockRoute {
+                gate: Some(gate.clone()),
+                ..MockRoute::ok(b"two".to_vec())
+            },
+        );
+        let dest = dir.path("two.jar");
+        std::fs::write(part_path(&dest), b"t").unwrap();
+        let jobs = vec![
+            DownloadRequest::new(dir.path("one.jar"), [server.url("/one")]).with_expected_size(3),
+            DownloadRequest::new(&dest, [server.url("/two")])
+                .with_expected_size(3)
+                .with_sha256(sha256_hex(b"two")),
+        ];
+        let check = async {
+            while tracker.snapshot().completed == 0 {
+                tokio::task::yield_now().await;
+            }
+            let s = tracker.snapshot();
+            assert_eq!(
+                (s.stage, s.completed, s.active, s.files),
+                (BatchStage::Pack, 1, 1, 2)
+            );
+            assert_eq!(s.current_file, "two.jar");
+            assert_eq!(s.total_bytes, Some(6));
+            gate.notify_one();
+        };
+        let (done, ()) = tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::join!(client.download_stage(BatchStage::Pack, jobs, 2), check)
+        })
+        .await
+        .unwrap();
+        assert_eq!(done.unwrap(), 6);
+        assert_eq!(counter.load(Ordering::Relaxed), 5);
+        let s = tracker.snapshot();
+        assert_eq!((s.completed, s.active, s.ready_bytes), (2, 0, 6));
+        client.set_stage(BatchStage::Extracting);
+        assert_eq!(tracker.snapshot().files, 0);
+        assert!(tracker.snapshot().current_file.is_empty());
+    }
+
+    #[tokio::test]
     async fn batch_retries_only_interrupted_transfers_and_counts_complete_files_once() {
         let server = MockServer::start().await;
         let dir = TestDir::new();
@@ -1755,8 +1846,10 @@ mod tests {
         server.route("/a", MockRoute::ok(b"ok".to_vec()));
         server.route("/b", MockRoute::ok(body.clone()).drop_first_after(50_000));
         let counter = Arc::new(AtomicU64::new(0));
+        let tracker = Arc::new(BatchTracker::default());
         let downloader = Downloader::with_default_config()
             .unwrap()
+            .with_batch_tracker(tracker.clone())
             .with_byte_counter(counter.clone());
         let requests = vec![
             DownloadRequest::new(dir.path("a"), [server.url("/a")]),
@@ -1768,6 +1861,11 @@ mod tests {
         );
         assert_eq!(std::fs::read(dir.path("b")).unwrap(), body);
         assert_eq!(counter.load(Ordering::Relaxed), 120_002);
+        let s = tracker.snapshot();
+        assert_eq!(
+            (s.completed, s.files, s.ready_bytes, s.total_bytes),
+            (2, 2, 120_002, None)
+        );
         assert_eq!(server.range_headers().len(), 1);
         assert_eq!(server.shared.request_paths.lock().unwrap().len(), 3);
         assert_eq!(downloader.download_batch(vec![], 2).await.unwrap(), 0);
