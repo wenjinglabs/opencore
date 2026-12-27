@@ -20,6 +20,7 @@ mod batch;
 mod mirrors;
 pub use batch::{BatchSnapshot, BatchStage, BatchTracker};
 mod ranges;
+mod selection;
 mod validator;
 
 use tokio::sync::Semaphore;
@@ -359,9 +360,33 @@ impl Downloader {
         };
         let mut failures = Vec::new();
         for origin in &request.sources {
-            let mirror = self.mirrors.candidate(request, origin);
-            for url in mirror.iter().chain(std::iter::once(origin)) {
-                match download_from_source(self, url, request, &part, &transfer).await {
+            let mirror = self.mirrors.candidate(request, origin, self.direct);
+            let selector = mirror.as_ref().and_then(|m| m.selector.as_ref());
+            let mut sources = [Some(origin), mirror.as_ref().map(|m| &m.url)];
+            if let Some(alt) = sources[1] {
+                let prefer_mirror = match selector {
+                    None => true,
+                    Some(s) => {
+                        s.prefer_mirror(
+                            self,
+                            [origin, alt],
+                            request.expected_size.unwrap_or(0),
+                            &part,
+                        )
+                        .await
+                    }
+                };
+                if prefer_mirror {
+                    sources.swap(0, 1);
+                }
+            }
+            for url in sources.into_iter().flatten() {
+                let started = std::time::Instant::now();
+                let result = download_from_source(self, url, request, &part, &transfer).await;
+                if let Some(s) = selector {
+                    s.record(url != origin, started.elapsed(), &result);
+                }
+                match result {
                     Ok(result) => return Ok(result),
                     Err(kind) => failures.push(SourceFailure {
                         url: url.clone(),
@@ -1798,13 +1823,81 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn measured_small_files_switch_sources_then_cool_down_a_bad_mirror() {
+        let server = MockServer::start().await;
+        let dir = TestDir::new();
+        let client = Downloader::with_default_config().unwrap();
+        client
+            .mirrors
+            .use_loopback(server.url("/o/"), server.url("/m/"), true);
+        for i in 0..5 {
+            server.route(
+                &format!("/o/{i}"),
+                MockRoute {
+                    delay_ms: 60,
+                    ..MockRoute::ok(b"real".to_vec())
+                },
+            );
+            server.route(
+                &format!("/m/{i}"),
+                MockRoute::ok(if i == 3 { b"fake" } else { b"real" }.to_vec()),
+            );
+            let req =
+                DownloadRequest::new(dir.path(&i.to_string()), [server.url(&format!("/o/{i}"))])
+                    .with_sha256(sha256_hex(b"real"))
+                    .with_expected_size(4);
+            client.download(req).await.unwrap();
+        }
+        assert_eq!(
+            *server.shared.request_paths.lock().unwrap(),
+            ["/o/0", "/m/1", "/m/2", "/m/3", "/o/3", "/o/4"]
+        );
+    }
+
+    #[tokio::test]
+    async fn probes_large_files_once_and_reuses_the_faster_source() {
+        for mirror_wins in [true, false] {
+            let server = MockServer::start().await;
+            let dir = TestDir::new();
+            let client = Downloader::with_default_config().unwrap();
+            client
+                .mirrors
+                .use_loopback(server.url("/o/"), server.url("/m/"), true);
+            let size = selection::LARGE;
+            let body = vec![7; size as usize];
+            let digest = sha256_hex(&body);
+            let count = Arc::new(AtomicU64::new(0));
+            let client = client.with_byte_counter(count.clone());
+            for mirror in [false, true] {
+                server.route(
+                    if mirror { "/m/x" } else { "/o/x" },
+                    MockRoute {
+                        delay_ms: if mirror == mirror_wins { 0 } else { 180 },
+                        ..MockRoute::ok(body.clone())
+                    },
+                );
+            }
+            for path in ["first", "second"] {
+                let req = DownloadRequest::new(dir.path(path), [server.url("/o/x")])
+                    .with_expected_size(size)
+                    .with_sha256(digest.clone());
+                let done = client.download(req).await.unwrap();
+                assert_eq!(done.source.ends_with("/m/x"), mirror_wins);
+            }
+            assert_eq!(count.load(Ordering::Relaxed), size * 2);
+            assert_eq!(server.shared.request_paths.lock().unwrap().len(), 4);
+            assert_eq!(client.slots.available_permits(), client.request_budget());
+        }
+    }
+
+    #[tokio::test]
     async fn mirrors_prefer_verified_bytes_then_fall_back_to_origin() {
         let server = MockServer::start().await;
         let dir = TestDir::new();
         let host = Downloader::with_default_config().unwrap();
         let direct = host.for_resources().unwrap();
         host.mirrors
-            .use_loopback(server.url("/original/"), server.url("/mirror/"));
+            .use_loopback(server.url("/original/"), server.url("/mirror/"), false);
         server.route("/mirror/a", MockRoute::ok(b"good".to_vec()));
         server.route("/mirror/b", MockRoute::ok(b"fake".to_vec()));
         for name in ["a", "b", "c", "d"] {

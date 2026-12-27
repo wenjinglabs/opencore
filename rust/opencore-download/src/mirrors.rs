@@ -1,10 +1,24 @@
 //! Host-selected mirrors. Preserve source URLs in manifests and repair records.
-use crate::DownloadRequest;
+use crate::{
+    selection::{Selector, LARGE},
+    DownloadRequest,
+};
 use reqwest::Url;
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 
 #[derive(Default)]
-pub(super) struct Mirrors(RwLock<Vec<(String, String)>>);
+pub(super) struct Mirrors(RwLock<Vec<Rule>>);
+
+struct Rule {
+    prefix: String,
+    target: String,
+    selectors: Option<[Arc<Selector>; 4]>,
+}
+
+pub(super) struct Candidate {
+    pub url: String,
+    pub selector: Option<Arc<Selector>>,
+}
 
 fn valid_prefix(value: &str) -> bool {
     value.ends_with('/')
@@ -22,8 +36,12 @@ fn valid_prefix(value: &str) -> bool {
 
 impl Mirrors {
     #[cfg(test)]
-    pub(super) fn use_loopback(&self, origin: String, target: String) {
-        *self.0.write().unwrap() = vec![(origin, target)];
+    pub(super) fn use_loopback(&self, prefix: String, target: String, auto: bool) {
+        *self.0.write().unwrap() = vec![Rule {
+            prefix,
+            target,
+            selectors: auto.then(Default::default),
+        }];
     }
 
     pub(super) fn replace(&self, rules: &str) -> Result<(), &'static str> {
@@ -32,6 +50,8 @@ impl Mirrors {
         }
         let mut next = Vec::new();
         for line in rules.lines() {
+            let auto = line.strip_prefix("auto\t");
+            let line = auto.unwrap_or(line);
             let Some((origin, mirror)) = line.split_once('\t') else {
                 return Err("Invalid mirror pair");
             };
@@ -42,13 +62,22 @@ impl Mirrors {
             {
                 return Err("Invalid mirror prefix");
             }
-            next.push((origin.to_owned(), mirror.to_owned()));
+            next.push(Rule {
+                prefix: origin.to_owned(),
+                target: mirror.to_owned(),
+                selectors: auto.map(|_| Default::default()),
+            });
         }
         *self.0.write().unwrap() = next;
         Ok(())
     }
 
-    pub(super) fn candidate(&self, request: &DownloadRequest, url: &str) -> Option<String> {
+    pub(super) fn candidate(
+        &self,
+        request: &DownloadRequest,
+        url: &str,
+        direct: bool,
+    ) -> Option<Candidate> {
         if (request.expected_sha1.is_none()
             && request.expected_sha256.is_none()
             && request.expected_sha512.is_none())
@@ -58,13 +87,18 @@ impl Mirrors {
             return None;
         }
         let rules = self.0.read().unwrap();
-        for (prefix, target) in rules.iter() {
-            if let Some(tail) = url.strip_prefix(prefix) {
+        for rule in rules.iter() {
+            if let Some(tail) = url.strip_prefix(&rule.prefix) {
                 if tail.is_empty() || tail.starts_with('/') || Url::parse(url).ok()?.as_str() != url
                 {
                     return None;
                 }
-                return Some(format!("{target}{tail}"));
+                let large = request.expected_size.is_some_and(|size| size >= LARGE);
+                let index = 2 * usize::from(direct) + usize::from(large);
+                return Some(Candidate {
+                    url: format!("{}{tail}", rule.target),
+                    selector: rule.selectors.as_ref().map(|s| s[index].clone()),
+                });
             }
         }
         None
@@ -80,11 +114,11 @@ mod tests {
         let request = DownloadRequest::new("file", ["https://origin.example/data/a.jar"]);
         let url = &request.sources[0];
         let pinned = request.clone().with_sha256("ab".repeat(32));
-        assert_eq!(rules.candidate(&pinned, url), None);
+        assert!(rules.candidate(&pinned, url, false).is_none());
         rules
             .replace("https://origin.example/data/\thttps://mirror.example/cdn/")
             .unwrap();
-        assert_eq!(rules.candidate(&request, url), None);
+        assert!(rules.candidate(&request, url, false).is_none());
         for invalid in [
             "https://origin.example/data/a?key=1",
             "https://origin.example/data/a#key",
@@ -92,7 +126,7 @@ mod tests {
             "https://origin.example.invalid/data/a",
             "https://origin.example/data/../b",
         ] {
-            assert_eq!(rules.candidate(&pinned, invalid), None);
+            assert!(rules.candidate(&pinned, invalid, false).is_none());
         }
         for invalid in [
             "https://domain/\thttp://insecure/",
@@ -103,10 +137,21 @@ mod tests {
             assert!(rules.replace(invalid).is_err());
         }
         assert_eq!(
-            rules.candidate(&pinned, url).as_deref(),
+            rules
+                .candidate(&pinned, url, false)
+                .map(|c| c.url)
+                .as_deref(),
             Some("https://mirror.example/cdn/a.jar")
         );
+        rules
+            .replace("auto\thttps://origin.example/data/\thttps://mirror.example/cdn/")
+            .unwrap();
+        assert!(rules
+            .candidate(&pinned, url, true)
+            .unwrap()
+            .selector
+            .is_some());
         rules.replace("").unwrap();
-        assert_eq!(rules.candidate(&pinned, url), None);
+        assert!(rules.candidate(&pinned, url, true).is_none());
     }
 }

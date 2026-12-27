@@ -145,10 +145,21 @@ up to 16 lines of `originPrefix<TAB>mirrorPrefix` (8192 bytes total). Both
 prefixes are canonical HTTPS URLs ending in a slash. Empty (the default)
 disables mirrors. Invalid lists leave the previous rules unchanged.
 Only trusted hosts should set these rules, never an imported pack. The first
-matching prefix is tried before its original URL for digest-pinned files
-without queries or fragments. Full-file verification still applies. Failure
-falls back to the original URL. Direct client redirect restrictions remain
-in effect. Shared clients pick up changes on their next source selection.
+matching rule applies to digest-pinned files without queries or fragments.
+Prefix a line with `auto<TAB>` for measured routing. Unprefixed rules remain
+mirror-first. Both modes verify full files and try the alternate on failure.
+Direct client redirect restrictions remain in effect. Shared clients pick up
+changes on their next source selection.
+
+Automatic selection keeps in-memory statistics per prefix, redirect policy
+and size class. Small or unsized files learn from completed transfers, using
+a 32 KiB minimum unit to account for latency. Every 64th choice rechecks the
+other source once both have measurements. For a fresh file of at least 4 MiB
+with a spare request slot, Core races 128 KiB HTTP ranges on both routes.
+The first valid sample wins. Results are reused for up to two minutes and
+can be invalidated by slowdowns or failures. A failed source loses priority
+for 45 seconds. Probe payloads are discarded, excluded from file progress
+and never sent for existing partials. Clearing rules removes timing history.
 
 Android uses `Downloader::for_device()`. `Native.nativeDownloadBudget(): Int`
 and Rust `request_budget()` expose the shared request ceiling. At least 8
