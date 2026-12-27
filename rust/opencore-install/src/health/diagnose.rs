@@ -217,8 +217,11 @@ pub fn diagnose(log: &str) -> Option<Issue> {
             "Check the renderer pack, OpenGL support and active shaders.",
         );
     }
-    if contains("unsatisfiedlinkerror")
-        || contains("dlopen failed:")
+    // The Java sound backend can log a handled probe before falling back to another provider.
+    if text.lines().any(|line| {
+        line.contains("unsatisfiedlinkerror")
+            && !(line.contains("[stdout]") && line.contains("couldn't load library jsound"))
+    }) || contains("dlopen failed:")
         || contains("dlopen libjvm failed")
         || contains("dlsym jni_createjavavm failed")
     {
@@ -256,6 +259,15 @@ pub fn diagnose(log: &str) -> Option<Issue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn optional_sound_probe_does_not_explain_an_unrelated_exit() {
+        let probe =
+            "[INFO] [STDOUT]: Couldn't load library jsound: UnsatisfiedLinkError: no jsound";
+        assert!(diagnose(probe).is_none());
+        let log = format!("{probe}\nCaused by: java.lang.UnsatisfiedLinkError: missing library");
+        assert_eq!(diagnose(&log).unwrap().code, "NATIVE_LIBRARY");
+    }
+
     #[test]
     fn causes_take_priority_and_output_does_not_copy_arguments() {
         let secret = "--accessToken testing-secret";

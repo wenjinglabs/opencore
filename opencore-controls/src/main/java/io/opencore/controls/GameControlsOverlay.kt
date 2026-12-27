@@ -96,15 +96,35 @@ fun AdaptiveGameControlsOverlay(modifier: Modifier = Modifier) {
     Controls(modifier, true, grabbed)
 }
 
+/**
+ * Host-driven variant for a custom layout. A change to true opens the IME
+ * once, false closes it. Null leaves manual input in control.
+ */
+@Composable
+fun AdaptiveGameControlsOverlay(
+    modifier: Modifier,
+    grabbed: Boolean,
+    editing: Boolean?,
+    customLayout: Boolean,
+) {
+    Controls(modifier, true, grabbed, editing, customLayout)
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boolean?) {
+private fun Controls(
+    modifier: Modifier,
+    initiallyVisible: Boolean,
+    grabbed: Boolean?,
+    editing: Boolean? = null,
+    customLayout: Boolean = false,
+) {
     val chinese = LocalConfiguration.current.locales[0].language == "zh"
     fun label(zh: String, en: String) = if (chinese) zh else en
     var full by remember { mutableStateOf(initiallyVisible) }
     var menuExpanded by remember(grabbed) { mutableStateOf(false) }
     val inMenu = grabbed == false
-    val visible = if (inMenu) menuExpanded else full
+    val visible = !customLayout && if (inMenu) menuExpanded else full
     var imeOpen by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue("")) }
     var committed by remember { mutableStateOf("") }
@@ -112,6 +132,9 @@ private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boo
     val keyboard = LocalSoftwareKeyboardController.current
 
     fun openIme() {
+        if (imeOpen) return
+        field = TextFieldValue("")
+        committed = ""
         imeOpen = true
     }
 
@@ -121,6 +144,21 @@ private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boo
             committed = ""
             imeOpen = false
             keyboard?.hide()
+        }
+    }
+
+    fun submitIme() {
+        // Tapping our send button can precede finishComposingText on Android.
+        sendTextDiff(committed, field.text)
+        tapKey(AndroidKeys.ENTER)
+        closeIme()
+    }
+
+    LaunchedEffect(editing) {
+        when (editing) {
+            true -> openIme()
+            false -> closeIme()
+            null -> Unit
         }
     }
 
@@ -142,12 +180,14 @@ private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boo
                 if (inMenu && !visible) {
                     TapControl(label("返回", "Esc"), size = 42.dp) { tapKey(AndroidKeys.ESCAPE) }
                 }
-                if (visible || inMenu) {
+                if (visible || inMenu || customLayout) {
                     TapControl(label("键盘", "Key"), size = 42.dp) { openIme() }
                 }
-                val toggle = if (visible) label("收起", "Hide") else label("展开", "Show")
-                TapControl(toggle, size = 42.dp) {
-                    if (inMenu) menuExpanded = !menuExpanded else full = !full
+                if (!customLayout) {
+                    val toggle = if (visible) label("收起", "Hide") else label("展开", "Show")
+                    TapControl(toggle, size = 42.dp) {
+                        if (inMenu) menuExpanded = !menuExpanded else full = !full
+                    }
                 }
             }
         }
@@ -165,16 +205,12 @@ private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boo
             ) {
                 BasicTextField(
                     value = field,
-                    onValueChange = { next ->
-                        val comp = next.composition
-                        val committedText = if (comp != null) {
-                            next.text.removeRange(comp.min, comp.max)
-                        } else {
-                            next.text
-                        }
-                        if (committedText != committed) {
-                            sendTextDiff(committed, committedText)
-                            committed = committedText
+                    onValueChange = change@{ next ->
+                        // Some IMEs deliver finishComposingText after a field has lost focus.
+                        if (!imeOpen) return@change
+                        if (next.composition == null && next.text != committed) {
+                            sendTextDiff(committed, next.text)
+                            committed = next.text
                         }
                         field = next
                     },
@@ -183,8 +219,7 @@ private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boo
                     cursorBrush = SolidColor(Color.White),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
-                        tapKey(AndroidKeys.ENTER)
-                        closeIme()
+                        submitIme()
                     }),
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
                     decorationBox = { inner ->
@@ -203,8 +238,7 @@ private fun Controls(modifier: Modifier, initiallyVisible: Boolean, grabbed: Boo
                     },
                 )
                 TapControl(label("发送", "Send"), size = 40.dp) {
-                    tapKey(AndroidKeys.ENTER)
-                    closeIme()
+                    submitIme()
                 }
                 TapControl("X", size = 36.dp) { closeIme() }
             }
@@ -345,29 +379,22 @@ private fun tapKey(keyCode: Int) {
 }
 
 private fun sendTextDiff(old: String, new: String) {
-    var prefix = 0
-    val minLength = minOf(old.length, new.length)
-    while (prefix < minLength && old[prefix] == new[prefix]) {
-        prefix++
+    emitTextChange(old, new, { tapKey(AndroidKeys.DEL) }, { Native.nativeInputChar(it) })
+}
+
+// The game cursor stays at the end even if the Android user edits in the middle.
+// Compare whole code points and replace only the changed tail.
+internal inline fun emitTextChange(old: String, new: String, backspace: () -> Unit, type: (Int) -> Unit) {
+    var index = 0
+    while (index < old.length && index < new.length) {
+        val code = old.codePointAt(index)
+        if (code != new.codePointAt(index)) break
+        index += Character.charCount(code)
     }
-    var oldEnd = old.length
-    var newEnd = new.length
-    while (oldEnd > prefix && newEnd > prefix && old[oldEnd - 1] == new[newEnd - 1]) {
-        oldEnd--
-        newEnd--
-    }
-    var removed = 0
-    var index = prefix
-    while (index < oldEnd) {
-        val codePoint = old.codePointAt(index)
-        index += Character.charCount(codePoint)
-        removed++
-    }
-    repeat(removed) { tapKey(AndroidKeys.DEL) }
-    index = prefix
-    while (index < newEnd) {
-        val codePoint = new.codePointAt(index)
-        Native.nativeInputChar(codePoint)
-        index += Character.charCount(codePoint)
+    repeat(old.codePointCount(index, old.length)) { backspace() }
+    while (index < new.length) {
+        val code = new.codePointAt(index)
+        if (code in 32..0x10ffff && code !in 0xd800..0xdfff && code != 127) type(code)
+        index += Character.charCount(code)
     }
 }

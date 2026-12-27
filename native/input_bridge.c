@@ -7,7 +7,8 @@
 #include "opencore_bridge.h"
 #include <pthread.h>
 
-#define OC_INPUT_CAPACITY 256
+/* Keep the backspaces, replacement text and Enter of one long IME edit together. */
+#define OC_INPUT_CAPACITY 2048
 /* Stay within one consumer poll after a burst without changing normal gestures. */
 #define OC_MOTION_BACKLOG 32
 

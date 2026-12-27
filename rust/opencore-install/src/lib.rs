@@ -1,6 +1,7 @@
 //! Minecraft, loader and modpack installation orchestration.
 
 pub mod health;
+mod pooled;
 mod quilt;
 
 use std::collections::{HashMap, HashSet};
@@ -493,7 +494,7 @@ pub async fn execute_install_plan(
     root: &Path,
     downloader: &Downloader,
 ) -> Result<InstallReport, OrchestratorError> {
-    let report = install_files(plan, root, downloader).await?;
+    let report = install_files(plan, root, downloader, true).await?;
     publish_instance(Path::new(&report.instance_dir), &plan_metadata(plan), false)?;
     Ok(report)
 }
@@ -631,6 +632,7 @@ async fn install_files(
     plan: &InstanceInstallPlan,
     root: &Path,
     downloader: &Downloader,
+    allow_pool: bool,
 ) -> Result<InstallReport, OrchestratorError> {
     validate_instance_id(&plan.id)?;
     let instance_dir = root.join("instances").join(&plan.id);
@@ -639,10 +641,26 @@ async fn install_files(
     fs::create_dir_all(instance_dir.join(".minecraft"))?;
 
     let siblings = sibling_instances(root, &plan.id);
+    let shared = if allow_pool {
+        pooled::Shared::find(
+            root,
+            &instance_dir,
+            &siblings,
+            &plan.launch_profile.assets_index_name,
+            &plan.files,
+        )
+    } else {
+        None
+    };
     let mut requests = Vec::with_capacity(plan.files.len().min(256));
     let mut skipped_files = 0usize;
     let mut skipped_bytes = 0u64;
     for file in &plan.files {
+        if shared.as_ref().is_some_and(|pool| pool.covers(file)) {
+            skipped_files += 1;
+            skipped_bytes += file.size.unwrap_or_default();
+            continue;
+        }
         let destination = instance_dir.join(&file.path);
         let metadata = fs::metadata(&destination).ok();
         if let Some(meta) = metadata.as_ref().filter(|meta| meta.is_file()) {
@@ -686,6 +704,9 @@ async fn install_files(
     }
     let downloaded = skipped_files + requests.len();
     let bytes = skipped_bytes + downloader.download_batch(requests, 2).await?;
+    if let Some(set) = shared {
+        set.commit(root, &instance_dir)?;
+    }
 
     fs::write(
         instance_dir.join("launch-profile.json"),
@@ -844,6 +865,7 @@ pub async fn prepare_forge_install_from_installer_jar(
         downloader,
         java_binary,
         None,
+        true,
     )
     .await
 }
@@ -859,6 +881,7 @@ async fn prepare_forge_install_from_installer_jar_with_id(
     downloader: &Downloader,
     java_binary: &Path,
     instance_id: Option<&str>,
+    allow_pool: bool,
 ) -> Result<(InstallReport, PreparedInstall), OrchestratorError> {
     let install_profile_json = read_zip_entry_string(installer_jar, "install_profile.json")?;
     let profile = ForgeInstallProfile::parse(&install_profile_json)?;
@@ -892,7 +915,7 @@ async fn prepare_forge_install_from_installer_jar_with_id(
     // Copy bundled `maven/**` jars (e.g. universal/fmlcore/fmlloader) before downloading.
     copy_dir_recursive(&installer_extract_dir.join("maven"), &libraries_dir)?;
 
-    let report = install_files(&plan, root, downloader).await?;
+    let report = install_files(&plan, root, downloader, allow_pool).await?;
     let minecraft_jar = instance_dir
         .join(".minecraft")
         .join("versions")
@@ -1004,13 +1027,14 @@ pub async fn resolve_and_install_prepare(
     request: &RemoteInstallRequest,
     downloader: &Downloader,
 ) -> Result<PreparedInstall, OrchestratorError> {
-    resolve_and_install_prepare_with_instance_id(request, downloader, None).await
+    resolve_and_install_prepare_with_instance_id(request, downloader, None, true).await
 }
 
 async fn resolve_and_install_prepare_with_instance_id(
     request: &RemoteInstallRequest,
     downloader: &Downloader,
     instance_id: Option<&str>,
+    allow_pool: bool,
 ) -> Result<PreparedInstall, OrchestratorError> {
     let manifest_json = downloader.fetch_text(&request.manifest_url).await?;
     let manifest = opencore_mojang::MojangVersionManifest::parse(&manifest_json)?;
@@ -1057,7 +1081,7 @@ async fn resolve_and_install_prepare_with_instance_id(
                 plan.id = id.to_string();
             }
             let report = if instance_id.is_some() {
-                install_files(&plan, root, downloader).await?
+                install_files(&plan, root, downloader, allow_pool).await?
             } else {
                 execute_install_plan(&plan, root, downloader).await?
             };
@@ -1086,7 +1110,7 @@ async fn resolve_and_install_prepare_with_instance_id(
                 plan.id = id.to_string();
             }
             let report = if instance_id.is_some() {
-                install_files(&plan, root, downloader).await?
+                install_files(&plan, root, downloader, allow_pool).await?
             } else {
                 execute_install_plan(&plan, root, downloader).await?
             };
@@ -1156,6 +1180,7 @@ async fn resolve_and_install_prepare_with_instance_id(
                 downloader,
                 &java_binary,
                 instance_id,
+                allow_pool,
             )
             .await?;
             Ok(prepared)
@@ -1217,9 +1242,13 @@ pub async fn resolve_and_install_mrpack_prepare_with_options(
     request.mc_version = index.mc_version.clone();
     request.loader = Some(loader.to_string());
     request.loader_version = Some(loader_version);
-    let prepared =
-        resolve_and_install_prepare_with_instance_id(&request, downloader, Some(&index.version_id))
-            .await?;
+    let prepared = resolve_and_install_prepare_with_instance_id(
+        &request,
+        downloader,
+        Some(&index.version_id),
+        pooled::allowed(archive, &index)?,
+    )
+    .await?;
     let instance_dir = PathBuf::from(&prepared.instance_dir);
     let metadata = mrpack_instance_metadata(&index);
     apply_mrpack_contents(index, archive, root, downloader, &ExtractOptions::default()).await?;

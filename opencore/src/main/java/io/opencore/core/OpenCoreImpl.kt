@@ -359,7 +359,7 @@ private class LaunchHandleImpl(
                 "renderer" to rendererKey, "rendererMetadata" to optimizerRequested?.asMap(),
                 "platformAbi" to platformAbi, "androidApi" to Build.VERSION.SDK_INT,
                 "allowRendererFallback" to config.allowRendererFallback,
-                "extraJvmArgs" to extraJvmArgs, "extraGameArgs" to emptyList<String>(), "extraEnv" to launchEnv,
+                "extraJvmArgs" to extraJvmArgs, "extraGameArgs" to options.quickPlay.arguments, "extraEnv" to launchEnv,
                 "balancedMemory" to if (balanced) Optimizer.deviceMemory(context) else null,
                 "memoryMb" to config.memoryMb?.takeIf { it > 0 }, "resolution" to null,
             )).toString()

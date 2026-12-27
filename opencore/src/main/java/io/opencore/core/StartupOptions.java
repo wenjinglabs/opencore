@@ -10,6 +10,7 @@ public final class StartupOptions {
     public final String historyKey;
     public final Map<String, String> classNames;
     public final ClassMappings.Mode mappings;
+    public final QuickPlay quickPlay;
 
     private StartupOptions(Builder b) {
         details = b.details;
@@ -23,6 +24,7 @@ public final class StartupOptions {
         if (b.historyKey == null || b.historyKey.length() > 256) throw new IllegalArgumentException("historyKey");
         historyKey = b.historyKey;
         mappings = b.mappings;
+        quickPlay = b.quickPlay;
         classNames = Collections.unmodifiableMap(new HashMap<>(b.classNames));
     }
 
@@ -36,6 +38,8 @@ public final class StartupOptions {
         private int refreshMs = 125, sampleMs = 125, stallMs = 3000, recentLimit = 16;
         private Map<String, String> classNames = Collections.emptyMap();
         private String historyKey = "";
+        private QuickPlay quickPlay = QuickPlay.OFF;
+        public Builder quickPlay(QuickPlay target) { quickPlay = Objects.requireNonNull(target); return this; }
         private ClassMappings.Mode mappings = ClassMappings.Mode.AUTO;
         /** Attach just the startup observer when LaunchConfig.optimizer is absent. x64 only. */
         public Builder standaloneProbes(boolean value) { standaloneProbes = value; return this; }

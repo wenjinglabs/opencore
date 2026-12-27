@@ -15,6 +15,7 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include "gamepads.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -413,10 +414,28 @@ static int pump_input_batch(void) {
     return count;
 }
 
+int oc_sdl_event_room(void) { return SDL_EVENT_QUEUE_CAPACITY - g_event_count; }
+
+void oc_sdl_pad_event(uint32_t type, uint32_t id, int index, int value) {
+    SdlEventSlot *slot = queue_slot();
+    if (!slot) return;
+    put_u32(slot->bytes, 0, type);
+    put_u64(slot->bytes, 8, SDL_GetTicksNS());
+    put_u32(slot->bytes, 16, id);
+    if (type == 0x600 || type == 0x650) {
+        put_u8(slot->bytes, 20, (uint8_t)index);
+        put_u16(slot->bytes, 24, (uint16_t)value);
+    } else if (type == 0x602 || type == 0x603 || type == 0x604 || type == 0x651 || type == 0x652) {
+        put_u8(slot->bytes, 20, (uint8_t)index);
+        put_u8(slot->bytes, 21, (uint8_t)value);
+    }
+}
+
 static void pump_input_events(void) {
     /* A batch of relative moves while the cursor is unlocked produces no
      * SDL events. Do not delay a queued key release behind those moves. */
     while (pump_input_batch() > 0 && g_event_count == 0) {}
+    oc_sdl_poll_pads();
 }
 
 EXPORT const char *SDL_GetError(void) { return g_error; }
@@ -894,7 +913,7 @@ EXPORT bool SDL_ShowSimpleMessageBox(int flags, const char *title, const char *m
 
 EXPORT bool SDL_OpenURL(const char *url) { (void)url; return false; }
 
-EXPORT void SDL_free(void *mem) { (void)mem; }
+EXPORT void SDL_free(void *mem) { oc_sdl_free_pad_ids(mem); }
 
 EXPORT bool SDL_Vulkan_LoadLibrary(const char *path) { (void)path; return false; }
 EXPORT void SDL_Vulkan_UnloadLibrary(void) {}

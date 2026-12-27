@@ -43,6 +43,14 @@ static volatile int g_exit_requested = 0;
 static int g_game_launch_active = 0;
 static pthread_mutex_t g_game_vm_lock = PTHREAD_MUTEX_INITIALIZER;
 
+/* HotSpot calls the JNI exit hook after System.exit shutdown hooks. In the
+ * dedicated game process, libc exit() would run global C++ destructors
+ * while Android's HWUI workers can still be using their mutexes. */
+static void JNICALL game_vm_exit(jint code) {
+    __android_log_print(ANDROID_LOG_INFO, TAG, "Game VM exit status=%d", (int)code);
+    _exit(code);
+}
+
 static void *exit_jvm_thread(void *arg) {
     int code = (int)(intptr_t)arg;
     JavaVM *vm = g_game_vm;
@@ -543,8 +551,9 @@ static jint launch_game_jvm(
         if (item != NULL) (*env)->DeleteLocalRef(env, item);
     }
 
-    JavaVMOption *options = (JavaVMOption *)calloc((size_t)raw_jvm_count + 10, sizeof(JavaVMOption));
-    char **owned_opts = (char **)calloc((size_t)raw_jvm_count + 10, sizeof(char *));
+    const size_t capacity = (size_t)raw_jvm_count + 11;
+    JavaVMOption *options = (JavaVMOption *)calloc(capacity, sizeof(JavaVMOption));
+    char **owned_opts = (char **)calloc(capacity, sizeof(char *));
     int opt_count = 0;
     int has_java_home = 0;
     int has_block_zeroing = 0;
@@ -649,6 +658,9 @@ static jint launch_game_jvm(
             opt_count++;
         }
     }
+    options[opt_count].optionString = "exit";
+    options[opt_count].extraInfo = (void *)game_vm_exit;
+    opt_count++;
     free_string_list(raw_jvm, (int)raw_jvm_count);
 
     jsize game_count = game_args != NULL ? (*env)->GetArrayLength(env, game_args) : 0;

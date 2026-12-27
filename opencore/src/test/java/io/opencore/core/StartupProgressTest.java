@@ -33,6 +33,23 @@ public class StartupProgressTest {
         assertSame(p, p.next("Sound engine started"));
     }
 
+    @Test public void forgeDirectWorldDoesNotRequireTheMenuOrGameBridge() {
+        StartupProgress p = new StartupProgress(AUDIO).next("Starting integrated minecraft server");
+        assertEquals(ENTERING_WORLD, p.phase);
+        String login = "[Server thread/INFO] [minecraft]: Offline logged in with entity id 123";
+        assertEquals(ENTERING_WORLD, p.next("[CHAT] " + login).phase);
+        assertEquals(PLAYING, p.next(login).phase);
+        assertEquals(AUDIO, new StartupProgress(AUDIO).next(login).phase);
+    }
+
+    @Test public void modernFixOnForgeConfirmsReadyAfterResourceLoadOnly() {
+        String ready = "[11:08:29] [Render thread/INFO] [ModernFix/]: Game took 37.512 seconds to start";
+        assertEquals(READY, new StartupProgress(AUDIO).next(ready).phase);
+        assertEquals(JVM, new StartupProgress(JVM).next(ready).phase);
+        assertEquals(AUDIO, new StartupProgress(AUDIO).next("[CHAT] " + ready).phase);
+        assertEquals(AUDIO, new StartupProgress(AUDIO).next(ready + " failure").phase);
+    }
+
     @Test public void terminalStatesIgnoreLateSignals() {
         for (StartupProgress.Phase phase : new StartupProgress.Phase[]{STOPPED, FAILED}) {
             StartupProgress p = new StartupProgress(phase);

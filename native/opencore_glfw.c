@@ -495,7 +495,10 @@ CB_SETTER(glfwSetCursorEnterCallback, cursor_enter_cb, GLFWcursorenterfun)
 CB_SETTER(glfwSetScrollCallback, scroll_cb, GLFWscrollfun)
 CB_SETTER(glfwSetDropCallback, drop_cb, GLFWdropfun)
 
+#include "gamepads.h"
+
 void glfwPollEvents(void) {
+    oc_glfw_poll_pads();
     OcGlfwWindow *win = g_main_window;
     sync_window_size(win, 1);
     if (win == NULL) return;

@@ -15,6 +15,8 @@
 #include <android/log.h>
 #include <pthread.h>
 #include <stdlib.h>
+#include <stdatomic.h>
+#include <time.h>
 #include <string.h>
 
 #define TAG "openbridge-native"
@@ -551,6 +553,69 @@ static void art_native_photo_result(
     free(entry);
 }
 
+/* Read-only, demand-driven scene exchange. Low five bits carry the scene, followed by an optional LAN port.
+ * The last sample expires during long frames, loading, and JVM shutdown. */
+static _Atomic uint64_t scene_stamp, scene_interest, publish_requested, retry_requested;
+
+static uint64_t scene_ms(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+static jint art_scene(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    uint64_t now = scene_ms();
+    atomic_store(&scene_interest, now);
+    uint64_t value = atomic_load(&scene_stamp);
+    return now - (value >> 21) < 1200 ? (jint)(value & 0x1fffffu) : 0;
+}
+
+static jboolean art_request_publish(JNIEnv *env, jclass cls) {
+    int snapshot = art_scene(env, cls);
+    int scene = snapshot & 31;
+    if (snapshot >> 5 || (scene != 2 && scene != 3 && scene != 5 && scene != 6)) return JNI_FALSE;
+    atomic_store(&publish_requested, scene_ms());
+    return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL Java_io_opencore_openbridge_NativeMethods_nativeTakePublishRequest(
+        JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    uint64_t requested = atomic_exchange(&publish_requested, 0);
+    return requested && scene_ms() - requested < 2500;
+}
+
+/* A foreground tap can only retry the original Quick Play destination. No address or
+ * credentials cross the Android/game VM boundary here. Skip known login denials. */
+static jboolean art_request_retry(JNIEnv *env, jclass cls) {
+    if ((art_scene(env, cls) & 31) != 8) return JNI_FALSE;
+    atomic_store(&retry_requested, scene_ms());
+    return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL Java_io_opencore_openbridge_NativeMethods_nativeTakeRetryRequest(
+        JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    uint64_t requested = atomic_exchange(&retry_requested, 0);
+    return requested && scene_ms() - requested < 2500;
+}
+
+JNIEXPORT jboolean JNICALL Java_io_opencore_openbridge_NativeMethods_nativeWantsScene(
+        JNIEnv *env, jclass cls) {
+    (void)env; (void)cls;
+    uint64_t last = atomic_load(&scene_interest);
+    return last && scene_ms() - last < 1600;
+}
+
+JNIEXPORT void JNICALL Java_io_opencore_openbridge_NativeMethods_nativePublishScene(
+        JNIEnv *env, jclass cls, jint value, jint port) {
+    (void)env; (void)cls;
+    if (port < 1024 || port > 65535) port = 0;
+    if ((value >= 0 && value <= 11) || value == 20 || value == 23)
+        atomic_store(&scene_stamp, (scene_ms() << 21) | ((unsigned)port << 5) | (unsigned)value);
+}
+
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     if (g_art_vm != NULL) {
@@ -605,12 +670,15 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         return JNI_VERSION_1_6;
     }
     static JNINativeMethod methods[] = {
+        {"nativeRequestPublish", "()Z", (void *)art_request_publish},
+        {"nativeRequestRetry", "()Z", (void *)art_request_retry},
+        {"nativeInputScene", "()I", (void *)art_scene},
         {"nativeSensorEvent", "(IIJ[F)V", (void *)art_native_sensor_event},
         {"nativePermissionResult", "(IZ)V", (void *)art_native_permission_result},
         {"nativeAudioData", "(IJII[B)V", (void *)art_native_audio_data},
         {"nativePhotoResult", "(IZ[BIIJLjava/lang/String;)V", (void *)art_native_photo_result},
     };
-    if ((*env)->RegisterNatives(env, g_art_bridge, methods, 4) != 0) {
+    if ((*env)->RegisterNatives(env, g_art_bridge, methods, (jint)(sizeof(methods) / sizeof(methods[0]))) != 0) {
         clear_exception(env);
         return JNI_VERSION_1_6;
     }

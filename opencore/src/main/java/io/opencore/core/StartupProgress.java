@@ -51,6 +51,9 @@ public final class StartupProgress {
 
     private static final Pattern COUNTS = Pattern.compile("\\[oc-progress] (main|client|classes) (\\d{1,7}) (\\d{1,7})$");
 
+    private static final Pattern MODERN_FIX_READY = Pattern.compile(
+            "\\[Render thread/INFO\\] \\[ModernFix/?\\]: Game took [0-9]{1,5}(?:[.,][0-9]{1,8})? seconds to start$");
+
     /** Accept only bounded, known signals. Do not pass arbitrary game output to the UI. */
     StartupProgress next(String text) {
         if (phase.ordinal() >= Phase.PLAYING.ordinal() || text.length() > 4096) return this;
@@ -71,9 +74,15 @@ public final class StartupProgress {
         else if (text.contains("Reloading ResourceManager")) target = Phase.RESOURCES;
         else if (text.contains("Sound engine started")) target = Phase.AUDIO;
         else if (text.contains("gui.png-atlas")) target = Phase.TEXTURES;
-        else if (text.endsWith("[oc-item] READY")) target = Phase.READY;
+        else if (!text.contains("[CHAT]") && (text.endsWith("[oc-item] READY")
+                || phase.ordinal() >= Phase.RESOURCES.ordinal() && text.contains("Game took ")
+                && MODERN_FIX_READY.matcher(text).find())) target = Phase.READY;
         else if (text.contains("Starting integrated minecraft server")) target = Phase.ENTERING_WORLD;
-        else if (text.contains("[opencore-game] stage=1 ")) target = Phase.PLAYING;
+        else if (text.contains("[opencore-game] stage=1 ")
+                || phase == Phase.ENTERING_WORLD && text.contains("[Server thread/INFO]")
+                && text.contains(" logged in with entity id ") && !text.contains("[CHAT]")) {
+            target = Phase.PLAYING;
+        }
         else return this;
         // A first-use remap occurs inside the JVM, after the process has started.
         if (target == Phase.REMAPPING && phase.ordinal() <= Phase.DISCOVERY.ordinal())

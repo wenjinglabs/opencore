@@ -56,6 +56,37 @@ object OpenBridgeRuntime {
     }
 
     @JvmStatic
+    fun inputScene(): GameInputScene {
+        if (!nativeLoaded) return GameInputScene.UNKNOWN
+        return try { GameInputScene.decode(ArtBridge.nativeInputScene() and 31) }
+        catch (_: UnsatisfiedLinkError) { GameInputScene.UNKNOWN }
+    }
+
+    /** Call only after player confirmation. True means queued, check publishedLanPort for success. */
+    @JvmStatic
+    fun requestOpenWorld(): Boolean {
+        if (!nativeLoaded) return false
+        return try { ArtBridge.nativeRequestPublish() }
+        catch (_: UnsatisfiedLinkError) { false }
+    }
+
+    /** Queue one player-confirmed retry of the configured Quick Play server on a disconnect screen. */
+    @JvmStatic
+    fun requestQuickPlayRetry(): Boolean {
+        if (!nativeLoaded) return false
+        return try { ArtBridge.nativeRequestRetry() }
+        catch (_: UnsatisfiedLinkError) { false }
+    }
+
+    /** Local port of an explicitly published integrated server, or null. Disabled by default. */
+    @JvmStatic
+    fun publishedLanPort(): Int? {
+        if (!nativeLoaded) return null
+        return try { (ArtBridge.nativeInputScene() ushr 5).takeIf { it in 1024..65535 } }
+        catch (_: UnsatisfiedLinkError) { null }
+    }
+
+    @JvmStatic
     fun configureSources(vararg urls: String) {
         val cleaned = urls.map(String::trim).filter(String::isNotEmpty).distinct()
         manager().configureSources(cleaned)

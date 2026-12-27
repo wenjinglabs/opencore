@@ -50,6 +50,7 @@ kotlin {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     api(project(":opencore"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.runtime)

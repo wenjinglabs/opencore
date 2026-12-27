@@ -736,6 +736,16 @@ session.stallMs = 5000
 val current = session.snapshot()
 ```
 
+The optional `StartupOptions.Builder().quickPlay(target)` selects one destination
+per Minecraft Java 1.20.1+ launch. `QuickPlay.world("New World")` takes the single
+directory component under `saves`. Check for an existing, accessible world first.
+`QuickPlay.server("play.example.org:25565")` takes an ASCII host or IP and
+optional port (bracket IPv6). Both request Minecraft's relative activity log
+at `QuickPlay.LOG_PATH` beneath the game directory. Treat this log as private.
+Use `QuickPlay.RECORD` to record activity while starting at the main menu, or
+`QuickPlay.OFF` (default) for no additional game arguments. These options
+never accept arbitrary command lines. Mods may override normal menu behavior.
+
 The original `launch(config)` uses `StartupOptions.DEFAULT`. The class
 map and history key default to empty. The other builder values above are
 defaults. The Core handle provides a session. Third-party handles may
@@ -1257,3 +1267,77 @@ implementations in the APK.
 
 `CoreEvent`: `Notice(message, severity)`, `MirrorFallback(failedSource, usingSource)`, `RuntimePackMissing(pack)`.
 The core never shows UI; hosts observe `OpenCore.events` and render toasts/banners.
+
+## Gamepad input and scene-aware controls
+
+Use `GamepadInput.update(slot, mask, lx, ly, rx, ry, lt, rt)` for standard
+controllers. Keep one slot per connected device, from 0 through 7. Combine the
+button constants on `GamepadInput` with bitwise OR. Sticks use −1 to +1 with
+positive Y down. Trigger pressure uses 0 to 1. Release held state with
+`release(slot)` on focus loss and call `disconnect(slot)` on removal. Send an
+initial neutral update when a controller connects. Choose one route per device
+to prevent duplicate actions when a mod consumes these events.
+
+The GLFW adapter reports a standard gamepad, joystick axes, buttons, one hat
+and hotplug events. The SDL3 adapter provides gamepad and joystick enumeration,
+handles, input state and event delivery. The bridge supplies a generic name.
+Custom desktop mappings, force feedback, touchpad and vendor-specific controls
+are outside this input subset.
+
+The optional OpenBridge agent accepts `-Dopencore.input.scenes=true`. The
+default is off. Pass `-Dopencore.input.version=1.20.1` only for that exact
+release to enable its vanilla names. Recognized named, intermediary and SRG
+clients are observed without rewriting game classes. Poll
+`OpenBridgeRuntime.inputScene()` from a foreground control overlay at about
+10 Hz. Sampling stops when the host stops polling. Values are `TITLE`, `WALK`,
+`MOUNT`, `INVENTORY`, `INVENTORY_TEXT`, `COMBAT`, `PAUSED`, `MENU`, `TEXT`,
+`DISCONNECTED` or `UNKNOWN`. On a disconnect screen, supported login translation
+keys can yield `INVALID_SESSION`, `AUTH_UNAVAILABLE` or `MULTIPLAYER_RESTRICTED`.
+These are UI hints only. The bridge does not read literal server messages,
+return reason strings or change authentication. Reads use the client executor. Combat is a four-second hint after
+an attack or hurt signal. Unrecognized or stale state returns `UNKNOWN` after
+1.2 seconds at the latest. Keep manual controls available. This API carries
+no chat contents, coordinates, identifiers or device permissions.
+`-Dopencore.input.trace=true` enables numeric transition logging for diagnostics.
+
+Only for a 1.20.1 guest using an app-owned loopback transport, the host can
+supply `-Dopencore.input.localPort=<port>` (1024–65535) together with scene
+and version options. The default is off. If the connect screen persists for
+three seconds, the bridge can request one Netty read on an already active
+loopback channel matching that port, with automatic reading already enabled.
+This [request](https://netty.io/4.1/api/io/netty/channel/ChannelOutboundInvoker.html#read--)
+is a no-op for a pending read. It never changes channel configuration, sends
+a new login, reads payloads, retries authentication or affects external servers.
+
+For an explicit server launch on 1.20.1, the host may set
+`-Dopencore.input.quickTarget=<address>` to the same validated ASCII server
+address passed to Quick Play. Treat that argument as private. Never add
+credentials. With scenes and the exact version enabled, call
+`OpenBridgeRuntime.requestQuickPlayRetry()` only on a player tap for that
+destination on `DISCONNECTED`. A true result means queued for up to 2.5
+seconds. The client checks the current screen again and uses the normal game
+connection flow. It never changes account selection, skips login checks or
+automatically retries. Known login, permission and authentication error
+screens do not accept retry requests. Unsupported clients use the game's menu.
+
+`AdaptiveGameControlsOverlay(modifier, grabbed, editing, customLayout)` can
+follow `scene.editing`. A rising edge opens the Android IME once. A falling
+edge closes it. Supply null for manual-only IME control. Set `customLayout`
+to keep the compact keyboard toolbar while supplying your own HUD. The
+original single-argument overload and manual controls remain available.
+
+For a host that explicitly starts a multiplayer session, also set
+`-Dopencore.input.shareLan=true`. The default is off.
+`OpenBridgeRuntime.publishedLanPort()` returns a local port only while a
+supported integrated server reports that the player opened the world to LAN.
+Absent, stale and unsupported observations return null. The API does not open
+a world, make network connections or authenticate players.
+
+When the same opt-in is enabled, `OpenBridgeRuntime.requestOpenWorld()` queues
+a single request to open the current integrated world using the game's LAN
+feature, its default mode, an automatically chosen port and commands disabled.
+Call this only after explicit player confirmation. The request expires in
+2.5 seconds. True means queued. Check `publishedLanPort()` for success. Use the
+game's menu if the integration is unavailable. Opening to LAN permits local
+game clients to use the original Minecraft port. Closing a separate room or
+relay cannot close that port. Leaving the world does.

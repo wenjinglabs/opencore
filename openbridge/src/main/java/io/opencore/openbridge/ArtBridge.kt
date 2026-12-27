@@ -8,6 +8,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * invokes these from the game JVM through the cached Android JavaVM.
  */
 object ArtBridge {
+    @JvmStatic external fun nativeRequestPublish(): Boolean
+    @JvmStatic external fun nativeRequestRetry(): Boolean
+    @JvmStatic external fun nativeInputScene(): Int
     private val handles = ConcurrentHashMap<Int, SensorHandle>()
     private val nextHandle = AtomicInteger(0)
     private val audioHandles = ConcurrentHashMap<Int, AudioHandle>()

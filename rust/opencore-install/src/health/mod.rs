@@ -12,7 +12,7 @@ use opencore_instance::InstanceMetadata;
 use opencore_java::{default_java_major, discover_extracted_java};
 use opencore_orchestrator_types::LaunchProfileFile;
 use opencore_runtime_packs::ensure_runtime_pack_from_sources;
-pub(crate) use repair::{exclude_pack_files, record};
+pub(crate) use repair::{exclude_pack_files, record, regular};
 use serde::de::DeserializeOwned;
 use std::fs::File;
 use std::io::Read;
@@ -208,10 +208,19 @@ async fn inspect_inner(
         .filter(|_| game.is_none_or(|g| g == default_game))
         .map(|s| startup::Startup::open(root, id, s));
     // The warmer never authorizes a repair or suppresses a receipt hash.
+    let pool = match opencore_instance::asset_pool(root, &dir, &profile.assets_index_name) {
+        Ok(pool) => pool,
+        Err(_) => {
+            return fail(
+                "ASSET_INDEX_INVALID",
+                "Shared asset index or directory unavailable",
+            )
+        }
+    };
     let checked = if warming {
         Default::default()
     } else {
-        repair::verify(root, id, &dir, client, &mut issues).await
+        repair::verify(root, id, &dir, pool.as_deref(), client, &mut issues).await
     };
     for path in &profile.classpath {
         if checked.contains(path) {

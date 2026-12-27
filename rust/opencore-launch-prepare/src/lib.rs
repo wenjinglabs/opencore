@@ -166,7 +166,15 @@ fn prepare(
         jvm_args: profile.jvm_args,
         game_args: profile.game_args,
         game_directory: game_directory.to_string_lossy().into_owned(),
-        assets_root: installed.join("assets").to_string_lossy().into_owned(),
+        assets_root: opencore_instance::asset_pool(
+            root,
+            &instance_dir,
+            &profile.assets_index_name,
+        )?
+        .unwrap_or_else(|| instance_dir.clone())
+        .join(".minecraft/assets")
+        .to_string_lossy()
+        .into_owned(),
         assets_index_name: profile.assets_index_name,
         libraries_directory: installed.join("libraries").to_string_lossy().into_owned(),
         natives_directory: instance_dir.join("natives").to_string_lossy().into_owned(),

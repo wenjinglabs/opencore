@@ -83,7 +83,7 @@ pub(super) fn parent(root: &Path, relative: &str, create: bool) -> io::Result<()
     Ok(())
 }
 
-pub(super) fn regular(root: &Path, relative: &str) -> io::Result<fs::Metadata> {
+pub(crate) fn regular(root: &Path, relative: &str) -> io::Result<fs::Metadata> {
     if !safe_path(relative) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
@@ -272,6 +272,7 @@ pub(super) async fn verify(
     root: &Path,
     id: &str,
     dir: &Path,
+    pool: Option<&Path>,
     client: Option<&Downloader>,
     issues: &mut Vec<Issue>,
 ) -> HashSet<String> {
@@ -300,6 +301,11 @@ pub(super) async fn verify(
     let mut counts = [0; 3];
     for file in receipt.files {
         let path = &file.path;
+        let dir = if path.starts_with(".minecraft/assets/objects/") {
+            pool.unwrap_or(dir)
+        } else {
+            dir
+        };
         let code = match regular(dir, path) {
             Ok(m) if Some(m.len()) == file.size && matches(&dir.join(path), &file) => {
                 checked.insert(file.path);

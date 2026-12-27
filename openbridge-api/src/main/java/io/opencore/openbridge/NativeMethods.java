@@ -34,6 +34,11 @@ final class NativeMethods {
 
     static native float[] nativeDisplayInfo();
 
+    static native boolean nativeWantsScene();
+    static native boolean nativeTakePublishRequest();
+    static native boolean nativeTakeRetryRequest();
+    static native void nativePublishScene(int mask, int lanPort);
+
     static native int[] nativeGameExchange(int[] report);
 
     static native int nativeOpenSensors(int[] typeOrdinals, SensorListener listener);

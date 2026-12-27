@@ -1,5 +1,8 @@
 //! Local instance metadata scanning (`<root>/instances/<id>/instance.json`).
 
+mod assets;
+pub use assets::asset_pool;
+
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -225,6 +228,34 @@ mod tests {
             scanner.load("../escape"),
             Err(InstanceError::InvalidId(_))
         ));
+    }
+
+    #[test]
+    fn asset_pool_is_scoped_and_requires_an_exact_index() {
+        let fixture = TestDir::new();
+        let root = &fixture.0;
+        let instance = root.join("instances/one");
+        let id = "b".repeat(64);
+        let shared = root.join("opencore/asset-pools").join(&id);
+        for dir in [&instance, &shared] {
+            fs::create_dir_all(dir.join(".minecraft/assets/indexes")).unwrap();
+            fs::write(dir.join(".minecraft/assets/indexes/5.json"), "{}").unwrap();
+        }
+        fs::create_dir_all(shared.join(".minecraft/assets/objects")).unwrap();
+        assert_eq!(asset_pool(root, &instance, "5").unwrap(), None);
+        let marker = instance.join("asset-pool.id");
+        fs::write(&marker, &id).unwrap();
+        assert_eq!(
+            asset_pool(root, &instance, "5").unwrap(),
+            Some(shared.clone())
+        );
+        assert!(asset_pool(root, &instance, "../escape").is_err());
+        fs::write(shared.join(".minecraft/assets/indexes/5.json"), "bad").unwrap();
+        assert!(asset_pool(root, &instance, "5").is_err());
+        fs::write(&marker, "../unrelated").unwrap();
+        assert!(asset_pool(root, &instance, "5").is_err());
+        fs::create_dir_all(instance.join(".minecraft/assets/objects")).unwrap();
+        assert_eq!(asset_pool(root, &instance, "5").unwrap(), None);
     }
 
     #[test]

@@ -20,7 +20,7 @@ opencore_bridge_object(opencore_jni jni_bridge.c)
 opencore_bridge_object(opencore_jvm jvm_launcher.c)
 opencore_bridge_object(opencore_surface surface_bridge.c)
 opencore_bridge_object(opencore_egl egl_glfw_bridge.c)
-opencore_bridge_object(opencore_input input_bridge.c)
+opencore_bridge_object(opencore_input input_bridge.c gamepads.c)
 
 add_library(opencore_bridge SHARED
     $<TARGET_OBJECTS:opencore_jni>
@@ -33,17 +33,16 @@ target_link_libraries(opencore_bridge android EGL GLESv3 log dl)
 
 # Clean-room SDL3 C API compatibility layer for Minecraft 26.3+ (LWJGL SDL
 # bindings) backed by the opencore surface/EGL/input bridge.
-add_library(opencore_sdl SHARED opencore_sdl.c opencore_sdl_stubs.c)
+add_library(opencore_sdl SHARED opencore_sdl.c opencore_sdl_stubs.c gamepads_sdl.c)
 target_include_directories(opencore_sdl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(opencore_sdl PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(opencore_sdl opencore_bridge EGL GLESv3 dl log)
 
 # Clean-room Android GLFW C API layer for official LWJGL runtime jars
 # (implements standard GLFW C ABI on top of opencore_bridge).
-add_library(opencore_glfw SHARED opencore_glfw.c opencore_glfw_stubs.c)
+add_library(opencore_glfw SHARED opencore_glfw.c gamepads_glfw.c)
 target_include_directories(opencore_glfw PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(opencore_glfw PRIVATE -Wall -Wextra -Werror)
-set_source_files_properties(opencore_glfw_stubs.c PROPERTIES COMPILE_OPTIONS "-Wno-unused-parameter")
 target_link_libraries(opencore_glfw opencore_bridge EGL dl log)
 
 # Minecraft's NarratorLinux resolves these symbols by library name via JNA.
