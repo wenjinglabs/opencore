@@ -151,6 +151,7 @@ enum VectorOp {
     LoadAligned,
     StoreAligned,
     Shuffle(u8),
+    EqualBytes,
     Xor,
 }
 
@@ -168,13 +169,27 @@ enum Op {
     Lea(u8, u8, Address),
     Binary(u8, Alu, Arg, Arg),
     Mul(u8, Arg),
-    Div(u8, Arg),
+    Div {
+        size: u8,
+        src: Arg,
+        signed: bool,
+    },
+    Bswap(u8, u8),
+    ExtendDividend(u8), // CWD / CDQ / CQO
+    Rol(u8, Arg, Option<u8>),
     Shift(u8, ShiftKind, Arg, Option<u8>),
     ThreadLoad(u8, i32),
-    BitTest(u8, u8, Source),
+    BitTest(u8, Arg, Source),
+    BitSetReg(u8, u8, u8),
     Tzcnt(u8, u8, Arg),
-    Bsf(u8, u8, Arg),
+    BitScan {
+        size: u8,
+        dst: u8,
+        src: Arg,
+        reverse: bool,
+    },
     Xmm(VectorOp, u8, Arg),
+    ByteMask(u8, u8),    // PMOVMSKB r32, xmm
     Movq(u8, Arg, bool), // XMM low qword load or store
     CmpXchg(u8, Address, u8),
     Xchg(u8, Address, u8, bool), // XCHG or XADD
@@ -415,6 +430,7 @@ impl Decoder<'_> {
         Some(match code {
             0x0f => match self.byte()? {
                 0x05 if !word => Syscall,
+                c @ 0xc8..=0xcf if wide >= 4 => Bswap(wide, (c & 7) | ((self.rex & 1) << 3)),
                 c @ (0x10 | 0x11 | 0x28 | 0x29 | 0x57 | 0x6f | 0x7f | 0xef) => {
                     let kind = match c {
                         0x10 => VectorOp::Load,
@@ -429,6 +445,16 @@ impl Decoder<'_> {
                     };
                     let (r, rm) = self.modrm(8)?;
                     Xmm(kind, r, rm)
+                }
+                0x74 if word => {
+                    let (dst, src) = self.modrm(8)?;
+                    Xmm(VectorOp::EqualBytes, dst, src)
+                }
+                0xd7 if word => {
+                    let (dst, Arg::Reg(src)) = self.modrm(8)? else {
+                        return None;
+                    };
+                    ByteMask(dst, src)
                 }
                 0x70 if word => {
                     let (r, rm) = self.modrm(8)?;
@@ -455,20 +481,29 @@ impl Decoder<'_> {
                     let count = if c & 1 == 0 { Some(self.byte()?) } else { None };
                     Shift(wide, kind, dst, count)
                 }
-                0xbc => {
+                c @ (0xbc | 0xbd) => {
                     let (dst, src) = self.modrm(wide)?;
-                    Bsf(wide, dst, src)
+                    BitScan {
+                        size: wide,
+                        dst,
+                        src,
+                        reverse: c == 0xbd,
+                    }
+                }
+                0xab => {
+                    let (bit, Arg::Reg(dst)) = self.modrm(wide)? else {
+                        return None;
+                    };
+                    BitSetReg(wide, dst, bit)
                 }
                 0xa3 => {
                     let (bit, Arg::Reg(dst)) = self.modrm(wide)? else {
                         return None;
                     };
-                    BitTest(wide, dst, Source::Reg(bit))
+                    BitTest(wide, Arg::Reg(dst), Source::Reg(bit))
                 }
                 0xba => {
-                    let (group, Arg::Reg(dst)) = self.modrm(wide)? else {
-                        return None;
-                    };
+                    let (group, dst) = self.modrm(wide)?;
                     if group & 7 != 4 {
                         return None;
                     }
@@ -551,6 +586,7 @@ impl Decoder<'_> {
             }
             0x90 if self.rex & 1 == 0 => Nop,
             0x98 => Movsx(wide, 0, wide / 2, Arg::Reg(0)),
+            0x99 => ExtendDividend(wide),
             0x9b => Nop, // FWAIT, no pending floating point exceptions
             0xa8 | 0xa9 => Binary(size, Alu::Test, Arg::Reg(0), self.narrow_imm(size)?),
             0xb0..=0xbf => {
@@ -563,16 +599,17 @@ impl Decoder<'_> {
             }
             0xc0 | 0xc1 | 0xd0..=0xd3 => {
                 let (group, dst) = self.modrm(size)?;
-                let kind = match group & 7 {
-                    4 => ShiftKind::Left,
-                    5 => ShiftKind::Right,
-                    7 => ShiftKind::SignedRight,
-                    _ => return None,
-                };
                 let count = match code {
                     0xc0 | 0xc1 => Some(self.byte()?),
                     0xd0 | 0xd1 => Some(1),
                     _ => None,
+                };
+                let kind = match group & 7 {
+                    0 => return Some(Rol(size, dst, count)),
+                    4 => ShiftKind::Left,
+                    5 => ShiftKind::Right,
+                    7 => ShiftKind::SignedRight,
+                    _ => return None,
                 };
                 Shift(size, kind, dst, count)
             }
@@ -593,7 +630,11 @@ impl Decoder<'_> {
                     0 => Binary(size, Alu::Test, src, self.narrow_imm(size)?),
                     n @ (2 | 3) => Unary(size, src, n == 3),
                     4 => Mul(size, src),
-                    6 => Div(size, src),
+                    n @ (6 | 7) => Div {
+                        size,
+                        src,
+                        signed: n == 7,
+                    },
                     _ => return None,
                 }
             }
@@ -879,8 +920,23 @@ impl Inst {
                 }
                 cpu.flags = flags;
             }
-            Div(size, src) => {
-                let divisor = u128::from(src.read(cpu, mem, size)?);
+            Bswap(size, r) => {
+                let v = cpu.regs[r as usize].swap_bytes() >> (64 - size * 8);
+                write_reg(cpu, r, size, v);
+            }
+            ExtendDividend(size) => {
+                let high = signed(cpu.regs[0], size) >> 63;
+                write_reg(cpu, 2, size, high as u64);
+            }
+            Div {
+                size,
+                src,
+                signed: is_signed,
+            } => {
+                let divisor = src.read(cpu, mem, size)?;
+                if divisor == 0 {
+                    return Err("division by zero".into());
+                }
                 let dividend = if size == 1 {
                     u128::from(cpu.regs[0] & 0xffff)
                 } else {
@@ -888,15 +944,30 @@ impl Inst {
                     let high = u128::from(cpu.regs[2] & mask(size));
                     (high << (size * 8)) | low
                 };
-                let quotient = dividend.checked_div(divisor).ok_or("division by zero")?;
-                if quotient > u128::from(mask(size)) {
-                    return Err("division overflow".into());
-                }
-                let rem = (dividend % divisor) as u64;
-                if size == 1 {
-                    write_reg(cpu, 0, 2, (rem << 8) | quotient as u64);
+                let (quotient, rem) = if is_signed {
+                    // The sign of the double-width dividend comes from the high
+                    // half, not the accumulator. Trap before writing either half.
+                    let shift = 128 - u32::from(size) * 16;
+                    let dividend = ((dividend << shift) as i128) >> shift;
+                    let divisor = i128::from(signed(divisor, size));
+                    let q = dividend.checked_div(divisor).ok_or("division overflow")?;
+                    let bound = 1i128 << (size * 8 - 1);
+                    if !(-bound..bound).contains(&q) {
+                        return Err("division overflow".into());
+                    }
+                    ((q as u64) & mask(size), (dividend % divisor) as u64)
                 } else {
-                    write_reg(cpu, 0, size, quotient as u64);
+                    let divisor = u128::from(divisor);
+                    let q = dividend / divisor;
+                    if q > u128::from(mask(size)) {
+                        return Err("division overflow".into());
+                    }
+                    (q as u64, (dividend % divisor) as u64)
+                };
+                if size == 1 {
+                    write_reg(cpu, 0, 2, (rem << 8) | quotient);
+                } else {
+                    write_reg(cpu, 0, size, quotient);
                     write_reg(cpu, 2, size, rem);
                 }
             }
@@ -945,13 +1016,23 @@ impl Inst {
                 write_reg(cpu, r, size, old);
                 cpu.flags = flags;
             }
-            Bsf(size, dst, src) => {
+            BitScan {
+                size,
+                dst,
+                src,
+                reverse,
+            } => {
                 let value = src.read(cpu, mem, size)?;
                 if value == 0 {
                     cpu.flags |= ZF;
                 } else {
                     cpu.flags &= !ZF;
-                    write_reg(cpu, dst, size, value.trailing_zeros() as u64);
+                    let index = if reverse {
+                        value.ilog2()
+                    } else {
+                        value.trailing_zeros()
+                    };
+                    write_reg(cpu, dst, size, u64::from(index));
                 }
             }
             Tzcnt(size, dst, src) => {
@@ -961,9 +1042,15 @@ impl Inst {
                 cpu.flags =
                     (cpu.flags & !(CF | ZF)) | u64::from(value == 0) | (u64::from(n == 0) * ZF);
             }
+            BitSetReg(size, dst, bit) => {
+                let old = cpu.regs[dst as usize];
+                let shift = cpu.regs[bit as usize] & (u64::from(size) * 8 - 1);
+                cpu.flags = (cpu.flags & !CF) | ((old >> shift) & CF);
+                write_reg(cpu, dst, size, old | (1 << shift));
+            }
             BitTest(size, dst, bit) => {
                 let shift = bit.read(cpu) & (size as u64 * 8 - 1);
-                cpu.flags = (cpu.flags & !CF) | ((cpu.regs[dst as usize] >> shift) & CF);
+                cpu.flags = (cpu.flags & !CF) | ((dst.read(cpu, mem, size)? >> shift) & CF);
             }
             ThreadLoad(dst, disp) => {
                 cpu.regs[dst as usize] = mem.load(cpu.tp.wrapping_add_signed(disp as i64), 8)?;
@@ -987,6 +1074,14 @@ impl Inst {
                     };
                     cpu.vectors[r] = u128::from(low);
                 }
+            }
+            ByteMask(dst, src) => {
+                let bytes = cpu.vectors[usize::from(src)].to_le_bytes();
+                let bits = bytes
+                    .into_iter()
+                    .enumerate()
+                    .fold(0, |out, (i, b)| out | (u64::from(b >> 7) << i));
+                write_reg(cpu, dst, 4, bits);
             }
             Xmm(kind, r, rm) => {
                 let r = r as usize;
@@ -1015,6 +1110,17 @@ impl Inst {
                 };
                 cpu.vectors[r] = match kind {
                     VectorOp::Xor => old ^ src,
+                    VectorOp::EqualBytes => {
+                        let a = old.to_le_bytes();
+                        let b = src.to_le_bytes();
+                        u128::from_le_bytes(std::array::from_fn(|i| {
+                            if a[i] == b[i] {
+                                0xff
+                            } else {
+                                0
+                            }
+                        }))
+                    }
                     VectorOp::Shuffle(control) => {
                         let mut value = 0u128;
                         for i in 0..4 {
@@ -1026,6 +1132,26 @@ impl Inst {
                     }
                     _ => src,
                 };
+            }
+            Rol(size, dst, count) => {
+                let value = dst.read(cpu, mem, size)?;
+                let count = count.unwrap_or(cpu.regs[1] as u8) & if size == 8 { 63 } else { 31 };
+                let width = size * 8;
+                let n = count % width;
+                let result = if n == 0 {
+                    value
+                } else {
+                    ((value << n) | (value >> (width - n))) & mask(size)
+                };
+                dst.write(cpu, mem, size, result)?;
+                if count != 0 {
+                    let carry = result & 1;
+                    cpu.flags = (cpu.flags & !CF) | carry;
+                    if count == 1 {
+                        let overflow = (result >> (width - 1)) ^ carry;
+                        cpu.flags = (cpu.flags & !OF) | (overflow * OF);
+                    }
+                }
             }
             Shift(size, kind, dst, count) => {
                 let a = dst.read(cpu, mem, size)?;
@@ -1147,6 +1273,76 @@ mod tests {
         cpu.regs[1] = 0;
         step(&mut cpu, &mut mem, rep);
         assert_eq!(cpu.pc, 3);
+    }
+
+    #[test]
+    fn byte_swap_and_immediate_memory_bit_test() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x1000, 8);
+        let value = 0x0123_4567_89ab_cdef_u64;
+        cpu.regs[9] = value;
+        step(&mut cpu, &mut mem, &[0x41, 0x0f, 0xc9]); // bswap r9d
+        assert_eq!(cpu.regs[9], 0xefcd_ab89);
+        cpu.regs[9] = value;
+        step(&mut cpu, &mut mem, &[0x49, 0x0f, 0xc9]); // bswap r9
+        assert_eq!(cpu.regs[9], value.swap_bytes());
+        cpu.regs[1] = 0x1000;
+        mem.store(0x1000, 4, 1 << 16).unwrap();
+        for (imm, carry) in [(16, 1), (15, 0), (48, 1)] {
+            step(&mut cpu, &mut mem, &[0x0f, 0xba, 0x21, imm]); // bt dword [rcx],imm8
+            assert_eq!(cpu.flags & CF, carry);
+        }
+    }
+
+    #[test]
+    fn bit_set_scan_and_rotate_at_operand_width() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::default();
+        cpu.regs[3] = u64::MAX << 32;
+        cpu.regs[0] = 63;
+        step(&mut cpu, &mut mem, &[0x0f, 0xab, 0xc3]); // bts ebx,eax
+        assert_eq!(cpu.regs[3], 1 << 31);
+        assert_eq!(cpu.flags & CF, 0);
+        step(&mut cpu, &mut mem, &[0x0f, 0xab, 0xc3]);
+        assert_eq!(cpu.flags & CF, CF);
+        step(&mut cpu, &mut mem, &[0x0f, 0xbd, 0xc3]); // bsr eax,ebx
+        assert_eq!(cpu.regs[0], 31);
+        assert_eq!(cpu.flags & ZF, 0);
+        cpu.regs[3] = 0;
+        step(&mut cpu, &mut mem, &[0x0f, 0xbd, 0xc3]);
+        assert_eq!(cpu.flags & ZF, ZF);
+
+        cpu.regs[0] = 0x1234_8001;
+        cpu.flags = PF | SF;
+        step(&mut cpu, &mut mem, &[0x66, 0xc1, 0xc0, 1]); // rol ax,1
+        assert_eq!(cpu.regs[0], 0x1234_0003);
+        assert_eq!(cpu.flags, PF | SF | CF | OF);
+        step(&mut cpu, &mut mem, &[0x66, 0xc1, 0xc0, 8]); // rol ax,8
+        assert_eq!(cpu.regs[0], 0x1234_0300);
+        assert_eq!(cpu.flags & (PF | SF | CF), PF | SF);
+    }
+
+    #[test]
+    fn compare_bytes_and_extract_mask() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x1000, 32);
+        cpu.regs[0] = 0x1000;
+        cpu.vectors[8] = u128::from_le_bytes([42; 16]);
+        let mut bytes = [0; 16];
+        for i in [0, 5, 15] {
+            bytes[i] = 42;
+        }
+        mem.writable(0x1000, 16).unwrap().copy_from_slice(&bytes);
+        step(&mut cpu, &mut mem, &[0x66, 0x44, 0x0f, 0x74, 0x00]); // pcmpeqb xmm8,[rax]
+        let mask_bytes = cpu.vectors[8].to_le_bytes();
+        assert_eq!(mask_bytes, bytes.map(|v| if v == 42 { 255 } else { 0 }));
+        step(&mut cpu, &mut mem, &[0x66, 0x45, 0x0f, 0xd7, 0xc8]); // pmovmskb r9d,xmm8
+        assert_eq!(cpu.regs[9], 0x8021);
+        cpu.regs[0] = 0x1001;
+        let (cmp, _) = decode(0, &[0x66, 0x44, 0x0f, 0x74, 0x00]).unwrap();
+        assert!(cmp.execute(&mut cpu, &mut mem).is_err());
+        assert_eq!(cpu.vectors[8].to_le_bytes(), mask_bytes);
+        assert!(decode(0, &[0x66, 0x0f, 0xd7, 0x00]).is_err());
     }
 
     #[test]

@@ -492,3 +492,68 @@ fn store_loop_stops_at_the_exact_faulting_instruction() {
     assert_eq!(stats.jit_loops + stats.declined, 1);
     assert_eq!(cpu.regs[6], DATA);
 }
+
+#[test]
+fn signed_division_arm_width_and_limits() {
+    for (word, min, mask) in [
+        (0x1ac20c20u32, 1u64 << 31, u32::MAX as u64),
+        (0x9ac20c20, 1u64 << 63, u64::MAX),
+    ] {
+        // sdiv w0,w1,w2 / sdiv x0,x1,x2
+        let bytes = word.to_le_bytes();
+        let (_, mut cpu, mut mem) = load_bytes(&image(Isa::Arm64, &bytes), &[]).unwrap();
+        let inst = arm64::decode(PC, &bytes).unwrap().0;
+        for (a, b, expected) in [
+            ((-17i64) as u64, 5, (-3i64) as u64),
+            (17, (-5i64) as u64, (-3i64) as u64),
+            (17, 0, 0),
+            (min, u64::MAX, min),
+        ] {
+            cpu.regs[1] = a;
+            cpu.regs[2] = b;
+            cpu.flags = 0xa;
+            inst.execute(&mut cpu, &mut mem).unwrap();
+            assert_eq!(cpu.regs[0], expected & mask);
+            assert_eq!(cpu.flags, 0xa);
+        }
+    }
+}
+
+#[test]
+fn x64_signed_division_widths_and_fault_atomicity() {
+    for (bits, idiv, extend) in [
+        (8, &[0xf6, 0xfb][..], &[][..]),
+        (16, &[0x66, 0xf7, 0xfb], &[0x66, 0x99]),
+        (32, &[0xf7, 0xfb], &[0x99]),
+        (64, &[0x48, 0xf7, 0xfb], &[0x48, 0x99]),
+    ] {
+        let (_, mut cpu, mut mem) = load_bytes(&image(Isa::X64, idiv), &[]).unwrap();
+        let divide = x64::decode(PC, idiv).unwrap().0; // idiv bl/bx/ebx/rbx
+        let original_dx = 0x1234_5678_0000_0000;
+        cpu.regs[0] = (-17i64) as u64;
+        cpu.regs[2] = original_dx;
+        cpu.regs[3] = 5;
+        if !extend.is_empty() {
+            let extend = x64::decode(PC, extend).unwrap().0;
+            extend.execute(&mut cpu, &mut mem).unwrap();
+        }
+        divide.execute(&mut cpu, &mut mem).unwrap();
+        let (ax, dx) = match bits {
+            8 => (0xffff_ffff_ffff_fefd, original_dx),
+            16 => ((-3i64) as u64, original_dx | 0xfffe),
+            32 => (0xffff_fffd, 0xffff_fffe),
+            _ => ((-3i64) as u64, (-2i64) as u64),
+        };
+        assert_eq!((cpu.regs[0], cpu.regs[2]), (ax, dx));
+
+        // Dividing the negative signed minimum by -1 overflows.
+        cpu.regs[0] = (i64::MIN >> (64 - bits)) as u64;
+        cpu.regs[2] = u64::MAX;
+        for (divisor, fault) in [(0, "division by zero"), (u64::MAX, "division overflow")] {
+            cpu.regs[3] = divisor;
+            let before = cpu.regs;
+            assert_eq!(divide.execute(&mut cpu, &mut mem).unwrap_err(), fault);
+            assert_eq!(cpu.regs, before);
+        }
+    }
+}

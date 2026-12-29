@@ -179,7 +179,10 @@ enum Op {
     ShiftReg(Reg, u8),
     Extract(Reg, u8),
     UDiv(Reg),
+    SDiv(Reg),
     Rbit,
+    Rev,
+    Rev16,
     Clz,
     LongMultiply {
         rm: Reg,
@@ -486,8 +489,14 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
         ShiftReg(rm, field(10, 2) as u8)
     } else if w & 0x7fe0_fc00 == 0x1ac0_0800 {
         UDiv(rm)
+    } else if w & 0x7fe0_fc00 == 0x1ac0_0c00 {
+        SDiv(rm)
     } else if w & 0x7fff_fc00 == 0x5ac0_0000 {
         Rbit
+    } else if w & 0x7fff_fc00 == 0x5ac0_0400 {
+        Rev16
+    } else if matches!(w & 0xffff_fc00, 0x5ac0_0800 | 0xdac0_0c00) {
+        Rev // REV Wd, Wn / REV Xd, Xn
     } else if w & 0x7fff_fc00 == 0x5ac0_1000 {
         Clz
     } else if w & 0xff60_0000 == 0x9b20_0000 {
@@ -520,7 +529,7 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
                 ..
             }
         ) {
-            bits = if bit(22) { 32 } else { 64 };
+            bits = if bit(28) && bit(22) { 32 } else { 64 };
         }
         memory
     };
@@ -583,13 +592,18 @@ fn decode_memory(w: u32, rt: Reg, base: Reg, rm: Reg, rt2: Reg) -> Option<Op> {
     use Index::*;
     use Operand::Imm;
     let scale = w >> 30;
-    let sign_extend = w & (1 << 28) != 0 && w & (1 << 23) != 0;
+    let pair_form = w & 0x3e00_0000 == 0x2800_0000;
+    let signed_pair = pair_form && scale == 1;
+    if pair_form && (scale == 3 || signed_pair && w & (1 << 22) == 0) {
+        return None;
+    }
+    let sign_extend = signed_pair || w & (1 << 28) != 0 && w & (1 << 23) != 0;
     if sign_extend && (scale == 3 || scale == 2 && w & (1 << 22) != 0) {
         return None;
     }
     let load = sign_extend || w & (1 << 22) != 0;
-    let (size, offset, index, pair) = if w & 0x7e00_0000 == 0x2800_0000 {
-        // LDP / STP, signed offset scaled by the size of one register.
+    let (size, offset, index, pair) = if pair_form {
+        // LDP / STP / LDPSW, signed offset scaled by one memory element.
         let size = if scale == 2 { 8 } else { 4 };
         let index = match (w >> 23) & 3 {
             1 => Post,
@@ -881,6 +895,22 @@ impl Inst {
             Op::UDiv(rm) => (rn.get(cpu) & mask(bits))
                 .checked_div(rm.get(cpu) & mask(bits))
                 .unwrap_or(0),
+            Op::SDiv(rm) => {
+                let dividend = signed(rn.get(cpu), bits) as i64;
+                let divisor = signed(rm.get(cpu), bits) as i64;
+                // AArch64 returns zero for /0 and wraps MIN / -1.
+                if divisor == 0 {
+                    0
+                } else {
+                    dividend.wrapping_div(divisor) as u64
+                }
+            }
+            Op::Rev16 => {
+                let x = rn.get(cpu);
+                let lo = 0x00ff_00ff_00ff_00ff;
+                ((x & lo) << 8) | ((x >> 8) & lo)
+            }
+            Op::Rev => rn.get(cpu).swap_bytes() >> (64 - bits),
             Op::Rbit => rn.get(cpu).reverse_bits() >> (64 - bits),
             Op::Clz => u64::from((rn.get(cpu) & mask(bits)).leading_zeros() - (64 - bits)),
             Op::LongMultiply {
@@ -916,18 +946,18 @@ impl Inst {
                 let adjusted = base.wrapping_add(offset.read(cpu, 64));
                 let addr = if index == Index::Post { base } else { adjusted };
                 if load {
-                    let first = mem.load(addr, size)?;
-                    if let Some(second) = pair {
-                        second.put(cpu, mem.load(addr.wrapping_add(size as u64), size)?);
-                    }
-                    rd.put(
-                        cpu,
+                    let extend = |v| {
                         if sign_extend {
-                            signed(first, size as u32 * 8) & mask(bits)
+                            signed(v, size as u32 * 8) & mask(bits)
                         } else {
-                            first
-                        },
-                    );
+                            v
+                        }
+                    };
+                    let first = extend(mem.load(addr, size)?);
+                    if let Some(second) = pair {
+                        second.put(cpu, extend(mem.load(addr.wrapping_add(size as u64), size)?));
+                    }
+                    rd.put(cpu, first);
                 } else {
                     cpu.exclusive = None;
                     mem.store(addr, size, rd.get(cpu))?;
@@ -1268,6 +1298,10 @@ mod tests {
             (0x9b21_7c02, (-0x7fff_ffffi64 * 33) as u64), // smull x2,w0,w1
             (0x1ac1_0802, 0x8000_0001 / 33),              // udiv w2,w0,w1
             (0x1adf_0802, 0),                             // udiv w2,w0,wzr
+            (0x5ac0_0402, 0x0080_0100),                   // rev16 w2,w0
+            (0xdac0_0402, 0x3412_7856_0080_0100),         // rev16 x2,x0
+            (0x5ac0_0802, 0x0100_0080),                   // rev w2,w0
+            (0xdac0_0c02, 0x0100_0080_7856_3412),         // rev x2,x0
             (0x5ac0_1022, 26),                            // clz w2,w1
             (0x5ac0_0022, 0x8400_0000),                   // rbit w2,w1
         ] {
@@ -1277,6 +1311,28 @@ mod tests {
         cpu.regs[2] = 0xaaaa_aaaa;
         step(&mut cpu, &mut mem, 0x3318_1c22).unwrap(); // bfi w2,w1,#8,#8
         assert_eq!(cpu.regs[2], 0xaaaa_21aa);
+    }
+
+    #[test]
+    fn signed_pairs_scale_extend_both_words_and_write_back() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x2000, 16);
+        mem.store(0x2004, 4, 0x8000_0000).unwrap();
+        mem.store(0x2008, 4, 0xffff_ffff).unwrap();
+        // ldpsw x1,x2,[x0,#4]{!}; ldpsw x1,x2,[x0],#-4
+        for (word, base, after) in [
+            (0x6940_8801, 0x2000, 0x2000),
+            (0x69c0_8801, 0x2000, 0x2004),
+            (0x68ff_8801, 0x2004, 0x2000),
+        ] {
+            cpu.regs[0] = base;
+            step(&mut cpu, &mut mem, word).unwrap();
+            assert_eq!(cpu.regs[..3], [after, 0xffff_ffff_8000_0000, u64::MAX]);
+        }
+        assert!(decode_word(0, 0x6900_8801).is_none()); // no STPSW
+        assert!(decode_word(0, 0xe940_8801).is_none()); // reserved pair size
+        assert!(decode_word(0, 0x69c0_8800).is_none()); // overlapping writeback
+        assert!(decode_word(0, 0x6940_8401).is_none()); // overlapping targets
     }
 
     #[test]

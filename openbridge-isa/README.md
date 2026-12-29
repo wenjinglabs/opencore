@@ -2,7 +2,7 @@
 
 [English quick start](guests/README.md)
 
-独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行部分静态 Linux 命令行程序。当前已验证 [28 个 sbase 0.1 工具](#运行-sbase-工具)的代表性用例，包括正则过滤、文本替换和排序。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
+独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行部分静态 Linux 命令行程序。当前已验证 [28 个 sbase 0.1 工具](#运行-sbase-工具)的代表性用例，包括正则过滤、文本替换和排序；另可用静态 ELF 运行 [SQLite 3.50.4 的纯整数内存数据库示例](#运行-sqlite-内存数据库)。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
 
 ## 运行第一个程序
 
@@ -56,7 +56,7 @@ printf 'pear\napple\napple\nbanana\n' |
 printf 'apple\n' | "$BIN" run --auto build/sbase/arm64/sed 's/apple/pear/g'
 # pear
 python3 -B validation/run_sbase.py
-# PASS: 304 checks of 28 sbase utilities on both guest architectures
+# PASS: 320 checks of 28 sbase utilities on both guest architectures
 ```
 
 | 类别 | 已验证程序 |
@@ -67,6 +67,26 @@ python3 -B validation/run_sbase.py
 | 参数和表达式 | `basename`、`dirname`、`echo`、`printf`、`expr`、`test`、`true`、`false` |
 
 `build/sbase` 为原版工具，`build/guests` 为独立编写的精简示例，即使同名，选项和性能也会有区别。[验证脚本](validation/run_sbase.py)覆盖特定参数和输入，包含 UTF-8、跨缓冲区、1500 行排序、正则匹配与无匹配退出码。建议用标准输入和 shell 重定向。尚未验证所有选项，`seq` 所需的浮点运算仍不支持。上游 `fold` 遇到制表符和窄行宽时可能反复输出，测试中对含制表符的文本采用了 12 列。只运行可信程序。
+
+### 运行 SQLite 内存数据库
+
+这个示例不是模拟 SQL：一个[小型 C 入口](validation/sqlite/query.c)链接 SQLite 3.50.4 原版引擎，打开 `:memory:` 数据库并执行命令行给出的 SQL。数据库只在这次调用中存在。进入 `openbridge-isa`，先按上文构建 release 运行器，再使用 Zig 0.14.1 和 Python 3.9+ 编译两个架构的静态 musl ELF：
+
+```sh
+mkdir -p build
+curl -fL https://sqlite.org/2025/sqlite-amalgamation-3500400.zip -o build/sqlite-amalgamation-3500400.zip
+python3 -B validation/sqlite/build.py build/sqlite-amalgamation-3500400.zip
+SQL='CREATE TABLE t(v INTEGER); BEGIN; INSERT INTO t VALUES(12),(30); COMMIT;
+BEGIN; INSERT INTO t VALUES(99); ROLLBACK; SELECT count(*),sum(v) FROM t;'
+for arch in aarch64 x86_64; do
+    build/cargo/release/openbridge-isa run "build/sqlite/${arch}-query" "$SQL"
+done
+# 两个 ELF 均输出 2|42
+python3 -B validation/sqlite/run.py
+# Linux x86-64 或 AArch64 也可追加 --native，直接执行同架构 ELF 做对照
+```
+
+[构建脚本](validation/sqlite/build.py)校验上游压缩包与 `sqlite3.c`，不改动上游源码。已验证的是**纯整数、单线程、仅内存**的引擎配置：关闭浮点和动态扩展（`SQLITE_OMIT_FLOATING_POINT`、`SQLITE_OMIT_LOAD_EXTENSION`），使用 `SQLITE_THREADSAFE=0`、`SQLITE_TEMP_STORE=3`。在 Linux x86-64 宿主上，用解释器、`--jit`、`--auto` 对两种客户架构逐一核对版本查询、事务提交与回滚、整数聚合及有符号除法、错误查询的输出与退出码（共 18 项，加 3 项宿主原生对照）。这些是功能测试，不代表 SQLite 的热点已获原生加速。未验证完整 `sqlite3` 交互式 CLI、磁盘持久化、并发或浮点 SQL；没有为测试增加宿主文件访问权限。
 
 ### JIT 和 AOT
 

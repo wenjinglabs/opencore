@@ -45,6 +45,8 @@ def cases():
     yield "tee", [], binary, binary, 0
     yield "od", ["-An", "-tx1"], b"ABC\n", b"   41  42  43   a\n \n", 0
     yield "expr", ["27", "+", "15"], b"", b"42\n", 0
+    yield "expr", ["-17", "/", "5"], b"", b"-3\n", 0
+    yield "expr", ["-17", "%", "5"], b"", b"-2\n", 0
     yield "grep", ["-E", "^(ap|ba)"], data, b"banana\napple\napple\n", 0
     yield "grep", ["-i", "APPLE"], data, b"apple\napple\n", 0
     yield "grep", ["notfound"], data, b"", 1
