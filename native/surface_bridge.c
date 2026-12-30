@@ -27,6 +27,9 @@ static ANativeWindow *g_window = NULL;
 static int g_phys_width = 0;
 static int g_phys_height = 0;
 static unsigned long long g_generation = 0;
+/* Publish availability + generation only, never a borrowed window pointer.
+ * Writers hold g_surface_lock; acquire still takes the lock to own a ref. */
+static atomic_ullong g_ready_generation = 0;
 static float g_render_scale = -1.0f;
 static atomic_int g_refresh_millihz = 60000;
 
@@ -93,6 +96,8 @@ JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeAttachSurface(
     g_phys_width = next_w;
     g_phys_height = next_h;
     g_generation++;
+    atomic_store_explicit(&g_ready_generation, next != NULL ? g_generation : 0,
+        memory_order_release);
     if (next != NULL) pthread_cond_broadcast(&g_surface_ready);
     pthread_mutex_unlock(&g_surface_lock);
 
@@ -112,6 +117,7 @@ JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeDetachSurface(
     g_phys_width = 0;
     g_phys_height = 0;
     g_generation++;
+    atomic_store_explicit(&g_ready_generation, 0, memory_order_release);
     pthread_mutex_unlock(&g_surface_lock);
 
     if (prev != NULL) {
@@ -182,6 +188,15 @@ JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeSwapBuffers(
 /* Return zero on timeout. A stable generation lets the render thread reuse
  * its existing ANativeWindow reference without acquiring another each frame. */
 unsigned long long opencore_surface_wait(int timeout_ms) {
+    /* Stable frames only need the generation. A concurrent attach/detach may
+     * change it immediately after this observation, just as after unlocking
+     * below. The render thread owns its bound window reference independently. */
+    unsigned long long generation = atomic_load_explicit(&g_ready_generation,
+        memory_order_acquire);
+    if (generation != 0) return generation;
+
+    /* Zero means unavailable (or generation wraparound). Recheck under the
+     * same lock as publication before waiting to avoid a lost attach wakeup. */
     pthread_mutex_lock(&g_surface_lock);
     if (g_window == NULL && timeout_ms > 0) {
         struct timespec deadline;
@@ -196,7 +211,7 @@ unsigned long long opencore_surface_wait(int timeout_ms) {
             if (pthread_cond_timedwait(&g_surface_ready, &g_surface_lock, &deadline) != 0) break;
         }
     }
-    unsigned long long generation = g_window != NULL ? g_generation : 0;
+    generation = g_window != NULL ? g_generation : 0;
     pthread_mutex_unlock(&g_surface_lock);
     return generation;
 }

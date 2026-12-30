@@ -1,0 +1,2169 @@
+{
+  "scope": "Linux x86_64 host-only microbenchmark of the actual opencore_surface_wait implementation, called once per main EGL swap in production. Actual pthread mutex/condition and candidate atomic generation. Android ANativeWindow/log replaced by explicit host stand-ins (atomic reference counter only); Android monotonic condition adapted to glibc pthread_cond_clockwait(CLOCK_MONOTONIC). No JVM/Android/EGL/driver/device frame. Stable100 matches main render timeout, stable0 nonblocking, detached0 nonblocking control, acquire_release locked reference/dims control, reattach fake same-window size update+generation wait, attach_detach fake native window attach+stable wait+detach+nonblocking wait. Detached positive wait correctness tested, not timed as throughput. Clock pair once per 100k-1M cycles, returned generation checksums verified outside timed blocks. Three excluded warmup groups, 15 timed group means, median and nearest-rank p90 of group means then median across alternating process pairs. CPU/RSS via wait4 whole child incl warmup/setup/checks; RSS includes inherited Python floor. Host timing not Android performance or FPS.",
+  "baseline_commit": "0f93be5c1a69ab8d3ee736d2764f2034d1b4d7dc",
+  "candidate_head": "0f93be5c1a69ab8d3ee736d2764f2034d1b4d7dc",
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "host": "Linux x86_64",
+  "flags": [
+    "-D_GNU_SOURCE",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Wno-format-truncation",
+    "-pthread",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-Wl,--gc-sections"
+  ],
+  "source_sha256": {
+    "baseline": "dc7e79d25fc207483bf90fd5bf7298ab18304187c13d86124e7b0be16e998a35",
+    "candidate": "14a0c180a52440058d26a7cc0bf15652ef5ee311393e7e2c270ae2096760a9ef"
+  },
+  "bridge_header_sha256": {
+    "baseline": "2225a4cb271f7b5fb791d1b052400b4f5b302dceb6ed453e867ed8480e1e9eb6",
+    "candidate": "2225a4cb271f7b5fb791d1b052400b4f5b302dceb6ed453e867ed8480e1e9eb6"
+  },
+  "harness_sha256": "f7d6d5978e911daaf7c97518021a76c5d0b2dbd4e03b9933e2867c946c06cbf0",
+  "host_stub_sha256": {
+    "android/log.h": "f4f1f7c37d33027144f352c4468e1b2d8fdc78baf13bca32f5fa482f8f692ba8",
+    "android/native_window.h": "451274d4d1c51143db02f10b4e663ffe4c306df452d654b6d346e2b356e9adde",
+    "android/native_window_jni.h": "e495a5859b8a60b39e11555101bb0d51e15888cad271ab69b908e1b1c10983f4",
+    "platform.c": "19dbb7b0f931c09d26c91f86c8cd745b32eb494c89ed0f777d193d8c3b6f4495",
+    "pthread_compat.h": "d809c31507017368cd2c763278d51b5f1adc1488aa54952ab393991adcd16cc9"
+  },
+  "jni_header_sha256": {
+    "jni.h": "99e64ebbe749e6df284f852f11b3c73f6ea97baf15120428f40f887fe0616e61",
+    "linux/jni_md.h": "88cb5c33e306900dd35a78d5a439087123b8e91b0986bb5acb42cc9bd2fcc42e"
+  },
+  "binary_sha256": {
+    "baseline": "17ba4b8a139437d7d2789d90a4e47f133f80529eb6524ec442e9b62691f33847",
+    "candidate": "e78288f1f512d1da0abd9f27ea7f61540c8363da59e0ff24daea5ab727def4fb"
+  },
+  "cpu_affinity": [
+    0
+  ],
+  "correctness": {
+    "baseline": "surface_wait_host: lifecycle/null/failure/resize/refcount/map, timeout+wake, 40000 writer transitions + 2 readers OK",
+    "candidate": "surface_wait_host: lifecycle/null/failure/resize/refcount/map, timeout+wake, 40000 writer transitions + 2 readers OK"
+  },
+  "runs": [
+    {
+      "workload": "stable100",
+      "pairs": 7,
+      "groups_per_process": 15,
+      "cycles_per_group": 1000000,
+      "timed_cycles": 210000000,
+      "samples": {
+        "baseline": [
+          {
+            "group_mean_ns": [
+              40.641,
+              33.265,
+              39.94,
+              38.499,
+              38.59,
+              35.652,
+              30.179,
+              27.052,
+              24.649,
+              20.696,
+              31.26,
+              23.736,
+              27.19,
+              23.501,
+              27.137
+            ],
+            "median_ns": 30.179,
+            "p90_group_mean_ns": 39.94,
+            "process_cpu_seconds": 0.5965759999999999,
+            "process_peak_rss_kib": 15104
+          },
+          {
+            "group_mean_ns": [
+              18.142,
+              17.221,
+              18.115,
+              14.851,
+              18.521,
+              17.809,
+              21.024,
+              17.508,
+              16.573,
+              18.262,
+              21.885,
+              18.457,
+              17.726,
+              18.799,
+              18.512
+            ],
+            "median_ns": 18.142,
+            "p90_group_mean_ns": 21.024,
+            "process_cpu_seconds": 0.33596499999999996,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              18.402,
+              19.73,
+              22.925,
+              16.612,
+              13.5,
+              18.234,
+              23.13,
+              19.906,
+              18.906,
+              16.228,
+              15.306,
+              14.849,
+              19.5,
+              19.039,
+              18.332
+            ],
+            "median_ns": 18.402,
+            "p90_group_mean_ns": 22.925,
+            "process_cpu_seconds": 0.35032399999999997,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              20.444,
+              16.963,
+              22.27,
+              19.18,
+              17.208,
+              18.352,
+              23.088,
+              41.354,
+              37.9,
+              19.864,
+              24.786,
+              23.095,
+              26.509,
+              17.292,
+              27.599
+            ],
+            "median_ns": 22.27,
+            "p90_group_mean_ns": 37.9,
+            "process_cpu_seconds": 0.42125799999999997,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              22.203,
+              26.222,
+              31.68,
+              26.43,
+              26.392,
+              26.068,
+              19.43,
+              25.805,
+              24.169,
+              23.028,
+              19.62,
+              29.224,
+              25.09,
+              22.565,
+              18.185
+            ],
+            "median_ns": 25.09,
+            "p90_group_mean_ns": 29.224,
+            "process_cpu_seconds": 0.459518,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              20.962,
+              28.078,
+              22.59,
+              30.33,
+              22.004,
+              28.213,
+              21.359,
+              19.357,
+              18.434,
+              15.219,
+              16.448,
+              17.163,
+              16.97,
+              18.687,
+              20.369
+            ],
+            "median_ns": 20.369,
+            "p90_group_mean_ns": 28.213,
+            "process_cpu_seconds": 0.401655,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              14.577,
+              15.4,
+              21.046,
+              22.126,
+              22.387,
+              14.075,
+              16.454,
+              15.808,
+              17.691,
+              18.207,
+              15.022,
+              15.834,
+              16.57,
+              19.161,
+              22.863
+            ],
+            "median_ns": 16.57,
+            "p90_group_mean_ns": 22.387,
+            "process_cpu_seconds": 0.345724,
+            "process_peak_rss_kib": 15176
+          }
+        ],
+        "candidate": [
+          {
+            "group_mean_ns": [
+              2.803,
+              2.799,
+              2.57,
+              3.922,
+              2.945,
+              4.305,
+              2.519,
+              1.533,
+              2.979,
+              1.894,
+              2.639,
+              4.301,
+              4.078,
+              3.401,
+              3.086
+            ],
+            "median_ns": 2.945,
+            "p90_group_mean_ns": 4.301,
+            "process_cpu_seconds": 0.063075,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              2.858,
+              3.526,
+              2.163,
+              3.773,
+              3.9,
+              3.28,
+              2.606,
+              1.853,
+              3.559,
+              3.04,
+              1.538,
+              3.971,
+              2.147,
+              3.113,
+              1.376
+            ],
+            "median_ns": 3.04,
+            "p90_group_mean_ns": 3.9,
+            "process_cpu_seconds": 0.064373,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              4.08,
+              3.027,
+              4.13,
+              4.481,
+              2.389,
+              3.269,
+              2.714,
+              2.892,
+              2.369,
+              3.518,
+              2.484,
+              4.155,
+              5.331,
+              2.638,
+              3.755
+            ],
+            "median_ns": 3.269,
+            "p90_group_mean_ns": 4.481,
+            "process_cpu_seconds": 0.065256,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              1.373,
+              9.831,
+              1.624,
+              2.873,
+              3.636,
+              1.86,
+              2.275,
+              4.337,
+              1.84,
+              1.797,
+              2.442,
+              2.245,
+              3.61,
+              1.865,
+              3.43
+            ],
+            "median_ns": 2.275,
+            "p90_group_mean_ns": 4.337,
+            "process_cpu_seconds": 0.069339,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              2.462,
+              7.143,
+              2.243,
+              4.523,
+              1.71,
+              2.137,
+              3.514,
+              1.988,
+              4.428,
+              2.039,
+              4.22,
+              3.465,
+              1.317,
+              2.846,
+              2.7
+            ],
+            "median_ns": 2.7,
+            "p90_group_mean_ns": 4.523,
+            "process_cpu_seconds": 0.07312099999999999,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              3.596,
+              4.952,
+              4.411,
+              4.946,
+              3.139,
+              3.406,
+              1.803,
+              5.026,
+              4.835,
+              4.075,
+              2.494,
+              2.737,
+              4.294,
+              5.617,
+              3.419
+            ],
+            "median_ns": 4.075,
+            "p90_group_mean_ns": 5.026,
+            "process_cpu_seconds": 0.074673,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              3.83,
+              2.001,
+              4.648,
+              1.77,
+              2.794,
+              2.195,
+              3.522,
+              2.028,
+              4.551,
+              5.267,
+              1.975,
+              3.634,
+              3.271,
+              7.326,
+              3.633
+            ],
+            "median_ns": 3.522,
+            "p90_group_mean_ns": 5.267,
+            "process_cpu_seconds": 0.072782,
+            "process_peak_rss_kib": 15176
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ns": 20.369,
+          "p90_group_mean_ns": 28.213,
+          "process_cpu_seconds": 0.401655,
+          "process_peak_rss_kib": 15176
+        },
+        "candidate": {
+          "median_ns": 3.04,
+          "p90_group_mean_ns": 4.481,
+          "process_cpu_seconds": 0.069339,
+          "process_peak_rss_kib": 15176
+        }
+      },
+      "candidate_faster_pairs": 7,
+      "median_reduction_percent": 85.07535961510139
+    },
+    {
+      "workload": "stable0",
+      "pairs": 7,
+      "groups_per_process": 15,
+      "cycles_per_group": 1000000,
+      "timed_cycles": 210000000,
+      "samples": {
+        "baseline": [
+          {
+            "group_mean_ns": [
+              21.864,
+              17.142,
+              20.808,
+              18.328,
+              16.375,
+              15.836,
+              18.247,
+              22.661,
+              21.862,
+              19.736,
+              18.652,
+              21.707,
+              17.609,
+              22.11,
+              18.806
+            ],
+            "median_ns": 18.806,
+            "p90_group_mean_ns": 22.11,
+            "process_cpu_seconds": 0.368749,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              22.326,
+              19.766,
+              22.243,
+              21.629,
+              32.921,
+              27.333,
+              26.475,
+              37.471,
+              25.161,
+              32.466,
+              20.991,
+              22.029,
+              21.774,
+              25.519,
+              20.217
+            ],
+            "median_ns": 22.326,
+            "p90_group_mean_ns": 32.921,
+            "process_cpu_seconds": 0.458568,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              19.739,
+              23.264,
+              21.732,
+              19.077,
+              19.042,
+              27.348,
+              28.499,
+              19.68,
+              19.892,
+              25.941,
+              19.783,
+              20.982,
+              20.438,
+              27.501,
+              22.485
+            ],
+            "median_ns": 20.982,
+            "p90_group_mean_ns": 27.501,
+            "process_cpu_seconds": 0.401045,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              21.473,
+              15.273,
+              17.661,
+              17.707,
+              19.793,
+              22.277,
+              18.077,
+              19.434,
+              20.074,
+              16.94,
+              15.866,
+              21.245,
+              16.883,
+              20.517,
+              16.886
+            ],
+            "median_ns": 18.077,
+            "p90_group_mean_ns": 21.473,
+            "process_cpu_seconds": 0.360128,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              23.115,
+              22.42,
+              18.064,
+              17.572,
+              16.608,
+              23.676,
+              22.99,
+              26.895,
+              16.695,
+              19.75,
+              19.528,
+              22.001,
+              21.038,
+              19.005,
+              19.124
+            ],
+            "median_ns": 19.75,
+            "p90_group_mean_ns": 23.676,
+            "process_cpu_seconds": 0.38340799999999997,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              20.727,
+              20.009,
+              20.261,
+              28.103,
+              18.24,
+              22.979,
+              18.954,
+              25.299,
+              23.532,
+              19.673,
+              17.456,
+              27.584,
+              27.005,
+              27.511,
+              29.381
+            ],
+            "median_ns": 22.979,
+            "p90_group_mean_ns": 28.103,
+            "process_cpu_seconds": 0.428243,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              22.36,
+              22.069,
+              25.681,
+              19.955,
+              21.552,
+              24.078,
+              20.607,
+              17.213,
+              17.462,
+              23.195,
+              21.923,
+              18.563,
+              14.432,
+              19.66,
+              14.14
+            ],
+            "median_ns": 20.607,
+            "p90_group_mean_ns": 24.078,
+            "process_cpu_seconds": 0.375565,
+            "process_peak_rss_kib": 15176
+          }
+        ],
+        "candidate": [
+          {
+            "group_mean_ns": [
+              4.187,
+              1.96,
+              2.11,
+              3.941,
+              3.594,
+              3.063,
+              2.834,
+              4.046,
+              2.588,
+              1.665,
+              9.493,
+              3.985,
+              3.196,
+              4.652,
+              13.16
+            ],
+            "median_ns": 3.594,
+            "p90_group_mean_ns": 9.493,
+            "process_cpu_seconds": 0.075413,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              2.582,
+              2.628,
+              3.358,
+              2.862,
+              4.176,
+              4.597,
+              1.45,
+              7.811,
+              2.224,
+              3.828,
+              2.581,
+              3.93,
+              4.373,
+              4.356,
+              4.246
+            ],
+            "median_ns": 3.828,
+            "p90_group_mean_ns": 4.597,
+            "process_cpu_seconds": 0.079801,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              5.056,
+              4.587,
+              2.008,
+              4.122,
+              3.094,
+              1.539,
+              3.321,
+              3.756,
+              4.892,
+              1.709,
+              5.598,
+              2.968,
+              5.231,
+              1.81,
+              1.392
+            ],
+            "median_ns": 3.321,
+            "p90_group_mean_ns": 5.231,
+            "process_cpu_seconds": 0.066302,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              1.293,
+              2.651,
+              4.536,
+              3.293,
+              4.059,
+              2.292,
+              2.634,
+              3.505,
+              2.463,
+              4.335,
+              1.545,
+              2.57,
+              3.508,
+              4.96,
+              5.083
+            ],
+            "median_ns": 3.293,
+            "p90_group_mean_ns": 4.96,
+            "process_cpu_seconds": 0.07007999999999999,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              3.978,
+              6.215,
+              3.333,
+              4.739,
+              4.324,
+              2.53,
+              3.196,
+              1.373,
+              6.577,
+              2.345,
+              5.921,
+              1.597,
+              2.05,
+              1.353,
+              4.172
+            ],
+            "median_ns": 3.333,
+            "p90_group_mean_ns": 6.215,
+            "process_cpu_seconds": 0.066781,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              5.207,
+              8.073,
+              2.458,
+              2.067,
+              2.809,
+              3.057,
+              4.423,
+              3.164,
+              2.708,
+              4.553,
+              2.025,
+              3.394,
+              3.138,
+              4.632,
+              3.824
+            ],
+            "median_ns": 3.164,
+            "p90_group_mean_ns": 5.207,
+            "process_cpu_seconds": 0.078711,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              2.495,
+              1.363,
+              3.424,
+              2.296,
+              3.33,
+              3.633,
+              4.741,
+              3.066,
+              4.073,
+              2.793,
+              3.632,
+              5.3,
+              2.768,
+              1.386,
+              3.153
+            ],
+            "median_ns": 3.153,
+            "p90_group_mean_ns": 4.741,
+            "process_cpu_seconds": 0.058996999999999994,
+            "process_peak_rss_kib": 15176
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ns": 20.607,
+          "p90_group_mean_ns": 24.078,
+          "process_cpu_seconds": 0.38340799999999997,
+          "process_peak_rss_kib": 15176
+        },
+        "candidate": {
+          "median_ns": 3.321,
+          "p90_group_mean_ns": 5.207,
+          "process_cpu_seconds": 0.07007999999999999,
+          "process_peak_rss_kib": 15176
+        }
+      },
+      "candidate_faster_pairs": 7,
+      "median_reduction_percent": 83.88411704760517
+    },
+    {
+      "workload": "detached0",
+      "pairs": 7,
+      "groups_per_process": 15,
+      "cycles_per_group": 1000000,
+      "timed_cycles": 210000000,
+      "samples": {
+        "baseline": [
+          {
+            "group_mean_ns": [
+              27.537,
+              29.698,
+              22.567,
+              21.724,
+              23.346,
+              25.23,
+              19.32,
+              17.656,
+              17.079,
+              25.477,
+              17.594,
+              26.947,
+              21.982,
+              17.528,
+              19.529
+            ],
+            "median_ns": 21.982,
+            "p90_group_mean_ns": 27.537,
+            "process_cpu_seconds": 0.399009,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              18.089,
+              22.122,
+              23.222,
+              17.554,
+              25.183,
+              30.685,
+              18.507,
+              24.733,
+              21.489,
+              27.491,
+              24.567,
+              18.144,
+              18.495,
+              19.704,
+              19.323
+            ],
+            "median_ns": 21.489,
+            "p90_group_mean_ns": 27.491,
+            "process_cpu_seconds": 0.40398799999999996,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              23.246,
+              16.34,
+              24.066,
+              22.595,
+              22.042,
+              19.352,
+              23.487,
+              18.814,
+              17.465,
+              17.786,
+              17.373,
+              18.635,
+              27.71,
+              19.766,
+              22.897
+            ],
+            "median_ns": 19.766,
+            "p90_group_mean_ns": 24.066,
+            "process_cpu_seconds": 0.37905199999999994,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              24.731,
+              26.833,
+              27.007,
+              25.631,
+              21.424,
+              19.854,
+              45.832,
+              69.462,
+              24.231,
+              24.285,
+              19.102,
+              25.344,
+              19.593,
+              20.183,
+              17.967
+            ],
+            "median_ns": 24.285,
+            "p90_group_mean_ns": 45.832,
+            "process_cpu_seconds": 0.496864,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              19.922,
+              19.898,
+              20.013,
+              20.263,
+              17.361,
+              17.136,
+              23.357,
+              22.695,
+              20.861,
+              18.57,
+              15.807,
+              19.13,
+              20.778,
+              18.157,
+              18.149
+            ],
+            "median_ns": 19.898,
+            "p90_group_mean_ns": 22.695,
+            "process_cpu_seconds": 0.376306,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              18.191,
+              24.187,
+              21.352,
+              27.311,
+              24.095,
+              21.413,
+              19.526,
+              16.985,
+              17.801,
+              20.278,
+              16.338,
+              16.264,
+              18.249,
+              26.865,
+              26.77
+            ],
+            "median_ns": 20.278,
+            "p90_group_mean_ns": 26.865,
+            "process_cpu_seconds": 0.38262599999999997,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              34.763,
+              23.188,
+              20.74,
+              24.643,
+              26.201,
+              20.816,
+              17.258,
+              15.387,
+              17.522,
+              18.418,
+              19.701,
+              22.367,
+              16.405,
+              17.371,
+              25.508
+            ],
+            "median_ns": 20.74,
+            "p90_group_mean_ns": 26.201,
+            "process_cpu_seconds": 0.38679299999999994,
+            "process_peak_rss_kib": 15176
+          }
+        ],
+        "candidate": [
+          {
+            "group_mean_ns": [
+              22.715,
+              19.557,
+              18.461,
+              24.488,
+              31.549,
+              34.224,
+              29.389,
+              34.913,
+              27.38,
+              37.023,
+              31.392,
+              36.98,
+              31.631,
+              40.264,
+              29.605
+            ],
+            "median_ns": 31.392,
+            "p90_group_mean_ns": 37.023,
+            "process_cpu_seconds": 0.52093,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              17.78,
+              19.299,
+              19.538,
+              18.98,
+              26.137,
+              18.137,
+              18.205,
+              23.36,
+              26.63,
+              37.409,
+              21.551,
+              18.97,
+              22.146,
+              21.535,
+              22.395
+            ],
+            "median_ns": 21.535,
+            "p90_group_mean_ns": 26.63,
+            "process_cpu_seconds": 0.40538399999999997,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              21.792,
+              21.816,
+              20.152,
+              26.894,
+              31.431,
+              21.91,
+              30.729,
+              21.834,
+              16.437,
+              17.939,
+              18.3,
+              16.722,
+              21.169,
+              16.954,
+              18.979
+            ],
+            "median_ns": 21.169,
+            "p90_group_mean_ns": 30.729,
+            "process_cpu_seconds": 0.407283,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              22.258,
+              19.678,
+              18.726,
+              18.405,
+              16.157,
+              20.694,
+              31.02,
+              30.043,
+              26.767,
+              29.341,
+              28.035,
+              29.56,
+              31.443,
+              33.323,
+              31.82
+            ],
+            "median_ns": 28.035,
+            "p90_group_mean_ns": 31.82,
+            "process_cpu_seconds": 0.455352,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              27.782,
+              22.564,
+              25.062,
+              23.152,
+              29.227,
+              35.55,
+              38.886,
+              41.7,
+              51.941,
+              32.03,
+              33.171,
+              26.332,
+              26.941,
+              21.128,
+              25.034
+            ],
+            "median_ns": 27.782,
+            "p90_group_mean_ns": 41.7,
+            "process_cpu_seconds": 0.531385,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              21.808,
+              17.901,
+              23.603,
+              21.104,
+              19.012,
+              21.197,
+              24.514,
+              35.789,
+              28.071,
+              22.592,
+              21.933,
+              20.735,
+              21.723,
+              22.047,
+              19.34
+            ],
+            "median_ns": 21.808,
+            "p90_group_mean_ns": 28.071,
+            "process_cpu_seconds": 0.407109,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              25.054,
+              19.958,
+              35.978,
+              24.739,
+              27.449,
+              22.953,
+              22.845,
+              23.172,
+              21.8,
+              26.187,
+              28.657,
+              30.956,
+              41.844,
+              36.215,
+              30.13
+            ],
+            "median_ns": 26.187,
+            "p90_group_mean_ns": 36.215,
+            "process_cpu_seconds": 0.49938399999999994,
+            "process_peak_rss_kib": 15176
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ns": 20.74,
+          "p90_group_mean_ns": 26.865,
+          "process_cpu_seconds": 0.38679299999999994,
+          "process_peak_rss_kib": 15176
+        },
+        "candidate": {
+          "median_ns": 26.187,
+          "p90_group_mean_ns": 31.82,
+          "process_cpu_seconds": 0.455352,
+          "process_peak_rss_kib": 15176
+        }
+      },
+      "candidate_faster_pairs": 0,
+      "median_reduction_percent": -26.26325940212152
+    },
+    {
+      "workload": "acquire_release",
+      "pairs": 7,
+      "groups_per_process": 15,
+      "cycles_per_group": 200000,
+      "timed_cycles": 42000000,
+      "samples": {
+        "baseline": [
+          {
+            "group_mean_ns": [
+              65.814,
+              73.79,
+              49.371,
+              72.734,
+              82.488,
+              110.84,
+              82.016,
+              74.35,
+              79.152,
+              105.501,
+              89.556,
+              102.392,
+              102.236,
+              82.162,
+              56.539
+            ],
+            "median_ns": 82.016,
+            "p90_group_mean_ns": 105.501,
+            "process_cpu_seconds": 0.289112,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              30.092,
+              29.153,
+              43.076,
+              32.705,
+              47.963,
+              59.482,
+              56.202,
+              58.031,
+              40.61,
+              55.238,
+              48.329,
+              51.579,
+              48.211,
+              58.684,
+              47.005
+            ],
+            "median_ns": 48.211,
+            "p90_group_mean_ns": 58.684,
+            "process_cpu_seconds": 0.17218299999999997,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              38.503,
+              47.647,
+              42.08,
+              43.569,
+              54.642,
+              49.019,
+              44.227,
+              54.135,
+              48.69,
+              36.07,
+              43.851,
+              32.556,
+              52.64,
+              36.83,
+              40.305
+            ],
+            "median_ns": 43.851,
+            "p90_group_mean_ns": 54.135,
+            "process_cpu_seconds": 0.167382,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              55.159,
+              50.813,
+              43.661,
+              40.877,
+              70.428,
+              30.982,
+              76.541,
+              31.804,
+              60.248,
+              40.006,
+              46.043,
+              54.465,
+              42.052,
+              55.393,
+              54.629
+            ],
+            "median_ns": 50.813,
+            "p90_group_mean_ns": 70.428,
+            "process_cpu_seconds": 0.197594,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              68.478,
+              60.227,
+              61.009,
+              41.78,
+              34.328,
+              37.318,
+              41.47,
+              51.414,
+              40.531,
+              44.911,
+              48.794,
+              53.674,
+              71.43,
+              32.225,
+              56.622
+            ],
+            "median_ns": 48.794,
+            "p90_group_mean_ns": 68.478,
+            "process_cpu_seconds": 0.20068799999999998,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              43.133,
+              75.904,
+              39.969,
+              54.295,
+              72.242,
+              44.79,
+              58.192,
+              46.393,
+              31.251,
+              52.276,
+              47.797,
+              56.142,
+              36.533,
+              37.091,
+              57.14
+            ],
+            "median_ns": 47.797,
+            "p90_group_mean_ns": 72.242,
+            "process_cpu_seconds": 0.19713599999999998,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              37.8,
+              40.257,
+              40.917,
+              39.845,
+              42.069,
+              49.667,
+              31.595,
+              43.543,
+              68.422,
+              42.677,
+              41.183,
+              41.403,
+              36.966,
+              41.511,
+              43.102
+            ],
+            "median_ns": 41.403,
+            "p90_group_mean_ns": 49.667,
+            "process_cpu_seconds": 0.16169699999999998,
+            "process_peak_rss_kib": 15176
+          }
+        ],
+        "candidate": [
+          {
+            "group_mean_ns": [
+              78.829,
+              53.013,
+              93.743,
+              79.164,
+              86.73,
+              46.34,
+              63.155,
+              70.892,
+              79.386,
+              68.744,
+              88.372,
+              55.458,
+              62.675,
+              58.137,
+              40.715
+            ],
+            "median_ns": 68.744,
+            "p90_group_mean_ns": 88.372,
+            "process_cpu_seconds": 0.260864,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              47.457,
+              58.027,
+              41.651,
+              79.127,
+              68.807,
+              24.714,
+              48.591,
+              51.19,
+              41.344,
+              54.05,
+              43.901,
+              59.139,
+              50.341,
+              38.241,
+              45.971
+            ],
+            "median_ns": 48.591,
+            "p90_group_mean_ns": 68.807,
+            "process_cpu_seconds": 0.19267099999999998,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              70.865,
+              50.709,
+              36.182,
+              48.378,
+              69.754,
+              56.525,
+              112.719,
+              42.582,
+              36.191,
+              44.241,
+              43.88,
+              35.019,
+              38.459,
+              44.546,
+              45.859
+            ],
+            "median_ns": 44.546,
+            "p90_group_mean_ns": 70.865,
+            "process_cpu_seconds": 0.19139699999999998,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              43.81,
+              29.61,
+              38.969,
+              33.527,
+              74.719,
+              68.864,
+              44.45,
+              55.29,
+              36.079,
+              44.105,
+              44.012,
+              34.883,
+              41.059,
+              40.202,
+              46.095
+            ],
+            "median_ns": 43.81,
+            "p90_group_mean_ns": 68.864,
+            "process_cpu_seconds": 0.17097299999999999,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              75.187,
+              43.386,
+              43.376,
+              38.925,
+              51.241,
+              36.114,
+              45.317,
+              41.839,
+              56.266,
+              54.633,
+              71.723,
+              53.04,
+              58.568,
+              81.25,
+              70.526
+            ],
+            "median_ns": 53.04,
+            "p90_group_mean_ns": 75.187,
+            "process_cpu_seconds": 0.20460699999999998,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              66.097,
+              62.714,
+              48.941,
+              50.863,
+              46.542,
+              51.603,
+              40.498,
+              57.883,
+              54.063,
+              56.401,
+              55.07,
+              55.016,
+              79.118,
+              40.29,
+              78.296
+            ],
+            "median_ns": 55.016,
+            "p90_group_mean_ns": 78.296,
+            "process_cpu_seconds": 0.219247,
+            "process_peak_rss_kib": 15176
+          },
+          {
+            "group_mean_ns": [
+              65.696,
+              68.759,
+              56.095,
+              64.529,
+              55.34,
+              58.151,
+              55.272,
+              59.786,
+              27.8,
+              70.611,
+              65.248,
+              44.112,
+              48.96,
+              39.051,
+              40.084
+            ],
+            "median_ns": 56.095,
+            "p90_group_mean_ns": 68.759,
+            "process_cpu_seconds": 0.20162899999999997,
+            "process_peak_rss_kib": 15176
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ns": 48.211,
+          "p90_group_mean_ns": 68.478,
+          "process_cpu_seconds": 0.19713599999999998,
+          "process_peak_rss_kib": 15176
+        },
+        "candidate": {
+          "median_ns": 53.04,
+          "p90_group_mean_ns": 70.865,
+          "process_cpu_seconds": 0.20162899999999997,
+          "process_peak_rss_kib": 15176
+        }
+      },
+      "candidate_faster_pairs": 2,
+      "median_reduction_percent": -10.016386301881315
+    },
+    {
+      "workload": "reattach",
+      "pairs": 7,
+      "groups_per_process": 15,
+      "cycles_per_group": 100000,
+      "timed_cycles": 21000000,
+      "samples": {
+        "baseline": [
+          {
+            "group_mean_ns": [
+              54.557,
+              64.924,
+              47.059,
+              79.638,
+              57.179,
+              66.9,
+              104.508,
+              32.653,
+              59.274,
+              58.201,
+              52.091,
+              61.162,
+              96.237,
+              97.546,
+              43.279
+            ],
+            "median_ns": 59.274,
+            "p90_group_mean_ns": 97.546,
+            "process_cpu_seconds": 0.124845,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              72.783,
+              98.491,
+              37.482,
+              72.842,
+              95.695,
+              87.172,
+              123.054,
+              74.998,
+              77.132,
+              73.551,
+              121.596,
+              83.72,
+              82.32,
+              85.358,
+              44.689
+            ],
+            "median_ns": 82.32,
+            "p90_group_mean_ns": 121.596,
+            "process_cpu_seconds": 0.154341,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              62.643,
+              54.954,
+              66.967,
+              58.624,
+              70.243,
+              72.216,
+              60.732,
+              146.94,
+              136.282,
+              50.209,
+              108.703,
+              102.816,
+              32.009,
+              84.821,
+              56.128
+            ],
+            "median_ns": 66.967,
+            "p90_group_mean_ns": 136.282,
+            "process_cpu_seconds": 0.14255199999999998,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              70.039,
+              30.236,
+              56.255,
+              74.57,
+              56.827,
+              62.812,
+              65.114,
+              80.16,
+              64.551,
+              55.986,
+              40.55,
+              57.553,
+              54.725,
+              63.361,
+              52.065
+            ],
+            "median_ns": 57.553,
+            "p90_group_mean_ns": 74.57,
+            "process_cpu_seconds": 0.112247,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              48.547,
+              43.876,
+              61.716,
+              48.796,
+              64.53,
+              47.323,
+              65.68,
+              65.663,
+              69.258,
+              39.671,
+              38.848,
+              46.007,
+              41.23,
+              66.532,
+              55.684
+            ],
+            "median_ns": 48.796,
+            "p90_group_mean_ns": 66.532,
+            "process_cpu_seconds": 0.09955499999999999,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              65.836,
+              71.16,
+              59.099,
+              60.153,
+              62.527,
+              57.793,
+              64.631,
+              27.117,
+              41.042,
+              43.28,
+              57.123,
+              45.89,
+              50.042,
+              47.722,
+              48.193
+            ],
+            "median_ns": 57.123,
+            "p90_group_mean_ns": 65.836,
+            "process_cpu_seconds": 0.103321,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              71.841,
+              40.909,
+              90.89,
+              39.567,
+              51.707,
+              60.393,
+              53.412,
+              77.043,
+              58.307,
+              71.63,
+              41.504,
+              55.083,
+              63.359,
+              56.07,
+              67.466
+            ],
+            "median_ns": 58.307,
+            "p90_group_mean_ns": 77.043,
+            "process_cpu_seconds": 0.116931,
+            "process_peak_rss_kib": 15304
+          }
+        ],
+        "candidate": [
+          {
+            "group_mean_ns": [
+              69.588,
+              44.215,
+              42.097,
+              39.035,
+              461.082,
+              38.784,
+              36.179,
+              38.985,
+              74.812,
+              69.021,
+              79.631,
+              53.434,
+              73.861,
+              69.799,
+              85.956
+            ],
+            "median_ns": 69.021,
+            "p90_group_mean_ns": 85.956,
+            "process_cpu_seconds": 0.154577,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              37.257,
+              69.652,
+              77.043,
+              79.829,
+              61.031,
+              50.407,
+              47.658,
+              55.675,
+              62.254,
+              42.812,
+              61.284,
+              90.803,
+              36.092,
+              113.214,
+              65.172
+            ],
+            "median_ns": 61.284,
+            "p90_group_mean_ns": 90.803,
+            "process_cpu_seconds": 0.10772299999999999,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              70.945,
+              84.832,
+              48.453,
+              58.201,
+              52.943,
+              45.357,
+              65.814,
+              54.897,
+              68.197,
+              68.84,
+              50.533,
+              35.646,
+              42.73,
+              42.7,
+              76.835
+            ],
+            "median_ns": 54.897,
+            "p90_group_mean_ns": 76.835,
+            "process_cpu_seconds": 0.120457,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              102.678,
+              61.232,
+              57.007,
+              63.643,
+              66.93,
+              111.433,
+              33.857,
+              69.188,
+              31.854,
+              43.553,
+              75.52,
+              80.715,
+              58.217,
+              56.471,
+              69.436
+            ],
+            "median_ns": 63.643,
+            "p90_group_mean_ns": 102.678,
+            "process_cpu_seconds": 0.137254,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              49.352,
+              51.726,
+              54.026,
+              61.388,
+              60.468,
+              58.344,
+              53.108,
+              62.465,
+              71.961,
+              60.44,
+              87.787,
+              46.559,
+              52.038,
+              47.903,
+              35.31
+            ],
+            "median_ns": 54.026,
+            "p90_group_mean_ns": 71.961,
+            "process_cpu_seconds": 0.103473,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              52.003,
+              82.363,
+              70.52,
+              63.586,
+              61.664,
+              68.762,
+              25.51,
+              36.813,
+              55.546,
+              24.774,
+              48.573,
+              40.845,
+              60.792,
+              39.007,
+              38.599
+            ],
+            "median_ns": 52.003,
+            "p90_group_mean_ns": 70.52,
+            "process_cpu_seconds": 0.11344299999999999,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              53.586,
+              59.19,
+              43.853,
+              137.819,
+              820.174,
+              29.021,
+              26.306,
+              29.892,
+              27.276,
+              70.847,
+              62.506,
+              36.148,
+              52.769,
+              68.183,
+              61.584
+            ],
+            "median_ns": 53.586,
+            "p90_group_mean_ns": 137.819,
+            "process_cpu_seconds": 0.18268299999999998,
+            "process_peak_rss_kib": 15304
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ns": 58.307,
+          "p90_group_mean_ns": 77.043,
+          "process_cpu_seconds": 0.116931,
+          "process_peak_rss_kib": 15304
+        },
+        "candidate": {
+          "median_ns": 54.897,
+          "p90_group_mean_ns": 85.956,
+          "process_cpu_seconds": 0.120457,
+          "process_peak_rss_kib": 15304
+        }
+      },
+      "candidate_faster_pairs": 4,
+      "median_reduction_percent": 5.8483543999862855
+    },
+    {
+      "workload": "attach_detach",
+      "pairs": 7,
+      "groups_per_process": 15,
+      "cycles_per_group": 100000,
+      "timed_cycles": 21000000,
+      "samples": {
+        "baseline": [
+          {
+            "group_mean_ns": [
+              105.653,
+              143.613,
+              101.098,
+              115.134,
+              150.824,
+              102.216,
+              153.822,
+              110.013,
+              76.815,
+              121.635,
+              117.783,
+              94.09,
+              97.971,
+              88.781,
+              80.747
+            ],
+            "median_ns": 105.653,
+            "p90_group_mean_ns": 150.824,
+            "process_cpu_seconds": 0.202258,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              89.041,
+              98.408,
+              98.127,
+              148.367,
+              162.978,
+              110.306,
+              121.297,
+              177.226,
+              112.903,
+              101.144,
+              140.769,
+              138.55,
+              130.493,
+              86.706,
+              119.138
+            ],
+            "median_ns": 119.138,
+            "p90_group_mean_ns": 162.978,
+            "process_cpu_seconds": 0.23356699999999997,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              81.281,
+              149.993,
+              108.141,
+              71.181,
+              82.165,
+              98.083,
+              86.862,
+              112.069,
+              65.176,
+              145.97,
+              94.011,
+              150.595,
+              147.501,
+              126.996,
+              94.459
+            ],
+            "median_ns": 98.083,
+            "p90_group_mean_ns": 149.993,
+            "process_cpu_seconds": 0.208274,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              87.295,
+              115.683,
+              111.155,
+              136.266,
+              123.097,
+              114.359,
+              89.479,
+              56.643,
+              107.664,
+              101.458,
+              105.59,
+              124.289,
+              136.204,
+              108.295,
+              124.34
+            ],
+            "median_ns": 111.155,
+            "p90_group_mean_ns": 136.204,
+            "process_cpu_seconds": 0.20232799999999998,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              123.109,
+              187.055,
+              129.614,
+              89.411,
+              118.27,
+              119.819,
+              140.366,
+              89.07,
+              133.701,
+              83.833,
+              104.374,
+              137.33,
+              102.904,
+              105.698,
+              108.42
+            ],
+            "median_ns": 118.27,
+            "p90_group_mean_ns": 140.366,
+            "process_cpu_seconds": 0.21900899999999998,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              115.625,
+              84.052,
+              95.151,
+              81.615,
+              82.735,
+              128.725,
+              116.13,
+              75.065,
+              106.449,
+              130.153,
+              143.363,
+              103.016,
+              91.264,
+              105.778,
+              106.181
+            ],
+            "median_ns": 105.778,
+            "p90_group_mean_ns": 130.153,
+            "process_cpu_seconds": 0.192047,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              101.534,
+              120.15,
+              129.464,
+              108.732,
+              119.294,
+              98.799,
+              85.486,
+              85.673,
+              92.43,
+              73.179,
+              103.993,
+              102.316,
+              110.057,
+              91.234,
+              84.625
+            ],
+            "median_ns": 101.534,
+            "p90_group_mean_ns": 120.15,
+            "process_cpu_seconds": 0.18200799999999998,
+            "process_peak_rss_kib": 15304
+          }
+        ],
+        "candidate": [
+          {
+            "group_mean_ns": [
+              124.661,
+              98.929,
+              75.481,
+              89.291,
+              92.556,
+              78.755,
+              46.838,
+              78.488,
+              68.681,
+              93.492,
+              82.943,
+              105.195,
+              78.904,
+              88.67,
+              80.9
+            ],
+            "median_ns": 82.943,
+            "p90_group_mean_ns": 105.195,
+            "process_cpu_seconds": 0.157264,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              92.252,
+              84.531,
+              104.299,
+              80.071,
+              65.697,
+              112.71,
+              86.949,
+              180.937,
+              176.88,
+              81.439,
+              105.337,
+              97.098,
+              98.859,
+              118.795,
+              81.855
+            ],
+            "median_ns": 97.098,
+            "p90_group_mean_ns": 176.88,
+            "process_cpu_seconds": 0.179301,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              87.634,
+              79.076,
+              77.903,
+              153.932,
+              79.074,
+              102.878,
+              67.626,
+              94.596,
+              93.895,
+              72.253,
+              69.816,
+              80.393,
+              81.377,
+              56.877,
+              95.763
+            ],
+            "median_ns": 80.393,
+            "p90_group_mean_ns": 102.878,
+            "process_cpu_seconds": 0.158079,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              98.608,
+              83.214,
+              63.879,
+              94.271,
+              95.442,
+              60.054,
+              83.459,
+              71.041,
+              73.656,
+              72.822,
+              76.42,
+              50.26,
+              72.226,
+              71.941,
+              78.818
+            ],
+            "median_ns": 73.656,
+            "p90_group_mean_ns": 95.442,
+            "process_cpu_seconds": 0.14501,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              65.122,
+              80.49,
+              81.376,
+              73.999,
+              87.415,
+              73.203,
+              88.209,
+              79.998,
+              91.739,
+              82.672,
+              94.854,
+              101.918,
+              81.867,
+              69.586,
+              110.177
+            ],
+            "median_ns": 81.867,
+            "p90_group_mean_ns": 101.918,
+            "process_cpu_seconds": 0.157294,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              109.504,
+              79.358,
+              82.712,
+              81.139,
+              79.831,
+              98.973,
+              88.135,
+              114.558,
+              99.835,
+              100.261,
+              57.232,
+              57.936,
+              66.344,
+              95.241,
+              50.72
+            ],
+            "median_ns": 82.712,
+            "p90_group_mean_ns": 109.504,
+            "process_cpu_seconds": 0.16363,
+            "process_peak_rss_kib": 15304
+          },
+          {
+            "group_mean_ns": [
+              87.222,
+              87.26,
+              116.889,
+              104.171,
+              125.404,
+              106.481,
+              74.201,
+              77.112,
+              95.538,
+              92.814,
+              92.707,
+              68.331,
+              73.758,
+              71.477,
+              88.083
+            ],
+            "median_ns": 88.083,
+            "p90_group_mean_ns": 116.889,
+            "process_cpu_seconds": 0.164971,
+            "process_peak_rss_kib": 15304
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ns": 105.778,
+          "p90_group_mean_ns": 140.366,
+          "process_cpu_seconds": 0.20232799999999998,
+          "process_peak_rss_kib": 15304
+        },
+        "candidate": {
+          "median_ns": 82.712,
+          "p90_group_mean_ns": 105.195,
+          "process_cpu_seconds": 0.158079,
+          "process_peak_rss_kib": 15304
+        }
+      },
+      "candidate_faster_pairs": 7,
+      "median_reduction_percent": 21.80604662595247
+    }
+  ],
+  "total_pairs": 42,
+  "total_timed_cycles": 714000000,
+  "notes": [
+    "Exact baseline 0f93be5c1a69ab8d3ee736d2764f2034d1b4d7dc. Native candidate source hash is from the actual edited production file. Other bridge declarations unchanged. Official OpenJDK tag jdk-21.0.8+9 JNI headers, no vendor files committed.",
+    "Baseline/candidate correctness includes initial detached zero/negative wait; valid attach, same-window resize, invalid attach preserving active generation/dimensions/refcount, null attach, detach, coherent scaled dimensions/pointer mapping, retained reference surviving replacement/detach/owner release. Positive detached timeout 25ms and condition wake are actual glibc monotonic pthread waits. One writer performs 40000 attach/detach/null transitions; two readers each make at least 40000 coherent acquire/ref-release observations, nonzero ready generations cannot go back behind previous ready/acquire. No equality demanded for observations across mutation.",
+    "Candidate host ASan+UBSan test passed with leak detection disabled (LeakSanitizer unsupported under sandbox ptrace). This is not TSan or Android/driver testing. Separate ARM64 build review is external to this host report.",
+    "Actual attached fast-path improves scalar generation checks; detached0 cold path overhead +5.447 ns. Unchanged acquire/release control +10% despite same implementation, consistent with shared-host variability/code layout. Reattach p90 worsened despite marginal median improvement; all raw results retained. No claims of memory savings, game FPS, end-to-end Android startup or device timing.",
+    "Lifecycle timing includes fake window refcount/log cost and cannot measure real Android attach, detach or resize latency. Only stable generation, cond correctness and actual Core state-machine bridge are measured."
+  ],
+  "reproduction": "python3 scripts/benchmark_surface_wait.py --baseline 0f93be5c --jni-include \"$JAVA_HOME/include\" --compiler gcc --cpu 0 --pairs 7 --output /path/to/surface-wait-host.json"
+}

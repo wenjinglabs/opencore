@@ -463,8 +463,14 @@ production ABI. If both are given, the single-ABI option takes priority.
   merge boundaries and capacity. See the [native input queue host
   benchmark](benchmarks/input-queue-host.md) for burst timings and small
   input overhead observations; it is not a device/FPS benchmark.
-  Window attachment wakes the render thread. A detached window still permits
-  quit processing every 100 ms.
+  Window attachment wakes the render thread. An already attached main
+  context observes the published scalar generation with one atomic load,
+  without acquiring the surface mutex; a zero result rechecks the locked
+  window predicate and takes the unchanged bounded condition-wait path.
+  Window references, dimensions and EGL ownership remain unchanged; a
+  detached window still permits quit processing every 100 ms. See the
+  [surface generation host benchmark](benchmarks/surface-wait-host.md) for
+  the isolated nanosecond-scale check and cold-path controls, not game FPS.
 - The Compose surface observes the Android display. With `preferHighRefreshRate`
   enabled it requests the highest advertised rate for the current resolution.
   On API 30+ it uses [Surface.setFrameRate](https://developer.android.com/media/optimize/performance/frame-rate).

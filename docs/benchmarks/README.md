@@ -206,3 +206,7 @@ One launch per build, with the same save restored. The candidate reached local l
 ## 原生输入队列 / Native input queue (host only)
 
 [批量 FIFO 取出、环绕、生产者与消费者回归、计时原始数据 / Bounded native input drain A/B](input-queue-host.md)
+
+## 原生窗口版本号检查 / Native surface generation (host only)
+
+[每帧已附着窗口的标量 generation 快速路径、生命周期回归、原始对照数据 / Attached surface generation wait A/B](surface-wait-host.md)
