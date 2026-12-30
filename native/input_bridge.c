@@ -6,6 +6,7 @@
  */
 #include "opencore_bridge.h"
 #include <pthread.h>
+#include <string.h>
 
 /* Keep the backspaces, replacement text and Enter of one long IME edit together. */
 #define OC_INPUT_CAPACITY 2048
@@ -65,16 +66,30 @@ int opencore_input_pop(OcInputEvent *out) {
 }
 
 int opencore_input_drain(OcInputEvent *out, int max_events) {
-    int drained = 0;
     if (out == NULL || max_events <= 0) {
         return 0;
     }
     pthread_mutex_lock(&g_lock);
-    while (g_count > 0 && drained < max_events) {
-        out[drained++] = g_events[g_head];
-        g_head = (g_head + 1) % OC_INPUT_CAPACITY;
-        g_count--;
+    if (g_count == 0) {
+        pthread_mutex_unlock(&g_lock);
+        return 0;
     }
+    int drained = g_count < max_events ? g_count : max_events;
+    if (drained == 1) {
+        *out = g_events[g_head];
+    } else {
+        /* The pending FIFO occupies at most two contiguous ring spans.
+         * Copy them under the same lock and publish the new cursor/count
+         * once. The producer cannot merge into a partially drained batch. */
+        int first = OC_INPUT_CAPACITY - g_head;
+        if (first > drained) first = drained;
+        memcpy(out, &g_events[g_head], (size_t)first * sizeof(*out));
+        if (drained > first) {
+            memcpy(out + first, g_events, (size_t)(drained - first) * sizeof(*out));
+        }
+    }
+    g_head = (g_head + drained) % OC_INPUT_CAPACITY;
+    g_count -= drained;
     pthread_mutex_unlock(&g_lock);
     return drained;
 }

@@ -202,3 +202,7 @@ One launch per build, with the same save restored. The candidate reached local l
 [有界流式比较的峰值分配、计时与复现 / Host streaming index comparison benchmark](asset-pool-streaming-host.md)
 
 [未采用的 SHA-1 缓冲复用实验与诊断数据 / Rejected SHA-1 scratch-buffer experiment](sha1-buffer-experiment.md)
+
+## 原生输入队列 / Native input queue (host only)
+
+[批量 FIFO 取出、环绕、生产者与消费者回归、计时原始数据 / Bounded native input drain A/B](input-queue-host.md)

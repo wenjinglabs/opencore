@@ -458,6 +458,11 @@ production ABI. If both are given, the single-ABI option takes priority.
 - The SDL clock and event timestamps share a monotonic origin. Check the
   frame rate before the first touch as well as after it. The native bridge
   merges adjacent motion only when the queue has at least 32 entries.
+  The native GLFW/SDL consumers drain that FIFO using at most two contiguous
+  copies under the existing queue mutex, preserving wrap, event order,
+  merge boundaries and capacity. See the [native input queue host
+  benchmark](benchmarks/input-queue-host.md) for burst timings and small
+  input overhead observations; it is not a device/FPS benchmark.
   Window attachment wakes the render thread. A detached window still permits
   quit processing every 100 ms.
 - The Compose surface observes the Android display. With `preferHighRefreshRate`
