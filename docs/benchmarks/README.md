@@ -214,3 +214,7 @@ One launch per build, with the same save restored. The candidate reached local l
 ## 资源索引结构校验 / Asset-index schema validation (host only)
 
 [十万条资源索引的预热/启动检查、峰值分配、错误行为对照与复现 / Dense asset-index validation host A/B](asset-index-validation-host.md)
+
+## 无窗口 Core 整合包宿主回归 / Headless Core modpack exercise
+
+[192 个合成模组与 48 个嵌套 JAR 的实际 Core 检查、缓存失效回归及宿主计时 / Synthetic installed-pack health and prewarm host exercise](headless-modpack-host.md)

@@ -123,6 +123,43 @@ def inspect_mods(folder, result):
                   local_entry_classes=local, unresolved_entries=entries - local)
 
 
+def core_modpack(args, result):
+    """Invoke actual Core health; no Gradle, Java, emulator, or mod execution."""
+    if not args.fixture or not args.instance:
+        raise FileNotFoundError("provide --fixture and --instance for --core-modpack")
+    command = ["cargo", "run", "--quiet", "--locked", *([] if args.online else ["--offline"]),
+               "-p", "opencore-install", "--example", "headless_modpack", "--",
+               "--fixture", str(args.fixture.absolute()), "--instance", args.instance,
+               "--prewarm", str(args.core_prewarm)]
+    if args.core_strict:
+        command.append("--strict")
+    if args.core_timing_only:
+        command.append("--timing-only")
+    proc = subprocess.run(command, cwd=ROOT / "rust", stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=1800)
+    # The example emits aggregate issue codes, stats and measurement values,
+    # never fixture paths or issue details. Do not forward raw build output or
+    # panic text, which can contain local paths or input-derived strings.
+    try:
+        if len(proc.stdout) > 65536:
+            raise ValueError("oversized Core report")
+        data = json.loads(proc.stdout)
+        if data["schema"] != 1 or type(data["passed"]) is not bool or not isinstance(data["readonly"], dict):
+            raise ValueError("wrong Core report schema")
+        if not isinstance(data["prewarm"], list) or len(data["prewarm"]) != args.core_prewarm:
+            raise ValueError("wrong Core prewarm sample count")
+        if any(data[key] is not False for key in ("game_started", "graphics_tested", "network_enabled", "account_accessed")):
+            raise ValueError("unexpected Core report scope")
+    except (ValueError, TypeError, KeyError):
+        raise RuntimeError(f"Core modpack runner did not produce a valid report (exit {proc.returncode})") from None
+    # Keep diagnostics and prewarm stats even when health itself fails.
+    result.update(data)
+    result["cargo_offline"] = not args.online
+    if proc.returncode or not data["passed"]:
+        raise RuntimeError("Core preflight reported blocking issues" if proc.returncode == 1 and not data["passed"]
+                           else f"Core modpack runner failed (exit {proc.returncode})")
+
+
 def classpath(args, fabric):
     if not args.libs:
         raise FileNotFoundError("missing --libs with trusted loader dependencies")
@@ -172,6 +209,11 @@ def arguments():
     parser.add_argument("--mods", type=Path, help="directory containing mod JARs")
     parser.add_argument("--fixture", type=Path, help="trusted test files/ with runtime/ and instances/")
     parser.add_argument("--instance", help="instance ID inside --fixture")
+    parser.add_argument("--core-modpack", action="store_true", help="L2 actual local Core preflight (no Java or emulator)")
+    parser.add_argument("--core-prewarm", type=int, default=0, metavar="N",
+                        help="also measure N Core prewarms (0..20; writes advisory hints, disposable fixture only)")
+    parser.add_argument("--core-strict", action="store_true", help="treat Core preflight warnings as failures")
+    parser.add_argument("--core-timing-only", action="store_true", help="disable allocation accounting for Core timings")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--avd", help="boot a temporary read-only AVD with -no-window")
     target.add_argument("--serial", help="existing dedicated x64 Android SDK emulator")
@@ -184,6 +226,12 @@ def arguments():
     args.levels = set(args.levels.split(","))
     if args.agent and "3" not in args.levels:
         parser.error("--agent requires level 3")
+    if args.core_modpack and "2" not in args.levels:
+        parser.error("--core-modpack requires level 2")
+    if (args.core_prewarm or args.core_strict or args.core_timing_only) and not args.core_modpack:
+        parser.error("--core-prewarm, --core-strict and --core-timing-only require --core-modpack")
+    if not 0 <= args.core_prewarm <= 20:
+        parser.error("--core-prewarm requires 0..20 samples")
     if not args.levels <= {"1", "2", "3"} or args.timeout < 1:
         parser.error("invalid levels or deadline")
     if args.fixture and args.instance:
@@ -191,7 +239,7 @@ def arguments():
             parser.error("invalid instance ID")
         game = args.fixture / "instances" / args.instance / ".minecraft"
         args.libs = args.libs or game / "libraries"
-        if (game / "mods").is_dir():
+        if not args.core_modpack and (game / "mods").is_dir():
             args.mods = args.mods or game / "mods"
     return args
 
@@ -232,6 +280,8 @@ def main(args):
         step("L1.jvm", lambda d: jvm(args, d))
         step("L1.python", python_tests)
     if "2" in args.levels:
+        if args.core_modpack:
+            step("L2.core-modpack", lambda d: core_modpack(args, d))
         if args.mods:
             step("L2.mods", lambda d: inspect_mods(args.mods, d))
         targets = [("fabric", args.client)] if args.client else []
@@ -245,8 +295,8 @@ def main(args):
             if step("L2.build", lambda d: gradle(args, ":openbridge-game:jar", ":opencore-optimizer:jar")):
                 for family, path in targets:
                     step("L2." + family, lambda d: check_hooks(args, d, family, path))
-        elif not args.mods and not args.loader:
-            step("L2.inputs", lambda d: missing("provide --mods, --client or --loader"))
+        elif not args.mods and not args.loader and not args.core_modpack:
+            step("L2.inputs", lambda d: missing("provide --mods, --client, --loader or --core-modpack"))
     if "3" in args.levels:
         if not args.fixture or not args.instance or not (args.serial or args.avd):
             step("L3.inputs", lambda d: missing("provide --fixture, --instance and --avd or --serial"))

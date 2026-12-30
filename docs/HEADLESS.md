@@ -5,7 +5,7 @@
 | 层级 | 检查范围 | 是否启动游戏 |
 | --- | --- | --- |
 | L1 | Rust 工作区、Core、Agent 工具、Compose、优化代理、OpenBridge 的宿主机测试以及 Python 脚本测试 | 否 |
-| L2 | 本地模组元数据和入口类、真实客户端 Mixin 注入点、加载器字节码 | 否 |
+| L2 | 本地模组元数据和入口类、真实客户端 Mixin 注入点、加载器字节码、可选实际 Core 启动健康检查及预热 | 否 |
 | L3 | 独立测试 APK、真实 x64 Android JVM、渲染、启动事件、退出与清理 | 是 |
 
 ## L1 日常检查
@@ -30,6 +30,76 @@ python -B scripts/headless.py --levels 2 --libs /data/test/libs --loader forge=/
 - `--client` 对 Minecraft 1.21.8 intermediary 客户端做内存中的 Mixin 转换，核对 8 个类上的 12 处调用，包含启动完成、音效和资源读取。需要 Fabric Loader 0.16.14 和 Sponge Mixin 0.15.5+mixin.0.8.7。
 - `--loader` 可重复。Forge 使用 javafmllanguage，NeoForge 使用 FancyModLoader 的 loader，Quilt 使用 quilt-loader。用真实类文件检查构造、事件分派或入口探针及 ASM 数据流，不能证明运行时模块可见性。
 - `--libs` 会递归查找 ASM 9.8 的 core、analysis、commons、tree、util 和客户端检查所需的 Fabric 依赖。每个指定文件名只保留一份。请仅使用可信依赖，它们会进入测试 JVM 的类路径。客户端和待检查的加载器只按数据读取。请勿提交游戏、整合包或运行库。
+
+### L2 实际宿主 Core 整合包检查（无需 JVM、Gradle 或模拟器）
+
+`--core-modpack` 通过 Rust 调用实际 `health::inspect()`，而不是 Python
+元数据解析器。单独运行这项只需 Python 3.11+ 和可离线编译 Core 的 Rust
+工具链/依赖；不需要 JDK、Android SDK、显示服务器或 ADB。
+
+```sh
+python -B scripts/headless.py --levels 2 --core-modpack \
+  --fixture /data/test/files --instance demo --report /tmp/core-modpack.json
+```
+
+- 提供可信、静止的本地已安装测试目录，含 `runtime/` 和
+  `instances/demo/{instance.json,launch-profile.json,.minecraft/}`。实例 ID
+  必须匹配。默认只读检查，不创建 Downloader、不下载/修复/执行代码；
+  检查实际 Core 管理收据、classpath JAR、资源索引、Java 文件存在性、
+  模组及依赖提示。默认不会另外执行 L2 Python 模组检查；若需要可显式
+  加 `--mods`。未指定 `--core-modpack` 时原有 L2 行为不变。
+- 退出码 0 表示没有 Core 阻塞错误（不代表加载器实际接受所有模组）；
+  返回的 WARNING 是建议性的。`--core-strict` 也将 WARNING 视为失败。
+  `readonly.issue_counts` 仅记录 Core 返回的 level/code 汇总，受已有诊断
+  条数上限约束，并非所有问题或实际加载模组数。不保存问题详情、绝对
+  路径、账号数据、启动参数或模组定义的 ID。Fabric 依赖图只检查 Core
+  能理解的语法，非完整 Fabric Loader 求解；`MOD_SCAN_PARTIAL` 和未知规则
+  不能证明兼容。Java 检查只确认文件存在性，不验证 ABI/可执行性。
+- **仅在可修改的专用测试副本** 加 `--core-prewarm 3`（0–20 次）。实际
+  `health::prewarm()` 允许写入、更新或使已有 `opencore/startup` 和运行库
+  校验提示失效；脚本不主动清空缓存或重置实例，也不会下载或修复。即使只读检查失败，显式
+  请求仍测量预热；预热不返回诊断、跳过收据哈希，不能替代真正启动检查。
+  第一项只是当前缓存状态的第一次观测，已有缓存时可能已命中；之后
+  的条目记录 Core 的 `mods_opened/reused`、`jars_checked/reused`、
+  `graph_reused` 等。要对比无提示状态，应使用新建的测试副本，不清空
+  用户真实缓存。目录存在性及直接结构符号链接会被检查，预热还拒绝
+  非真实目录的 `opencore/startup`、`runtime/{verify-cache,blobs,extracted}`
+  和非普通文件的对应启动提示。但这不是针对恶意归档或并发修改的文件
+  系统沙箱。
+- `elapsed_ms` 和 `peak_heap_bytes` 是宿主调用内的观测值，包括分配统计
+  开销。堆内存值是相对调用开始的最大额外逻辑请求存活堆，不是 RSS 或
+  Android PSS，也不含分配器保留或旧/新 realloc 同时存在的临时内存。
+  使用 `--core-timing-only` 可关闭分配计数（仍有一次原子开关判断），
+  此时 `peak_heap_bytes` 为 `null`，应在另一个等价测试副本测量堆内存。
+  Python 外层 `elapsed_ms` 包括首次 Cargo 编译；Cargo 默认离线，
+  `--online` 仅允许构建依赖解析（报告 `cargo_offline`），Core 检查本身
+  始终不联网。未启动游戏或渲染器，不代表真机 FPS、完整启动耗时或
+  游戏/模组启动成功。
+
+也可直接使用独立 Rust 入口，标准输出仅为 JSON 报告：
+
+```sh
+cd rust
+cargo run --quiet --locked --offline -p opencore-install --example headless_modpack -- \
+  --fixture /data/test/files --instance demo
+# 专用可修改副本，带预热观测：
+cargo run --quiet --locked --offline -p opencore-install --example headless_modpack -- \
+  --fixture /data/test/files --instance demo --prewarm 3 --strict
+# 仅计时，关闭分配计数：
+cargo run --quiet --locked --offline -p opencore-install --example headless_modpack -- \
+  --fixture /data/test/files --instance demo --prewarm 3 --timing-only
+```
+
+直接入口返回 0（通过 Core 检查）、1（有阻塞问题；JSON 仍可读取）、
+2（参数/目录错误）。Python 报告在 `L2.core-modpack` 中保留这项实际
+Core 的 JSON 结果。请不要把包含账号、游戏或整合包版权文件的测试目录
+提交到仓库。真正无窗口游戏运行仍需要下节的独立 Android 环境和可信
+完整离线输入。
+
+可用 [合成整合包回归](benchmarks/headless-modpack-host.md) 生成 192 个顶层
+Fabric 形状的 JAR 和 48 个嵌套 JAR，无需真实游戏、模组或下载。脚本也可
+在自建临时副本中注入依赖、归档和收据损坏，验证实际 Core 的诊断与缓存
+失效；不会对用户已有整合包注入故障。
 
 ## L3 x64 游戏实测
 

@@ -1,0 +1,4748 @@
+{
+  "schema": 1,
+  "scope": "Actual public Rust Core health::inspect without downloader, and optional health::prewarm. Synthetic deterministic 192 top-level Fabric containers with 48 nested libraries, 102 managed receipt files including 96 synthetic asset objects, 5 valid ZIP-shaped classpath jars; no real mod classes, no runnable Java/game, no Android, no renderer, no repair or network. This verifies preflight and startup-hint behavior, not launch/gameplay compatibility or FPS. Cold versus warm timings are different states of the SAME implementation, NOT a before/after code optimization benchmark.",
+  "baseline_commit": "027e9ff0e108bec2eeeb3ad84466c1f5cca197de",
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "profile": "Linux x86_64 host Cargo dev profile, opt-level 0, debug assertions/overflow checks, CARGO_PROFILE_DEV_DEBUG=0, CARGO_INCREMENTAL=0; no Android target. Host shared CPU and no fixed affinity.",
+    "build_artifact": {
+      "fresh": false,
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 0,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "binary_sha256": "b93b68d7eac646762fb8e72b206a35ea40a71548774cb6d55a8a288ed3f5c39c"
+    }
+  },
+  "source_sha256": {
+    "rust/Cargo.lock": "f9dc3a0bbe73706f642420cf52d92db8a8734dbcc7b61f692102c4899cb7b16a",
+    "rust/opencore-install/examples/headless_modpack.rs": "3e55f1c441bd1f7eaf43fa402f851af19314ffe4307759f259eb00f688a64e6d",
+    "scripts/headless.py": "15e0efa806802d12dbd54a315b2b4652322d9bad8b91a6f27ae09995e0c687f7",
+    "scripts/headless_modpack_fixture.py": "e7e99d801be370d50e1c45ac87800e3745b2cb00eac76acfd36bc71b2cd4ed47",
+    "scripts/test_headless_core_modpack.py": "d6fee79ad6f35a9017efcd4329c91f0d2727ee3bc30ff878a17b61a77e26dde0",
+    "scripts/test_headless_modpack_fixture.py": "aa0ac72a53c9c6ecfd8f89b9340116d8f07a531c15896e48162faa27dfed0339"
+  },
+  "fixture": {
+    "instance": "synthetic-fabric",
+    "top_level_mod_jars": 192,
+    "nested_mod_jars": 48,
+    "managed_files": 102,
+    "classpath_jars": 5,
+    "asset_objects": 96,
+    "first_asset": ".minecraft/assets/objects/65/65667d273d0717610f19cfbfe15e17a450549d85"
+  },
+  "clean_input_files": 301,
+  "clean_input_bytes": 8413124,
+  "clean_input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+  "clean_input_hash_manifest": {
+    "instances/synthetic-fabric/.minecraft/assets/indexes/5.json": {
+      "bytes": 8035,
+      "sha256": "2965547121dca48de53904d9e997c04692f61207d43f476aa6d0871946bd85aa"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/00/0063708b475f0732ead153eb16ee80a1f6d71814": {
+      "bytes": 1152,
+      "sha256": "0ca5c633e734dc2daad2981a26ac2b4be30ffcd187f3538a075b0b8c4fd9586d"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/01/01ec7df2b22c42d7644a60d13f36dfb98d02dc3f": {
+      "bytes": 128,
+      "sha256": "a2f5ed50d9b52f53ddcbac295efdd12b0915c4d4c067ca1c86ff543abf10275d"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/03/03887f976116b1fe019e26fd83da59ae03c61596": {
+      "bytes": 384,
+      "sha256": "554f55c2606f4e9e7441d9877a50b5051fa682182510d2bb99ceded002772e6c"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/03/03ab3bbeb165fda6976aeee71cf30ddd7c09ed83": {
+      "bytes": 1920,
+      "sha256": "6caca20a0d4009906749fd690d4e0c2e268044f19d88ca39245c4f9a874d48be"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/04/045c50bb5de275f189a04c503bdb5601bcc76e62": {
+      "bytes": 1664,
+      "sha256": "ee17605be6e6a7ad64bb8f9a2d0b36807b68ad3303521f4d609aea5ba79558a6"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/04/046d20e130884e80144d5808a3274c4d4de47e3d": {
+      "bytes": 256,
+      "sha256": "7b82e38fa16fd45dd23d4a9b3b1ac6b43a58154fbcfed65c13bb37dc3f1c3363"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/08/081cae0e7a416028afa68a4347b579784b5fdb9f": {
+      "bytes": 1920,
+      "sha256": "989f9f861ab728a872bdaf6d2fbc3be99685959782846197fcf9661a762a5e6c"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0a/0a61cf6beb076f63d08d084b563334f861bd1f44": {
+      "bytes": 1024,
+      "sha256": "aba526499266732b23e2c593f327cb815cd734d63b513930e7e8e277b59f1c06"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0a/0a85f8082796b6db0f248e6f730506e9f6a3049a": {
+      "bytes": 1408,
+      "sha256": "ed0fe041a68d49a2677d05abedc550ffe54230c514a34531d750c2de27647c1f"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0c/0c5b25e071165e8baf06b37668ba7456325768ab": {
+      "bytes": 1024,
+      "sha256": "95a3e4c3b0324e5625a15416706be20a9803a26fbc4b6e52cbe2758a2cdabb3c"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0c/0c5f182d0bc8ba1a7f0d8e6e98f2e6b6ae57f4ea": {
+      "bytes": 640,
+      "sha256": "d1f61575a19a9999894ee4676edf777d2cc16de979d741bbbf7092aa896dec41"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0d/0dfe85be2a62af104afffc29a0974a5dfeeedfc0": {
+      "bytes": 1408,
+      "sha256": "d0ca12ad7731abf09123c89444bd7491475470a3180a0db85f283502b6f7b2aa"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0f/0f7c7bffc2e5169ec355d5c95270880552e61ff1": {
+      "bytes": 256,
+      "sha256": "4bf4a23132bd2b7b79aebba5a636268f34e08898e2fff1a76bd9ba147d8bc2b3"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/0f/0fc371b1679f9d97750526d09136b069d63849c8": {
+      "bytes": 1536,
+      "sha256": "77fd1dfaa1bf3029041e74ee9750d19ab83795bd68f90045dad6608da2a5659a"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/10/1012d280e0122bfd8491d8e35faea7f4855e2e04": {
+      "bytes": 512,
+      "sha256": "a14565d4eda1b01e7efe64c0dbd196ce3b2f0b9617aabcbc57b862e3a9625d79"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/14/14a62285eaff35645515631b34de0b58bffaad8f": {
+      "bytes": 1536,
+      "sha256": "55d1c4efc593c8dfe4661a9806829ed0c0258329288adb0a598e27004c289d28"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/15/1512bac39bdebd874763a510dada8d0d656f6a88": {
+      "bytes": 512,
+      "sha256": "5548070354cb4f0b8af50cefb33c23d9d2312415e102806933291920e518109d"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/15/158044fec5c9fc22a5f59b4710915c433ff246b7": {
+      "bytes": 2048,
+      "sha256": "ed4e054f4979750f34109904a7259172df991c518688f94674f622f4e4c17536"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/15/15ed44dea14c9b3a0af8a9a630e322f49bd3e934": {
+      "bytes": 1792,
+      "sha256": "9ad7752b32b4457dff3357dd442679642dd0daa46817608c8b6338b0a6ef40b9"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/1a/1a7c496d66efbcdf77f0370d45f419b8ea22ac2d": {
+      "bytes": 768,
+      "sha256": "3f59a118404f51ba87670c08434ceff82c72c2f1aed22fd4b4e4757d5f460dba"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/28/28ba085697c0936c144bc231a6f887390fcb7356": {
+      "bytes": 1280,
+      "sha256": "9ae750dcb50f53a846cfb0acb8fcafa488d7377891429edcf9e12215bb81b516"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/2c/2c8b9822392ba1f714edf89c344635bdc748a255": {
+      "bytes": 384,
+      "sha256": "55132f071d5ae7590a1b4977db3c2b459b5be47b20d780d3c78e022e801c3136"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/2d/2d5aa6154a6c48f5ef7692da85c656b835797639": {
+      "bytes": 2048,
+      "sha256": "63b773bd5f35b7dd08a700bdb8551a1b30db418000087b1d25b8f04626ab8ba2"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/30/30c6b349449b3966b170cd5aa49b62da57d56024": {
+      "bytes": 896,
+      "sha256": "31c132163f84b6910784e11022e7241a1454365a102f91efd15e32b63eac2489"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/34/34791d6a5d2172077efac3eabdba5299b969e1e6": {
+      "bytes": 128,
+      "sha256": "01dcef8a8cf2c91bbcd7c18a580a85092b43a7f3735f73d89d7bb716735f6086"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/39/39aca8537831556a606c01104a67a71ed5d761c6": {
+      "bytes": 1408,
+      "sha256": "f719bece1d5d6fc1f5af4e2faac813615ea7071c0580fa681efebaa7f9a41274"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/3b/3b78a1dbdf5b5ad1b504f55ef480f9099922516f": {
+      "bytes": 1664,
+      "sha256": "79025fe0d3cb34c6c8a12324008d0646ec7e8ea9114122d2b240271b722f47ed"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/47/47ac5fa38a3951e6df938f35b39ddf25c469bc16": {
+      "bytes": 1536,
+      "sha256": "e376e88574254f3b17413fba9df9ae44281319b6edd5a6e35f25930b9e150c8b"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/47/47e6287944526eb2a87cf75049631fdb9401da11": {
+      "bytes": 2048,
+      "sha256": "4d863d2402946a83763b34002fd2536d9be0c5273baef7e16217d9341d46769e"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/48/48d92c0fd62d9aeff0af19758836a327817e494d": {
+      "bytes": 128,
+      "sha256": "07574473734ca614206faaf6171f5267291e162dcb769292940748986140ad4b"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/4a/4adb729899e6982273314231b3fa72a90a6418fd": {
+      "bytes": 640,
+      "sha256": "2ea55a2f4b13749b5db16422d4f3ab5c64968a73ba32b90462fc052aa1809707"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/4f/4f42e1eab48965820fcd0248dd9fbcbe3a489128": {
+      "bytes": 1152,
+      "sha256": "a922c844ec3f91dde11825a72b485d030e8795a40a8974bbb89d8ccbf6a1d961"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/4f/4fa0501241dfddcc4c77a6048d34a8f99730c300": {
+      "bytes": 640,
+      "sha256": "683adf54b0c2e1f9d2361f1eaa0faaf87cdbcb727f9713e39bd7eaa77f667419"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/50/5033d13c349d4aa5f8a91c310a4fcd5082056119": {
+      "bytes": 896,
+      "sha256": "ed339362fe9fa8b5e24a48fb8f737f8752180cbbc45e4ccbf01ca98c449097c9"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/52/523d835973f4e04889ac987dbfe306f71f5dfb2e": {
+      "bytes": 384,
+      "sha256": "1ab54d3853f56a25f54bec66ff8c0b12d3746bb523d9df73f5bb5d317e43ffdf"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/56/561900a4d209f9cdae1fdad8f7e1a4f02466f97f": {
+      "bytes": 1024,
+      "sha256": "03614ea549e5b8bab57476982a03f6cfd8a5e7f7335807e2a1931c02b53ab46d"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/57/5730bfff89d18cdaad6f0bdfc3a2ce1ed3919f0d": {
+      "bytes": 1408,
+      "sha256": "c7917c9f1e9dac6599d5f89f81199b4fdde07b812d18a5510d26d773379f2120"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/57/57711dde78dee525f37a6f96dbfb17fa36ada62e": {
+      "bytes": 768,
+      "sha256": "815669bd1e3800e5295e156866f1af78f71c5c936c9344fbed6fb37e5b74c2c6"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/5a/5ab8a0b73ffc2ac127981c4bb02dc25a75ca38a2": {
+      "bytes": 2048,
+      "sha256": "9e44843fb59751863bbbb0f657239e69e2829a5a16ac64046d93e4f3284da92e"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/5b/5b5b97efab2de91a0ae6268187ca398c24f97dbc": {
+      "bytes": 1664,
+      "sha256": "9419e185bd86bb58d96d2f14ab0b9149fc03ccab8913d32875017e5770624ad6"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/5c/5c1958936683ffa1ea284b26fd1444dfdbe752ea": {
+      "bytes": 384,
+      "sha256": "01c65d32aa1184af546ecb14620fd44ab38a5a523ebf46794b648dd3caa6f24a"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/5c/5cab291d6fc990992c1910434d0b94862ccfb272": {
+      "bytes": 1536,
+      "sha256": "bbd09b5b23c38c514d3d0a9a6bc52fdc30c665315ad27f22cfd0d6ba1d8b439b"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/5e/5e7bc90353b87e5f3707d6c25a16437cf1406773": {
+      "bytes": 896,
+      "sha256": "89cb43a0fd0fdf55228dadfc0115227d7e29d224256ac2a0c1aeddbd025f1ad2"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/60/60167f01bcaba0c600124aa7c7a157eb2975e7dd": {
+      "bytes": 512,
+      "sha256": "9eedf8f1b498b46192e70994f3b2cd19b8a4c3492d5b7bd3e6b9aeac05fcd0b7"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/60/60247a882e0c806fde2dc48efe46b78862cf5ede": {
+      "bytes": 1024,
+      "sha256": "3ae34fd424922d6f09e69fe8195a113db1b0fe6e977636c774abe2adc8bc83c0"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/65/65667d273d0717610f19cfbfe15e17a450549d85": {
+      "bytes": 128,
+      "sha256": "f1589528c4591a3f6bd058cd4054dd16622d11b08ba1b6960b4e9f36dd0617bc"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/66/665addbc3f5e4914150dbfbb0bf8ee3541963aff": {
+      "bytes": 768,
+      "sha256": "c65415e36fc34a2c72c1719a94c53cb92c45da68be7d01356ce682a6fc115822"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/69/6928a73cccbeb93f2dc885b1e79422e43ef21685": {
+      "bytes": 1024,
+      "sha256": "640e152c4719a072a351613c7285f8a55d61bb8af3d0d81a5645a65c516608cb"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/6d/6d9774a15e57d28d85dfe7101c88177d4f4c97f5": {
+      "bytes": 768,
+      "sha256": "23a57b428b183528ee6c8e4287506f0cb4b9729f8e502908234bbf8e94c52f28"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/6e/6e636f39101b3042741f30584bda9b0cd25858b0": {
+      "bytes": 768,
+      "sha256": "7501fc4305dbed9ea48164665c772033fe01918b88f77c6037977fe1af957207"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/72/72442e2711fd0a9b191498890ea741e26557f377": {
+      "bytes": 1792,
+      "sha256": "e822ad880be9e2d8949f20bbebe0690a23c69654c589c13db4d351c93f0f6b82"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/75/75047eaf7e410cde5a3f1baebd190798d2989b86": {
+      "bytes": 256,
+      "sha256": "d05316dd81ca6a44d0e7d0dee72709aacd57ee8d729785ab5ce39593e3f665bb"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/7a/7ad27d902d358e92cb8dba7097f08f067bf2c57c": {
+      "bytes": 1664,
+      "sha256": "08289ca91afa8f1ec4926e906595d141a446bf5510e45ed1244f58e5e43263f6"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/7d/7ddb885a1f5948a5aad42fc50ee04c84abede121": {
+      "bytes": 1920,
+      "sha256": "011885d64f358a9f213d4c3ff667b3928920f7457b02130207c3343b59a4782b"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/7f/7f2bb2a370f18762f90142a2b5af2c1f827a5aec": {
+      "bytes": 1536,
+      "sha256": "25416ce68de29bd5dc2bd47d3f26cb74476915cdb7928a864125b193de979252"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/80/8007c0471fd50f5a91c7dafa50df978d7696495f": {
+      "bytes": 640,
+      "sha256": "d1d6891c189a6c96cb38b807f10b9e0ab1bd7dc2efed77b994816663b43ea010"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/83/83475eda5ae9886c0f0be200df662fcd1b691f5e": {
+      "bytes": 1024,
+      "sha256": "bb124b8f7f2ba37b6ce11e523a6b647ca5d3a07e9cb25c433b39e0b5b95c4097"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/89/89be44f1658856f3d54f1729dfa436654a9ea594": {
+      "bytes": 2048,
+      "sha256": "694d4656318dc84a6d8c86cb123549df57c83bf9abe5e2d917a92f55f7d57e8b"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/91/912d44a4de1e3ebf1f1769359ae30ad6336e39bf": {
+      "bytes": 512,
+      "sha256": "9596f51cc7103928ad8ff9d7c4fb365767a290d9a01b7218c731625d800c0ecb"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/93/931d6a582fdaf32dc0dd0bbc69e2114ebb337b59": {
+      "bytes": 128,
+      "sha256": "29b0000e9f8e0c8b81f9d5895a848de82625729df0639c315839e3585c9ad22a"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/97/971f1ba88859ea1a5bec85b5a508b6d9d59eb595": {
+      "bytes": 1536,
+      "sha256": "d0a53d54e3d12ad07bdea01e370d4d2b1aedb3c9c3cbd6b13d0b6dcb3b181c09"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/97/97f244db0bd835cc49eaefff416f5ce4a4654319": {
+      "bytes": 896,
+      "sha256": "70da12ed60f8c2584557760ff0fc2dec7eba18d17954b39961cfd897f17768d5"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/9b/9bda07e57674c6bb9f9a5e514d5fa9f6356b318f": {
+      "bytes": 1280,
+      "sha256": "1a8fd70b7ef322ccb8828c72875deb2d7f53668871be5472654ed24ea7d407e0"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/a1/a1bea3cc928d6eb63d32292ddf8dba5858fc776b": {
+      "bytes": 1408,
+      "sha256": "d10e132027d75e991855c846df002694c5ca90a836c2c19eb6585e7e4cc05e70"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/a2/a242b92fe3223e60b9b04e2410ad5503fdecf044": {
+      "bytes": 384,
+      "sha256": "8273efc689435ec059646b86d5aaccf52a1b3eb036e9c845f59dd7b8b4670807"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/ab/abe2a0379f7e34739a83aafda623906aa4ea15c2": {
+      "bytes": 1408,
+      "sha256": "476be349074d2c3d3ed23d60ceffc0ab1474341734438e9ee7802d23d432dd80"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/b1/b16ceec289de02aa06c94f4e54395556b520412f": {
+      "bytes": 1152,
+      "sha256": "fb44aaa71509b679863365ad5c1b680ff1630ef21e0fe9749f28b496d29d6023"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/b2/b23140c1b5b1776371e64c4df32dd5f9628caf6e": {
+      "bytes": 1664,
+      "sha256": "a264ded822e43db168d8a6e19422835733da02403b0ac193a398dc86ed758f08"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/b5/b5db25cfc514bc9252fea378e9163f17029deb62": {
+      "bytes": 128,
+      "sha256": "b17a455fd3651192ff53a59cc9efcf420a2e510dc1fd4944d87ab8a0c9a87336"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/b8/b8805d70795dd0f588ad1f68ead49da89176e451": {
+      "bytes": 2048,
+      "sha256": "5038fa5de88ffbb43628f7fdd9fe8cc73b8f6f83f78579a59e4f734f97a0e102"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/bf/bf28baea8d61993b40f7aead0666f0246a28fbb4": {
+      "bytes": 384,
+      "sha256": "f86e64679c7e7981b02a4bcbb3e0194bdb282408124e1ac4d5df416cb0a18bc2"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c0/c0a8b2ed6b4488303e1e350dc2806dafca5d1643": {
+      "bytes": 256,
+      "sha256": "4ce7b3eef11868050fcc3c6e9b153fc8963a86d785c50eebca094f51c979a7e8"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c1/c1e5c6bd49870303deb23b3b6935cdc0800c519d": {
+      "bytes": 256,
+      "sha256": "36ca6f386e1748225e779ede0fe7013aff7258c9b9996dd2f4ee0a6e84d6617d"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c2/c2869b75da05324ec791f93b76ee61e0980d48e3": {
+      "bytes": 1280,
+      "sha256": "4265d2c611e539097ea7ee4347069ddc94857e00b74e211b2752de8fbe674fd2"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c3/c31bc1842b4b88d2575b502410cace207403fdd5": {
+      "bytes": 1920,
+      "sha256": "ce88eaaa745865e44c13d517639435f283547479eafdab431d7ba2187ec63306"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c3/c3660362815b2e5a171045092e9d9c473b4c9173": {
+      "bytes": 1920,
+      "sha256": "91142cd711a564e024c374a4cb9e612ca3073bee4a32272d3676fd005bb88e65"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c5/c597904d796fe929892c7bff0a81045a485b0f80": {
+      "bytes": 512,
+      "sha256": "01457163789dba92f7ff4f53eadd77892fc29b129071755cfa4d0dc5b457c010"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/c7/c77b075d13eaa577128d0f60330a5765e5170d40": {
+      "bytes": 1152,
+      "sha256": "dc168d624518bc186832c59026f5c16c2f4d35abdaf1b6d040242ac8ab2d1749"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/cb/cb4e11e6684264120a5af9b2cfe25e3aa6aa0b46": {
+      "bytes": 512,
+      "sha256": "0cb8d97896a7ad12c8f2935375079e67a14f29f61e5e8408d3db61af102db428"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/cd/cd409c7432d89cff8141b5e9a9baebe7e05f457e": {
+      "bytes": 896,
+      "sha256": "258c5d40c5bb46938e05f4c93403650432a6bce2e0108c4d973e241221211ba0"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/cd/cd7b6ceb72f59058ec57e51302dadefca91045e5": {
+      "bytes": 1664,
+      "sha256": "c3b600655a4272dfba76f746209896db6ffc11d9085ab8be4f1c850a8dba4dc9"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d0/d0e86ed85cffbde92652e6996aed02a93c83a9c8": {
+      "bytes": 1920,
+      "sha256": "712483d40bb6391865ebdee01022e1eb507c20f8dc5bed816a857f6fc015ce72"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d1/d1e480c83899dede85bc231c78ab2ceb53f82724": {
+      "bytes": 1792,
+      "sha256": "2e75903f7be192d4440481a063e2cf38c5b00e6a83a2c750ac240c927ec0c3f1"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d3/d30ea16af51b389e14435961923c2dd1d17c698a": {
+      "bytes": 896,
+      "sha256": "6197a413c5e134f9b30776a1e65f94c93b7610c0449b300c7d98cd30a2e53d75"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d4/d47612586ec2fc46f5d92cf05016fd86f73c2576": {
+      "bytes": 256,
+      "sha256": "3b475a2c09da3c379cf26b41629b87239dbf947d155425439741ccea716dda2e"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d4/d4a12e2b20bd0e2fddc9185f8c3ab18d49f0a3f1": {
+      "bytes": 1280,
+      "sha256": "0db378cf19ea12b6e50e0cea014f2ec3ad90003cb428cf14cebf791c12d0d954"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d7/d7143e83805ad38c4fa3768f82c67e1a14064dc6": {
+      "bytes": 1152,
+      "sha256": "3df6b379a3ce97f06e25c251a7b3279b89384b3491963593103156cda181759c"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/d9/d934281c869b5a5c399881fcad6698c7b5fb3f8b": {
+      "bytes": 640,
+      "sha256": "c5b39af94365ebe5bd78ce090d83f19459e8d746c91f668d34339a459ff408a3"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/e5/e5ff2be27666420b29f1406c58e892f28b09c3a4": {
+      "bytes": 1152,
+      "sha256": "6989c9fa62519d48e5a773c7937df6637a4ea06e000595d22806f592aa48a335"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/e8/e83a2a4dbae068588f13ad5511bedff72198a9a6": {
+      "bytes": 768,
+      "sha256": "5f2fa5f2af77b7ae43401b68976600f4f7cb0dcb2ca70f65d4ad5a4a674d9e15"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/f3/f3c9e0fed71b5730e7c5462c796dabf3b024294f": {
+      "bytes": 1792,
+      "sha256": "0bcf7a1de87d86eb354ce5706e0aef9559aeb482748decd1b8229bc014e46adf"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/f6/f61a9b514d4bc55512e7df7b6d96e1f75b4606d0": {
+      "bytes": 1792,
+      "sha256": "2708ddee11f18fed39f3cc5468e2768170cabe6362548c3f69990b53590d5f5a"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/f6/f6e9be7b4f3fcf8493def6feae0c6d14684d5848": {
+      "bytes": 1792,
+      "sha256": "c899052771f9080452a156e426aeee0a269be4916c23c0a3cb32e581324526f7"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/f9/f93fd4056a65cdc0736d971ec86b27efb5d88236": {
+      "bytes": 640,
+      "sha256": "27c0e2452fa2f4732ccd05598d4574d52364b32f09dd7fe1ec0f16c1b4062837"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/fb/fb9cf6d21b63e4366540e9196a607cc8a2086d9d": {
+      "bytes": 1280,
+      "sha256": "c3b5a1caccec2d19b80964cfdca6a6d8aef0f11b4670aaa3501cd975ae9d0bf8"
+    },
+    "instances/synthetic-fabric/.minecraft/assets/objects/fd/fddd706c006580a066620178a21dde3abb4ab031": {
+      "bytes": 1280,
+      "sha256": "1e1bcea29f00e9a28bd9bf9228437f9aa085f27a47c655455f3be00d7893c080"
+    },
+    "instances/synthetic-fabric/.minecraft/libraries/fixture/lib0/1/lib0-1.jar": {
+      "bytes": 32906,
+      "sha256": "7b30ac5de856ebf9316202ec3aca3bda023903095e01fc01da0f22b516d4759c"
+    },
+    "instances/synthetic-fabric/.minecraft/libraries/fixture/lib1/1/lib1-1.jar": {
+      "bytes": 65674,
+      "sha256": "4e7dd3f090d6fd4fce088e7d4e7028bf1b05a6a5f9e56c51beacd14bac69cee4"
+    },
+    "instances/synthetic-fabric/.minecraft/libraries/fixture/lib2/1/lib2-1.jar": {
+      "bytes": 98442,
+      "sha256": "73452aaaa1310b16362fea1a3b8b28e6e3490733aefb974eac6c3c988b944d5a"
+    },
+    "instances/synthetic-fabric/.minecraft/libraries/fixture/lib3/1/lib3-1.jar": {
+      "bytes": 131210,
+      "sha256": "f02c04ef14c470e8407a439b2fb5d07a36af923b79b167e55bed23f163b10631"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/.hidden.jar": {
+      "bytes": 27,
+      "sha256": "d1b825b48930c010adc54890d3a152ed3bbab13c0f188be5019537d8bfd84be1"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/disabled.jar.disabled": {
+      "bytes": 29,
+      "sha256": "55c93a7d69ac847c3ee01089074b810a1e49340303ec5e8af1a3127c98977a87"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_000.jar": {
+      "bytes": 6478,
+      "sha256": "ad20fd5b94ea28379ad64c0341c1b49c5e1e310571e53ab69e6787ac2cfc75ff"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_001.jar": {
+      "bytes": 8947,
+      "sha256": "62a975ce3eb956167d60e71bb21132f3b7924f7379ecd4d31e96a87c34c0e0d7"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_002.jar": {
+      "bytes": 13043,
+      "sha256": "df111005cf593cfe8a418b9790fb4d65c764e502b28f189799da58fce34e5dfb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_003.jar": {
+      "bytes": 17139,
+      "sha256": "16e18c3f2ef275d6302f8bc543559e7b20fc5c0b66693e9ee081fa98884f9bcb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_004.jar": {
+      "bytes": 22862,
+      "sha256": "de4d2c10509d057122568f037ed6a8334b235a404fe15de6dd72e68a2a696d92"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_005.jar": {
+      "bytes": 25331,
+      "sha256": "f14004bd93d644841671675fcf748d94f193fbd97163744a57bd1084dd499a26"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_006.jar": {
+      "bytes": 29427,
+      "sha256": "8ead26a92d69df243e33c3878301eff63c28a1aec6491de4ae1d345857f0cf65"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_007.jar": {
+      "bytes": 33523,
+      "sha256": "b866a97b2a9915e1a80d74ba55b9458db83482a2f4d932a52ea8355e07837aae"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_008.jar": {
+      "bytes": 39246,
+      "sha256": "615add87a1a9f9f823798e2e4a64198f95702db047eda2afa7c7618e113748a5"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_009.jar": {
+      "bytes": 41715,
+      "sha256": "4d9b41bad57ef5879a4e16e3d0e022500937ab9267a90dafb4b900ee2561c146"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_010.jar": {
+      "bytes": 45811,
+      "sha256": "2e36022c55aaf2e4e55abb6375da355eb815e35f558e3b4b76be902b420d6d88"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_011.jar": {
+      "bytes": 49907,
+      "sha256": "35379644991b1cd0160292f3681ddf8d95ef238692ac89220ca6ea42af77249e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_012.jar": {
+      "bytes": 55630,
+      "sha256": "a3dc32fd4ece1252bca78ca56c8c6c59ca79e9822145665035722f27a6b5d850"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_013.jar": {
+      "bytes": 58099,
+      "sha256": "c003131a386bd5df2442eea0c52a6c62370566ba68c01c6980e051e0b2b6c0e7"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_014.jar": {
+      "bytes": 62195,
+      "sha256": "e5de8563b2b2fda0dcee1252dc37c7521829f595615cd17f2a49aac24426aefe"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_015.jar": {
+      "bytes": 66291,
+      "sha256": "91414f0b3de6e7fdf223dfa172d1dc7a603aa7df29367de735037583009b7740"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_016.jar": {
+      "bytes": 6478,
+      "sha256": "12a46f85db2d0cfce0b728040b9be20678619a230bccb3a38e92c1548908ad63"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_017.jar": {
+      "bytes": 8947,
+      "sha256": "2847755e263f9f3554d170fdc11737c8609693fb3ceacc7f78a8929254d1206c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_018.jar": {
+      "bytes": 13043,
+      "sha256": "fd569836e0f447d9828ef4216598021b37c6e97232dea9f634d57e6b37827222"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_019.jar": {
+      "bytes": 17139,
+      "sha256": "acb23ff23c27910a8e94cd9360f6b57f25b6acb44eda25375273c11961c7b864"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_020.jar": {
+      "bytes": 22862,
+      "sha256": "92d728a7393334c0b4adcac0e277b465bc527726962e6321d4ec42c4104fa842"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_021.jar": {
+      "bytes": 25331,
+      "sha256": "a6ebcbd1a74869234c79c9721d810ff7134838d2a33942a63388e82ed23b135c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_022.jar": {
+      "bytes": 29427,
+      "sha256": "8f30ba76d2f23bb81e05c7336c16e2b7588b3afc43b22fcdbbeff93fb7c59909"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_023.jar": {
+      "bytes": 33523,
+      "sha256": "0e4ecb257864f352fcbf91117bb69a8ed7c6c79b1b4dbb57adf1fccd4b7264fa"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_024.jar": {
+      "bytes": 39246,
+      "sha256": "431abf1dc3edb0c88afcde08ada441a708d662ea647b88371d57d175c6b13b9d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_025.jar": {
+      "bytes": 41715,
+      "sha256": "029fa6d79b27b948622a5860d2acfc082231293ea947be12fcbdd963557fe4d1"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_026.jar": {
+      "bytes": 45811,
+      "sha256": "345565240f18ecdf36ba75be6e2d59fa2b3da1dca006427013c098d6d9b423a0"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_027.jar": {
+      "bytes": 49907,
+      "sha256": "d6e49d2768cecf51449a81ddb4b63248f414c371fb1bd64b3bf9a9aa78fe32bf"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_028.jar": {
+      "bytes": 55630,
+      "sha256": "780ce92636355e710cd48f09cac62867a72a46a2ade1522bf9e5de978e532dd4"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_029.jar": {
+      "bytes": 58099,
+      "sha256": "6a22e7c9d3d30fb5989c3f3874b0a37709c9a216bed5c4d6551273ed05993c67"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_030.jar": {
+      "bytes": 62195,
+      "sha256": "b9161a2e142b854fdafe00db2ebcff2c28916e054e506482847dce02cb6f2bba"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_031.jar": {
+      "bytes": 66291,
+      "sha256": "a51d1377ba4c2df6836c53f75f03b2cb1de598595940002c9437e2427205277b"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_032.jar": {
+      "bytes": 6478,
+      "sha256": "fbf99730dbb4780eed6535a871b6f7a13ac661e114fbdee33d0d3557cdf3ed0f"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_033.jar": {
+      "bytes": 8947,
+      "sha256": "63f668f2c4071d54c9c2c90374d5040f41f655d759076ebb087d7605f469a52b"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_034.jar": {
+      "bytes": 13043,
+      "sha256": "ad11fe522c103b71847f727c2e8284b70d7f6d07aefcbbb3473a8f7de6de83fb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_035.jar": {
+      "bytes": 17139,
+      "sha256": "efedcaa83e2c41ccccd9713e326a1db3760f28dca563d257a51ab5d3cd9397d5"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_036.jar": {
+      "bytes": 22862,
+      "sha256": "9d4956c6b1faf44de2f035a3c8961f0839215a97b4eccef007fb0fe6e02f6f06"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_037.jar": {
+      "bytes": 25331,
+      "sha256": "2c59b0d12fc1a60fe8154d56373bb6a4532235de329b1bbcfc7dff1a82d0d09d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_038.jar": {
+      "bytes": 29427,
+      "sha256": "10447732cf8b2bc804c1e8198c5411a4680e4dd3a7fad84d7104e86c1031273e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_039.jar": {
+      "bytes": 33523,
+      "sha256": "dc657d683df1088a70c7526bae22ae1cdc2c360001af275785d9a7a3756dfb58"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_040.jar": {
+      "bytes": 39246,
+      "sha256": "23a417a59a9f061d390cc51364a86936a323e324efadd2d2fa7edc9cb0f77aeb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_041.jar": {
+      "bytes": 41715,
+      "sha256": "18f7ff62a2dc6b1480053cb85eaa361943b0f1d37fe34d02bb28fa4a160ce4ea"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_042.jar": {
+      "bytes": 45811,
+      "sha256": "8e2ebb21dc8b2d08d3f25165d61b4bca3f35c8cdbe04f9527b4d71bdead54ba0"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_043.jar": {
+      "bytes": 49907,
+      "sha256": "18125eeea98c9b6f365901153110b39663f62de242f7a4e23d699cc59d3d2d51"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_044.jar": {
+      "bytes": 55630,
+      "sha256": "1f3849026f7d469f9b23a6cf24194f91b807bc1f4dd946a35aacabad006a1652"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_045.jar": {
+      "bytes": 58099,
+      "sha256": "bd5ccff778d753aa704f6bb56dc12a7e04e68acfe2c267980108726dcf333478"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_046.jar": {
+      "bytes": 62195,
+      "sha256": "375c4bbe1f73b7a9f3ac7b80b787ec88e9d388a32a7732b57edecb084d0a4a97"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_047.jar": {
+      "bytes": 66291,
+      "sha256": "45cda7b6174df58f4a2169a7b214c33b4b4bea27aa73d6d2959cb782fea1503a"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_048.jar": {
+      "bytes": 6478,
+      "sha256": "79c8b56c1d49d73162cbc633712a1f113236b47527bce2ab55807ace9a17fa5c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_049.jar": {
+      "bytes": 8947,
+      "sha256": "5b4f452872da539f8aa6f55f3370303305a212a56c079e80005baa7d4e6b0663"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_050.jar": {
+      "bytes": 13043,
+      "sha256": "fa8557b4834fcee2bf297d3467667674e9f05ce5394509f73aaf58ec2136dd16"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_051.jar": {
+      "bytes": 17139,
+      "sha256": "f50abec7828a78b5b19af4a3f6e84140999a396b3bd28179d188d9609669839b"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_052.jar": {
+      "bytes": 22862,
+      "sha256": "bcd3d6914e48a0ec1dc96da0f8677f25d17888f13ca8667bf67bc4a011d54370"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_053.jar": {
+      "bytes": 25331,
+      "sha256": "5b1b96a6e94065f768bcff72a420cbbcbfd7c0ce3fea2be60787e9cdfa556712"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_054.jar": {
+      "bytes": 29427,
+      "sha256": "2b57baa902759b3e08c58e04ab4b0b8f59904c3bd8b2395cf011ac6a94deadcc"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_055.jar": {
+      "bytes": 33523,
+      "sha256": "46673819091e2b5f0f3d81059229c206d63b9947fe751233a9ca69f7d6b8f637"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_056.jar": {
+      "bytes": 39246,
+      "sha256": "2e40b7f9caa544d8da460f36dbdefcde52707fc94a0f1dab4194de0f4b98e0b0"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_057.jar": {
+      "bytes": 41715,
+      "sha256": "a4d0d05363646d097684b4ce3842cc838a7f1fb58f43d45a439e05da8e582714"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_058.jar": {
+      "bytes": 45811,
+      "sha256": "0c06d7feaaa8fced804983ca015e7e55420a1afc90aef14a8b874764b28daa31"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_059.jar": {
+      "bytes": 49907,
+      "sha256": "05d14663b8a8db8b37d17cb41a7ba048b83f3e0bea60293d7168aa78f2d18a9a"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_060.jar": {
+      "bytes": 55630,
+      "sha256": "99260b975b308cb978db81a935df8db15a9c19a24ac7e593122d6b37ea2b7d69"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_061.jar": {
+      "bytes": 58099,
+      "sha256": "cadd9fa63655992a5f8e4d02c25cc61448c8e0c162df7e5ea74b1311aed2e7c4"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_062.jar": {
+      "bytes": 62195,
+      "sha256": "2b4a69cce4539435a237efc4fe23d6938d08a681c02e07ecf9ef4e9880ca9274"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_063.jar": {
+      "bytes": 66291,
+      "sha256": "e078d63e79a26ee89340bd5e69a26620799cbda8d00000de78fa4a8d5b75a431"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_064.jar": {
+      "bytes": 6478,
+      "sha256": "b30e040f638c7b533641e6e7ee292e9be3ecf530a23fb16fd387e383c0e8e54e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_065.jar": {
+      "bytes": 8947,
+      "sha256": "956742f7ec98a2bfc17df28f607c4b88ed0107a4e2658c00b5ab834810a5f682"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_066.jar": {
+      "bytes": 13043,
+      "sha256": "38b11563a94d89885d49158a41e4bddb5c07aad38040cec34cc6d85c0cf2cab9"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_067.jar": {
+      "bytes": 17139,
+      "sha256": "5a1ec945a2808f328d3085f19bea122da34e713ce5de73bb8715f0934d1dfab1"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_068.jar": {
+      "bytes": 22862,
+      "sha256": "7babca1fb509cef9e51735a4fedb798cf80804b5ebc7bb3ffa4a347676160a77"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_069.jar": {
+      "bytes": 25331,
+      "sha256": "b65a08ed51c6526ec6daaaeeaed28ff31a2197d052a2367c65a956a4f75da090"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_070.jar": {
+      "bytes": 29427,
+      "sha256": "1682fbf46bd5904c1dd53a767651d577928397dd844745f24d9aec3d7ab73531"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_071.jar": {
+      "bytes": 33523,
+      "sha256": "e5a8c135854ea9a0eff1ce2bfdab1a14b584f766ca6082a313d9c9e7943a209a"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_072.jar": {
+      "bytes": 39246,
+      "sha256": "2c1b91b110b16e498f5e1d25b94e33cdca80bd12fb0056fc4e9ee30fa885063e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_073.jar": {
+      "bytes": 41715,
+      "sha256": "ce0120ac9731f6d891a27628df471810f16b433f74c3aaf8473f75287faf1542"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_074.jar": {
+      "bytes": 45811,
+      "sha256": "d1312bd84ab5395a4d59076b641244a334430e680f7513f5750784aa1ef1f20c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_075.jar": {
+      "bytes": 49907,
+      "sha256": "674711651d39bbc64b0aa795a15ae547b3287b1028de5296c822dc400c3af779"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_076.jar": {
+      "bytes": 55630,
+      "sha256": "06898b8963eab02a5f709abba7817618bac5947280b4d531f8382602be64d087"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_077.jar": {
+      "bytes": 58099,
+      "sha256": "f71b06815f4907f9cd429e56566a9b9e3ca56204f95d3cc6b907b434ffb018ae"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_078.jar": {
+      "bytes": 62195,
+      "sha256": "daa9bf0c1227e12fd1fd3ef6e8c60908fa68e479de384f568d28188411a5658f"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_079.jar": {
+      "bytes": 66291,
+      "sha256": "eeeb6f964d43c218ba38d90b6fe38a2216ff4a9a69c607b942ac5c35c150a571"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_080.jar": {
+      "bytes": 6478,
+      "sha256": "cce44261e0fe05789a6c908100d51c08e0241e009a6ff02c9d46e9f49c60a4cb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_081.jar": {
+      "bytes": 8947,
+      "sha256": "286a417c202b1ae25d928245e4aa3d6711317b790cff8baa8999fabaa10f269e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_082.jar": {
+      "bytes": 13043,
+      "sha256": "4736734bd41ecc199b44df2f58c85041b0c99d96ac0d5e0301c84d7fe09b51c5"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_083.jar": {
+      "bytes": 17139,
+      "sha256": "57fbb5962c7f7fb559482e9a2a82916bfd28ec93ac8a0c6820182660c410fad1"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_084.jar": {
+      "bytes": 22862,
+      "sha256": "31064336be520f2b0517061f523e1e3466f0d8f09641b88b22e0270eea2dad48"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_085.jar": {
+      "bytes": 25331,
+      "sha256": "46ea1b87d8c0be69f1201c32e08effd67be4718f53afc412d741cc9019bca7a1"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_086.jar": {
+      "bytes": 29427,
+      "sha256": "74684b6d7a7faaffad72cfce481fde4d9c4bddc030f495af75cbee15877b4d26"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_087.jar": {
+      "bytes": 33523,
+      "sha256": "54eeacf39f78a4ff3c464c0ce386ef089efc81492b218278cc8131cfa355b5ef"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_088.jar": {
+      "bytes": 39246,
+      "sha256": "9cc1359b5c5afb0333a79565b9e0b92b47bb633472336dfa8fc0de702751a65d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_089.jar": {
+      "bytes": 41715,
+      "sha256": "0c22a4eda72adc832e9cce87d7e0dedc6cdcd3c74be8c49a65ec409ed1d96ae2"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_090.jar": {
+      "bytes": 45811,
+      "sha256": "c7ddec62752daa7e041b8649066354bdf11af20a0698f4da72b6ca5014d3e403"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_091.jar": {
+      "bytes": 49907,
+      "sha256": "beffd88eadb78448e93c30f61fcc6ffd1144f25794412efcb1cd241bd9e405f9"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_092.jar": {
+      "bytes": 55630,
+      "sha256": "80fb022db37a6354a1d35117c52f0484ab875168ce88aa6b42b89c2f6f931a32"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_093.jar": {
+      "bytes": 58099,
+      "sha256": "3ef6609dca3448654c699723aa0be1bf41988dabc4a3e5ce3a68e66ce7859f3c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_094.jar": {
+      "bytes": 62195,
+      "sha256": "d3c650254e2900f70ef47dcfb20b90954fec850c78c7d3d9569d21d6b6f8f006"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_095.jar": {
+      "bytes": 66291,
+      "sha256": "24d4e90396bf9703c659644deafd4b8c77ad6141f8585f9ac831d39e1a16571e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_096.jar": {
+      "bytes": 6478,
+      "sha256": "b05e51db058dbcbdbadfa1c2454b7e776bae2e0ab136545d0c9b35ac0bcdab7d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_097.jar": {
+      "bytes": 8947,
+      "sha256": "c35f52c629894e0f264a419a51ee1c3975d62f2d1e6567fd17aacb431ac4adcf"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_098.jar": {
+      "bytes": 13043,
+      "sha256": "0c3ac90d8703c85df3f5175bc9619d2abacc7c9f02d6039545b496a8edcb7509"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_099.jar": {
+      "bytes": 17139,
+      "sha256": "0046ca18e3dcf15eec15e2b5c38e91cf17130cc56bf186d376a8bc2cb8ca73b2"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_100.jar": {
+      "bytes": 22862,
+      "sha256": "679967cc675051b40e0afc6285a2458ca5077d76de3eb9d2420ae958ea831527"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_101.jar": {
+      "bytes": 25331,
+      "sha256": "07076cde4e14d9057f3e32bf1b646c5430f66f0c76deb4728115d5d0df3d82b0"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_102.jar": {
+      "bytes": 29427,
+      "sha256": "e84b9a70f14f9bb2fa72ba46ffb16675012cec740375677b911c3bde25237b4d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_103.jar": {
+      "bytes": 33523,
+      "sha256": "1fb122711fc5415ad998e3c7b6a307b7991c303fc8bb745385f213e236c2ff3b"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_104.jar": {
+      "bytes": 39246,
+      "sha256": "b160fab415ccc2aa041f6f73617cddd72b65cf015078f748882024921f86aa7e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_105.jar": {
+      "bytes": 41715,
+      "sha256": "159869796d0a66fba4c24b28b05fe1ba24e37c7a6febd04d96869514ab3a387b"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_106.jar": {
+      "bytes": 45811,
+      "sha256": "9d3883e191e51d912b5039eaf56874155ef9dd2486afae3295344320787af51a"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_107.jar": {
+      "bytes": 49907,
+      "sha256": "faa7a4e5ef4fb9e9e56dd910102104a95855716a474a6a9cc80971bf2349a5e1"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_108.jar": {
+      "bytes": 55630,
+      "sha256": "97094152bd27da79fdd549777e4de0d8e5e320a0660c08cba5c5e92626e6a425"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_109.jar": {
+      "bytes": 58099,
+      "sha256": "578e514334d4b5bbe2fe167f77a8f2ac690aa95f796dd78ea91997b9d4c14555"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_110.jar": {
+      "bytes": 62195,
+      "sha256": "889482463592cc6a5a74a255a05dc941bef808df4e4add47840c65bd8cdd8643"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_111.jar": {
+      "bytes": 66291,
+      "sha256": "a6dafa4ce1935a6cc1425fd631f3b6799f42c8134c2d799652039d71fb4db3cd"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_112.jar": {
+      "bytes": 6478,
+      "sha256": "dc4de65110352eb25e4cd81c9422a7320f9b0c47e15a0411b1efc0bf8d1edf38"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_113.jar": {
+      "bytes": 8947,
+      "sha256": "648a7fecc278d41ddb4d81ef183b622fdfa26182b4fbf3076f99e132606bb972"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_114.jar": {
+      "bytes": 13043,
+      "sha256": "c2b21902aba978afbd8c8a40d6e0aa5b7a81966f18964c3266878ea1a7b190d6"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_115.jar": {
+      "bytes": 17139,
+      "sha256": "1e61e320b65029c8c82652c7f43dd2ac468e8286af1ef1ef3cb5ebce709a55b5"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_116.jar": {
+      "bytes": 22862,
+      "sha256": "3afd49b1c1cc4f4856994f6d4b4e966f1c841c57b0042b50575ce7939b629b48"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_117.jar": {
+      "bytes": 25331,
+      "sha256": "7a0ff1e1c97941e6308036236a9a4f8c81141347d8641595414ab6a5e6e53b4f"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_118.jar": {
+      "bytes": 29427,
+      "sha256": "c3d3bf309f67f270efe864a1b8145df062b4ee49c97372c3a7098d449129541d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_119.jar": {
+      "bytes": 33523,
+      "sha256": "301119f58cd73fd4eebf9b33f242807838a09bfe553da982739660f4e66d6758"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_120.jar": {
+      "bytes": 39246,
+      "sha256": "523399875e7e5ce00fb04a23b9d3d038d729a574a7a2f2c8c9dad31324d15197"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_121.jar": {
+      "bytes": 41715,
+      "sha256": "bfe57513740454a94b0ee00418066ba2ca1cbf72c66aedeb2944e4ae5bdc6452"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_122.jar": {
+      "bytes": 45811,
+      "sha256": "bddfb616736d8f2c03f258874f311e2ec1a239097bd635bbedd1aaf560018427"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_123.jar": {
+      "bytes": 49907,
+      "sha256": "9e84a3da4fb0abdb7db5de959fe73f4db95b9e83a29c0b2b4db8e44bca647efe"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_124.jar": {
+      "bytes": 55630,
+      "sha256": "9baa2d6266946050f5c98d57e786d252c352f7b54aed0da2cdf26a9b245c0ada"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_125.jar": {
+      "bytes": 58099,
+      "sha256": "a4b58055dc3090f13262a1cf493e9a8707d0fb1cc24cb4b795638128291882d3"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_126.jar": {
+      "bytes": 62195,
+      "sha256": "8d9b0b7cb92bdf98893a2933f8d7429c7aaf195f42f94d8d6cd4ab5fbc5fb371"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_127.jar": {
+      "bytes": 66291,
+      "sha256": "32e44d4ee394e6f93d423773db1a7a4fa76bee890d2db6a4f835eca305bb51b5"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_128.jar": {
+      "bytes": 6478,
+      "sha256": "a934a3a8ea30555041e1a4c58bbb0654de5ccd847436dea8e4247ee56c9c1ebf"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_129.jar": {
+      "bytes": 8947,
+      "sha256": "8d4f264df9294984a0188cc873ac4ed16db5a8efe4131f7587b8ef168678eeee"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_130.jar": {
+      "bytes": 13043,
+      "sha256": "145dad39dd25491f98b88af1f8d796a1ab0ce6bb06e7708b4a227ae834a220f2"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_131.jar": {
+      "bytes": 17139,
+      "sha256": "e388e71e0f15397bc65576f4d0848f02a35a23cc2f4c8406ca737c612bbcfb6e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_132.jar": {
+      "bytes": 22862,
+      "sha256": "6448bdc98e0bac4e88b968e06c4f79485647fcedf4d5f0913acaf5b322c92f73"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_133.jar": {
+      "bytes": 25331,
+      "sha256": "421088aaa085ef5655e7e0a8e709fc3c3a6c98e195c6a52e12be7f42731a566c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_134.jar": {
+      "bytes": 29427,
+      "sha256": "b07e69dd5f515bd2ed0b4a4678b4afdaf5e86b7d622793f4dc14c0bd2cf4e6e2"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_135.jar": {
+      "bytes": 33523,
+      "sha256": "5daa83f10ca0fbbd4610930d23d3182bfbfb24919b5cbb513aafdad6f221749e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_136.jar": {
+      "bytes": 39246,
+      "sha256": "3e3dfa5796d0014c7decb1bcf3ed364edaa30c566cb0cc24522447d07727e5c7"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_137.jar": {
+      "bytes": 41715,
+      "sha256": "94935f896fe31ed03dbdbb3ce32d6d27aea0f56ad9413193bc830bf74497f36e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_138.jar": {
+      "bytes": 45811,
+      "sha256": "88eac531abad64782954b7ec3b2671173ef55c0cf358bc868b3a7f682a20a719"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_139.jar": {
+      "bytes": 49907,
+      "sha256": "799968f74a0d7b700c839baf287aff44f483591da8b66eac829710c62fe41fd8"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_140.jar": {
+      "bytes": 55630,
+      "sha256": "529ae3bbd7cb36bf765e46f77c41210dd92c030b870063ca305fda027dcbf290"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_141.jar": {
+      "bytes": 58099,
+      "sha256": "2d2845d422a443dfda369b26fca0ad95b94370e38e464bddc194a9d2dafdb6b6"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_142.jar": {
+      "bytes": 62195,
+      "sha256": "cb89ea145445458ef3eb33a8469f7e5a691f475883e06d29c963376ae38ce514"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_143.jar": {
+      "bytes": 66291,
+      "sha256": "71dc31e3268e24fa5ad61fa931ac52c1e454ba2ebd9c1a79cffe329a1e934250"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_144.jar": {
+      "bytes": 6478,
+      "sha256": "93ba44d52fd1f2916312ac45530503eb0b699aa6dad5b949cfa14883c78cbdb2"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_145.jar": {
+      "bytes": 8947,
+      "sha256": "c2760c04db68e6d89dc10fd152ab578a166b834099f5f0e87ac036f9eb62552f"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_146.jar": {
+      "bytes": 13043,
+      "sha256": "45f8c1bc3a44df62fd433a537cd6c3144bcdca4bfa24e5b7a7457d005e516d13"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_147.jar": {
+      "bytes": 17139,
+      "sha256": "7782df39bba90239350a454070778e713972dcbd1ebb05e2850b58a982e74cc9"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_148.jar": {
+      "bytes": 22862,
+      "sha256": "f09cb6e2804ce806d885a28ef1141c9694bfc94979255ba814edc7b33ceec268"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_149.jar": {
+      "bytes": 25331,
+      "sha256": "7aa5c2e0827caff7a431d09c9fc419ac75b28b4c8409c79accc47de8d9082088"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_150.jar": {
+      "bytes": 29427,
+      "sha256": "2612c2e8448e9ced0a709b1b0e77fd213501e384bd09eaf31857519720b08bca"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_151.jar": {
+      "bytes": 33523,
+      "sha256": "30348a980f8a4849eda7b429ccbd24d680a5ae8e0538b5cc741bf8f520f3075b"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_152.jar": {
+      "bytes": 39246,
+      "sha256": "fef1bbd52d313a67a0978a93e01a4548a455ba5214feae402ac32681adf7729f"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_153.jar": {
+      "bytes": 41715,
+      "sha256": "88c0db4d0b3b8127f46610633415830bb7e2faf99ac5f91da79e6708bfcfd5fb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_154.jar": {
+      "bytes": 45811,
+      "sha256": "cf4515e7cb144540c236d095ae4dbf2bec365d203edcbf7926ee4b63715219f5"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_155.jar": {
+      "bytes": 49907,
+      "sha256": "b1455b9eb1514a152d5d350d1efda567480a92c1167db5878154e879d9f1b93d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_156.jar": {
+      "bytes": 55630,
+      "sha256": "42d4f9eed70ab8a34cf230d280a5601ff8aa4274dbec608d42bf53146920ce19"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_157.jar": {
+      "bytes": 58099,
+      "sha256": "48a5300f98d09340eb3021c79137589bf6831cb31276950833a2429233227690"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_158.jar": {
+      "bytes": 62195,
+      "sha256": "ed2230e54b85398ae71d56401b57b4ede223fc826c92775447bb8a81c7dae674"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_159.jar": {
+      "bytes": 66291,
+      "sha256": "6e6dfbbb2084d8ed5b482fb230a2a464b44d86b046365118fdc9ef5e2d296b9e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_160.jar": {
+      "bytes": 6478,
+      "sha256": "34c72e7f41d2edc4e746fdd842ea0f4d0f2ec7b79775bdd1c51f7f08138e2c1c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_161.jar": {
+      "bytes": 8947,
+      "sha256": "aff5771b29cbf75aba7b3e3308df01c90d1838c9386df593dffc9e0b943b39da"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_162.jar": {
+      "bytes": 13043,
+      "sha256": "cc403c89dde9700a29a70bdd5caab6bc95cde262d35005e3dfc735bb7c6b14e6"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_163.jar": {
+      "bytes": 17139,
+      "sha256": "24e13d803a974feb8dfb9527bf5026572892bbf5b3dee4bf7ef99eaf989b5d78"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_164.jar": {
+      "bytes": 22862,
+      "sha256": "24404ee06ca63b78790362f3c87e15f03635fc0cc901091deab8632a9219b0c7"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_165.jar": {
+      "bytes": 25331,
+      "sha256": "e494e32be066e7f07c1bf37265d26c882932ca2ba8fbdb9ad47e16bb3a76186a"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_166.jar": {
+      "bytes": 29427,
+      "sha256": "7099c45aef1c5a25eb138a0590b2cbc500e62604743ce00188e48d267cee95dd"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_167.jar": {
+      "bytes": 33523,
+      "sha256": "e773ec81962fc0b553b05ec4fbdf58d5fe55c356f2d6ed895db11d47ea11996e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_168.jar": {
+      "bytes": 39246,
+      "sha256": "503fe2f4dda27a8ac40eba32d973abbc0f6ecc2856c8819c91f989bb9c98a8db"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_169.jar": {
+      "bytes": 41715,
+      "sha256": "b55aac3e55afe6d52e37b111c71977a81e6f34301438495c8b19666ca4c542a2"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_170.jar": {
+      "bytes": 45811,
+      "sha256": "44236eb6f38a2fe0edfbd87c6c1d28d99543f1a7bb3f878dc84484f336650ee3"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_171.jar": {
+      "bytes": 49907,
+      "sha256": "a0de143442bf2e01fa0ed3a314c2d37344af921821b8117260bdfcdffe9bb014"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_172.jar": {
+      "bytes": 55630,
+      "sha256": "ac64ac9f627d283b64cd0938833e55047bea6de5aa33a8acb7cff70c1b768e7d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_173.jar": {
+      "bytes": 58099,
+      "sha256": "568fdb231d362536b0960302939c73488fe3bfcfc7159aa1a75448f691e2b73c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_174.jar": {
+      "bytes": 62195,
+      "sha256": "22b4284676f84b465f3519fe582a9505c8bbb45388cbbef0fd2c481ff700426e"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_175.jar": {
+      "bytes": 66291,
+      "sha256": "d6df2cbd1a4407cce507cddf7ce313e4ab94a7c10aa8ba0dccfa317b985a752c"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_176.jar": {
+      "bytes": 6478,
+      "sha256": "5592ae228fc2071a05d7c4c93cbda6ede5921f5cb232d7783ee8c1b8f5dbb343"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_177.jar": {
+      "bytes": 8947,
+      "sha256": "d7a08253a1bc5c1d82d6f0d2424962c2167bfaf200a7ff949419515b725828f9"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_178.jar": {
+      "bytes": 13043,
+      "sha256": "99c5389a4e1201048f389bba57570f840c37b418920d7c7e9d2e9a61c5a95359"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_179.jar": {
+      "bytes": 17139,
+      "sha256": "da943aa06e2ee33b98cab9f194f0235693aab34a9dfe48a4a504c8e8cf384d89"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_180.jar": {
+      "bytes": 22862,
+      "sha256": "b4f80e4a5e88db9eee7f023aef6d9f7ec6774890e0a775c25583faa2de804750"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_181.jar": {
+      "bytes": 25331,
+      "sha256": "eb0bbc3f86025aed515e7c80cfa4f18eb9796eebdc2f0614b913639fa46746bb"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_182.jar": {
+      "bytes": 29427,
+      "sha256": "7300fc7c403f3a7c0787fc7e83f66c1c34752d3e4b43bfce3ed65b242cf2a016"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_183.jar": {
+      "bytes": 33523,
+      "sha256": "eddc841ac578ec23a9c420b33d64e71ec64dfd7d4eb5afd8a63d701c1a7276ae"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_184.jar": {
+      "bytes": 39246,
+      "sha256": "aa6c99fac0f3fcab9de3f74d2b4c918ed69c02cb42a7bf7c8e23632a724d31a8"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_185.jar": {
+      "bytes": 41715,
+      "sha256": "19b16c813f699a48cd45b7f950d980af5d04bbc8b1af762732146ab43e2c9742"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_186.jar": {
+      "bytes": 45811,
+      "sha256": "ebb5168286002d7926998605af8e15d1446934a7ac32ca7f8c79a9defa093927"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_187.jar": {
+      "bytes": 49907,
+      "sha256": "c38eb678d8268fe5af0e4ba98b2a74d2bd382d8faf65ca85e8974e82d84899fc"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_188.jar": {
+      "bytes": 55630,
+      "sha256": "f693b0dc42f95410dae2ca927ffea734000f1e67e2649c2a50c52028b713ecc7"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_189.jar": {
+      "bytes": 58099,
+      "sha256": "664e9dd87b12e22985504c966cca4d846a6281d77f7a30a1a48126886d480a89"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_190.jar": {
+      "bytes": 62195,
+      "sha256": "b6362e008cf258499040f32fb86449472a9868e77c9d0e51f5ed29dd21f56d7d"
+    },
+    "instances/synthetic-fabric/.minecraft/mods/mod_191.jar": {
+      "bytes": 66291,
+      "sha256": "8a867586436ba3af4ce5b65d5c7ff750e0abc48dbf916ec6d81cdfb7bed28823"
+    },
+    "instances/synthetic-fabric/.minecraft/versions/1.20.1/1.20.1.jar": {
+      "bytes": 1048712,
+      "sha256": "1572966614bf20dcb1b1754525158e9dfe1a0c33f81c85347a4711bfd38bd8c8"
+    },
+    "instances/synthetic-fabric/instance.json": {
+      "bytes": 125,
+      "sha256": "c3a34472f404798d2e4cd32010b2e0613e3318554a0cbd305c8285a0bb9990d5"
+    },
+    "instances/synthetic-fabric/launch-profile.json": {
+      "bytes": 351,
+      "sha256": "1994a72eda22f9bddda1df4ded59d9fca251612b9aa29b2f10f289461316115d"
+    },
+    "opencore/repair/synthetic-fabric.json": {
+      "bytes": 15373,
+      "sha256": "2b34cfffab0fd4f26209008e44a208794e7e921a0add081562e1ef1abf24ae68"
+    },
+    "runtime/extracted/jre-17/bin/java": {
+      "bytes": 33,
+      "sha256": "d9c0193beff8db371d7cd381f30147635e82c19017f34d779aab8dc44a578bcc"
+    },
+    "runtime/extracted/jre-17/lib/server/libjvm.so": {
+      "bytes": 31,
+      "sha256": "8cf50c3d4f77cff6177c7bf950ca74c253423607e4e9cdc49f19ce18aeef4c92"
+    }
+  },
+  "timing_only_combined": {
+    "independent_processes": 6,
+    "readonly_samples_ms": [
+      54.694751,
+      53.77938,
+      103.00469199999999,
+      33.705462,
+      30.121386,
+      34.081921
+    ],
+    "cold_prewarm_samples_ms": [
+      44.254248000000004,
+      43.022728,
+      60.346542,
+      22.122329,
+      27.894488,
+      24.539824
+    ],
+    "warm_prewarm_samples_ms": [
+      16.67861,
+      11.685616,
+      10.762832999999999,
+      10.469852999999999,
+      11.595457,
+      6.914274,
+      10.023344999999999,
+      12.446228999999999,
+      9.935029,
+      9.744669,
+      7.937425999999999,
+      9.872311,
+      9.620344,
+      8.956326,
+      7.552131999999999,
+      9.820243,
+      8.139005,
+      8.272414000000001,
+      8.552076000000001,
+      7.867255999999999,
+      7.00438,
+      6.813031,
+      8.164454,
+      7.6813769999999995,
+      6.455288,
+      6.6466829999999995,
+      6.696424,
+      6.979549,
+      8.853902,
+      7.499844,
+      8.166176,
+      9.473518,
+      16.1951,
+      8.655740999999999,
+      7.702329,
+      9.772677,
+      12.394331,
+      10.364123,
+      11.833475,
+      13.593712,
+      10.450285000000001,
+      8.002675
+    ],
+    "readonly_median_ms": 43.9306505,
+    "cold_prewarm_median_ms": 35.458608,
+    "warm_prewarm_median_ms": 8.905114000000001,
+    "warm_prewarm_p90_ms": 12.394331
+  },
+  "tracked_heap_summary": {
+    "readonly_peak_bytes": 916840,
+    "cold_prewarm_peak_bytes": 1050746,
+    "warm_prewarm_median_peak_bytes": 1050623
+  },
+  "initial_capture": {
+    "schema": 1,
+    "scope": "Actual Rust Core read-only health and opt-in startup prewarm, deterministic synthetic offline Fabric metadata pack; no game/JVM/Android/mod code execution, no network, no repair. Not a playable pack or device performance measurement. Core elapsed/heap are host profile measurements; process elapsed includes invocation. Cold means startup hints absent, not OS page-cache or cold disk. Timing-only groups disable allocator bookkeeping; tracked measurements are separately identified.",
+    "timing_only_summary": {
+      "independent_processes": 3,
+      "cold_samples": [
+        44.254248000000004,
+        43.022728,
+        60.346542
+      ],
+      "warm_samples": [
+        16.67861,
+        11.685616,
+        10.762832999999999,
+        10.469852999999999,
+        11.595457,
+        6.914274,
+        10.023344999999999,
+        12.446228999999999,
+        9.935029,
+        9.744669,
+        7.937425999999999,
+        9.872311,
+        9.620344,
+        8.956326,
+        7.552131999999999,
+        9.820243,
+        8.139005,
+        8.272414000000001,
+        8.552076000000001,
+        7.867255999999999,
+        7.00438
+      ],
+      "readonly_median_ms": 54.694751,
+      "cold_prewarm_median_ms": 44.254248000000004,
+      "warm_prewarm_median_ms": 9.744669,
+      "warm_prewarm_p90_ms": 11.685616
+    },
+    "tracked_heap_summary": {
+      "readonly_peak_bytes": 916840,
+      "cold_prewarm_peak_bytes": 1050746,
+      "warm_prewarm_median_peak_bytes": 1050623
+    },
+    "fixture": {
+      "instance": "synthetic-fabric",
+      "top_level_mod_jars": 192,
+      "nested_mod_jars": 48,
+      "managed_files": 102,
+      "classpath_jars": 5,
+      "asset_objects": 96,
+      "first_asset": ".minecraft/assets/objects/65/65667d273d0717610f19cfbfe15e17a450549d85"
+    },
+    "clean_inputs": 301,
+    "clean_input_bytes": 8413124,
+    "clean_input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+    "clean_inputs_restored": true,
+    "binary_sha256": "b93b68d7eac646762fb8e72b206a35ea40a71548774cb6d55a8a288ed3f5c39c",
+    "phases": [
+      {
+        "phase": "readonly_clean",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 102.057,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 85.961229,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": null
+      },
+      {
+        "phase": "cold_then_warm",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 197.525,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 41.505274,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": 1050746,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.597579,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 16.700301,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 12.274167,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.774078,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 12.223056,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 17.758053,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 14.502989000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 49.155089,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 13.388578
+      },
+      {
+        "phase": "warm_new_process",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 205.391,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 13.757007999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 21.775337,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 17.925948,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 15.152038,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 18.124001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 17.678037,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.389661,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 13.647733,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 70.431567,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 16.4150375
+      },
+      {
+        "phase": "timing_only_cold_warm_1",
+        "strict": true,
+        "timing_only": true,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 192.888,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 44.254248000000004,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 16.67861,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.685616,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.762832999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.469852999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.595457,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.914274,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.023344999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 54.694751,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false
+        },
+        "prewarm_median_ms": 11.179144999999998
+      },
+      {
+        "phase": "timing_only_cold_warm_2",
+        "strict": true,
+        "timing_only": true,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 176.398,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 43.022728,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 12.446228999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.935029,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.744669,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.937425999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.872311,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.620344,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.956326,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 53.77938,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false
+        },
+        "prewarm_median_ms": 9.808489999999999
+      },
+      {
+        "phase": "timing_only_cold_warm_3",
+        "strict": true,
+        "timing_only": true,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 226.044,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 60.346542,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.552131999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.820243,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.139005,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.272414000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.552076000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.867255999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.00438,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 103.00469199999999,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false
+        },
+        "prewarm_median_ms": 8.205709500000001
+      },
+      {
+        "phase": "same_length_provider_edit",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "a5524168e31466b94dd9f1c63c909be3ebd456aafd818055af9be4104df9cdb1",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 84.025,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 21.014801,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055879,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 24.352854999999998,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055860,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 32.998509000000006,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_VERSION_MISMATCH": 4
+              }
+            },
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 22.683828
+      },
+      {
+        "phase": "same_edit_non_strict",
+        "strict": false,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "a5524168e31466b94dd9f1c63c909be3ebd456aafd818055af9be4104df9cdb1",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 97.447,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 86.518673,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_VERSION_MISMATCH": 4
+              }
+            },
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": false,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": null
+      },
+      {
+        "phase": "restore_provider",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 93.704,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 29.119901,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 13.570474,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 42.710957,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 21.3451875
+      },
+      {
+        "phase": "remove_provider",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "27df141bb3893e2f531d867adefe9f35903227ee4d5b9b0cff12fb8e78ff414b",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 80.121,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 20.449856,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1056167,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 20.365971000000002,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1053102,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 33.187949,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_DEPENDENCY_MISSING": 5
+              }
+            },
+            "peak_heap_bytes": 913564
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 20.4079135
+      },
+      {
+        "phase": "restore_missing_provider",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 63.506,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 19.173269,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.635217,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 28.859382,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 14.904243000000001
+      },
+      {
+        "phase": "duplicate_mod_id",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "b12d688dfa276171592c2acd16c807ecb2658e349c438151b8ce714161f9f927",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 78.772,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 21.211782,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1058735,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 21.171598,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 193,
+              "peak_heap_bytes": 1058716,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 31.367364000000002,
+            "issue_counts": {
+              "WARNING": {
+                "DUPLICATE_MOD": 1
+              }
+            },
+            "peak_heap_bytes": 920406
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 21.19169
+      },
+      {
+        "phase": "remove_duplicate",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 71.042,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 20.823885,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1058447,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 13.387929999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 30.514912000000002,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 17.1059075
+      },
+      {
+        "phase": "missing_nested_jar",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "ed2c90fe160a5c9e22f8e44426fdc1c1f7379811fb62ac06ddac51dfa0588ac9",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 89.478,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 21.407734,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1050922,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 31.145741,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1050903,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 32.899705000000004,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_SCAN_PARTIAL": 1
+              }
+            },
+            "peak_heap_bytes": 916855
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 26.276737500000003
+      },
+      {
+        "phase": "restore_nested_jar",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 93.763,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 33.793174,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 19.483521,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 36.459897999999995,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 26.638347500000002
+      },
+      {
+        "phase": "corrupt_zip",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "25ac24a1bf3eae5584c74b815b4cd1a409b2ab42530601aac56029d24b615f06",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 74.519,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 17.778232000000003,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055719,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 21.263959,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055700,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 30.087064,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_ARCHIVE_INVALID": 1,
+                "MOD_SCAN_PARTIAL": 1
+              }
+            },
+            "peak_heap_bytes": 917326
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 19.5210955
+      },
+      {
+        "phase": "malformed_metadata",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "7b72769e2d7dc2ceb840f5f50d4ea5e5288391d8af8994a8b4256eba90954e4c",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 73.335,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 18.352279,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055732,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 18.425903,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055732,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 31.787279,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_METADATA_INVALID": 1,
+                "MOD_SCAN_PARTIAL": 1
+              }
+            },
+            "peak_heap_bytes": 917358
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 18.389091
+      },
+      {
+        "phase": "loader_mismatch",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "ab605bd593b543f5215c4b6ce031ca9754fa085175477d8eab807c5652545788",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 72.618,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 20.067044,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055668,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 18.743849,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055668,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 29.391866999999998,
+            "issue_counts": {
+              "WARNING": {
+                "LOADER_MISMATCH": 1
+              }
+            },
+            "peak_heap_bytes": 917358
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 19.4054465
+      },
+      {
+        "phase": "restore_clean_graph",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 67.455,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 22.139363,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.5081180000000005,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 32.097743,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 14.8237405
+      },
+      {
+        "phase": "receipt_asset_sha_corrupt",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "76c172905bb8521868710bb51e65e20176179721c4ecdf089495da41dc21b721",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 64.978,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 7.945799,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.646778,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 45.062172999999994,
+            "issue_counts": {
+              "WARNING": {
+                "FILE_CORRUPT": 1
+              }
+            },
+            "peak_heap_bytes": 917192
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 7.7962885
+      },
+      {
+        "phase": "restored_final",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 104.467,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 8.988693000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.764863,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.751274,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.921772,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.3941989999999995,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.550498999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.982804,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.288131,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 36.411196,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 7.657681
+      }
+    ],
+    "invalid_argument_checks": [
+      {
+        "case": "missing_fixture",
+        "exit_code": 2,
+        "input_unchanged": true
+      },
+      {
+        "case": "invalid_instance_path",
+        "exit_code": 2,
+        "input_unchanged": true
+      },
+      {
+        "case": "too_many_samples",
+        "exit_code": 2,
+        "input_unchanged": true
+      },
+      {
+        "case": "duplicate_instance",
+        "exit_code": 2,
+        "input_unchanged": true
+      }
+    ]
+  },
+  "final_capture": {
+    "schema": 1,
+    "scope": "Actual Rust Core read-only health and opt-in startup prewarm, deterministic synthetic offline Fabric metadata pack; no game/JVM/Android/mod code execution, no network, no repair. Not a playable pack or device performance measurement. Core elapsed/heap are host profile measurements; process elapsed includes invocation. Cold means startup hints absent, not OS page-cache or cold disk. Timing-only groups disable allocator bookkeeping; tracked measurements are separately identified.",
+    "timing_only_summary": {
+      "independent_processes": 3,
+      "cold_samples": [
+        22.122329,
+        27.894488,
+        24.539824
+      ],
+      "warm_samples": [
+        6.813031,
+        8.164454,
+        7.6813769999999995,
+        6.455288,
+        6.6466829999999995,
+        6.696424,
+        6.979549,
+        8.853902,
+        7.499844,
+        8.166176,
+        9.473518,
+        16.1951,
+        8.655740999999999,
+        7.702329,
+        9.772677,
+        12.394331,
+        10.364123,
+        11.833475,
+        13.593712,
+        10.450285000000001,
+        8.002675
+      ],
+      "readonly_median_ms": 33.705462,
+      "cold_prewarm_median_ms": 24.539824,
+      "warm_prewarm_median_ms": 8.166176,
+      "warm_prewarm_p90_ms": 12.394331
+    },
+    "tracked_heap_summary": {
+      "readonly_peak_bytes": 916840,
+      "cold_prewarm_peak_bytes": 1050746,
+      "warm_prewarm_median_peak_bytes": 1050623
+    },
+    "fixture": {
+      "instance": "synthetic-fabric",
+      "top_level_mod_jars": 192,
+      "nested_mod_jars": 48,
+      "managed_files": 102,
+      "classpath_jars": 5,
+      "asset_objects": 96,
+      "first_asset": ".minecraft/assets/objects/65/65667d273d0717610f19cfbfe15e17a450549d85"
+    },
+    "clean_inputs": 301,
+    "clean_input_bytes": 8413124,
+    "clean_input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+    "clean_inputs_restored": true,
+    "binary_sha256": "b93b68d7eac646762fb8e72b206a35ea40a71548774cb6d55a8a288ed3f5c39c",
+    "phases": [
+      {
+        "phase": "readonly_clean",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 34.349,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 29.243236,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": null
+      },
+      {
+        "phase": "cold_then_warm",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 169.61,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 37.576882,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": 1050746,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.130804,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 12.071494,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.203462,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.751218999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.065508,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.195693,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.576015999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 51.950258999999996,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 10.9083635
+      },
+      {
+        "phase": "warm_new_process",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 94.646,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 7.75844,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.178505,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.7523610000000005,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.157836,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.730576,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.492859,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.394149,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.032975,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 29.730009000000003,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 7.335682
+      },
+      {
+        "phase": "timing_only_cold_warm_1",
+        "strict": true,
+        "timing_only": true,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 109.192,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 22.122329,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.813031,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.164454,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.6813769999999995,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.455288,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.6466829999999995,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.696424,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.979549,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 33.705462,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false
+        },
+        "prewarm_median_ms": 6.89629
+      },
+      {
+        "phase": "timing_only_cold_warm_2",
+        "strict": true,
+        "timing_only": true,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 128.972,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 27.894488,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.853902,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.499844,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.166176,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.473518,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 16.1951,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.655740999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.702329,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 30.121386,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false
+        },
+        "prewarm_median_ms": 8.754821499999998
+      },
+      {
+        "phase": "timing_only_cold_warm_3",
+        "strict": true,
+        "timing_only": true,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 141.568,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 24.539824,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.772677,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 12.394331,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.364123,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.833475,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 13.593712,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.450285000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.002675,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 34.081921,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false
+        },
+        "prewarm_median_ms": 11.14188
+      },
+      {
+        "phase": "same_length_provider_edit",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "a5524168e31466b94dd9f1c63c909be3ebd456aafd818055af9be4104df9cdb1",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 93.783,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 24.416649,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055879,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 19.351652,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055860,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 43.264845,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_VERSION_MISMATCH": 4
+              }
+            },
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 21.8841505
+      },
+      {
+        "phase": "same_edit_non_strict",
+        "strict": false,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "a5524168e31466b94dd9f1c63c909be3ebd456aafd818055af9be4104df9cdb1",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 37.594,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 31.662475000000004,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_VERSION_MISMATCH": 4
+              }
+            },
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": false,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": null
+      },
+      {
+        "phase": "restore_provider",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 57.381,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 17.306056,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.1091,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 28.499039,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 12.207578000000002
+      },
+      {
+        "phase": "remove_provider",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "27df141bb3893e2f531d867adefe9f35903227ee4d5b9b0cff12fb8e78ff414b",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 121.125,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 27.937865,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1056167,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 29.140141,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1053102,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 56.301131999999996,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_DEPENDENCY_MISSING": 5
+              }
+            },
+            "peak_heap_bytes": 913564
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 28.539003
+      },
+      {
+        "phase": "restore_missing_provider",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 62.663,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 17.100179,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.372789,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 34.823119999999996,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 11.736484
+      },
+      {
+        "phase": "duplicate_mod_id",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "b12d688dfa276171592c2acd16c807ecb2658e349c438151b8ce714161f9f927",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 74.121,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 18.073509,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1058735,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 18.517447,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 193,
+              "peak_heap_bytes": 1058716,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 33.837634,
+            "issue_counts": {
+              "WARNING": {
+                "DUPLICATE_MOD": 1
+              }
+            },
+            "peak_heap_bytes": 920406
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 18.295478000000003
+      },
+      {
+        "phase": "remove_duplicate",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 73.584,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 23.566329,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1058447,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.345108,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 36.922876,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 15.9557185
+      },
+      {
+        "phase": "missing_nested_jar",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "ed2c90fe160a5c9e22f8e44426fdc1c1f7379811fb62ac06ddac51dfa0588ac9",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 129.498,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 31.254758,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1050922,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 30.14041,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1050903,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 56.239740000000005,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_SCAN_PARTIAL": 1
+              }
+            },
+            "peak_heap_bytes": 916855
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 30.697584
+      },
+      {
+        "phase": "restore_nested_jar",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 74.402,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 17.554117,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 191,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.412823999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 43.822442,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 12.9834705
+      },
+      {
+        "phase": "corrupt_zip",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "25ac24a1bf3eae5584c74b815b4cd1a409b2ab42530601aac56029d24b615f06",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 74.58,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 18.151556,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055719,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 18.78679,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055700,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 33.288703000000005,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_ARCHIVE_INVALID": 1,
+                "MOD_SCAN_PARTIAL": 1
+              }
+            },
+            "peak_heap_bytes": 917326
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 18.469172999999998
+      },
+      {
+        "phase": "malformed_metadata",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "7b72769e2d7dc2ceb840f5f50d4ea5e5288391d8af8994a8b4256eba90954e4c",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 69.245,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 17.152387,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055732,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 19.149805,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055732,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 28.269797,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_METADATA_INVALID": 1,
+                "MOD_SCAN_PARTIAL": 1
+              }
+            },
+            "peak_heap_bytes": 917358
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 18.151096000000003
+      },
+      {
+        "phase": "loader_mismatch",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "ab605bd593b543f5215c4b6ce031ca9754fa085175477d8eab807c5652545788",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 69.179,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 18.284150999999998,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055668,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 18.156829,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 1,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055668,
+              "published": true,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 28.781813,
+            "issue_counts": {
+              "WARNING": {
+                "LOADER_MISMATCH": 1
+              }
+            },
+            "peak_heap_bytes": 917358
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 18.220489999999998
+      },
+      {
+        "phase": "restore_clean_graph",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 67.754,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 20.276469,
+              "graph_reused": false,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055399,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.215021,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 34.564494,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 13.745745
+      },
+      {
+        "phase": "receipt_asset_sha_corrupt",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "76c172905bb8521868710bb51e65e20176179721c4ecdf089495da41dc21b721",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 59.195,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [
+            {
+              "elapsed_ms": 10.111444,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.12425,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 37.271343,
+            "issue_counts": {
+              "WARNING": {
+                "FILE_CORRUPT": 1
+              }
+            },
+            "peak_heap_bytes": 917192
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 8.617847000000001
+      },
+      {
+        "phase": "managed_client_missing",
+        "strict": false,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "cf7c1eb542b7c1d6ff4fbd0e1141e1f7cafb59f469a9765fee7aaa81d299511e",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 27.685,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 23.770626999999998,
+            "issue_counts": {
+              "ERROR": {
+                "FILE_MISSING": 1
+              }
+            },
+            "peak_heap_bytes": 917128
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": false,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": null
+      },
+      {
+        "phase": "unreceipted_invalid_asset_index",
+        "strict": false,
+        "timing_only": false,
+        "exit_code": 1,
+        "input_tree_sha256": "2410fa1f48804ca4a737a56c9cae536e16a8634d3e70dff72a64b54f982596ae",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 26.016,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 22.442706,
+            "issue_counts": {
+              "ERROR": {
+                "ASSET_INDEX_INVALID": 1
+              }
+            },
+            "peak_heap_bytes": 907003
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": false,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": null
+      },
+      {
+        "phase": "restore_managed_inputs",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 89.044,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 21.162217000000002,
+              "graph_reused": true,
+              "jars_checked": 1,
+              "jars_reused": 4,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1055418,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 9.874163,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 51.128451999999996,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 15.51819
+      },
+      {
+        "phase": "restored_final",
+        "strict": true,
+        "timing_only": false,
+        "exit_code": 0,
+        "input_tree_sha256": "0554509dd6815521b879b575354f4d6713c77fabee212600bff4ea5bf96ca0fe",
+        "inputs_unchanged": true,
+        "process_elapsed_ms": 148.236,
+        "core": {
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 12.519150999999999,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.541262,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.238699,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 8.346423,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 11.341392,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.692067,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.054674,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 10.343081,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": 1050623,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 56.203894999999996,
+            "issue_counts": {},
+            "peak_heap_bytes": 916840
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true
+        },
+        "prewarm_median_ms": 10.965383
+      }
+    ],
+    "invalid_argument_checks": [
+      {
+        "case": "missing_fixture",
+        "exit_code": 2,
+        "input_unchanged": true
+      },
+      {
+        "case": "invalid_instance_path",
+        "exit_code": 2,
+        "input_unchanged": true
+      },
+      {
+        "case": "too_many_samples",
+        "exit_code": 2,
+        "input_unchanged": true
+      },
+      {
+        "case": "duplicate_instance",
+        "exit_code": 2,
+        "input_unchanged": true
+      }
+    ],
+    "link_guard_checks": [
+      {
+        "case": "linked_opencore_startup",
+        "exit_code": 2
+      },
+      {
+        "case": "readonly_ignores_linked_opencore_startup",
+        "exit_code": 0
+      },
+      {
+        "case": "linked_runtime_verify-cache",
+        "exit_code": 2
+      },
+      {
+        "case": "readonly_ignores_linked_runtime_verify-cache",
+        "exit_code": 0
+      },
+      {
+        "case": "linked_runtime_blobs",
+        "exit_code": 2
+      },
+      {
+        "case": "readonly_ignores_linked_runtime_blobs",
+        "exit_code": 0
+      },
+      {
+        "case": "linked_runtime_extracted",
+        "exit_code": 2
+      },
+      {
+        "case": "linked_selected_startup_hint",
+        "exit_code": 2
+      },
+      {
+        "case": "readonly_ignores_linked_selected_hint",
+        "exit_code": 0
+      },
+      {
+        "case": "linked_fixture_root",
+        "exit_code": 2
+      }
+    ]
+  },
+  "actual_python_wrapper": {
+    "headless-wrapper-success": {
+      "schema": 1,
+      "levels": [
+        "2"
+      ],
+      "checks": [
+        {
+          "name": "L2.core-modpack",
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [
+            {
+              "elapsed_ms": 23.982284999999997,
+              "graph_reused": false,
+              "jars_checked": 5,
+              "jars_reused": 0,
+              "mods_opened": 192,
+              "mods_reused": 0,
+              "peak_heap_bytes": null,
+              "published": true,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.816833000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.110886000000001,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 6.0518220000000005,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            },
+            {
+              "elapsed_ms": 7.026681,
+              "graph_reused": true,
+              "jars_checked": 0,
+              "jars_reused": 5,
+              "mods_opened": 0,
+              "mods_reused": 192,
+              "peak_heap_bytes": null,
+              "published": false,
+              "runtime_verified": 0
+            }
+          ],
+          "prewarm_may_write_hints": true,
+          "readonly": {
+            "elapsed_ms": 58.208827,
+            "issue_counts": {},
+            "peak_heap_bytes": null
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": false,
+          "cargo_offline": true,
+          "status": "passed",
+          "elapsed_ms": 421
+        }
+      ],
+      "status": "passed",
+      "elapsed_ms": 422
+    },
+    "headless-wrapper-strict-fail": {
+      "schema": 1,
+      "levels": [
+        "2"
+      ],
+      "checks": [
+        {
+          "name": "L2.core-modpack",
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": false,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 35.508897999999995,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_VERSION_MISMATCH": 4
+              }
+            },
+            "peak_heap_bytes": 911770
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": true,
+          "timings_include_allocator_tracking": true,
+          "cargo_offline": true,
+          "status": "failed",
+          "error": "Core preflight reported blocking issues",
+          "elapsed_ms": 323
+        }
+      ],
+      "status": "failed",
+      "elapsed_ms": 324
+    },
+    "headless-wrapper-nonstrict": {
+      "schema": 1,
+      "levels": [
+        "2"
+      ],
+      "checks": [
+        {
+          "name": "L2.core-modpack",
+          "account_accessed": false,
+          "game_started": false,
+          "graphics_tested": false,
+          "network_enabled": false,
+          "passed": true,
+          "prewarm": [],
+          "prewarm_may_write_hints": false,
+          "readonly": {
+            "elapsed_ms": 27.002838,
+            "issue_counts": {
+              "WARNING": {
+                "MOD_VERSION_MISMATCH": 4
+              }
+            },
+            "peak_heap_bytes": 911770
+          },
+          "schema": 1,
+          "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
+          "strict": false,
+          "timings_include_allocator_tracking": true,
+          "cargo_offline": true,
+          "status": "passed",
+          "elapsed_ms": 569
+        }
+      ],
+      "status": "passed",
+      "elapsed_ms": 570
+    }
+  },
+  "correctness": {
+    "final_native_scenario_phases": 24,
+    "initial_native_scenario_phases": 21,
+    "invalid_argument_checks": 4,
+    "link_guard_checks": 10,
+    "all_external_sentinels_unchanged": true,
+    "python_unittest_passed": 34,
+    "all_original_fixture_inputs_restored": true,
+    "scope_checks_false": [
+      "game_started",
+      "graphics_tested",
+      "network_enabled",
+      "account_accessed"
+    ]
+  },
+  "notes": [
+    "Initial capture uses the same actual binary and clean fixture bytes; the fixture runner was extended after initial capture with blocking error, link guard and privacy checks. Clean timing sequence unchanged; both complete captures retained rather than cherry-picking.",
+    "Six independent process groups in timing-only mode, 8 samples each (one cold-hint scan + 7 warm scans). Read-only health entry does not consume hints and checks managed receipts. Prewarm skips receipt verification and does not expose issue list; it only writes advisory hints on explicit request. No disk-cache flush, so cold means hint absent, not cold physical storage.",
+    "Peak measured additional live requested heap relative to entry, with allocator tracking enabled, not RSS or Android game memory. Timing-only mode reports null peak heap, disables bookkeeping (one allocation flag branch remains). Tracked timing numbers not used for combined latency.",
+    "Synthetic source data includes files which cannot execute Java, and generated JARs contain no class bytes. No real user modpack was loaded. Actual wrapper test used offline Cargo and only L2.core-modpack check; strict warnings exit1 with report, nonstrict warnings exit0."
+  ],
+  "reproduction": {
+    "build": "cd rust && CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --locked --offline -j3 -p opencore-install --example headless_modpack",
+    "exercise": "python3 -B scripts/headless_modpack_fixture.py --exercise /path/to/headless_modpack --mods 192 --warm-samples 8 --report /path/to/result.json",
+    "generate": "python3 -B scripts/headless_modpack_fixture.py --generate /new/empty/test-files --mods 192",
+    "wrapper": "python3 -B scripts/headless.py --levels 2 --core-modpack --fixture /new/empty/test-files --instance synthetic-fabric --core-prewarm 5 --core-strict --core-timing-only --report /path/to/wrapper.json"
+  }
+}
