@@ -1,0 +1,1015 @@
+{
+  "scope": "Actual public health::inspect_launch and health::prewarm local no-receipt paths. Deterministic synthetic asset index + minimal valid ZIP/JAR and fake Java files validated by Core's local check only, never run; no game, no Android, no network, no receipt or real asset payloads. Inputs generated outside each child, hashes unchanged. Three excluded warmups then timed calls with allocator bookkeeping disabled (one atomic flag branch remains per allocation). Five extra heap-measured calls separately with global allocator tracking enabled; peak logical net requested live heap increase relative to call entry, not allocator reserve or transient realloc old+new storage. Tokio current-thread runtime, no competing activities. Process RSS/CPU via wait4 includes warmup, correctness oracle, latency and memory samples, and inherited Python RSS floor. Cache generated hints removed before each process, warmed in child; fixture writes can warm OS page cache. p90 nearest rank within each process, median across alternating pairs. No Android/device FPS/startup inference.",
+  "profile": "Rust 1.97.0 host Cargo test profile, debuginfo=0 incremental=false, serde_json opt-level=3, opencore-mojang and opencore-install opt-level=2, other dependencies default except workspace-defined per-package opt levels; debug assertions and overflow checks enabled; independent clean targets and identical fixture harness",
+  "binary_sha256": {
+    "baseline": "2936ef2ea81e13a95581fdf3da607f3a4b9b86ef2f791c881df1960aaf494c9a",
+    "candidate": "45011696bac240dd850719e45cc56f09cbd12503b1a2fb726852a7dce96d9403"
+  },
+  "cpu_affinity": [
+    0
+  ],
+  "runs": [
+    {
+      "workload": "small_launch",
+      "mode": "launch",
+      "entries": 10,
+      "index_bytes": 1102,
+      "valid": true,
+      "fixture_sha256": {
+        "instances/1.20.1/instance.json": "72247ee479894b64d162b4a0926fbcf8b652916828b50aed9d4c50918c4b208d",
+        "instances/1.20.1/launch-profile.json": "80e22b9ae2c46cf4792f788753e43ebd4c5f22dd0c79d385b12d755b367aa2b4",
+        "instances/1.20.1/.minecraft/versions/1.20.1/1.20.1.jar": "fb0cb39230dda654aefde66929897a38afa1e8b6fe37dc99f50a228f1d7fd8ab",
+        "instances/1.20.1/.minecraft/assets/indexes/5.json": "8335ae62897ea44abddfd6969b35f627deb541078175474c1f8d16d700b44d08",
+        "runtime/extracted/jre-17/bin/java": "13d2699d9d88f3e4fcf8f707eb17a71988af6b86ae34703b563bdd8775ed6893",
+        "runtime/extracted/jre-17/lib/server/libjvm.so": "7652dfba235bd6bf19a0dbfb2975d53f5c75b4dd94f840c639cac52b8c2d4e3b"
+      },
+      "pairs": 5,
+      "timed_calls_per_process": 40,
+      "heap_calls_per_process": 5,
+      "samples": {
+        "baseline": [
+          {
+            "median_ms": 0.03928,
+            "p90_ms": 0.224413,
+            "min_ms": 0.036241,
+            "max_ms": 1.199775,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15360,
+            "process_cpu_seconds": 0.038998
+          },
+          {
+            "median_ms": 0.037673,
+            "p90_ms": 0.137271,
+            "min_ms": 0.036069,
+            "max_ms": 0.987951,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.018439999999999998
+          },
+          {
+            "median_ms": 0.037076,
+            "p90_ms": 0.044775,
+            "min_ms": 0.035696,
+            "max_ms": 0.718323,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.017001
+          },
+          {
+            "median_ms": 0.037577,
+            "p90_ms": 0.081926,
+            "min_ms": 0.036949,
+            "max_ms": 1.928928,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.022455
+          },
+          {
+            "median_ms": 0.038336,
+            "p90_ms": 0.077532,
+            "min_ms": 0.036966,
+            "max_ms": 1.341522,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.01646
+          }
+        ],
+        "candidate": [
+          {
+            "median_ms": 0.036553,
+            "p90_ms": 0.075322,
+            "min_ms": 0.035785,
+            "max_ms": 1.277121,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.012885999999999998
+          },
+          {
+            "median_ms": 0.036402,
+            "p90_ms": 0.058825,
+            "min_ms": 0.035959,
+            "max_ms": 1.259201,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.014844
+          },
+          {
+            "median_ms": 0.036816,
+            "p90_ms": 0.070878,
+            "min_ms": 0.036058,
+            "max_ms": 1.091848,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.012832
+          },
+          {
+            "median_ms": 0.036613,
+            "p90_ms": 0.069343,
+            "min_ms": 0.035229,
+            "max_ms": 2.656128,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.027431999999999998
+          },
+          {
+            "median_ms": 0.036015,
+            "p90_ms": 0.041818,
+            "min_ms": 0.035769,
+            "max_ms": 0.140472,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.020215999999999998
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ms": 0.037673,
+          "p90_ms": 0.081926,
+          "median_heap_bytes": 11476,
+          "max_heap_bytes": 11476,
+          "process_peak_rss_kib": 15364,
+          "process_cpu_seconds": 0.018439999999999998
+        },
+        "candidate": {
+          "median_ms": 0.036553,
+          "p90_ms": 0.069343,
+          "median_heap_bytes": 10097,
+          "max_heap_bytes": 10097,
+          "process_peak_rss_kib": 15364,
+          "process_cpu_seconds": 0.014844
+        }
+      },
+      "candidate_faster_pairs": 5,
+      "median_reduction_percent": 2.972951450641032,
+      "median_heap_reduction_percent": 12.016382014639246
+    },
+    {
+      "workload": "dense_10k_launch",
+      "mode": "launch",
+      "entries": 10000,
+      "index_bytes": 1103257,
+      "valid": true,
+      "fixture_sha256": {
+        "instances/1.20.1/instance.json": "72247ee479894b64d162b4a0926fbcf8b652916828b50aed9d4c50918c4b208d",
+        "instances/1.20.1/launch-profile.json": "80e22b9ae2c46cf4792f788753e43ebd4c5f22dd0c79d385b12d755b367aa2b4",
+        "instances/1.20.1/.minecraft/versions/1.20.1/1.20.1.jar": "fb0cb39230dda654aefde66929897a38afa1e8b6fe37dc99f50a228f1d7fd8ab",
+        "instances/1.20.1/.minecraft/assets/indexes/5.json": "305e73b663163e19cbe13eaa4810f4871a4553c62e31b4d889867379487f8441",
+        "runtime/extracted/jre-17/bin/java": "13d2699d9d88f3e4fcf8f707eb17a71988af6b86ae34703b563bdd8775ed6893",
+        "runtime/extracted/jre-17/lib/server/libjvm.so": "7652dfba235bd6bf19a0dbfb2975d53f5c75b4dd94f840c639cac52b8c2d4e3b"
+      },
+      "pairs": 5,
+      "timed_calls_per_process": 20,
+      "heap_calls_per_process": 5,
+      "samples": {
+        "baseline": [
+          {
+            "median_ms": 9.016692,
+            "p90_ms": 10.63704,
+            "min_ms": 4.778667,
+            "max_ms": 12.542575,
+            "median_heap_bytes": 4010878,
+            "max_heap_bytes": 4010878,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.47512599999999994
+          },
+          {
+            "median_ms": 9.107882,
+            "p90_ms": 12.332901,
+            "min_ms": 4.830904,
+            "max_ms": 13.218036,
+            "median_heap_bytes": 4010878,
+            "max_heap_bytes": 4010878,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.282053
+          },
+          {
+            "median_ms": 7.517558,
+            "p90_ms": 8.805096,
+            "min_ms": 4.918585,
+            "max_ms": 9.453266,
+            "median_heap_bytes": 4010878,
+            "max_heap_bytes": 4010878,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.247645
+          },
+          {
+            "median_ms": 8.278989,
+            "p90_ms": 9.445176,
+            "min_ms": 6.164063,
+            "max_ms": 12.983956,
+            "median_heap_bytes": 4010878,
+            "max_heap_bytes": 4010878,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.259541
+          },
+          {
+            "median_ms": 10.504582,
+            "p90_ms": 14.356477,
+            "min_ms": 6.905227,
+            "max_ms": 99.29238,
+            "median_heap_bytes": 4010878,
+            "max_heap_bytes": 4010878,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.39992399999999995
+          }
+        ],
+        "candidate": [
+          {
+            "median_ms": 3.224233,
+            "p90_ms": 4.677851,
+            "min_ms": 1.908435,
+            "max_ms": 6.549734,
+            "median_heap_bytes": 2105201,
+            "max_heap_bytes": 2105201,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.114586
+          },
+          {
+            "median_ms": 2.74629,
+            "p90_ms": 4.033745,
+            "min_ms": 1.875743,
+            "max_ms": 5.133931,
+            "median_heap_bytes": 2105201,
+            "max_heap_bytes": 2105201,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.100505
+          },
+          {
+            "median_ms": 3.048565,
+            "p90_ms": 3.631221,
+            "min_ms": 1.637535,
+            "max_ms": 4.61134,
+            "median_heap_bytes": 2105201,
+            "max_heap_bytes": 2105201,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.106998
+          },
+          {
+            "median_ms": 3.192035,
+            "p90_ms": 4.997006,
+            "min_ms": 1.930052,
+            "max_ms": 5.702721,
+            "median_heap_bytes": 2105201,
+            "max_heap_bytes": 2105201,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.110625
+          },
+          {
+            "median_ms": 4.96225,
+            "p90_ms": 7.671348,
+            "min_ms": 2.159865,
+            "max_ms": 9.07445,
+            "median_heap_bytes": 2105201,
+            "max_heap_bytes": 2105201,
+            "process_peak_rss_kib": 15364,
+            "process_cpu_seconds": 0.16194999999999998
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ms": 9.016692,
+          "p90_ms": 10.63704,
+          "median_heap_bytes": 4010878,
+          "max_heap_bytes": 4010878,
+          "process_peak_rss_kib": 15364,
+          "process_cpu_seconds": 0.282053
+        },
+        "candidate": {
+          "median_ms": 3.192035,
+          "p90_ms": 4.677851,
+          "median_heap_bytes": 2105201,
+          "max_heap_bytes": 2105201,
+          "process_peak_rss_kib": 15364,
+          "process_cpu_seconds": 0.110625
+        }
+      },
+      "candidate_faster_pairs": 5,
+      "median_reduction_percent": 64.5986022368292,
+      "median_heap_reduction_percent": 47.51271417380434
+    },
+    {
+      "workload": "dense_100k_launch",
+      "mode": "launch",
+      "entries": 100000,
+      "index_bytes": 11032810,
+      "valid": true,
+      "fixture_sha256": {
+        "instances/1.20.1/instance.json": "72247ee479894b64d162b4a0926fbcf8b652916828b50aed9d4c50918c4b208d",
+        "instances/1.20.1/launch-profile.json": "80e22b9ae2c46cf4792f788753e43ebd4c5f22dd0c79d385b12d755b367aa2b4",
+        "instances/1.20.1/.minecraft/versions/1.20.1/1.20.1.jar": "fb0cb39230dda654aefde66929897a38afa1e8b6fe37dc99f50a228f1d7fd8ab",
+        "instances/1.20.1/.minecraft/assets/indexes/5.json": "135935ef5f79aefa2d39893765df69d343ff57ece201074da0f577b3ba39d5b6",
+        "runtime/extracted/jre-17/bin/java": "13d2699d9d88f3e4fcf8f707eb17a71988af6b86ae34703b563bdd8775ed6893",
+        "runtime/extracted/jre-17/lib/server/libjvm.so": "7652dfba235bd6bf19a0dbfb2975d53f5c75b4dd94f840c639cac52b8c2d4e3b"
+      },
+      "pairs": 5,
+      "timed_calls_per_process": 12,
+      "heap_calls_per_process": 5,
+      "samples": {
+        "baseline": [
+          {
+            "median_ms": 127.439422,
+            "p90_ms": 169.338148,
+            "min_ms": 103.063816,
+            "max_ms": 235.695909,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48224,
+            "process_cpu_seconds": 2.8595369999999996
+          },
+          {
+            "median_ms": 127.770681,
+            "p90_ms": 161.19303,
+            "min_ms": 97.032316,
+            "max_ms": 211.002577,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48516,
+            "process_cpu_seconds": 2.761809
+          },
+          {
+            "median_ms": 106.248868,
+            "p90_ms": 127.033692,
+            "min_ms": 96.501539,
+            "max_ms": 129.220721,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48328,
+            "process_cpu_seconds": 2.5545809999999998
+          },
+          {
+            "median_ms": 230.634415,
+            "p90_ms": 256.066088,
+            "min_ms": 105.836733,
+            "max_ms": 278.501664,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48284,
+            "process_cpu_seconds": 4.6872869999999995
+          },
+          {
+            "median_ms": 146.248873,
+            "p90_ms": 163.663531,
+            "min_ms": 139.049479,
+            "max_ms": 198.702595,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48436,
+            "process_cpu_seconds": 3.2281289999999996
+          }
+        ],
+        "candidate": [
+          {
+            "median_ms": 34.709776,
+            "p90_ms": 75.534413,
+            "min_ms": 30.303945,
+            "max_ms": 202.226963,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21364,
+            "process_cpu_seconds": 0.935677
+          },
+          {
+            "median_ms": 29.601359,
+            "p90_ms": 35.288878,
+            "min_ms": 26.83405,
+            "max_ms": 48.822592,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21068,
+            "process_cpu_seconds": 0.7847259999999999
+          },
+          {
+            "median_ms": 42.007147,
+            "p90_ms": 52.15083,
+            "min_ms": 30.303213,
+            "max_ms": 56.985143,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21280,
+            "process_cpu_seconds": 0.9092119999999999
+          },
+          {
+            "median_ms": 59.866178,
+            "p90_ms": 86.781013,
+            "min_ms": 51.711211,
+            "max_ms": 138.568804,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21380,
+            "process_cpu_seconds": 1.358187
+          },
+          {
+            "median_ms": 42.892249,
+            "p90_ms": 50.905221,
+            "min_ms": 37.094637,
+            "max_ms": 51.30943,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21404,
+            "process_cpu_seconds": 0.9750819999999999
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ms": 127.770681,
+          "p90_ms": 163.663531,
+          "median_heap_bytes": 35846574,
+          "max_heap_bytes": 35846574,
+          "process_peak_rss_kib": 48328,
+          "process_cpu_seconds": 2.8595369999999996
+        },
+        "candidate": {
+          "median_ms": 42.007147,
+          "p90_ms": 52.15083,
+          "median_heap_bytes": 16785265,
+          "max_heap_bytes": 16785265,
+          "process_peak_rss_kib": 21364,
+          "process_cpu_seconds": 0.935677
+        }
+      },
+      "candidate_faster_pairs": 5,
+      "median_reduction_percent": 67.12301549054122,
+      "median_heap_reduction_percent": 53.174702274197806
+    },
+    {
+      "workload": "malformed_100k_launch",
+      "mode": "launch",
+      "entries": 100000,
+      "index_bytes": 11032820,
+      "valid": false,
+      "fixture_sha256": {
+        "instances/1.20.1/instance.json": "72247ee479894b64d162b4a0926fbcf8b652916828b50aed9d4c50918c4b208d",
+        "instances/1.20.1/launch-profile.json": "80e22b9ae2c46cf4792f788753e43ebd4c5f22dd0c79d385b12d755b367aa2b4",
+        "instances/1.20.1/.minecraft/versions/1.20.1/1.20.1.jar": "fb0cb39230dda654aefde66929897a38afa1e8b6fe37dc99f50a228f1d7fd8ab",
+        "instances/1.20.1/.minecraft/assets/indexes/5.json": "24b4018783ddced260deee8d9f52d43fb52d8f20b6f73a57b0c063c324b850eb",
+        "runtime/extracted/jre-17/bin/java": "13d2699d9d88f3e4fcf8f707eb17a71988af6b86ae34703b563bdd8775ed6893",
+        "runtime/extracted/jre-17/lib/server/libjvm.so": "7652dfba235bd6bf19a0dbfb2975d53f5c75b4dd94f840c639cac52b8c2d4e3b"
+      },
+      "pairs": 5,
+      "timed_calls_per_process": 12,
+      "heap_calls_per_process": 5,
+      "samples": {
+        "baseline": [
+          {
+            "median_ms": 184.785973,
+            "p90_ms": 199.178762,
+            "min_ms": 161.446997,
+            "max_ms": 257.048628,
+            "median_heap_bytes": 35845343,
+            "max_heap_bytes": 35845343,
+            "process_peak_rss_kib": 48256,
+            "process_cpu_seconds": 4.109033999999999
+          },
+          {
+            "median_ms": 172.50576,
+            "p90_ms": 185.228119,
+            "min_ms": 158.584068,
+            "max_ms": 262.79565,
+            "median_heap_bytes": 35845343,
+            "max_heap_bytes": 35845343,
+            "process_peak_rss_kib": 48268,
+            "process_cpu_seconds": 3.899256
+          },
+          {
+            "median_ms": 181.076372,
+            "p90_ms": 196.938128,
+            "min_ms": 163.966667,
+            "max_ms": 216.12516,
+            "median_heap_bytes": 35845343,
+            "max_heap_bytes": 35845343,
+            "process_peak_rss_kib": 48260,
+            "process_cpu_seconds": 3.954443
+          },
+          {
+            "median_ms": 175.13097,
+            "p90_ms": 213.224573,
+            "min_ms": 144.822461,
+            "max_ms": 215.268158,
+            "median_heap_bytes": 35845343,
+            "max_heap_bytes": 35845343,
+            "process_peak_rss_kib": 48444,
+            "process_cpu_seconds": 3.917333
+          },
+          {
+            "median_ms": 169.369591,
+            "p90_ms": 227.018195,
+            "min_ms": 137.60965,
+            "max_ms": 293.968283,
+            "median_heap_bytes": 35845343,
+            "max_heap_bytes": 35845343,
+            "process_peak_rss_kib": 48440,
+            "process_cpu_seconds": 3.729992
+          }
+        ],
+        "candidate": [
+          {
+            "median_ms": 78.171938,
+            "p90_ms": 84.657127,
+            "min_ms": 69.161577,
+            "max_ms": 84.781827,
+            "median_heap_bytes": 16785394,
+            "max_heap_bytes": 16785394,
+            "process_peak_rss_kib": 21272,
+            "process_cpu_seconds": 1.745095
+          },
+          {
+            "median_ms": 78.507997,
+            "p90_ms": 99.707614,
+            "min_ms": 67.087331,
+            "max_ms": 106.41074,
+            "median_heap_bytes": 16785394,
+            "max_heap_bytes": 16785394,
+            "process_peak_rss_kib": 21272,
+            "process_cpu_seconds": 1.872233
+          },
+          {
+            "median_ms": 75.292864,
+            "p90_ms": 84.464079,
+            "min_ms": 69.66553,
+            "max_ms": 84.892111,
+            "median_heap_bytes": 16785394,
+            "max_heap_bytes": 16785394,
+            "process_peak_rss_kib": 21340,
+            "process_cpu_seconds": 1.7628239999999997
+          },
+          {
+            "median_ms": 89.709979,
+            "p90_ms": 155.262138,
+            "min_ms": 74.129049,
+            "max_ms": 160.9994,
+            "median_heap_bytes": 16785394,
+            "max_heap_bytes": 16785394,
+            "process_peak_rss_kib": 21176,
+            "process_cpu_seconds": 2.120724
+          },
+          {
+            "median_ms": 62.732799,
+            "p90_ms": 90.26033,
+            "min_ms": 54.030012,
+            "max_ms": 106.108361,
+            "median_heap_bytes": 16785394,
+            "max_heap_bytes": 16785394,
+            "process_peak_rss_kib": 21084,
+            "process_cpu_seconds": 1.525035
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ms": 175.13097,
+          "p90_ms": 199.178762,
+          "median_heap_bytes": 35845343,
+          "max_heap_bytes": 35845343,
+          "process_peak_rss_kib": 48268,
+          "process_cpu_seconds": 3.917333
+        },
+        "candidate": {
+          "median_ms": 78.171938,
+          "p90_ms": 90.26033,
+          "median_heap_bytes": 16785394,
+          "max_heap_bytes": 16785394,
+          "process_peak_rss_kib": 21272,
+          "process_cpu_seconds": 1.7628239999999997
+        }
+      },
+      "candidate_faster_pairs": 5,
+      "median_reduction_percent": 55.363726929623006,
+      "median_heap_reduction_percent": 53.172734321443095
+    },
+    {
+      "workload": "small_prewarm",
+      "mode": "prewarm",
+      "entries": 10,
+      "index_bytes": 1102,
+      "valid": true,
+      "fixture_sha256": {
+        "instances/1.20.1/instance.json": "72247ee479894b64d162b4a0926fbcf8b652916828b50aed9d4c50918c4b208d",
+        "instances/1.20.1/launch-profile.json": "80e22b9ae2c46cf4792f788753e43ebd4c5f22dd0c79d385b12d755b367aa2b4",
+        "instances/1.20.1/.minecraft/versions/1.20.1/1.20.1.jar": "fb0cb39230dda654aefde66929897a38afa1e8b6fe37dc99f50a228f1d7fd8ab",
+        "instances/1.20.1/.minecraft/assets/indexes/5.json": "8335ae62897ea44abddfd6969b35f627deb541078175474c1f8d16d700b44d08",
+        "runtime/extracted/jre-17/bin/java": "13d2699d9d88f3e4fcf8f707eb17a71988af6b86ae34703b563bdd8775ed6893",
+        "runtime/extracted/jre-17/lib/server/libjvm.so": "7652dfba235bd6bf19a0dbfb2975d53f5c75b4dd94f840c639cac52b8c2d4e3b"
+      },
+      "pairs": 5,
+      "timed_calls_per_process": 40,
+      "heap_calls_per_process": 5,
+      "samples": {
+        "baseline": [
+          {
+            "median_ms": 0.037884,
+            "p90_ms": 0.044606,
+            "min_ms": 0.037166,
+            "max_ms": 0.063265,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.011642999999999999
+          },
+          {
+            "median_ms": 0.037822,
+            "p90_ms": 0.130688,
+            "min_ms": 0.036934,
+            "max_ms": 1.045938,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.013691
+          },
+          {
+            "median_ms": 0.03746,
+            "p90_ms": 0.04289,
+            "min_ms": 0.036947,
+            "max_ms": 0.569276,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.013118
+          },
+          {
+            "median_ms": 0.037326,
+            "p90_ms": 0.04316,
+            "min_ms": 0.036991,
+            "max_ms": 0.983544,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.017508
+          },
+          {
+            "median_ms": 0.037377,
+            "p90_ms": 0.069183,
+            "min_ms": 0.036929,
+            "max_ms": 0.937454,
+            "median_heap_bytes": 11476,
+            "max_heap_bytes": 11476,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.014122
+          }
+        ],
+        "candidate": [
+          {
+            "median_ms": 0.036159,
+            "p90_ms": 0.03878,
+            "min_ms": 0.035913,
+            "max_ms": 0.13191,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.012086
+          },
+          {
+            "median_ms": 0.036241,
+            "p90_ms": 0.073978,
+            "min_ms": 0.035625,
+            "max_ms": 1.640399,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.011776
+          },
+          {
+            "median_ms": 0.036482,
+            "p90_ms": 0.073437,
+            "min_ms": 0.034946,
+            "max_ms": 0.817243,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.013068
+          },
+          {
+            "median_ms": 0.034971,
+            "p90_ms": 0.056826,
+            "min_ms": 0.034638,
+            "max_ms": 0.701345,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.010227
+          },
+          {
+            "median_ms": 0.036169,
+            "p90_ms": 0.055191,
+            "min_ms": 0.035691,
+            "max_ms": 1.34155,
+            "median_heap_bytes": 10097,
+            "max_heap_bytes": 10097,
+            "process_peak_rss_kib": 15492,
+            "process_cpu_seconds": 0.013257
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ms": 0.03746,
+          "p90_ms": 0.044606,
+          "median_heap_bytes": 11476,
+          "max_heap_bytes": 11476,
+          "process_peak_rss_kib": 15492,
+          "process_cpu_seconds": 0.013691
+        },
+        "candidate": {
+          "median_ms": 0.036169,
+          "p90_ms": 0.056826,
+          "median_heap_bytes": 10097,
+          "max_heap_bytes": 10097,
+          "process_peak_rss_kib": 15492,
+          "process_cpu_seconds": 0.012086
+        }
+      },
+      "candidate_faster_pairs": 5,
+      "median_reduction_percent": 3.446342765616659,
+      "median_heap_reduction_percent": 12.016382014639246
+    },
+    {
+      "workload": "dense_100k_prewarm",
+      "mode": "prewarm",
+      "entries": 100000,
+      "index_bytes": 11032810,
+      "valid": true,
+      "fixture_sha256": {
+        "instances/1.20.1/instance.json": "72247ee479894b64d162b4a0926fbcf8b652916828b50aed9d4c50918c4b208d",
+        "instances/1.20.1/launch-profile.json": "80e22b9ae2c46cf4792f788753e43ebd4c5f22dd0c79d385b12d755b367aa2b4",
+        "instances/1.20.1/.minecraft/versions/1.20.1/1.20.1.jar": "fb0cb39230dda654aefde66929897a38afa1e8b6fe37dc99f50a228f1d7fd8ab",
+        "instances/1.20.1/.minecraft/assets/indexes/5.json": "135935ef5f79aefa2d39893765df69d343ff57ece201074da0f577b3ba39d5b6",
+        "runtime/extracted/jre-17/bin/java": "13d2699d9d88f3e4fcf8f707eb17a71988af6b86ae34703b563bdd8775ed6893",
+        "runtime/extracted/jre-17/lib/server/libjvm.so": "7652dfba235bd6bf19a0dbfb2975d53f5c75b4dd94f840c639cac52b8c2d4e3b"
+      },
+      "pairs": 5,
+      "timed_calls_per_process": 12,
+      "heap_calls_per_process": 5,
+      "samples": {
+        "baseline": [
+          {
+            "median_ms": 129.853637,
+            "p90_ms": 146.155081,
+            "min_ms": 99.500434,
+            "max_ms": 203.374629,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48400,
+            "process_cpu_seconds": 2.788957
+          },
+          {
+            "median_ms": 119.797408,
+            "p90_ms": 139.264123,
+            "min_ms": 109.015602,
+            "max_ms": 139.38383,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48588,
+            "process_cpu_seconds": 2.724056
+          },
+          {
+            "median_ms": 190.293327,
+            "p90_ms": 278.268757,
+            "min_ms": 119.656873,
+            "max_ms": 283.505397,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48632,
+            "process_cpu_seconds": 4.249764
+          },
+          {
+            "median_ms": 141.423268,
+            "p90_ms": 161.405774,
+            "min_ms": 100.071126,
+            "max_ms": 164.396917,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48564,
+            "process_cpu_seconds": 3.4667839999999996
+          },
+          {
+            "median_ms": 120.118132,
+            "p90_ms": 142.076918,
+            "min_ms": 102.433122,
+            "max_ms": 152.820008,
+            "median_heap_bytes": 35846574,
+            "max_heap_bytes": 35846574,
+            "process_peak_rss_kib": 48480,
+            "process_cpu_seconds": 2.675485
+          }
+        ],
+        "candidate": [
+          {
+            "median_ms": 29.340011,
+            "p90_ms": 31.297921,
+            "min_ms": 27.078778,
+            "max_ms": 34.090409,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21376,
+            "process_cpu_seconds": 0.732737
+          },
+          {
+            "median_ms": 41.566525,
+            "p90_ms": 53.230796,
+            "min_ms": 28.356798,
+            "max_ms": 108.388832,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21464,
+            "process_cpu_seconds": 0.9773339999999999
+          },
+          {
+            "median_ms": 53.596299,
+            "p90_ms": 90.558338,
+            "min_ms": 30.211183,
+            "max_ms": 397.270917,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21660,
+            "process_cpu_seconds": 1.420591
+          },
+          {
+            "median_ms": 69.446169,
+            "p90_ms": 82.319482,
+            "min_ms": 55.511276,
+            "max_ms": 83.905891,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21532,
+            "process_cpu_seconds": 1.734924
+          },
+          {
+            "median_ms": 34.216733,
+            "p90_ms": 38.624013,
+            "min_ms": 27.590161,
+            "max_ms": 39.018304,
+            "median_heap_bytes": 16785265,
+            "max_heap_bytes": 16785265,
+            "process_peak_rss_kib": 21660,
+            "process_cpu_seconds": 0.8600079999999999
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "median_ms": 129.853637,
+          "p90_ms": 146.155081,
+          "median_heap_bytes": 35846574,
+          "max_heap_bytes": 35846574,
+          "process_peak_rss_kib": 48564,
+          "process_cpu_seconds": 2.788957
+        },
+        "candidate": {
+          "median_ms": 41.566525,
+          "p90_ms": 53.230796,
+          "median_heap_bytes": 16785265,
+          "max_heap_bytes": 16785265,
+          "process_peak_rss_kib": 21532,
+          "process_cpu_seconds": 0.9773339999999999
+        }
+      },
+      "candidate_faster_pairs": 5,
+      "median_reduction_percent": 67.98971060009663,
+      "median_heap_reduction_percent": 53.174702274197806
+    }
+  ],
+  "baseline_commit": "150c4e8454d9f35f4f3515a9759c78b7c9aefeaf",
+  "candidate_parent": "150c4e8454d9f35f4f3515a9759c78b7c9aefeaf",
+  "source_sha256": {
+    "baseline": {
+      "rust/Cargo.lock": "f9dc3a0bbe73706f642420cf52d92db8a8734dbcc7b61f692102c4899cb7b16a",
+      "rust/opencore-mojang/src/lib.rs": "90743966c876290f6f32a8b4b143e24fc4462e5c879fe6656652a8ff9fcf1803",
+      "rust/opencore-install/src/health/mod.rs": "205aba326d8b9a73411894620a1c700f0e547753435cf90f0d36c1f69ee79500",
+      "rust/opencore-install/tests/asset_index_health.rs": "627a8280357592637286953364f7fdbe21dc36b9e0ec33e8869f5ddfaef72f4a",
+      "rust/opencore-install/tests/asset_index_bench.rs": "411162a014c18eda1beadbec5ad017341f1286d7da544f64f11e840c2f58cd0f"
+    },
+    "candidate": {
+      "rust/Cargo.lock": "f9dc3a0bbe73706f642420cf52d92db8a8734dbcc7b61f692102c4899cb7b16a",
+      "rust/opencore-mojang/src/lib.rs": "27a8d4c8201eb1e31513d65a1316ba4dbad3ffb6c51a90960bf5fc348749d083",
+      "rust/opencore-install/src/health/mod.rs": "69ac235127fc703efffc719bbc70085cd263b387e5d485facfc17382eb436a2e",
+      "rust/opencore-install/tests/asset_index_health.rs": "627a8280357592637286953364f7fdbe21dc36b9e0ec33e8869f5ddfaef72f4a",
+      "rust/opencore-install/tests/asset_index_bench.rs": "411162a014c18eda1beadbec5ad017341f1286d7da544f64f11e840c2f58cd0f"
+    }
+  },
+  "differential_test_sha256": "dc08f829075e4e843e05872f5f017a9049f86b4ef7001296275ce9929a460ebf",
+  "runner_sha256": "f8d08e482e2be7e1901091907edc9b09eac20af9d55ff2f4ff07cda4d26bcb6c",
+  "toolchain": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "host": "Linux x86_64; single logical CPU affinity 0"
+  },
+  "build_artifacts": {
+    "baseline": {
+      "serde_json": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "3",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "opencore_mojang": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "2",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "opencore_install": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "2",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "asset_index_bench": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "2",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": true
+        },
+        "executable_sha256": "2936ef2ea81e13a95581fdf3da607f3a4b9b86ef2f791c881df1960aaf494c9a"
+      }
+    },
+    "candidate": {
+      "serde_json": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "3",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "opencore_mojang": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "2",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "opencore_install": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "2",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "asset_index_bench": {
+        "fresh": false,
+        "profile": {
+          "opt_level": "2",
+          "debuginfo": 0,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": true
+        },
+        "executable_sha256": "45011696bac240dd850719e45cc56f09cbd12503b1a2fb726852a7dce96d9403"
+      }
+    }
+  },
+  "correctness": {
+    "baseline": "3 passed / 0 failed / 1 ignored benchmark",
+    "candidate": "3 passed / 0 failed / 1 ignored benchmark plus 3 parser differential tests pass",
+    "scope": "Exact serde from_slice acceptance vs validation on tuple/default/duplicate/known+unknown fields, malformed UTF8/escapes/nested values, numeric bounds, and deterministic truncations/byte mutations. Public health: no receipt, malformed/unsafe/missing index, 16MiB accepted +1B rejected, prewarm then revalidate, managed matching receipt still suppresses structural fallback; changed receipt-verified file reports FILE_CORRUPT without duplicate fallback, and removing receipt makes same bytes ASSET_INDEX_INVALID."
+  },
+  "total_pairs": 30,
+  "total_latency_calls": 1360,
+  "total_heap_calls": 300,
+  "reproduction": {
+    "baseline_setup": "git archive 150c4e8454d9f35f4f3515a9759c78b7c9aefeaf rust | tar -x -C \"$BASE\" ; copy current identical rust/opencore-install/tests/asset_index_health.rs and asset_index_bench.rs into \"$BASE/rust/opencore-install/tests/\"",
+    "build": "Run in baseline and candidate rust folders with distinct CARGO_TARGET_DIR and Rust 1.97.0: CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo test --locked --offline -j3 -p opencore-install --test asset_index_health --test asset_index_bench --config 'profile.test.package.serde_json.opt-level=3' --config 'profile.test.package.opencore-mojang.opt-level=2' --config 'profile.test.package.opencore-install.opt-level=2' --message-format=json",
+    "run": "python3 scripts/benchmark_asset_index.py \"$BASELINE_BENCH\" \"$CANDIDATE_BENCH\" --output /path/to/asset-index-validation-host.json --pairs 5 --cpu 0 --profile \"Rust 1.97.0 host test profile, debug=0 incremental=false, serde_json opt=3, mojang/install opt=2; independent clean targets\""
+  },
+  "notes": [
+    "Synthetic 10-, 10k- and 100k-object indexes; 100k is a stress fixture, not a claim about actual vanilla Minecraft size. All fixtures below the preserved exact 16MiB cap. Malformed 100k changes the last object size to a string, so schema check must traverse the valid prefix.",
+    "No full BTreeMap materialization for validation only; raw bounded file bytes and one decoded entry/scratch remain, not a fully streaming file parser. Installation planning still uses full AssetIndex. Verified receipt behavior and checks are unchanged.",
+    "100k launch requested heap delta 35,846,574 -> 16,785,265 bytes (18.18MiB saved, 53.17%). Whole-process RSS includes correctness oracle, warmup, latency and allocation runs, allocator reserve and inherited parent floor, not current game RSS or an Android memory limit.",
+    "All candidate medians faster in all 30 paired processes. Small prewarm P90 rose 0.044606 -> 0.056826ms despite lower median; retain this noisy tiny control. Timing is host test profile (some crates optimized), not release LTO or device performance."
+  ]
+}

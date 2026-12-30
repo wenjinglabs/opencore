@@ -210,3 +210,7 @@ One launch per build, with the same save restored. The candidate reached local l
 ## 原生窗口版本号检查 / Native surface generation (host only)
 
 [每帧已附着窗口的标量 generation 快速路径、生命周期回归、原始对照数据 / Attached surface generation wait A/B](surface-wait-host.md)
+
+## 资源索引结构校验 / Asset-index schema validation (host only)
+
+[十万条资源索引的预热/启动检查、峰值分配、错误行为对照与复现 / Dense asset-index validation host A/B](asset-index-validation-host.md)

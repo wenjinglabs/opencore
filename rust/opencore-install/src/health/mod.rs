@@ -49,13 +49,18 @@ impl Issue {
     }
 }
 
-fn read_json<T: DeserializeOwned>(path: &Path, max: u64) -> Option<T> {
+fn read_json_bytes(path: &Path, max: u64) -> Option<Vec<u8>> {
     let f = File::open(path).ok()?;
     let mut bytes = Vec::new();
     f.take(max + 1).read_to_end(&mut bytes).ok()?;
     if bytes.len() as u64 > max {
         return None;
     }
+    Some(bytes)
+}
+
+fn read_json<T: DeserializeOwned>(path: &Path, max: u64) -> Option<T> {
+    let bytes = read_json_bytes(path, max)?;
     serde_json::from_slice(&bytes).ok()
 }
 
@@ -260,7 +265,9 @@ async fn inspect_inner(
         );
         if !checked.contains(&index)
             && (repair::regular(&dir, &index).is_err()
-                || read_json::<opencore_mojang::AssetIndex>(&dir.join(&index), 16 << 20).is_none())
+                || !read_json_bytes(&dir.join(&index), 16 << 20).is_some_and(|bytes| {
+                    opencore_mojang::AssetIndex::validate_bytes(&bytes).is_ok()
+                }))
         {
             issues.push(Issue::error("ASSET_INDEX_INVALID", &index));
         }

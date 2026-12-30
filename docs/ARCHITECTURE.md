@@ -218,8 +218,15 @@ receiving account data or launch arguments.
 
 For the default directory, the home process can parse the launch profile,
 check classpath JARs and the asset index, discover Java and inspect mod
-metadata before the user taps Play. It publishes an atomic, disposable index
-under `opencore/startup/<id>.json` (up to 8 MiB). On Android each entry
+metadata before the user taps Play. When prewarm or a launch without an
+applicable receipt-managed index entry only needs asset-index JSON schema
+validation, each original key/value is decoded and discarded rather than
+retaining the full download map. The existing bounded input read, schema
+acceptance, path checks and managed receipt verification are unchanged;
+installation still builds the complete map. See the [host asset-index
+validation benchmark](benchmarks/asset-index-validation-host.md) for dense
+index allocation and timing measurements. The warmer publishes an atomic,
+disposable index under `opencore/startup/<id>.json` (up to 8 MiB). On Android each entry
 matches a relative path, device, inode, size and nanosecond modification and
 change times. Non-Unix hosts compare content digests. Reusing a dependency
 result also requires a complete clean scan, the same full mod set, game and

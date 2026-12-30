@@ -675,6 +675,56 @@ impl AssetIndex {
     pub fn parse(json: &str) -> Result<Self, ManifestError> {
         Ok(serde_json::from_str(json)?)
     }
+
+    /// Validate the same JSON schema as `AssetIndex` without retaining its
+    /// object map. Use when the caller only needs to know if parsing succeeds;
+    /// install planning still needs the full index.
+    pub fn validate_bytes(json: &[u8]) -> Result<(), ManifestError> {
+        serde_json::from_slice::<AssetIndexValidation>(json)?;
+        Ok(())
+    }
+}
+
+// Match AssetIndex's derived struct decoder (including the default objects
+// field, sequence form, ignored fields and duplicate-field errors), but keep
+// only one map entry alive instead of allocating/sorting the entire BTreeMap.
+#[derive(Deserialize)]
+#[serde(rename = "AssetIndex")]
+struct AssetIndexValidation {
+    #[serde(default, rename = "objects")]
+    _objects: DiscardAssetObjects,
+}
+
+#[derive(Default)]
+struct DiscardAssetObjects;
+
+impl<'de> Deserialize<'de> for DiscardAssetObjects {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        struct ObjectsVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for ObjectsVisitor {
+            type Value = DiscardAssetObjects;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a map")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: serde::de::MapAccess<'de>,
+            {
+                // Every entry, including an overwritten duplicate key, must
+                // deserialize successfully as in BTreeMap<String, AssetObject>.
+                while map.next_entry::<String, AssetObject>()?.is_some() {}
+                Ok(DiscardAssetObjects)
+            }
+        }
+
+        deserializer.deserialize_map(ObjectsVisitor)
+    }
 }
 
 /// True for release-style versions `>= 1.20.1` (e.g. "1.20.1", "1.21.4", "26.1").
