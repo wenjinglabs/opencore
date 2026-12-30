@@ -196,3 +196,9 @@ One launch per build, with the same save restored. The candidate reached local l
 ## Rust 启动完整性校验 / Rust managed receipt preflight
 
 [1,226 个合成文件的有界并行校验对照、原始数据与复现方法 / Bounded parallel receipt verification host benchmark](receipt-preflight-host.md)
+
+## 共享资源索引比较 / Shared asset-pool index comparison
+
+[有界流式比较的峰值分配、计时与复现 / Host streaming index comparison benchmark](asset-pool-streaming-host.md)
+
+[未采用的 SHA-1 缓冲复用实验与诊断数据 / Rejected SHA-1 scratch-buffer experiment](sha1-buffer-experiment.md)

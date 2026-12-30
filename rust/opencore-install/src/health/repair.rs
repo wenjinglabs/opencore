@@ -360,7 +360,7 @@ fn check_batch(
         for _ in 1..workers {
             let _ = std::thread::Builder::new()
                 .stack_size(CHECK_STACK_BYTES)
-                .spawn_scoped(scope, &check);
+                .spawn_scoped(scope, check);
         }
         check();
         // scope joins the other workers before the results are consumed.

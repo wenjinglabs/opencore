@@ -188,6 +188,15 @@ content-addressed assets. Pack downloads and overrides take precedence and
 are excluded. Deleting an instance also removes its record.
 
 The Rust engine checks relative paths and refuses symlink destinations.
+Shared asset-pool resolution in both preflight and launch-plan preparation
+checks that the private and shared index have exactly the same bytes
+(maximum 16 MiB per index). It compares validated open files in at most two
+64 KiB buffers instead of reading both complete indexes into heap memory.
+The pool marker is a bounded, exact 64-byte read; growth, truncation, unequal
+contents and I/O failures cannot establish a match. Local asset objects
+still take precedence. See the [asset-pool host allocation and timing
+benchmark](benchmarks/asset-pool-streaming-host.md).
+
 Actual launch verification hashes all managed files again, including
 when the advisory mod graph and runtime-pack caches are warm. It groups checks
 into batches of at most 256 receipt entries and uses at most four participants

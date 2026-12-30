@@ -26,6 +26,15 @@ const THRESHOLD: Workload = Workload {
     library_sizes: &[4096, 8192],
     client_size: 16 << 10,
 };
+// Dense tiny assets stress repeated read-buffer initialization without
+// increasing bytes hashed to the size of a typical client JAR.
+const TINY: Workload = Workload {
+    assets: 3200,
+    asset_sizes: &[32, 64, 128, 512],
+    libraries: 2,
+    library_sizes: &[4096, 8192],
+    client_size: 64 << 10,
+};
 const METADATA: Workload = Workload {
     assets: 850,
     asset_sizes: &[256, 1024, 4096, 8192],
@@ -262,7 +271,7 @@ async fn duplicate_managed_receipt_paths_observe_earlier_repairs() {
     assert_eq!(fs::read(donor.join(CLIENT)).unwrap(), original);
 }
 
-/// OPENCORE_RECEIPT_BENCH=small|threshold|metadata|large|damaged (default large).
+/// OPENCORE_RECEIPT_BENCH=small|threshold|tiny|metadata|large|damaged (default large).
 #[tokio::test]
 #[ignore = "performance measurement; run separately for each synthetic receipt"]
 async fn managed_receipt_launch_benchmark() {
@@ -272,6 +281,7 @@ async fn managed_receipt_launch_benchmark() {
     let workload = match name.as_str() {
         "small" => SMALL,
         "threshold" => THRESHOLD,
+        "tiny" => TINY,
         "metadata" => METADATA,
         "large" | "damaged" => LARGE,
         _ => panic!("unknown receipt workload: {name}"),

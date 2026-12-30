@@ -7,6 +7,10 @@ launch profiles and repair receipts. No Minecraft JVM, real device, network,
 or rendering benchmark is involved.
 
 The baseline is `14ac613` with only the identical benchmark fixture added.
+The measured parallel candidate is the code published as `44d5afd`;
+these data are not a measurement of later buffer or launch changes.
+The later [SHA-1 scratch-buffer experiment](sha1-buffer-experiment.md)
+was rejected and is not part of the shipped receipt verifier.
 Both binaries used Rust 1.97.0 on a Linux x86-64 Dot cloud host: Cargo's test
 profile with SHA-1 optimized at level 3 and `opencore-mrpack` and
 `opencore-install` at level 2 (other crates use normal test settings).

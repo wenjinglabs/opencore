@@ -74,8 +74,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pairs", type=int, default=5)
     parser.add_argument("--profile", default="caller must use identical build flags", help="record exact shared build profile/flags")
-    parser.add_argument("--workloads", nargs="+", default=["small", "threshold", "metadata", "large", "damaged"],
-                        choices=["small", "threshold", "metadata", "large", "damaged"])
+    parser.add_argument("--workloads", nargs="+", default=["small", "threshold", "tiny", "metadata", "large", "damaged"],
+                        choices=["small", "threshold", "tiny", "metadata", "large", "damaged"])
     parser.add_argument("--cpus", type=int, default=0, help="pin both binaries to the same N available CPUs (0 means unchanged)")
     args = parser.parse_args()
     cpus = sorted(os.sched_getaffinity(0))

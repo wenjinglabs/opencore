@@ -1,0 +1,1249 @@
+{
+  "status": "REJECTED gated SHA1 scratch candidate; not delivered implementation",
+  "baseline_commit": "44d5afdb5fa50e021b24054f2f372639cbea867a",
+  "policy_under_test": "Reuse only >=64 managed files, mean declared bytes <=8192, at least two available workers; otherwise original stack-backed SHA1",
+  "decision": "Retain original production hashing. The gated candidate did not establish a consistent eligible preflight benefit: only metadata workload median improved, tiny and threshold did not. Fallback noise and small observed regression further counsel against merging. Correctness tests passed but performance acceptance did not.",
+  "binary_sha256": {
+    "baseline": "382f9449b928e85b95822fdc28b6da30a9a331255d2def7395ba7fd19909faa4",
+    "candidate": "3eb00d206af483c5357ddf6f9535ef14ba6ce18957ea442bf48717598993f91b"
+  },
+  "source_sha256": {
+    "rejected_gated_repair_rs": "e3fc9fc18b1a7b3fa46d1f8dfda19c7548196eede99785b40c87555cd4f144cc",
+    "rejected_mrpack_lib_rs": "d6ca07844b734694021d379fcda6a1fd52fad4a25429093880be80254f7fa4f7",
+    "identical_receipt_fixture": "a11fe13b16cc779ad2311350acad0ac25ddb7795fddbc8ead8a7bd4924ae7a2e"
+  },
+  "build_profile": "Rust 1.97.0 test profile; sha1 opt-level=3, opencore-mrpack and opencore-install opt-level=2; other crates default. Exact 44d5afd vs final gate >=64 files, mean <=8192 bytes, workers>=2.",
+  "build_flags": [
+    "--config",
+    "profile.test.package.sha1.opt-level=3",
+    "--config",
+    "profile.test.package.opencore-mrpack.opt-level=2",
+    "--config",
+    "profile.test.package.opencore-install.opt-level=2"
+  ],
+  "correctness": {
+    "baseline_orchestrator": {
+      "passed": 39,
+      "failed": 0,
+      "ignored": 2
+    },
+    "gated_orchestrator": {
+      "passed": 39,
+      "failed": 0,
+      "ignored": 2
+    },
+    "gated_install_default_test": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 3
+    },
+    "gated_mrpack_and_api": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 1
+    }
+  },
+  "scope": "Host-only public inspect_launch; first scan after local fixture creation, not cold disk; 3 excluded warmups; process CPU/RSS include fixture setup",
+  "note": "Only complete groups. Final 1CPU large interrupted after rejection decision; omitted. Hash-only diagnostic was not executed. This is not delivered code, an Android release benchmark, or a game/FPS measurement.",
+  "pairs": 37,
+  "timed_calls": 888,
+  "runs": [
+    {
+      "workload": "tiny",
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "pairs": 5,
+      "samples": {
+        "baseline": [
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 64.574,
+            "median_ms": 47.54,
+            "p90_ms": 69.207,
+            "min_ms": 38.356,
+            "max_ms": 94.67,
+            "process_peak_rss_kib": 24168,
+            "process_cpu_seconds": 1.6966919999999999
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 69.05,
+            "median_ms": 45.438,
+            "p90_ms": 58.0,
+            "min_ms": 36.769,
+            "max_ms": 62.052,
+            "process_peak_rss_kib": 25260,
+            "process_cpu_seconds": 1.5444200000000001
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 45.192,
+            "median_ms": 62.818,
+            "p90_ms": 178.27,
+            "min_ms": 36.851,
+            "max_ms": 260.655,
+            "process_peak_rss_kib": 25420,
+            "process_cpu_seconds": 2.5753649999999997
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 59.72,
+            "median_ms": 54.882,
+            "p90_ms": 61.883,
+            "min_ms": 42.271,
+            "max_ms": 68.343,
+            "process_peak_rss_kib": 25064,
+            "process_cpu_seconds": 1.583842
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 46.204,
+            "median_ms": 59.576,
+            "p90_ms": 78.947,
+            "min_ms": 43.549,
+            "max_ms": 123.93,
+            "process_peak_rss_kib": 25364,
+            "process_cpu_seconds": 1.7744589999999998
+          }
+        ],
+        "candidate": [
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 91.037,
+            "median_ms": 69.809,
+            "p90_ms": 85.283,
+            "min_ms": 59.084,
+            "max_ms": 137.173,
+            "process_peak_rss_kib": 25596,
+            "process_cpu_seconds": 1.965198
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 66.344,
+            "median_ms": 92.678,
+            "p90_ms": 132.176,
+            "min_ms": 46.767,
+            "max_ms": 207.431,
+            "process_peak_rss_kib": 25572,
+            "process_cpu_seconds": 2.321688
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 55.02,
+            "median_ms": 39.307,
+            "p90_ms": 48.996,
+            "min_ms": 35.734,
+            "max_ms": 54.761,
+            "process_peak_rss_kib": 25368,
+            "process_cpu_seconds": 1.6403979999999998
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 39.44,
+            "median_ms": 51.695,
+            "p90_ms": 77.064,
+            "min_ms": 38.589,
+            "max_ms": 124.384,
+            "process_peak_rss_kib": 25128,
+            "process_cpu_seconds": 1.7966760000000002
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 80.468,
+            "median_ms": 57.77,
+            "p90_ms": 87.908,
+            "min_ms": 34.051,
+            "max_ms": 87.927,
+            "process_peak_rss_kib": 25344,
+            "process_cpu_seconds": 1.7597049999999999
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 59.72,
+          "median_ms": 54.882,
+          "p90_ms": 69.207,
+          "process_peak_rss_kib": 25260,
+          "process_cpu_seconds": 1.6966919999999999
+        },
+        "candidate": {
+          "first_ms": 66.344,
+          "median_ms": 57.77,
+          "p90_ms": 85.283,
+          "process_peak_rss_kib": 25368,
+          "process_cpu_seconds": 1.7966760000000002
+        }
+      },
+      "warm_median_reduction_percent": -5.262198899457027,
+      "candidate_faster_pairs": 3
+    },
+    {
+      "workload": "metadata",
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "pairs": 5,
+      "samples": {
+        "baseline": [
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 14.237,
+            "median_ms": 14.065,
+            "p90_ms": 16.849,
+            "min_ms": 10.738,
+            "max_ms": 18.412,
+            "process_peak_rss_kib": 18704,
+            "process_cpu_seconds": 0.535237
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 11.514,
+            "median_ms": 14.5,
+            "p90_ms": 20.375,
+            "min_ms": 10.106,
+            "max_ms": 25.99,
+            "process_peak_rss_kib": 18116,
+            "process_cpu_seconds": 0.5549409999999999
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 17.461,
+            "median_ms": 19.837,
+            "p90_ms": 91.966,
+            "min_ms": 12.91,
+            "max_ms": 115.845,
+            "process_peak_rss_kib": 18208,
+            "process_cpu_seconds": 0.8766959999999999
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 20.501,
+            "median_ms": 17.561,
+            "p90_ms": 31.014,
+            "min_ms": 12.156,
+            "max_ms": 103.91,
+            "process_peak_rss_kib": 18524,
+            "process_cpu_seconds": 0.700236
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 13.68,
+            "median_ms": 23.341,
+            "p90_ms": 135.883,
+            "min_ms": 10.791,
+            "max_ms": 139.441,
+            "process_peak_rss_kib": 17312,
+            "process_cpu_seconds": 1.258893
+          }
+        ],
+        "candidate": [
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 23.251,
+            "median_ms": 29.446,
+            "p90_ms": 36.342,
+            "min_ms": 19.847,
+            "max_ms": 37.613,
+            "process_peak_rss_kib": 18836,
+            "process_cpu_seconds": 0.9439849999999999
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 17.721,
+            "median_ms": 13.084,
+            "p90_ms": 33.849,
+            "min_ms": 10.262,
+            "max_ms": 68.355,
+            "process_peak_rss_kib": 18620,
+            "process_cpu_seconds": 0.5311319999999999
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 28.857,
+            "median_ms": 14.584,
+            "p90_ms": 28.375,
+            "min_ms": 9.15,
+            "max_ms": 48.529,
+            "process_peak_rss_kib": 18548,
+            "process_cpu_seconds": 0.8473809999999999
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 11.889,
+            "median_ms": 15.454,
+            "p90_ms": 22.043,
+            "min_ms": 11.259,
+            "max_ms": 26.544,
+            "process_peak_rss_kib": 18464,
+            "process_cpu_seconds": 0.665432
+          },
+          {
+            "files": 860,
+            "bytes": 5833488,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 55.418,
+            "median_ms": 16.645,
+            "p90_ms": 36.896,
+            "min_ms": 11.968,
+            "max_ms": 86.364,
+            "process_peak_rss_kib": 18680,
+            "process_cpu_seconds": 0.8584649999999999
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 14.237,
+          "median_ms": 17.561,
+          "p90_ms": 31.014,
+          "process_peak_rss_kib": 18208,
+          "process_cpu_seconds": 0.700236
+        },
+        "candidate": {
+          "first_ms": 23.251,
+          "median_ms": 15.454,
+          "p90_ms": 33.849,
+          "process_peak_rss_kib": 18620,
+          "process_cpu_seconds": 0.8473809999999999
+        }
+      },
+      "warm_median_reduction_percent": 11.998177780308634,
+      "candidate_faster_pairs": 4
+    },
+    {
+      "workload": "threshold",
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "pairs": 5,
+      "samples": {
+        "baseline": [
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 5.492,
+            "median_ms": 2.374,
+            "p90_ms": 3.374,
+            "min_ms": 0.827,
+            "max_ms": 3.615,
+            "process_peak_rss_kib": 16312,
+            "process_cpu_seconds": 0.072976
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 2.315,
+            "median_ms": 1.552,
+            "p90_ms": 5.789,
+            "min_ms": 0.944,
+            "max_ms": 6.682,
+            "process_peak_rss_kib": 15656,
+            "process_cpu_seconds": 0.074705
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 1.381,
+            "median_ms": 1.698,
+            "p90_ms": 3.131,
+            "min_ms": 1.05,
+            "max_ms": 8.577,
+            "process_peak_rss_kib": 16092,
+            "process_cpu_seconds": 0.055927
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 27.642,
+            "median_ms": 1.18,
+            "p90_ms": 2.711,
+            "min_ms": 0.907,
+            "max_ms": 3.477,
+            "process_peak_rss_kib": 15936,
+            "process_cpu_seconds": 0.090944
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 6.97,
+            "median_ms": 2.236,
+            "p90_ms": 4.668,
+            "min_ms": 0.861,
+            "max_ms": 7.692,
+            "process_peak_rss_kib": 16112,
+            "process_cpu_seconds": 0.08510799999999999
+          }
+        ],
+        "candidate": [
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 3.827,
+            "median_ms": 1.331,
+            "p90_ms": 2.224,
+            "min_ms": 0.766,
+            "max_ms": 2.822,
+            "process_peak_rss_kib": 16048,
+            "process_cpu_seconds": 0.046532000000000004
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 2.585,
+            "median_ms": 2.247,
+            "p90_ms": 4.838,
+            "min_ms": 1.082,
+            "max_ms": 4.904,
+            "process_peak_rss_kib": 16300,
+            "process_cpu_seconds": 0.077236
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.944,
+            "median_ms": 2.238,
+            "p90_ms": 3.476,
+            "min_ms": 0.93,
+            "max_ms": 4.634,
+            "process_peak_rss_kib": 16204,
+            "process_cpu_seconds": 0.085258
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.842,
+            "median_ms": 2.135,
+            "p90_ms": 3.643,
+            "min_ms": 0.826,
+            "max_ms": 4.009,
+            "process_peak_rss_kib": 16120,
+            "process_cpu_seconds": 0.075999
+          },
+          {
+            "files": 64,
+            "bytes": 60241,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 3.636,
+            "median_ms": 1.946,
+            "p90_ms": 2.927,
+            "min_ms": 0.871,
+            "max_ms": 3.281,
+            "process_peak_rss_kib": 16140,
+            "process_cpu_seconds": 0.065788
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 5.492,
+          "median_ms": 1.698,
+          "p90_ms": 3.374,
+          "process_peak_rss_kib": 16092,
+          "process_cpu_seconds": 0.074705
+        },
+        "candidate": {
+          "first_ms": 3.827,
+          "median_ms": 2.135,
+          "p90_ms": 3.476,
+          "process_peak_rss_kib": 16140,
+          "process_cpu_seconds": 0.075999
+        }
+      },
+      "warm_median_reduction_percent": -25.736160188457,
+      "candidate_faster_pairs": 2
+    },
+    {
+      "workload": "small",
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "pairs": 7,
+      "samples": {
+        "baseline": [
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 2.304,
+            "median_ms": 1.495,
+            "p90_ms": 1.874,
+            "min_ms": 1.168,
+            "max_ms": 1.944,
+            "process_peak_rss_kib": 14620,
+            "process_cpu_seconds": 0.051961999999999994
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.048,
+            "median_ms": 2.052,
+            "p90_ms": 4.795,
+            "min_ms": 1.126,
+            "max_ms": 5.0,
+            "process_peak_rss_kib": 15832,
+            "process_cpu_seconds": 0.06697099999999999
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 1.475,
+            "median_ms": 2.011,
+            "p90_ms": 2.283,
+            "min_ms": 1.626,
+            "max_ms": 2.31,
+            "process_peak_rss_kib": 15580,
+            "process_cpu_seconds": 0.048789
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.567,
+            "median_ms": 1.392,
+            "p90_ms": 2.281,
+            "min_ms": 1.104,
+            "max_ms": 2.404,
+            "process_peak_rss_kib": 15900,
+            "process_cpu_seconds": 0.049797999999999995
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 3.847,
+            "median_ms": 2.501,
+            "p90_ms": 3.237,
+            "min_ms": 1.25,
+            "max_ms": 4.682,
+            "process_peak_rss_kib": 15636,
+            "process_cpu_seconds": 0.072295
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.224,
+            "median_ms": 1.989,
+            "p90_ms": 4.931,
+            "min_ms": 1.14,
+            "max_ms": 6.189,
+            "process_peak_rss_kib": 15900,
+            "process_cpu_seconds": 0.06643199999999999
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 3.442,
+            "median_ms": 2.783,
+            "p90_ms": 5.262,
+            "min_ms": 1.087,
+            "max_ms": 7.644,
+            "process_peak_rss_kib": 15620,
+            "process_cpu_seconds": 0.13272099999999998
+          }
+        ],
+        "candidate": [
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 3.307,
+            "median_ms": 3.213,
+            "p90_ms": 4.806,
+            "min_ms": 1.5,
+            "max_ms": 5.224,
+            "process_peak_rss_kib": 16080,
+            "process_cpu_seconds": 0.099286
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 2.337,
+            "median_ms": 2.597,
+            "p90_ms": 3.61,
+            "min_ms": 1.152,
+            "max_ms": 3.797,
+            "process_peak_rss_kib": 15948,
+            "process_cpu_seconds": 0.051694
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.208,
+            "median_ms": 2.265,
+            "p90_ms": 4.653,
+            "min_ms": 1.107,
+            "max_ms": 6.569,
+            "process_peak_rss_kib": 16180,
+            "process_cpu_seconds": 0.072846
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 1.843,
+            "median_ms": 1.632,
+            "p90_ms": 2.07,
+            "min_ms": 1.135,
+            "max_ms": 4.594,
+            "process_peak_rss_kib": 16160,
+            "process_cpu_seconds": 0.049083999999999996
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.222,
+            "median_ms": 3.044,
+            "p90_ms": 4.353,
+            "min_ms": 1.775,
+            "max_ms": 6.063,
+            "process_peak_rss_kib": 15964,
+            "process_cpu_seconds": 0.07153
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 4.568,
+            "median_ms": 2.783,
+            "p90_ms": 5.156,
+            "min_ms": 1.537,
+            "max_ms": 5.591,
+            "process_peak_rss_kib": 15792,
+            "process_cpu_seconds": 0.068072
+          },
+          {
+            "files": 12,
+            "bytes": 1270266,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 1.516,
+            "median_ms": 1.398,
+            "p90_ms": 2.38,
+            "min_ms": 1.115,
+            "max_ms": 3.88,
+            "process_peak_rss_kib": 16152,
+            "process_cpu_seconds": 0.038849999999999996
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 3.847,
+          "median_ms": 2.011,
+          "p90_ms": 3.237,
+          "process_peak_rss_kib": 15636,
+          "process_cpu_seconds": 0.06643199999999999
+        },
+        "candidate": {
+          "first_ms": 3.307,
+          "median_ms": 2.597,
+          "p90_ms": 4.353,
+          "process_peak_rss_kib": 16080,
+          "process_cpu_seconds": 0.068072
+        }
+      },
+      "warm_median_reduction_percent": -29.139731476877166,
+      "candidate_faster_pairs": 1
+    },
+    {
+      "workload": "large",
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "pairs": 7,
+      "samples": {
+        "baseline": [
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 116.518,
+            "median_ms": 73.172,
+            "p90_ms": 143.464,
+            "min_ms": 55.063,
+            "max_ms": 191.715,
+            "process_peak_rss_kib": 33516,
+            "process_cpu_seconds": 4.969574
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 50.51,
+            "median_ms": 60.367,
+            "p90_ms": 81.574,
+            "min_ms": 47.169,
+            "max_ms": 95.785,
+            "process_peak_rss_kib": 34628,
+            "process_cpu_seconds": 3.641248
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 105.854,
+            "median_ms": 78.002,
+            "p90_ms": 110.846,
+            "min_ms": 55.233,
+            "max_ms": 153.394,
+            "process_peak_rss_kib": 34536,
+            "process_cpu_seconds": 4.008832
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 50.678,
+            "median_ms": 53.978,
+            "p90_ms": 73.216,
+            "min_ms": 45.64,
+            "max_ms": 98.693,
+            "process_peak_rss_kib": 34588,
+            "process_cpu_seconds": 3.374921
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 81.228,
+            "median_ms": 63.938,
+            "p90_ms": 74.728,
+            "min_ms": 57.302,
+            "max_ms": 84.36,
+            "process_peak_rss_kib": 34624,
+            "process_cpu_seconds": 4.264346
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 51.877,
+            "median_ms": 52.484,
+            "p90_ms": 62.297,
+            "min_ms": 46.266,
+            "max_ms": 67.841,
+            "process_peak_rss_kib": 34528,
+            "process_cpu_seconds": 2.96347
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 50.781,
+            "median_ms": 54.863,
+            "p90_ms": 71.723,
+            "min_ms": 45.731,
+            "max_ms": 74.317,
+            "process_peak_rss_kib": 34624,
+            "process_cpu_seconds": 3.104773
+          }
+        ],
+        "candidate": [
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 60.874,
+            "median_ms": 82.209,
+            "p90_ms": 104.692,
+            "min_ms": 50.495,
+            "max_ms": 146.481,
+            "process_peak_rss_kib": 34616,
+            "process_cpu_seconds": 4.163326
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 48.836,
+            "median_ms": 61.327,
+            "p90_ms": 102.191,
+            "min_ms": 49.509,
+            "max_ms": 119.93,
+            "process_peak_rss_kib": 34628,
+            "process_cpu_seconds": 3.547689
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 64.545,
+            "median_ms": 67.045,
+            "p90_ms": 79.698,
+            "min_ms": 54.295,
+            "max_ms": 95.914,
+            "process_peak_rss_kib": 34728,
+            "process_cpu_seconds": 3.521884
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 59.937,
+            "median_ms": 53.447,
+            "p90_ms": 62.959,
+            "min_ms": 47.636,
+            "max_ms": 64.977,
+            "process_peak_rss_kib": 34476,
+            "process_cpu_seconds": 2.899806
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 62.607,
+            "median_ms": 60.312,
+            "p90_ms": 76.459,
+            "min_ms": 46.767,
+            "max_ms": 80.67,
+            "process_peak_rss_kib": 34748,
+            "process_cpu_seconds": 3.324851
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 59.389,
+            "median_ms": 54.13,
+            "p90_ms": 66.868,
+            "min_ms": 47.579,
+            "max_ms": 91.93,
+            "process_peak_rss_kib": 34808,
+            "process_cpu_seconds": 3.077229
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 75.771,
+            "median_ms": 73.634,
+            "p90_ms": 90.676,
+            "min_ms": 47.783,
+            "max_ms": 129.202,
+            "process_peak_rss_kib": 34724,
+            "process_cpu_seconds": 3.5704890000000002
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 51.877,
+          "median_ms": 60.367,
+          "p90_ms": 74.728,
+          "process_peak_rss_kib": 34588,
+          "process_cpu_seconds": 3.641248
+        },
+        "candidate": {
+          "first_ms": 60.874,
+          "median_ms": 61.327,
+          "p90_ms": 79.698,
+          "process_peak_rss_kib": 34724,
+          "process_cpu_seconds": 3.521884
+        }
+      },
+      "warm_median_reduction_percent": -1.5902728311826013,
+      "candidate_faster_pairs": 3
+    },
+    {
+      "workload": "damaged",
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "pairs": 3,
+      "samples": {
+        "baseline": [
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 81.828,
+            "median_ms": 117.582,
+            "p90_ms": 135.388,
+            "min_ms": 95.946,
+            "max_ms": 193.835,
+            "process_peak_rss_kib": 44156,
+            "process_cpu_seconds": 4.133229999999999
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 83.275,
+            "median_ms": 93.833,
+            "p90_ms": 142.994,
+            "min_ms": 80.513,
+            "max_ms": 153.269,
+            "process_peak_rss_kib": 43916,
+            "process_cpu_seconds": 3.762205
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 189.467,
+            "median_ms": 156.84,
+            "p90_ms": 176.356,
+            "min_ms": 136.742,
+            "max_ms": 224.674,
+            "process_peak_rss_kib": 43736,
+            "process_cpu_seconds": 5.0375309999999995
+          }
+        ],
+        "candidate": [
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 84.227,
+            "median_ms": 94.165,
+            "p90_ms": 109.136,
+            "min_ms": 85.664,
+            "max_ms": 118.3,
+            "process_peak_rss_kib": 43952,
+            "process_cpu_seconds": 3.6670429999999996
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 95.54,
+            "median_ms": 113.737,
+            "p90_ms": 139.018,
+            "min_ms": 84.849,
+            "max_ms": 153.65,
+            "process_peak_rss_kib": 44148,
+            "process_cpu_seconds": 4.0446740000000005
+          },
+          {
+            "files": 1226,
+            "bytes": 92788801,
+            "available_cpus": 4,
+            "reps": 12,
+            "first_ms": 83.041,
+            "median_ms": 120.729,
+            "p90_ms": 171.137,
+            "min_ms": 81.389,
+            "max_ms": 176.818,
+            "process_peak_rss_kib": 44232,
+            "process_cpu_seconds": 4.250081
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 83.275,
+          "median_ms": 117.582,
+          "p90_ms": 142.994,
+          "process_peak_rss_kib": 43916,
+          "process_cpu_seconds": 4.133229999999999
+        },
+        "candidate": {
+          "first_ms": 84.227,
+          "median_ms": 113.737,
+          "p90_ms": 139.018,
+          "process_peak_rss_kib": 44148,
+          "process_cpu_seconds": 4.0446740000000005
+        }
+      },
+      "warm_median_reduction_percent": 3.2700583422632707,
+      "candidate_faster_pairs": 2
+    },
+    {
+      "workload": "tiny",
+      "affinity": [
+        0
+      ],
+      "pairs": 5,
+      "samples": {
+        "baseline": [
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 101.453,
+            "median_ms": 103.464,
+            "p90_ms": 126.838,
+            "min_ms": 87.443,
+            "max_ms": 226.32,
+            "process_peak_rss_kib": 25004,
+            "process_cpu_seconds": 2.2638619999999996
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 104.307,
+            "median_ms": 105.482,
+            "p90_ms": 119.174,
+            "min_ms": 89.874,
+            "max_ms": 122.542,
+            "process_peak_rss_kib": 23904,
+            "process_cpu_seconds": 2.1382440000000003
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 141.04,
+            "median_ms": 106.138,
+            "p90_ms": 118.727,
+            "min_ms": 85.036,
+            "max_ms": 165.307,
+            "process_peak_rss_kib": 23904,
+            "process_cpu_seconds": 2.338432
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 101.871,
+            "median_ms": 103.981,
+            "p90_ms": 105.962,
+            "min_ms": 85.492,
+            "max_ms": 110.12,
+            "process_peak_rss_kib": 25128,
+            "process_cpu_seconds": 2.033638
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 103.724,
+            "median_ms": 103.644,
+            "p90_ms": 177.81,
+            "min_ms": 91.694,
+            "max_ms": 223.124,
+            "process_peak_rss_kib": 24984,
+            "process_cpu_seconds": 2.563217
+          }
+        ],
+        "candidate": [
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 92.276,
+            "median_ms": 98.39,
+            "p90_ms": 166.726,
+            "min_ms": 88.169,
+            "max_ms": 168.696,
+            "process_peak_rss_kib": 24228,
+            "process_cpu_seconds": 2.1580310000000003
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 92.983,
+            "median_ms": 101.928,
+            "p90_ms": 122.978,
+            "min_ms": 78.925,
+            "max_ms": 138.61,
+            "process_peak_rss_kib": 25296,
+            "process_cpu_seconds": 2.141863
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 182.746,
+            "median_ms": 113.067,
+            "p90_ms": 203.931,
+            "min_ms": 98.327,
+            "max_ms": 219.115,
+            "process_peak_rss_kib": 24936,
+            "process_cpu_seconds": 2.487877
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 117.419,
+            "median_ms": 97.972,
+            "p90_ms": 129.709,
+            "min_ms": 84.0,
+            "max_ms": 186.789,
+            "process_peak_rss_kib": 25388,
+            "process_cpu_seconds": 2.204935
+          },
+          {
+            "files": 3204,
+            "bytes": 930973,
+            "available_cpus": 1,
+            "reps": 12,
+            "first_ms": 101.496,
+            "median_ms": 94.814,
+            "p90_ms": 128.535,
+            "min_ms": 82.342,
+            "max_ms": 141.084,
+            "process_peak_rss_kib": 24232,
+            "process_cpu_seconds": 2.059777
+          }
+        ]
+      },
+      "medians": {
+        "baseline": {
+          "first_ms": 103.724,
+          "median_ms": 103.981,
+          "p90_ms": 119.174,
+          "process_peak_rss_kib": 24984,
+          "process_cpu_seconds": 2.2638619999999996
+        },
+        "candidate": {
+          "first_ms": 101.496,
+          "median_ms": 98.39,
+          "p90_ms": 129.709,
+          "process_peak_rss_kib": 24936,
+          "process_cpu_seconds": 2.1580310000000003
+        }
+      },
+      "warm_median_reduction_percent": 5.376943864744516,
+      "candidate_faster_pairs": 4
+    }
+  ]
+}
