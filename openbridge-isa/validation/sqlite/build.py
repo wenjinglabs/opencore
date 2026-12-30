@@ -24,7 +24,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--with-floating-point", action="store_true",
-                        help="build exploratory FP-enabled guests separately in build/sqlite-fp")
+                        help="build FP-enabled guests separately in build/sqlite-fp")
     args = parser.parse_args()
     zig = os.environ.get("ZIG", "zig")
     if subprocess.check_output([zig, "version"], text=True).strip() != "0.14.1":

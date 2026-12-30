@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Integer operations and selected XMM moves and bitwise operations for
+//! Integer operations and selected SSE2 operations for
 //! the Linux x86-64 runner. Decoded operands retain guest register numbers
 //! and displacements, never pointers into a memory mapping.
 use super::{Cpu, Memory};
@@ -152,7 +152,42 @@ enum VectorOp {
     StoreAligned,
     Shuffle(u8),
     EqualBytes,
+    UnpackLowDwords,
+    UnpackHighDoubles,
+    FpPacked(FpOp),
     Xor,
+    And,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum FpOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+}
+
+impl FpOp {
+    fn decode(code: u8) -> Option<Self> {
+        Some(match code {
+            0x58 => Self::Add,
+            0x5c => Self::Sub,
+            0x59 => Self::Mul,
+            0x5e => Self::Div,
+            _ => return None,
+        })
+    }
+
+    fn apply(self, a: f64, b: f64) -> f64 {
+        // Guest default nearest-even, exceptions masked. FP status flags
+        // and NaN payload propagation are not modeled.
+        match self {
+            Self::Add => a + b,
+            Self::Sub => a - b,
+            Self::Mul => a * b,
+            Self::Div => a / b,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -181,6 +216,7 @@ enum Op {
     ThreadLoad(u8, i32),
     BitTest(u8, Arg, Source),
     BitSetReg(u8, u8, u8),
+    BitResetRegImm(u8, u8, u8),
     Tzcnt(u8, u8, Arg),
     BitScan {
         size: u8,
@@ -189,7 +225,14 @@ enum Op {
         reverse: bool,
     },
     Xmm(VectorOp, u8, Arg),
-    ByteMask(u8, u8),    // PMOVMSKB r32, xmm
+    ByteMask(u8, u8), // PMOVMSKB r32, xmm
+    Movsd(u8, Arg, bool),
+    MovLowPacked(u8, Address, bool),
+    XmmGpr(u8, u8, Arg, bool),
+    FpScalar(FpOp, u8, Arg),
+    FpCompare(u8, Arg),
+    IntToDouble(u8, u8, Arg),
+    DoubleToInt(u8, u8, Arg),
     Movq(u8, Arg, bool), // XMM low qword load or store
     CmpXchg(u8, Address, u8),
     Xchg(u8, Address, u8, bool), // XCHG or XADD
@@ -368,6 +411,38 @@ impl Decoder<'_> {
                 _ => None,
             };
         }
+        if code == 0xf2 {
+            // Mandatory SSE2 scalar-double prefix, not REPNE string ops.
+            code = self.byte()?;
+            if (0x40..=0x4f).contains(&code) {
+                self.rex = code;
+                code = self.byte()?;
+            }
+            if code != 0x0f {
+                return None;
+            }
+            let sub = self.byte()?;
+            return match sub {
+                0x10 | 0x11 => {
+                    let (r, rm) = self.modrm(8)?;
+                    Some(Movsd(r, rm, sub == 0x11))
+                }
+                0x2a | 0x2c => {
+                    let (r, rm) = self.modrm(8)?;
+                    let size = if self.rex & 8 != 0 { 8 } else { 4 };
+                    Some(if sub == 0x2a {
+                        IntToDouble(size, r, rm)
+                    } else {
+                        DoubleToInt(size, r, rm)
+                    })
+                }
+                _ => {
+                    let op = FpOp::decode(sub)?;
+                    let (r, rm) = self.modrm(8)?;
+                    Some(FpScalar(op, r, rm))
+                }
+            };
+        }
         let repeat = code == 0xf3;
         if repeat {
             code = self.byte()?;
@@ -431,17 +506,41 @@ impl Decoder<'_> {
             0x0f => match self.byte()? {
                 0x05 if !word => Syscall,
                 c @ 0xc8..=0xcf if wide >= 4 => Bswap(wide, (c & 7) | ((self.rex & 1) << 3)),
-                c @ (0x10 | 0x11 | 0x28 | 0x29 | 0x57 | 0x6f | 0x7f | 0xef) => {
+                c @ (0x10 | 0x11 | 0x28 | 0x29 | 0x54 | 0x57 | 0x6f | 0x7f | 0xef) => {
                     let kind = match c {
                         0x10 => VectorOp::Load,
                         0x11 => VectorOp::Store,
                         0x28 => VectorOp::LoadAligned,
                         0x29 => VectorOp::StoreAligned,
+                        0x54 => VectorOp::And,
                         0x57 => VectorOp::Xor,
                         0x6f if word => VectorOp::LoadAligned,
                         0x7f if word => VectorOp::StoreAligned,
                         0xef if word => VectorOp::Xor,
                         _ => return None,
+                    };
+                    let (r, rm) = self.modrm(8)?;
+                    Xmm(kind, r, rm)
+                }
+                c @ (0x12 | 0x13) => {
+                    let (r, Arg::Mem(m)) = self.modrm(8)? else {
+                        return None;
+                    };
+                    MovLowPacked(r, m, c == 0x13)
+                }
+                0x2e | 0x2f if word => {
+                    let (dst, src) = self.modrm(8)?;
+                    FpCompare(dst, src)
+                }
+                c @ (0x6e | 0x7e) if word => {
+                    let (r, rm) = self.modrm(8)?;
+                    XmmGpr(if self.rex & 8 != 0 { 8 } else { 4 }, r, rm, c == 0x7e)
+                }
+                c @ (0x62 | 0x15 | 0x58 | 0x5c | 0x59 | 0x5e) if word => {
+                    let kind = match c {
+                        0x62 => VectorOp::UnpackLowDwords,
+                        0x15 => VectorOp::UnpackHighDoubles,
+                        _ => VectorOp::FpPacked(FpOp::decode(c)?),
                     };
                     let (r, rm) = self.modrm(8)?;
                     Xmm(kind, r, rm)
@@ -504,10 +603,17 @@ impl Decoder<'_> {
                 }
                 0xba => {
                     let (group, dst) = self.modrm(wide)?;
-                    if group & 7 != 4 {
-                        return None;
+                    let bit = self.byte()?;
+                    match group & 7 {
+                        4 => BitTest(wide, dst, Source::Imm(bit as i32)),
+                        6 => {
+                            let Arg::Reg(r) = dst else {
+                                return None;
+                            };
+                            BitResetRegImm(wide, r, bit)
+                        }
+                        _ => return None,
                     }
-                    BitTest(wide, dst, Source::Imm(self.byte()? as i32))
                 }
                 0xaf => {
                     let (dst, src) = self.modrm(wide)?;
@@ -736,6 +842,19 @@ fn condition(cc: u8, flags: u64) -> bool {
         less || (cc >= 14 && flags & ZF != 0)
     };
     yes ^ (cc & 1 != 0)
+}
+
+fn xmm_low_double(src: Arg, cpu: &Cpu, mem: &Memory) -> Result<f64, String> {
+    Ok(f64::from_bits(match src {
+        Arg::Reg(i) => cpu.vectors[usize::from(i)] as u64,
+        Arg::Mem(a) => mem.load(a.resolve(cpu), 8)?,
+        _ => unreachable!(),
+    }))
+}
+
+fn xmm_write_double(cpu: &mut Cpu, reg: u8, value: f64) {
+    let slot = &mut cpu.vectors[usize::from(reg)];
+    *slot = (*slot & !u128::from(u64::MAX)) | u128::from(value.to_bits());
 }
 
 fn push(cpu: &mut Cpu, mem: &mut Memory, value: u64) -> Result<(), String> {
@@ -1042,6 +1161,12 @@ impl Inst {
                 cpu.flags =
                     (cpu.flags & !(CF | ZF)) | u64::from(value == 0) | (u64::from(n == 0) * ZF);
             }
+            BitResetRegImm(size, dst, bit) => {
+                let old = cpu.regs[dst as usize];
+                let shift = u64::from(bit) & (u64::from(size) * 8 - 1);
+                cpu.flags = (cpu.flags & !CF) | ((old >> shift) & CF);
+                write_reg(cpu, dst, size, old & !(1 << shift));
+            }
             BitSetReg(size, dst, bit) => {
                 let old = cpu.regs[dst as usize];
                 let shift = cpu.regs[bit as usize] & (u64::from(size) * 8 - 1);
@@ -1054,6 +1179,74 @@ impl Inst {
             }
             ThreadLoad(dst, disp) => {
                 cpu.regs[dst as usize] = mem.load(cpu.tp.wrapping_add_signed(disp as i64), 8)?;
+            }
+            XmmGpr(size, r, rm, store) => {
+                let r = usize::from(r);
+                if store {
+                    rm.write(cpu, mem, size, cpu.vectors[r] as u64)?;
+                } else {
+                    cpu.vectors[r] = u128::from(rm.read(cpu, mem, size)?);
+                }
+            }
+            FpScalar(op, r, rm) => {
+                let lhs = f64::from_bits(cpu.vectors[usize::from(r)] as u64);
+                let rhs = xmm_low_double(rm, cpu, mem)?;
+                xmm_write_double(cpu, r, op.apply(lhs, rhs));
+            }
+            FpCompare(r, rm) => {
+                let lhs = f64::from_bits(cpu.vectors[usize::from(r)] as u64);
+                let rhs = xmm_low_double(rm, cpu, mem)?;
+                let flags = match lhs.partial_cmp(&rhs) {
+                    Some(std::cmp::Ordering::Less) => CF,
+                    Some(std::cmp::Ordering::Equal) => ZF,
+                    Some(std::cmp::Ordering::Greater) => 0,
+                    None => CF | PF | ZF,
+                };
+                cpu.flags = (cpu.flags & !STATUS) | flags;
+            }
+            IntToDouble(size, r, rm) => {
+                let input = signed(rm.read(cpu, mem, size)?, size);
+                xmm_write_double(cpu, r, input as f64);
+            }
+            DoubleToInt(size, r, rm) => {
+                let input = xmm_low_double(rm, cpu, mem)?.trunc();
+                let limit = 1u64 << (u32::from(size) * 8 - 1);
+                // Masked invalid conversion returns the integer indefinite.
+                let result = if input >= -(limit as f64) && input < limit as f64 {
+                    input as i64 as u64
+                } else {
+                    limit
+                };
+                write_reg(cpu, r, size, result);
+            }
+            MovLowPacked(r, addr, store) => {
+                let r = usize::from(r);
+                let addr = addr.resolve(cpu);
+                if store {
+                    mem.store(addr, 8, cpu.vectors[r] as u64)?;
+                } else {
+                    let low = mem.load(addr, 8)?;
+                    cpu.vectors[r] = (cpu.vectors[r] & !u128::from(u64::MAX)) | u128::from(low);
+                }
+            }
+            Movsd(r, rm, store) => {
+                let r = usize::from(r);
+                let low = cpu.vectors[r] as u64;
+                match (store, rm) {
+                    (true, Arg::Reg(i)) => {
+                        let dst = &mut cpu.vectors[usize::from(i)];
+                        *dst = (*dst & !u128::from(u64::MAX)) | u128::from(low);
+                    }
+                    (true, Arg::Mem(a)) => mem.store(a.resolve(cpu), 8, low)?,
+                    (false, Arg::Reg(i)) => {
+                        let src = cpu.vectors[usize::from(i)] as u64;
+                        cpu.vectors[r] = (cpu.vectors[r] & !u128::from(u64::MAX)) | u128::from(src);
+                    }
+                    (false, Arg::Mem(a)) => {
+                        cpu.vectors[r] = u128::from(mem.load(a.resolve(cpu), 8)?);
+                    }
+                    _ => unreachable!(),
+                }
             }
             Movq(r, rm, store) => {
                 // Register operands name XMM registers on both sides. The
@@ -1110,6 +1303,23 @@ impl Inst {
                 };
                 cpu.vectors[r] = match kind {
                     VectorOp::Xor => old ^ src,
+                    VectorOp::And => old & src,
+                    VectorOp::UnpackLowDwords => {
+                        let mask = u128::from(u32::MAX);
+                        (old & mask)
+                            | ((src & mask) << 32)
+                            | (((old >> 32) & mask) << 64)
+                            | (((src >> 32) & mask) << 96)
+                    }
+                    VectorOp::UnpackHighDoubles => (old >> 64) | (src & (!0u128 << 64)),
+                    VectorOp::FpPacked(op) => {
+                        let low = op.apply(f64::from_bits(old as u64), f64::from_bits(src as u64));
+                        let high = op.apply(
+                            f64::from_bits((old >> 64) as u64),
+                            f64::from_bits((src >> 64) as u64),
+                        );
+                        u128::from(low.to_bits()) | (u128::from(high.to_bits()) << 64)
+                    }
                     VectorOp::EqualBytes => {
                         let a = old.to_le_bytes();
                         let b = src.to_le_bytes();
@@ -1273,6 +1483,64 @@ mod tests {
         cpu.regs[1] = 0;
         step(&mut cpu, &mut mem, rep);
         assert_eq!(cpu.pc, 3);
+    }
+
+    #[test]
+    fn scalar_double_moves_arithmetic_and_memory_bounds() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::for_test(0x1000, 9);
+        let high = u128::MAX << 64;
+        let two = u128::from(2.0f64.to_bits());
+        let one = u128::from(1.0f64.to_bits());
+        cpu.regs[0] = 0x1001;
+        mem.store(0x1001, 8, two as u64).unwrap();
+        cpu.vectors[0] = high | one;
+        step(&mut cpu, &mut mem, &[0xf2, 0x0f, 0x10, 0x00]); // movsd xmm0,[rax]
+        assert_eq!(cpu.vectors[0], two);
+        cpu.vectors[1] = high | one;
+        step(&mut cpu, &mut mem, &[0xf2, 0x0f, 0x10, 0xc8]); // movsd xmm1,xmm0
+        assert_eq!(cpu.vectors[1], high | two);
+        step(&mut cpu, &mut mem, &[0xf2, 0x0f, 0x58, 0x08]); // addsd xmm1,[rax]
+        assert_eq!(cpu.vectors[1], high | u128::from(4.0f64.to_bits()));
+        step(&mut cpu, &mut mem, &[0x0f, 0x13, 0x08]); // movlps [rax],xmm1
+        assert_eq!(mem.load(0x1001, 8).unwrap(), 4.0f64.to_bits());
+        let old = cpu.vectors[1];
+        cpu.regs[0] = 0x1002;
+        let (inst, _) = decode(0, &[0xf2, 0x0f, 0x10, 0x08]).unwrap();
+        assert!(inst.execute(&mut cpu, &mut mem).is_err());
+        assert_eq!(cpu.vectors[1], old);
+        let (inst, _) = decode(0, &[0xf2, 0x0f, 0x11, 0x08]).unwrap();
+        assert!(inst.execute(&mut cpu, &mut mem).is_err());
+        assert_eq!(mem.load(0x1001, 8).unwrap(), 4.0f64.to_bits());
+    }
+
+    #[test]
+    fn scalar_compare_and_conversion_at_integer_limits() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::default();
+        for (input, result) in [
+            (f64::NAN, 1 << 63),
+            (f64::INFINITY, 1 << 63),
+            (2f64.powi(63), 1 << 63),
+            (-2f64.powi(63), 1 << 63),
+            (-1.75, u64::MAX),
+        ] {
+            cpu.vectors[1] = u128::from(input.to_bits());
+            step(&mut cpu, &mut mem, &[0xf2, 0x48, 0x0f, 0x2c, 0xc1]); // cvttsd2si rax,xmm1
+            assert_eq!(cpu.regs[0], result);
+        }
+        cpu.regs[0] = u64::MAX;
+        cpu.vectors[1] = u128::from(2f64.powi(31).to_bits());
+        step(&mut cpu, &mut mem, &[0xf2, 0x0f, 0x2c, 0xc1]); // cvttsd2si eax,xmm1
+        assert_eq!(cpu.regs[0], 1 << 31);
+        cpu.vectors[0] = u128::from(f64::NAN.to_bits());
+        cpu.flags = STATUS | (1 << 10);
+        step(&mut cpu, &mut mem, &[0x66, 0x0f, 0x2e, 0xc1]); // ucomisd xmm0,xmm1
+        assert_eq!(cpu.flags, CF | PF | ZF | (1 << 10));
+        cpu.vectors[0] = u128::from((-0.0f64).to_bits());
+        cpu.vectors[1] = 0;
+        step(&mut cpu, &mut mem, &[0x66, 0x0f, 0x2e, 0xc1]);
+        assert_eq!(cpu.flags, ZF | (1 << 10));
     }
 
     #[test]

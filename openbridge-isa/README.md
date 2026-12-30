@@ -2,7 +2,7 @@
 
 [English quick start](guests/README.md)
 
-独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行部分静态 Linux 命令行程序。当前已验证 [28 个 sbase 0.1 工具](#运行-sbase-工具)的代表性用例，包括正则过滤、文本替换和排序；另可用静态 ELF 运行 [SQLite 3.50.4 的纯整数内存数据库示例](#运行-sqlite-内存数据库)。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
+独立 CLI 的 `run` 命令可以在 x64 和 ARM64 主机上运行部分静态 Linux 命令行程序。当前已验证 [28 个 sbase 0.1 工具](#运行-sbase-工具)的代表性用例，包括正则过滤、文本替换和排序；另可用静态 ELF 运行 [SQLite 3.50.4 的内存数据库示例（含 REAL 运算）](#运行-sqlite-内存数据库)。默认从 ELF 入口开始按基本块解释执行。可选的 [JIT 和 AOT](#jit-和-aot) 会把符合条件的计数循环翻译为宿主机器码，其余代码仍由解释器执行。原有函数翻译接口独立提供标量叶函数和单层数组循环的跨架构转换。
 
 ## 运行第一个程序
 
@@ -66,7 +66,7 @@ python3 -B validation/run_sbase.py
 | 字节流与校验 | `cat`、`tee`、`strings`、`od`、`cksum` |
 | 参数和表达式 | `basename`、`dirname`、`echo`、`printf`、`expr`、`test`、`true`、`false` |
 
-`build/sbase` 为原版工具，`build/guests` 为独立编写的精简示例，即使同名，选项和性能也会有区别。[验证脚本](validation/run_sbase.py)覆盖特定参数和输入，包含 UTF-8、跨缓冲区、1500 行排序、正则匹配与无匹配退出码。建议用标准输入和 shell 重定向。尚未验证所有选项，`seq` 所需的浮点运算仍不支持。上游 `fold` 遇到制表符和窄行宽时可能反复输出，测试中对含制表符的文本采用了 12 列。只运行可信程序。
+`build/sbase` 为原版工具，`build/guests` 为独立编写的精简示例，即使同名，选项和性能也会有区别。[验证脚本](validation/run_sbase.py)覆盖特定参数和输入，包含 UTF-8、跨缓冲区、1500 行排序、正则匹配与无匹配退出码。建议用标准输入和 shell 重定向。尚未验证所有选项，`seq` 尚未验证。上游 `fold` 遇到制表符和窄行宽时可能反复输出，测试中对含制表符的文本采用了 12 列。只运行可信程序。
 
 ### 运行 SQLite 内存数据库
 
@@ -86,7 +86,23 @@ python3 -B validation/sqlite/run.py
 # Linux x86-64 或 AArch64 也可追加 --native，直接执行同架构 ELF 做对照
 ```
 
-[构建脚本](validation/sqlite/build.py)校验上游压缩包与 `sqlite3.c`，不改动上游源码。已验证的是**纯整数、单线程、仅内存**的引擎配置：关闭浮点和动态扩展（`SQLITE_OMIT_FLOATING_POINT`、`SQLITE_OMIT_LOAD_EXTENSION`），使用 `SQLITE_THREADSAFE=0`、`SQLITE_TEMP_STORE=3`。在 Linux x86-64 宿主上，用解释器、`--jit`、`--auto` 对两种客户架构逐一核对版本查询、事务提交与回滚、整数聚合及有符号除法、错误查询的输出与退出码（共 18 项，加 3 项宿主原生对照）。这些是功能测试，不代表 SQLite 的热点已获原生加速。未验证完整 `sqlite3` 交互式 CLI、磁盘持久化、并发或浮点 SQL；没有为测试增加宿主文件访问权限。
+[构建脚本](validation/sqlite/build.py)校验上游压缩包与 `sqlite3.c`，不改动上游源码。默认纯整数配置关闭浮点和动态扩展（`SQLITE_OMIT_FLOATING_POINT`、`SQLITE_OMIT_LOAD_EXTENSION`），使用 `SQLITE_THREADSAFE=0`、`SQLITE_TEMP_STORE=3`。现在也可以在保持单线程、内存临时存储及禁用动态扩展的前提下，构建开启浮点的原版引擎：
+
+```sh
+python3 -B validation/sqlite/build.py build/sqlite-amalgamation-3500400.zip --with-floating-point
+SQL='CREATE TABLE f(v REAL); INSERT INTO f VALUES(1.25),(2.5),(-0.75);
+SELECT count(*),sum(v),avg(v),min(v),max(v) FROM f;'
+for arch in aarch64 x86_64; do
+    build/cargo/release/openbridge-isa run "build/sqlite-fp/${arch}-query" "$SQL"
+done
+# 两个 ELF 均输出 3|3.0|1.0|-0.75|2.5
+python3 -B validation/sqlite/run.py --with-floating-point
+# Linux x86-64 或 AArch64 也可追加 --native
+```
+
+在 Linux x86-64 宿主上，用解释器、`--jit`、`--auto` 对两种客户架构逐一核对输出和退出码。纯整数配置保留 18 项检查和 3 项宿主原生对照；浮点配置通过 42 项检查及 7 项宿主原生对照，覆盖原整数查询、事务提交与回滚、REAL 字面量和聚合、排序、乘除法、有符号整数转换、无穷大和 NULL 的 SQL 行为。新指令仍由解释器执行，未对浮点热点进行 JIT/AOT 翻译或性能验证。
+
+浮点子集以默认舍入（最近值、偶数优先）、异常屏蔽和正常非正规数行为为前提，支持 ARM64 部分 S/D 标量指令、x64 部分 SSE2 双精度及必要的 128 位向量操作。尚未建模 FPCR/FPSR、MXCSR 或浮点异常状态，不保证 NaN 载荷的位级传播，不支持完整 NEON、SSE、x87 或其他舍入模式。未验证完整 `sqlite3` 交互式 CLI、磁盘持久化、并发及任意 SQL；没有为测试增加宿主文件访问或网络权限。
 
 ### JIT 和 AOT
 
@@ -130,7 +146,7 @@ openbridge-isa run [--jit|--aot|--auto] [--stats] [--max-steps N] [--] FILE [ARG
 ```
 
 - `FILE` 后的参数原样传给程序。运行器在 16 字节对齐的栈上提供 `argc`、`argv`、空环境和最小辅助向量。最多 4096 个参数，包含程序路径。
-- 仅支持小端 ELF64、静态非 PIE 的 `ET_EXEC`。解释器实现部分整数、访存、分支、调用、返回和向量操作，包括 x64 的条件移动、字符串操作与部分 SSE 指令，以及 ARM64 的部分 NEON、符号扩展和单线程独占访存。x64 的 `REP MOVS/STOS` 按元素扣减指令预算。
+- 仅支持小端 ELF64、静态非 PIE 的 `ET_EXEC`。解释器实现部分整数、访存、分支、调用、返回和向量操作，包括 x64 的条件移动、字符串操作与部分 SSE2 指令，以及 ARM64 的部分标量浮点、NEON、符号扩展和单线程独占访存。x64 的 `REP MOVS/STOS` 按元素扣减指令预算。
 - [Linux 接口](src/runner/linux.rs)支持标准流的 `read`、`write`、`readv`、`writev` 和 `close`、进程退出、部分单线程运行库初始化。单次最多传输 64 KiB，向量数上限为 1024。标准流按管道处理。`brk` 保持固定，musl 可改用私有匿名 `mmap`。`mprotect` 和 `munmap` 仅支持单个匿名数据区域内的范围，不允许新增可执行映射。区域总数上限为 2048。
 - 运行库可使用客户线程指针，ELF 的 `PT_TLS` 段仍不支持。暂不支持动态链接、完整浮点和 SIMD、线程、直接打开文件、网络、图形界面、APK 和 Windows EXE。随系统安装的 GNU 工具通常无法直接运行。运行器不提供安全沙箱。
 - ELF 文件最多 16 MiB，最多 64 个程序头。映射总量上限 64 MiB，包含 1 MiB 栈。按段检查读写执行权限，拒绝可写可执行段和可执行栈。普通文件仅按需读取头表和可加载段，直接写入对应内存区域。管道等无法随机访问的输入仍使用有上限的缓冲区。每次运行使用独立的 256 槽基本块缓存，每槽按需存放最多 24 条已解码指令。

@@ -22,7 +22,21 @@ single-threaded static musl guests, with in-memory temp storage and loadable
 extensions disabled. Clang may warn about unused floating-point conversions
 in upstream code when using `SQLITE_OMIT_FLOATING_POINT`. This fixture tests
 integer SQL, not floating-point behavior. The optional `--with-floating-point`
-build goes in `build/sqlite-fp` and is exploratory, not a passing release gate.
+build leaves out `SQLITE_OMIT_FLOATING_POINT` and goes in `build/sqlite-fp`,
+so the original integer-only gate remains unchanged. To build and exercise the FP-enabled fixture:
+
+```sh
+python3 -B validation/sqlite/build.py build/sqlite.zip --with-floating-point
+python3 -B validation/sqlite/run.py --with-floating-point --native
+```
+
+This runs the same integer and error cases plus genuine REAL queries: arithmetic,
+SQL NULL on division by zero and NaN, signed-zero equality, saturating SQL
+integer casts, aggregation over stored negative and positive fractions,
+integer conversion, comparisons and ordering. Expected stdout,
+stderr and exit status are exact; the matching native ELF runs first when
+`--native` is supplied. The fixture uses the same single-threaded,
+in-memory restrictions; it is not a general floating-point conformance suite.
 
 The script checks stdout, stderr and exit status in interpreter, JIT and auto
 modes. It checks the version, a transaction and rollback (only 12 and 30

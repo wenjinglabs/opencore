@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! AArch64 integer and SIMD subset. Decode PC-relative addresses, register 31 and
+//! AArch64 integer, scalar FP and SIMD subset. Decode PC-relative addresses, register 31 and
 //! instruction-specific immediates once, before a block enters the cache.
 mod lift;
 
@@ -110,6 +110,37 @@ enum Op {
         lane: Operand,
         width: u8,
         full: bool,
+    },
+    FpMove,
+    FpImmediate(u8),
+    FpSign {
+        negate: bool,
+    },
+    FpMoveFromInt,
+    FpCompare {
+        rm: Option<Reg>,
+        cond: Condition,
+        fallback: u8,
+    },
+    FpSelect(Reg, Condition),
+    FpBinary {
+        rm: Reg,
+        kind: u8,
+    },
+    FpFused {
+        rm: Reg,
+        ra: Reg,
+        sub: bool,
+    },
+    FpToInt {
+        dst_bits: u32,
+        unsigned: bool,
+        vector: bool,
+    },
+    IntToFp {
+        src_bits: u32,
+        unsigned: bool,
+        vector: bool,
     },
     InsertDouble {
         src_shift: u8,
@@ -314,14 +345,118 @@ fn decode_word(pc: u64, w: u32) -> Option<Inst> {
             width: 64,
             full: bit(30),
         }
-    } else if w & 0xffff_fc00 == 0x9e67_0000 {
-        // FMOV Dd, Xn is a bitwise transfer.
-        rd = Reg(field(0, 5) as u8);
-        VectorFill {
-            lane: Operand::Reg(rn),
-            width: 64,
-            full: false,
+    } else if matches!(w & 0xffff_fc00, 0x9e66_0000 | 0x1e26_0000) {
+        // FMOV Xd, Dn or Wd, Sn.
+        rn = Reg(field(5, 5) as u8);
+        VectorLane {
+            shift: 0,
+            width: bits as u8,
         }
+    } else if matches!(w & 0xffff_fc00, 0x9e67_0000 | 0x1e27_0000) {
+        // FMOV Dd, Xn or Sd, Wn is a bitwise transfer.
+        rd = Reg(field(0, 5) as u8);
+        FpMoveFromInt
+    } else if w & 0xffa0_0000 == 0x1f00_0000 {
+        // FMADD / FMSUB: use a single rounding step.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        FpFused {
+            rm: Reg(field(16, 5) as u8),
+            ra: Reg(field(10, 5) as u8),
+            sub: bit(15),
+        }
+    } else if w & 0xffa0_fc17 == 0x1e20_2000 {
+        // FCMP register or #0.0; bit 3 selects zero and requires Rm=0.
+        if bit(3) && field(16, 5) != 0 {
+            return None;
+        }
+        bits = if bit(22) { 64 } else { 32 };
+        rn = Reg(field(5, 5) as u8);
+        FpCompare {
+            rm: (!bit(3)).then_some(Reg(field(16, 5) as u8)),
+            cond: Condition::ALWAYS,
+            fallback: 0,
+        }
+    } else if w & 0xffa0_0c10 == 0x1e20_0400 {
+        // FCCMP: if condition is false, use the provided NZCV bits.
+        bits = if bit(22) { 64 } else { 32 };
+        rn = Reg(field(5, 5) as u8);
+        FpCompare {
+            rm: Some(Reg(field(16, 5) as u8)),
+            cond,
+            fallback: field(0, 4) as u8,
+        }
+    } else if w & 0xffa0_0c00 == 0x1e20_0c00 {
+        // FCSEL.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        FpSelect(Reg(field(16, 5) as u8), cond)
+    } else if w & 0xffa0_cc00 == 0x1e20_0800 {
+        // FMUL, FDIV, FADD, FSUB.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        FpBinary {
+            rm: Reg(field(16, 5) as u8),
+            kind: field(12, 2) as u8,
+        }
+    } else if matches!(w & 0xdfbf_fc00, 0x5ea1_b800 | 0x5e21_d800) {
+        // Scalar SIMD FCVTZ[SU] or [SU]CVTF, same-width S or D registers.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        if bit(23) {
+            FpToInt {
+                dst_bits: bits,
+                unsigned: bit(29),
+                vector: true,
+            }
+        } else {
+            IntToFp {
+                src_bits: bits,
+                unsigned: bit(29),
+                vector: true,
+            }
+        }
+    } else if w & 0x7fbe_fc00 == 0x1e38_0000 {
+        // FCVTZS / FCVTZU (toward zero).
+        let dst_bits = bits;
+        bits = if bit(22) { 64 } else { 32 };
+        rn = Reg(field(5, 5) as u8);
+        FpToInt {
+            dst_bits,
+            unsigned: bit(16),
+            vector: false,
+        }
+    } else if w & 0x7fbe_fc00 == 0x1e22_0000 {
+        // SCVTF / UCVTF (integer, not fixed-point).
+        let src_bits = bits;
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        IntToFp {
+            src_bits,
+            unsigned: bit(16),
+            vector: false,
+        }
+    } else if w & 0xffa0_1fe0 == 0x1e20_1000 {
+        // FMOV floating-point immediate.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        FpImmediate(field(13, 8) as u8)
+    } else if matches!(w & 0xffbf_fc00, 0x1e20_c000 | 0x1e21_4000) {
+        // FABS / FNEG: modify the sign bit only.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        FpSign { negate: bit(16) }
+    } else if w & 0xffbf_fc00 == 0x1e20_4000 {
+        // FMOV Sd, Sn / Dd, Dn copies bits and clears high lanes.
+        bits = if bit(22) { 64 } else { 32 };
+        rd = Reg(field(0, 5) as u8);
+        rn = Reg(field(5, 5) as u8);
+        FpMove
     } else if w & 0xffef_bc00 == 0x6e08_0400 {
         // INS Vd.D[i], Vn.D[j]
         rd = Reg(field(0, 5) as u8);
@@ -743,6 +878,151 @@ impl Inst {
                 };
                 let value = lane.read(cpu, 64) & mask;
                 cpu.vectors[usize::from(rd.0)] = (all / u128::from(mask)) * u128::from(value);
+                return Ok(false);
+            }
+            Op::FpSelect(rm, cond) => {
+                let r = if cond.matches(cpu.flags) { rn } else { rm };
+                cpu.vectors[usize::from(rd.0)] =
+                    cpu.vectors[usize::from(r.0)] & u128::from(mask(bits));
+                return Ok(false);
+            }
+            Op::FpCompare { rm, cond, fallback } => {
+                if !cond.matches(cpu.flags) {
+                    cpu.flags = u64::from(fallback);
+                    return Ok(false);
+                }
+                let lhs = cpu.vectors[usize::from(rn.0)] as u64;
+                let rhs = rm.map_or(0, |r| cpu.vectors[usize::from(r.0)] as u64);
+                let order = if bits == 32 {
+                    f32::from_bits(lhs as u32).partial_cmp(&f32::from_bits(rhs as u32))
+                } else {
+                    f64::from_bits(lhs).partial_cmp(&f64::from_bits(rhs))
+                };
+                cpu.flags = match order {
+                    Some(std::cmp::Ordering::Less) => 0b1000,
+                    Some(std::cmp::Ordering::Equal) => 0b0110,
+                    Some(std::cmp::Ordering::Greater) => 0b0010,
+                    None => 0b0011,
+                };
+                return Ok(false);
+            }
+            Op::FpFused { rm, ra, sub } => {
+                let a = cpu.vectors[usize::from(rn.0)] as u64;
+                let b = cpu.vectors[usize::from(rm.0)] as u64;
+                let c = cpu.vectors[usize::from(ra.0)] as u64;
+                let value = if bits == 32 {
+                    let a = f32::from_bits(a as u32);
+                    let b = f32::from_bits(b as u32);
+                    let c = f32::from_bits(c as u32);
+                    u64::from((if sub { -a } else { a }).mul_add(b, c).to_bits())
+                } else {
+                    let a = f64::from_bits(a);
+                    let b = f64::from_bits(b);
+                    let c = f64::from_bits(c);
+                    (if sub { -a } else { a }).mul_add(b, c).to_bits()
+                };
+                cpu.vectors[usize::from(rd.0)] = u128::from(value);
+                return Ok(false);
+            }
+            Op::FpBinary { rm, kind } => {
+                let lhs = cpu.vectors[usize::from(rn.0)] as u64;
+                let rhs = cpu.vectors[usize::from(rm.0)] as u64;
+                macro_rules! arithmetic {
+                    ($a:expr, $b:expr) => {{
+                        let (a, b) = ($a, $b);
+                        match kind {
+                            0 => a * b,
+                            1 => a / b,
+                            2 => a + b,
+                            _ => a - b,
+                        }
+                        .to_bits()
+                    }};
+                }
+                let value = if bits == 32 {
+                    u64::from(arithmetic!(
+                        f32::from_bits(lhs as u32),
+                        f32::from_bits(rhs as u32)
+                    ))
+                } else {
+                    arithmetic!(f64::from_bits(lhs), f64::from_bits(rhs))
+                };
+                cpu.vectors[usize::from(rd.0)] = u128::from(value);
+                return Ok(false);
+            }
+            Op::FpToInt {
+                dst_bits,
+                unsigned,
+                vector,
+            } => {
+                let src = cpu.vectors[usize::from(rn.0)] as u64;
+                let input = if bits == 32 {
+                    f64::from(f32::from_bits(src as u32))
+                } else {
+                    f64::from_bits(src)
+                };
+                // Rust float-to-integer casts saturate, with NaN -> zero,
+                // matching ARM's masked invalid result for FCVTZ[SU].
+                let value = match (dst_bits, unsigned) {
+                    (32, true) => u64::from(input as u32),
+                    (32, false) => u64::from((input as i32) as u32),
+                    (64, true) => input as u64,
+                    _ => input as i64 as u64,
+                };
+                if vector {
+                    cpu.vectors[usize::from(rd.0)] = u128::from(value);
+                } else {
+                    rd.put(cpu, value);
+                }
+                return Ok(false);
+            }
+            Op::IntToFp {
+                src_bits,
+                unsigned,
+                vector,
+            } => {
+                let input = (if vector {
+                    cpu.vectors[usize::from(rn.0)] as u64
+                } else {
+                    rn.get(cpu)
+                }) & mask(src_bits);
+                // Convert directly to target precision to avoid double rounding.
+                let value = match (bits, unsigned) {
+                    (32, true) => u64::from((input as f32).to_bits()),
+                    (32, false) => u64::from(((signed(input, src_bits) as i64) as f32).to_bits()),
+                    (64, true) => (input as f64).to_bits(),
+                    _ => ((signed(input, src_bits) as i64) as f64).to_bits(),
+                };
+                cpu.vectors[usize::from(rd.0)] = u128::from(value);
+                return Ok(false);
+            }
+            Op::FpMoveFromInt => {
+                cpu.vectors[usize::from(rd.0)] = u128::from(rn.get(cpu) & mask(bits));
+                return Ok(false);
+            }
+            Op::FpImmediate(imm) => {
+                let exponent_bits = if bits == 32 { 8 } else { 11 };
+                let fraction_bits = bits - exponent_bits - 1;
+                let b = u64::from((imm >> 6) & 1);
+                let exp = ((b ^ 1) << (exponent_bits - 1))
+                    | ((mask(exponent_bits - 3) * b) << 2)
+                    | u64::from((imm >> 4) & 3);
+                let value = (u64::from(imm >> 7) << (bits - 1))
+                    | (exp << fraction_bits)
+                    | (u64::from(imm & 15) << (fraction_bits - 4));
+                cpu.vectors[usize::from(rd.0)] = u128::from(value);
+                return Ok(false);
+            }
+            Op::FpSign { negate } => {
+                let value = cpu.vectors[usize::from(rn.0)] as u64 & mask(bits);
+                let sign = 1 << (bits - 1);
+                cpu.vectors[usize::from(rd.0)] =
+                    u128::from(if negate { value ^ sign } else { value & !sign });
+                return Ok(false);
+            }
+            Op::FpMove => {
+                cpu.vectors[usize::from(rd.0)] =
+                    cpu.vectors[usize::from(rn.0)] & u128::from(mask(bits));
                 return Ok(false);
             }
             Op::InsertDouble {
@@ -1221,6 +1501,73 @@ mod tests {
         }
         cpu.regs[8] += 1;
         assert!(step(&mut cpu, &mut mem, LOAD).is_err());
+    }
+
+    #[test]
+    fn fp_moves_immediate_and_conditional_flags() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::default();
+        cpu.regs[31] = 0x4321;
+        cpu.regs[1] = u64::MAX;
+        cpu.vectors[31] = u128::MAX;
+        step(&mut cpu, &mut mem, 0x1e27_003f).unwrap(); // fmov s31,w1
+        assert_eq!(cpu.vectors[31], u128::from(u32::MAX));
+        step(&mut cpu, &mut mem, 0x9e67_03ff).unwrap(); // fmov d31,xzr
+        assert_eq!(cpu.vectors[31], 0);
+        cpu.vectors[31] = u128::MAX;
+        step(&mut cpu, &mut mem, 0x1e26_03ff).unwrap(); // fmov wzr,s31
+        assert_eq!(cpu.regs[31], 0x4321);
+        step(&mut cpu, &mut mem, 0x1e64_9000).unwrap(); // fmov d0,#10.0
+        assert_eq!(cpu.vectors[0], u128::from(10.0f64.to_bits()));
+        step(&mut cpu, &mut mem, 0x1e61_4000).unwrap(); // fneg d0,d0
+        assert_eq!(cpu.vectors[0], u128::from((-10.0f64).to_bits()));
+        step(&mut cpu, &mut mem, 0x1e60_c000).unwrap(); // fabs d0,d0
+        assert_eq!(cpu.vectors[0], u128::from(10.0f64.to_bits()));
+        cpu.vectors[1] = u128::from(f64::NAN.to_bits());
+        step(&mut cpu, &mut mem, 0x1e61_2000).unwrap(); // fcmp d0,d1
+        assert_eq!(cpu.flags, 0b0011);
+        step(&mut cpu, &mut mem, 0x1e61_0405).unwrap(); // fccmp d0,d1,#5,eq
+        assert_eq!(cpu.flags, 5);
+        step(&mut cpu, &mut mem, 0x1e61_1c00).unwrap(); // fcsel d0,d0,d1,ne
+        assert_eq!(cpu.vectors[0], cpu.vectors[1]);
+        cpu.flags = 0;
+        cpu.vectors[0] = u128::from(10.0f64.to_bits());
+        step(&mut cpu, &mut mem, 0x1e61_1c00).unwrap();
+        assert_eq!(cpu.vectors[0], u128::from(10.0f64.to_bits()));
+    }
+
+    #[test]
+    fn fp_fused_and_saturating_conversions() {
+        let mut cpu = Cpu::default();
+        let mut mem = Memory::default();
+        // Separately rounded multiplication would produce 1.0.
+        let eps = 2f64.powi(-27);
+        cpu.vectors[1] = u128::from((1.0 + eps).to_bits());
+        cpu.vectors[2] = u128::from((1.0 - eps).to_bits());
+        cpu.vectors[3] = u128::from((-1.0f64).to_bits());
+        cpu.flags = 0b1010;
+        step(&mut cpu, &mut mem, 0x1f42_0c20).unwrap(); // fmadd d0,d1,d2,d3
+        assert_eq!(cpu.vectors[0], u128::from((-2f64.powi(-54)).to_bits()));
+        cpu.vectors[3] = u128::from(1.0f64.to_bits());
+        step(&mut cpu, &mut mem, 0x1f42_8c20).unwrap(); // fmsub d0,d1,d2,d3
+        assert_eq!(cpu.vectors[0], u128::from(2f64.powi(-54).to_bits()));
+        for (input, expected) in [
+            (f64::INFINITY, i64::MAX as u64),
+            (f64::NEG_INFINITY, i64::MIN as u64),
+            (f64::NAN, 0),
+            (-1.75, -1i64 as u64),
+        ] {
+            cpu.vectors[31] = u128::from(input.to_bits());
+            step(&mut cpu, &mut mem, 0x9e78_03e0).unwrap(); // fcvtzs x0,d31
+            assert_eq!(cpu.regs[0], expected);
+            cpu.vectors[0] = u128::from(input.to_bits());
+            step(&mut cpu, &mut mem, 0x5ee1_b801).unwrap(); // fcvtzs d1,d0
+            assert_eq!(cpu.vectors[1], u128::from(expected));
+        }
+        cpu.regs[1] = u64::MAX;
+        step(&mut cpu, &mut mem, 0x9e63_0020).unwrap(); // ucvtf d0,x1
+        assert_eq!(cpu.vectors[0], u128::from((u64::MAX as f64).to_bits()));
+        assert_eq!(cpu.flags, 0b1010);
     }
 
     #[test]
