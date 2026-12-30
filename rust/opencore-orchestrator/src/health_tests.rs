@@ -2,6 +2,9 @@ use super::*;
 use health::inspect;
 use serde_json::{json, Value};
 
+#[path = "receipt_tests.rs"]
+mod receipt_tests;
+
 const ID: &str = "1.20.1";
 const CLIENT: &str = ".minecraft/versions/1.20.1/1.20.1.jar";
 const ASM: &str = ".minecraft/libraries/org/ow2/asm/asm/9.3/asm-9.3.jar";

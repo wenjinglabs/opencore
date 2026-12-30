@@ -192,3 +192,7 @@ One launch per build, with the same save restored. The candidate reached local l
 ## Rust 宿主预热图 / Rust host-only warm mod graph
 
 [192 个合成模组的预热图测试、原始对照数据与复现方法 / Host test-profile warm graph benchmark](warm-mod-graph-host.md)
+
+## Rust 启动完整性校验 / Rust managed receipt preflight
+
+[1,226 个合成文件的有界并行校验对照、原始数据与复现方法 / Bounded parallel receipt verification host benchmark](receipt-preflight-host.md)

@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, AtomicUsize, Ordering};
 
 use opencore_download::{DownloadProgress, DownloadRequest, Downloader};
 use opencore_mojang::PlannedFile;
@@ -268,6 +268,106 @@ async fn restore(
     result
 }
 
+// Every Play request verifies the receipt, even when the mod graph and
+// runtime-pack caches are warm. Parallelize only this read-only stage. Keep
+// the work and stacks bounded; a small/one-CPU device stays on the serial path.
+const CHECK_BATCH: usize = 256;
+const MIN_PARALLEL_FILES: usize = 64;
+const MAX_CHECK_WORKERS: usize = 4;
+const CHECK_STACK_BYTES: usize = 512 * 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+enum FileCheck {
+    Valid = 0,
+    Corrupt = 1,
+    Missing = 2,
+    Unsafe = 3,
+}
+
+impl FileCheck {
+    fn code(self) -> Option<&'static str> {
+        match self {
+            Self::Valid => None,
+            Self::Corrupt => Some("FILE_CORRUPT"),
+            Self::Missing => Some("FILE_MISSING"),
+            Self::Unsafe => Some("UNSAFE_FILE"),
+        }
+    }
+
+    fn from_raw(value: u8) -> Self {
+        match value {
+            0 => Self::Valid,
+            1 => Self::Corrupt,
+            2 => Self::Missing,
+            _ => Self::Unsafe,
+        }
+    }
+}
+
+fn receipt_directory<'a>(dir: &'a Path, pool: Option<&'a Path>, path: &str) -> &'a Path {
+    if path.starts_with(".minecraft/assets/objects/") {
+        pool.unwrap_or(dir)
+    } else {
+        dir
+    }
+}
+
+fn check_file(dir: &Path, file: &PlannedFile) -> FileCheck {
+    match regular(dir, &file.path) {
+        Ok(m) if Some(m.len()) == file.size && matches(&dir.join(&file.path), file) => {
+            FileCheck::Valid
+        }
+        Ok(_) => FileCheck::Corrupt,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => FileCheck::Missing,
+        Err(_) => FileCheck::Unsafe,
+    }
+}
+
+// Returns checks indexed by receipt order. No worker repairs, downloads,
+// changes permissions, or mutates the receipt. A shared cursor balances
+// mixed small assets and large JARs without buffering any file contents.
+fn check_batch(
+    dir: &Path,
+    pool: Option<&Path>,
+    files: &[PlannedFile],
+    workers: usize,
+) -> Option<Vec<AtomicU8>> {
+    if workers <= 1 || files.len() < MIN_PARALLEL_FILES {
+        return None;
+    }
+    // Legacy receipts can contain duplicate outputs. Within a batch they
+    // must stay serial so a second check observes the first repair.
+    let mut paths = HashSet::with_capacity(files.len());
+    if !files.iter().all(|file| paths.insert(file.path.as_str())) {
+        return None;
+    }
+    let results: Vec<_> = (0..files.len())
+        .map(|_| AtomicU8::new(FileCheck::Unsafe as u8))
+        .collect();
+    let next = AtomicUsize::new(0);
+    let check = || loop {
+        let index = next.fetch_add(1, Ordering::Relaxed);
+        let Some(file) = files.get(index) else {
+            break;
+        };
+        let dir = receipt_directory(dir, pool, &file.path);
+        results[index].store(check_file(dir, file) as u8, Ordering::Relaxed);
+    };
+    std::thread::scope(|scope| {
+        // The caller also handles checks. If thread creation fails, the
+        // shared cursor is still drained without skipping or repeating work.
+        for _ in 1..workers {
+            let _ = std::thread::Builder::new()
+                .stack_size(CHECK_STACK_BYTES)
+                .spawn_scoped(scope, &check);
+        }
+        check();
+        // scope joins the other workers before the results are consumed.
+    });
+    Some(results)
+}
+
 pub(super) async fn verify(
     root: &Path,
     id: &str,
@@ -287,7 +387,7 @@ pub(super) async fn verify(
         }
         return checked;
     }
-    let Some(receipt) = read_json::<Receipt>(&root.join(key), 16 << 20)
+    let Some(mut receipt) = read_json::<Receipt>(&root.join(key), 16 << 20)
         .filter(|r| sha1_file_hex(&dir.join("launch-profile.json")).is_ok_and(|h| h == r.profile))
         .filter(|r| r.files.iter().all(managed))
     else {
@@ -299,50 +399,57 @@ pub(super) async fn verify(
     };
     let mut sources = None;
     let mut counts = [0; 3];
-    for file in receipt.files {
-        let path = &file.path;
-        let dir = if path.starts_with(".minecraft/assets/objects/") {
-            pool.unwrap_or(dir)
-        } else {
-            dir
-        };
-        let code = match regular(dir, path) {
-            Ok(m) if Some(m.len()) == file.size && matches(&dir.join(path), &file) => {
-                checked.insert(file.path);
+    let workers = if receipt.files.len() >= MIN_PARALLEL_FILES {
+        std::thread::available_parallelism().map_or(1, |n| n.get().min(MAX_CHECK_WORKERS))
+    } else {
+        1
+    };
+    for batch in receipt.files.chunks_mut(CHECK_BATCH) {
+        let mut checks = check_batch(dir, pool, batch, workers);
+        for (index, file) in batch.iter_mut().enumerate() {
+            let path = &file.path;
+            let dir = receipt_directory(dir, pool, path);
+            let check = checks.as_ref().map_or_else(
+                || check_file(dir, file),
+                |results| FileCheck::from_raw(results[index].load(Ordering::Relaxed)),
+            );
+            let Some(code) = check.code() else {
+                checked.insert(std::mem::take(&mut file.path));
                 continue;
+            };
+            let mut repaired = false;
+            if let Some(download) = client.filter(|_| code != "UNSAFE_FILE") {
+                let (copies, network) = sources.get_or_insert_with(|| {
+                    (
+                        crate::sibling_instances(root, id),
+                        download.for_resources().ok(),
+                    )
+                });
+                let source = trusted(&file.url).then_some(file.url.as_str());
+                repaired = restore(dir, file, copies, network, source).await.is_ok();
+                // On a damaged batch, resume serial checks after the first
+                // repair attempt. Distinct spellings can alias on a filesystem
+                // (e.g. casefold); later statuses must observe the repair.
+                checks = None;
             }
-            Ok(_) => "FILE_CORRUPT",
-            Err(e) if e.kind() == io::ErrorKind::NotFound => "FILE_MISSING",
-            Err(_) => "UNSAFE_FILE",
-        };
-        let mut repaired = false;
-        if let Some(download) = client.filter(|_| code != "UNSAFE_FILE") {
-            let (copies, network) = sources.get_or_insert_with(|| {
-                (
-                    crate::sibling_instances(root, id),
-                    download.for_resources().ok(),
-                )
-            });
-            let source = trusted(&file.url).then_some(file.url.as_str());
-            repaired = restore(dir, &file, copies, network, source).await.is_ok();
+            let issue = if repaired {
+                Issue::fixed("FILE_REPAIRED", path)
+            } else if path.starts_with(".minecraft/assets/objects/") {
+                Issue::warning(code, &format!("Restore optional asset {path}"))
+            } else {
+                Issue::error(code, &format!("Verify or reinstall {path}"))
+            };
+            let group = match issue.level {
+                "ERROR" => 0,
+                "WARNING" => 1,
+                _ => 2,
+            };
+            counts[group] += 1;
+            if counts[group] <= 16 {
+                issues.push(issue);
+            }
+            checked.insert(std::mem::take(&mut file.path));
         }
-        let issue = if repaired {
-            Issue::fixed("FILE_REPAIRED", path)
-        } else if path.starts_with(".minecraft/assets/objects/") {
-            Issue::warning(code, &format!("Restore optional asset {path}"))
-        } else {
-            Issue::error(code, &format!("Verify or reinstall {path}"))
-        };
-        let group = match issue.level {
-            "ERROR" => 0,
-            "WARNING" => 1,
-            _ => 2,
-        };
-        counts[group] += 1;
-        if counts[group] <= 16 {
-            issues.push(issue);
-        }
-        checked.insert(file.path);
     }
     for (level, count) in ["ERROR", "WARNING", "REPAIRED"].into_iter().zip(counts) {
         if count > 16 {
@@ -359,6 +466,67 @@ pub(super) async fn verify(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parallel_receipt_checks_match_serial_checks_in_order() {
+        let stage = Stage::new(&std::env::temp_dir()).unwrap();
+        let dir = stage.0.join("instance");
+        let pool = stage.0.join("pool");
+        fs::create_dir_all(&dir).unwrap();
+        fs::create_dir_all(&pool).unwrap();
+        let mut files = Vec::new();
+        for index in 0..MIN_PARALLEL_FILES {
+            let data = format!("file-{index:03}");
+            let reference = stage.0.join("reference");
+            fs::write(&reference, data.as_bytes()).unwrap();
+            let hash = sha1_file_hex(&reference).unwrap();
+            let path = if index % 2 == 0 {
+                format!(".minecraft/assets/objects/{}/{hash}", &hash[..2])
+            } else {
+                format!(".minecraft/libraries/fixture-{index}.jar")
+            };
+            let home = receipt_directory(&dir, Some(&pool), &path);
+            parent(home, &path, true).unwrap();
+            let target = home.join(&path);
+            match index {
+                1 => {}                                        // missing
+                2 => fs::write(&target, b"file-999").unwrap(), // same size, wrong SHA-1
+                3 => fs::create_dir(&target).unwrap(),         // unsafe destination
+                _ => fs::write(&target, data.as_bytes()).unwrap(),
+            }
+            files.push(PlannedFile {
+                path,
+                url: String::new(),
+                sha1: Some(hash),
+                size: Some(data.len() as u64),
+            });
+        }
+
+        let serial: Vec<_> = files
+            .iter()
+            .map(|file| check_file(receipt_directory(&dir, Some(&pool), &file.path), file))
+            .collect();
+        assert_eq!(
+            serial[..4],
+            [
+                FileCheck::Valid,
+                FileCheck::Missing,
+                FileCheck::Corrupt,
+                FileCheck::Unsafe
+            ]
+        );
+        // Force the parallel implementation, including on a single-CPU test host.
+        let parallel: Vec<_> = check_batch(&dir, Some(&pool), &files, MAX_CHECK_WORKERS)
+            .unwrap()
+            .into_iter()
+            .map(|result| FileCheck::from_raw(result.into_inner()))
+            .collect();
+        assert_eq!(parallel, serial);
+        assert!(check_batch(&dir, Some(&pool), &files, 1).is_none());
+        assert!(check_batch(&dir, Some(&pool), &files[1..], MAX_CHECK_WORKERS).is_none());
+        files[1] = files[0].clone();
+        assert!(check_batch(&dir, Some(&pool), &files, MAX_CHECK_WORKERS).is_none());
+    }
 
     #[test]
     fn only_approved_anonymous_https_origins_are_downloadable() {

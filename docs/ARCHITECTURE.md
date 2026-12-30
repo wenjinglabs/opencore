@@ -188,6 +188,18 @@ content-addressed assets. Pack downloads and overrides take precedence and
 are excluded. Deleting an instance also removes its record.
 
 The Rust engine checks relative paths and refuses symlink destinations.
+Actual launch verification hashes all managed files again, including
+when the advisory mod graph and runtime-pack caches are warm. It groups checks
+into batches of at most 256 receipt entries and uses at most four participants
+(the caller plus up to three scoped workers with bounded stacks) when there
+are at least 64 entries and multiple available CPUs. Workers only read files;
+each still checks the original relative path, file type, length and entire
+hash. Reports and repairs stay in receipt order. Small batches, one CPU and
+duplicate paths use the serial path. After any repair attempt, subsequent
+entries in that batch are checked again serially so an aliased destination
+observes the previous repair. No digest bypass or persistent verification
+shortcut is introduced. See the [host receipt preflight benchmark](benchmarks/receipt-preflight-host.md) for the scope, A/B results and limitations.
+
 It stages a replacement next to the destination, verifies its size and hash
 and renames it into place. For missing JREs the existing manifest and verified
 runtime store handle recovery. The Kotlin bridge serializes this work with
