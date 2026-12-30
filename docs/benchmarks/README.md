@@ -188,3 +188,7 @@ One launch per build, with the same save restored. The candidate reached local l
 ## 启动阶段分析 / Startup profiling
 
 [152 个模组的启动时间花在哪里](startup-profile.md) · [Client timings, entry point rankings and sample counts](startup-profile-x64.json)
+
+## Rust 宿主预热图 / Rust host-only warm mod graph
+
+[192 个合成模组的预热图测试、原始对照数据与复现方法 / Host test-profile warm graph benchmark](warm-mod-graph-host.md)

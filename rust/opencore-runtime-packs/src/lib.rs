@@ -1,9 +1,12 @@
 //! Runtime pack acquisition (single and batch) with manifest caching.
 
 use std::fs;
-use std::io;
+use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
+
+use serde::{Deserialize, Serialize};
 
 use opencore_download::Downloader;
 use opencore_extract::ExtractOptions;
@@ -32,17 +35,25 @@ pub fn preverify_installed(runtime: &Path, major: u32) -> usize {
     {
         return 0;
     }
-    let Some(catalog) = ["packs.json", "manifest-cache.json"]
-        .iter()
-        .find_map(|name| {
-            let path = runtime.join(name);
-            let meta = path.symlink_metadata().ok()?;
-            if !meta.is_file() || meta.len() > 4 << 20 {
-                return None;
-            }
-            RuntimePackCatalog::parse(&fs::read_to_string(path).ok()?).ok()
-        })
-    else {
+    const PREVERIFY_MANIFEST_LIMIT: u64 = 4 << 20;
+    let local_catalog = || {
+        let path = runtime.join("packs.json");
+        let meta = path.symlink_metadata().ok()?;
+        if !meta.is_file() || meta.len() > PREVERIFY_MANIFEST_LIMIT {
+            return None;
+        }
+        RuntimePackCatalog::parse(&fs::read_to_string(path).ok()?).ok()
+    };
+    let Some(catalog) = local_catalog().or_else(|| {
+        // This path only warms the hash cache; it does not select a catalog
+        // for a later launch or authorize any download.
+        read_manifest_cache(
+            &runtime.join("manifest-cache.json"),
+            false,
+            PREVERIFY_MANIFEST_LIMIT,
+        )?
+        .catalog()
+    }) else {
         return 0;
     };
     let store = CasStore::new(runtime);
@@ -202,8 +213,6 @@ async fn load_runtime_catalog(
     }
 
     let cache_json = runtime_root.join("manifest-cache.json");
-    let cache_base = runtime_root.join("manifest-cache.base");
-    let cache_url = runtime_root.join("manifest-cache.url");
     let candidates: Vec<String> = urls
         .iter()
         .flat_map(|raw_url| expand_manifest_url_candidates(raw_url))
@@ -212,9 +221,7 @@ async fn load_runtime_catalog(
     // Warm-start fast path: reuse a fresh cache without any network round-trip.
     // Launch preparation calls this once per runtime pack, so staleness is
     // bounded by RUNTIME_MANIFEST_CACHE_TTL.
-    if let Some(catalog) =
-        load_fresh_manifest_cache(&cache_json, &cache_base, &cache_url, &candidates)
-    {
+    if let Some(catalog) = load_manifest_cache(&cache_json, &candidates, true) {
         return Ok(catalog);
     }
 
@@ -226,7 +233,15 @@ async fn load_runtime_catalog(
                 match RuntimePackCatalog::parse_with_base(&text, Some(&base)) {
                     Ok(catalog) => {
                         let _ = fs::create_dir_all(runtime_root);
-                        write_manifest_cache(runtime_root, &text, &base, url);
+                        write_manifest_cache(
+                            runtime_root,
+                            ManifestCache {
+                                version: MANIFEST_CACHE_VERSION,
+                                candidates: candidates.clone(),
+                                url: url.clone(),
+                                text,
+                            },
+                        );
                         return Ok(catalog);
                     }
                     Err(err) => last_err = Some(err.into()),
@@ -236,14 +251,11 @@ async fn load_runtime_catalog(
         }
     }
 
-    // Offline fallback is scoped to the configured mirrors too. A previous
-    // ABI or mirror may describe completely different binaries for the same key.
-    if cache_json.is_file() && cache_matches_sources(&cache_url, &candidates) {
-        let text = fs::read_to_string(&cache_json)?;
-        let base = fs::read_to_string(&cache_base).ok();
-        if let Ok(catalog) = RuntimePackCatalog::parse_with_base(&text, base.as_deref()) {
-            return Ok(catalog);
-        }
+    // Stale offline fallback is scoped to the *same ordered* mirrors too.
+    // Reusing a shared fallback URL after changing ABI/source preference
+    // could give us incompatible binaries for the same pack key.
+    if let Some(catalog) = load_manifest_cache(&cache_json, &candidates, false) {
+        return Ok(catalog);
     }
 
     Err(last_err.unwrap_or_else(|| {
@@ -256,60 +268,101 @@ async fn load_runtime_catalog(
 /// How long a cached runtime manifest is trusted before checking the network.
 const RUNTIME_MANIFEST_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
-fn cache_matches_sources(cache_url: &Path, candidates: &[String]) -> bool {
-    fs::read_to_string(cache_url)
-        .is_ok_and(|cached| candidates.iter().any(|url| url == cached.trim()))
+// A cache record is one publication unit: the manifest body, winning URL
+// and ordered candidate list cannot come from different requests.
+const MANIFEST_CACHE_VERSION: u32 = 1;
+const MANIFEST_CACHE_LIMIT: u64 = 16 << 20;
+
+#[derive(Deserialize, Serialize)]
+struct ManifestCache {
+    version: u32,
+    candidates: Vec<String>,
+    url: String,
+    text: String,
 }
 
-fn load_fresh_manifest_cache(
-    cache_json: &Path,
-    cache_base: &Path,
-    cache_url: &Path,
+impl ManifestCache {
+    fn catalog(&self) -> Option<RuntimePackCatalog> {
+        if self.version != MANIFEST_CACHE_VERSION || !self.candidates.contains(&self.url) {
+            return None;
+        }
+        // Derive, rather than cache, the base of relative blob URLs.
+        let base = manifest_base_url(&self.url);
+        RuntimePackCatalog::parse_with_base(&self.text, Some(&base)).ok()
+    }
+}
+
+fn read_manifest_cache(path: &Path, fresh_only: bool, limit: u64) -> Option<ManifestCache> {
+    // Do not treat the legacy body/base/url sidecars as a record: an
+    // interrupted legacy update could have combined different origins.
+    if !path.symlink_metadata().ok()?.is_file() {
+        return None;
+    }
+    let file = fs::File::open(path).ok()?;
+    // Check the metadata and deserialize from the same open file so a
+    // concurrent atomic replacement cannot mix age and contents.
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() > limit {
+        return None;
+    }
+    if fresh_only {
+        let age = SystemTime::now()
+            .duration_since(meta.modified().ok()?)
+            .ok()?;
+        if age >= RUNTIME_MANIFEST_CACHE_TTL {
+            return None;
+        }
+    }
+    // Enforce the read bound too; an externally modified file might grow
+    // after the metadata check. An extra byte distinguishes limit from EOF.
+    let mut input = BufReader::new(file.take(limit + 1));
+    let cache = serde_json::from_reader(&mut input).ok()?;
+    (input.get_ref().limit() > 0).then_some(cache)
+}
+
+fn load_manifest_cache(
+    path: &Path,
     candidates: &[String],
+    fresh_only: bool,
 ) -> Option<RuntimePackCatalog> {
-    let meta = fs::metadata(cache_json).ok()?;
-    let modified = meta.modified().ok()?;
-    let age = SystemTime::now().duration_since(modified).ok()?;
-    if age >= RUNTIME_MANIFEST_CACHE_TTL {
+    let cached = read_manifest_cache(path, fresh_only, MANIFEST_CACHE_LIMIT)?;
+    if cached.candidates != candidates {
         return None;
     }
-    if !cache_matches_sources(cache_url, candidates) {
-        return None;
-    }
-    let text = fs::read_to_string(cache_json).ok()?;
-    let base = fs::read_to_string(cache_base).ok();
-    RuntimePackCatalog::parse_with_base(&text, base.as_deref()).ok()
+    cached.catalog()
 }
 
-fn write_manifest_cache(runtime_root: &Path, text: &str, base: &str, url: &str) {
-    let temp_json = runtime_root.join("manifest-cache.json.tmp");
-    let temp_base = runtime_root.join("manifest-cache.base.tmp");
-    let temp_url = runtime_root.join("manifest-cache.url.tmp");
-    let ok = fs::write(&temp_json, text).is_ok()
-        && fs::write(&temp_base, base).is_ok()
-        && fs::write(&temp_url, url).is_ok();
-    if !ok {
-        let _ = fs::remove_file(&temp_json);
-        let _ = fs::remove_file(&temp_base);
-        let _ = fs::remove_file(&temp_url);
+fn write_manifest_cache(runtime_root: &Path, cache: ManifestCache) {
+    if cache.text.len() as u64 > MANIFEST_CACHE_LIMIT {
         return;
     }
-    let _ = replace_file(&temp_json, &runtime_root.join("manifest-cache.json"));
-    let _ = replace_file(&temp_base, &runtime_root.join("manifest-cache.base"));
-    let _ = replace_file(&temp_url, &runtime_root.join("manifest-cache.url"));
-}
-
-fn replace_file(temp: &Path, destination: &Path) -> io::Result<()> {
-    match fs::rename(temp, destination) {
-        Ok(()) => Ok(()),
-        Err(first) => {
-            // Windows cannot rename over an existing file; retry after removing it.
-            if fs::remove_file(destination).is_ok() {
-                fs::rename(temp, destination)
-            } else {
-                Err(first)
-            }
-        }
+    // create_new and unique temp names keep concurrent requests from
+    // overwriting one another's staged data. Never remove the previous
+    // cache to force a failed rename: a cache write is only an optimization.
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let temp = runtime_root.join(format!(
+        "manifest-cache.{}.{}.tmp",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    let Ok(file) = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp)
+    else {
+        return;
+    };
+    let mut out = BufWriter::new(file);
+    let ok = serde_json::to_writer(&mut out, &cache).is_ok()
+        && out.flush().is_ok()
+        && out
+            .get_ref()
+            .metadata()
+            .is_ok_and(|m| m.len() <= MANIFEST_CACHE_LIMIT)
+        && out.get_ref().sync_all().is_ok();
+    drop(out);
+    if !ok || fs::rename(&temp, runtime_root.join("manifest-cache.json")).is_err() {
+        let _ = fs::remove_file(&temp);
     }
 }
 

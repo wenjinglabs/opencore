@@ -969,6 +969,170 @@ async fn runtime_manifest_cache_skips_network_when_fresh_and_refreshes_when_stal
     assert_eq!(server.request_count(manifest_path), 2);
 }
 
+fn jna_runtime_manifest(payload: &[u8]) -> String {
+    let hash = sha256_hex(payload);
+    format!(
+        r#"{{"jna/5.13.0/libjnidispatch.so":{{"path":"blobs/{hash}","size":{},"sha256":"{hash}"}}}}"#,
+        payload.len()
+    )
+}
+
+fn serve_jna_runtime(server: &MockServer, payload: &[u8]) {
+    server.add_route("/runtime/manifest.json", jna_runtime_manifest(payload));
+    server.add_route(
+        &format!("/runtime/blobs/{}", sha256_hex(payload)),
+        payload.to_vec(),
+    );
+}
+
+#[tokio::test]
+async fn runtime_manifest_cache_respects_mirror_order_and_offline_scope() {
+    let a = MockServer::start().await;
+    let b = MockServer::start().await;
+    let manifest = "/runtime/manifest.json";
+    serve_jna_runtime(&a, b"jna-from-a");
+    serve_jna_runtime(&b, b"jna-from-b");
+
+    let dir = TestDir::new();
+    let runtime_root = dir.0.join("runtime");
+    let downloader = Downloader::with_default_config().unwrap();
+    let ab = vec![a.url(manifest), b.url(manifest)];
+    let ba = vec![b.url(manifest), a.url(manifest)];
+
+    let first = ensure_runtime_pack_from_sources(&runtime_root, "jna", &ab, None, &downloader)
+        .await
+        .unwrap();
+    let native = first.extracted_dir.join("5.13.0/libjnidispatch.so");
+    assert_eq!(fs::read(&native).unwrap(), b"jna-from-a");
+    assert_eq!(a.request_count(manifest), 1);
+    assert_eq!(b.request_count(manifest), 0);
+
+    // The old winning source is still in the candidate list, but its priority
+    // changed. The warm cache must not suppress the newly preferred mirror.
+    let second = ensure_runtime_pack_from_sources(&runtime_root, "jna", &ba, None, &downloader)
+        .await
+        .unwrap();
+    assert_eq!(fs::read(&native).unwrap(), b"jna-from-b");
+    assert_eq!(second.report.downloaded, 1);
+    assert_eq!(a.request_count(manifest), 1);
+    assert_eq!(b.request_count(manifest), 1);
+
+    // Unchanged priority can still use a fresh cache and existing CAS files.
+    let warm = ensure_runtime_pack_from_sources(&runtime_root, "jna", &ba, None, &downloader)
+        .await
+        .unwrap();
+    assert_eq!(warm.report.downloaded, 0);
+    assert_eq!(fs::read(&native).unwrap(), b"jna-from-b");
+    assert_eq!(a.request_count(manifest), 1);
+    assert_eq!(b.request_count(manifest), 1);
+
+    // A stale record can be reused when the network sources fail, but only for
+    // the exact same order. Mock malformed manifests avoid real network use.
+    let cache = runtime_root.join("manifest-cache.json");
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&cache)
+        .unwrap()
+        .set_times(
+            fs::FileTimes::new()
+                .set_modified(SystemTime::now() - Duration::from_secs(48 * 60 * 60)),
+        )
+        .unwrap();
+    a.add_route(manifest, "not a catalog".as_bytes().to_vec());
+    b.add_route(manifest, "not a catalog".as_bytes().to_vec());
+    let offline = ensure_runtime_pack_from_sources(&runtime_root, "jna", &ba, None, &downloader)
+        .await
+        .unwrap();
+    assert_eq!(offline.report.downloaded, 0);
+    assert_eq!(fs::read(&native).unwrap(), b"jna-from-b");
+    assert_eq!(a.request_count(manifest), 2);
+    assert_eq!(b.request_count(manifest), 2);
+
+    assert!(
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &ab, None, &downloader)
+            .await
+            .is_err()
+    );
+    assert_eq!(a.request_count(manifest), 3);
+    assert_eq!(b.request_count(manifest), 3);
+    // Rejecting an incompatible catalog must not destroy an installed pack.
+    assert_eq!(fs::read(&native).unwrap(), b"jna-from-b");
+}
+
+#[tokio::test]
+async fn runtime_manifest_cache_rejects_legacy_and_torn_records() {
+    let server = MockServer::start().await;
+    let manifest = "/runtime/manifest.json";
+    let source = server.url(manifest);
+    let sources = vec![source.clone()];
+    let dir = TestDir::new();
+    let runtime_root = dir.0.join("runtime");
+    fs::create_dir_all(&runtime_root).unwrap();
+
+    // A legacy three-file cache cannot establish the complete mirror order.
+    // Even a seemingly valid, fresh set must be refreshed once.
+    let legacy = b"old-jna";
+    serve_jna_runtime(&server, legacy);
+    fs::write(
+        runtime_root.join("manifest-cache.json"),
+        jna_runtime_manifest(legacy),
+    )
+    .unwrap();
+    fs::write(runtime_root.join("manifest-cache.url"), &source).unwrap();
+    fs::write(
+        runtime_root.join("manifest-cache.base"),
+        server.url("/runtime/"),
+    )
+    .unwrap();
+    serve_jna_runtime(&server, b"new-jna");
+
+    let downloader = Downloader::with_default_config().unwrap();
+    let fresh = ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+        .await
+        .unwrap();
+    let native = fresh.extracted_dir.join("5.13.0/libjnidispatch.so");
+    assert_eq!(fs::read(&native).unwrap(), b"new-jna");
+    assert_eq!(server.request_count(manifest), 1);
+
+    // A complete cache record with a mismatched selected URL cannot supply a
+    // base for its relative blob paths. Refuse it even if the CAS is warm.
+    let cache_path = runtime_root.join("manifest-cache.json");
+    let record = fs::read(&cache_path).unwrap();
+    let mut wrong: serde_json::Value = serde_json::from_slice(&record).unwrap();
+    wrong["url"] = serde_json::Value::String(server.url("/wrong/manifest.json"));
+    fs::write(&cache_path, serde_json::to_vec(&wrong).unwrap()).unwrap();
+    server.add_route(manifest, b"invalid catalog".to_vec());
+    assert!(
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+            .await
+            .is_err()
+    );
+
+    // A truncated record is also rejected; legacy sidecars cannot rescue it.
+    fs::write(&cache_path, b"{\"version\":1,\"candidates\":[").unwrap();
+    assert!(
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+            .await
+            .is_err()
+    );
+    assert_eq!(server.request_count(manifest), 3);
+    assert_eq!(fs::read(&native).unwrap(), b"new-jna");
+
+    // Next valid response repairs the record; CAS data can remain intact.
+    serve_jna_runtime(&server, b"new-jna");
+    let repaired =
+        ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+            .await
+            .unwrap();
+    assert_eq!(repaired.report.downloaded, 0);
+    assert_eq!(server.request_count(manifest), 4);
+    let warm = ensure_runtime_pack_from_sources(&runtime_root, "jna", &sources, None, &downloader)
+        .await
+        .unwrap();
+    assert_eq!(warm.report.downloaded, 0);
+    assert_eq!(server.request_count(manifest), 4);
+}
+
 #[tokio::test]
 async fn batch_runtime_pack_prefetch_loads_manifest_once_and_isolates_errors() {
     let server = MockServer::start().await;

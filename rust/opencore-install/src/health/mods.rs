@@ -10,7 +10,7 @@ use std::io::{BufReader, Cursor, Read, Seek};
 use std::path::Path;
 use zip::ZipArchive;
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct Fabric {
     id: String,
     #[serde(default)]
@@ -28,7 +28,7 @@ struct Fabric {
     #[serde(default)]
     jars: Vec<Nested>,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct Nested {
     file: String,
 }
@@ -197,15 +197,17 @@ pub(super) fn inspect(
     let mut unchanged =
         complete && previous.graph.as_ref() == Some(&graph) && previous.mods.len() == paths.len();
     let initial = issues.len();
-    let mut loaded = Vec::new();
-    let mut nested = Vec::new();
+    // Store each parsed mod only once. Uncacheable metadata still belongs
+    // to this scan (e.g. custom directory or a partial nested scan); keep
+    // it by original path ordinal, including non-UTF8 filenames.
+    let mut uncached = BTreeMap::new();
     let mut metadata_budget = 16_u64 << 20;
     let mut budget = 32_u64 << 20;
-    for path in paths {
+    for (ordinal, path) in paths.iter().enumerate() {
         let filename = path.file_name().unwrap();
         let name = filename.to_string_lossy().into_owned();
         let before = enabled
-            .then(|| filename.to_str().and_then(|_| stamp(&path)))
+            .then(|| filename.to_str().and_then(|_| stamp(path)))
             .flatten();
         if let Some(hit) = previous.mods.remove(&name).filter(|e| {
             before.as_ref() == Some(&e.stamp)
@@ -216,16 +218,12 @@ pub(super) fn inspect(
             metadata_budget -= hit.metadata_cost;
             budget -= hit.nested_cost;
             stats.mods_reused += 1;
-            if let Some(ref info) = hit.info {
-                loaded.push((name.clone(), info.clone()));
-            }
-            nested.extend(hit.nested.iter().cloned());
             next.mods.insert(name, hit);
             continue;
         }
         unchanged = false;
         stats.mods_opened += 1;
-        let Some(mut archive) = File::open(&path)
+        let Some(mut archive) = File::open(path)
             .ok()
             .and_then(|f| ZipArchive::new(BufReader::new(f)).ok())
         else {
@@ -268,7 +266,7 @@ pub(super) fn inspect(
         } else {
             None
         };
-        let from = nested.len();
+        let mut nested = Vec::new();
         let mut clean = true;
         if let Some(ref m) = info {
             // Read nested libraries without extracting any files. Charge the
@@ -294,28 +292,51 @@ pub(super) fn inspect(
         }
         complete &= clean;
         if let Some(identity) =
-            before.filter(|identity| clean && stamp(&path).as_ref() == Some(identity))
+            before.filter(|identity| clean && stamp(path).as_ref() == Some(identity))
         {
             next.mods.insert(
-                name.clone(),
+                name,
                 Entry {
                     stamp: identity,
                     fabric,
-                    info: info.clone(),
-                    nested: nested[from..].to_vec(),
+                    info,
+                    nested,
                     metadata_cost: start_metadata - metadata_budget,
                     nested_cost: start_nested - budget,
                 },
             );
-        }
-        if let Some(m) = info {
-            loaded.push((name, m));
+        } else if info.is_some() || !nested.is_empty() {
+            uncached.insert(ordinal, (name, info, nested));
         }
     }
     if unchanged {
+        // The dependency graph is reusable. Do not clone Fabric metadata
+        // or allocate resolver vectors that would immediately be discarded.
         stats.graph_reused = true;
     } else if fabric {
-        resolve(loaded, nested, instance, java, complete, issues);
+        // Resolve in the original sorted path order (not cache-hit order).
+        // The views borrow from both cached and uncached metadata.
+        let mut loaded = Vec::new();
+        let mut all_nested = Vec::new();
+        for (ordinal, path) in paths.iter().enumerate() {
+            let (name, info, nested) = if let Some((name, info, nested)) = uncached.get(&ordinal) {
+                (name.as_str(), info, nested)
+            } else {
+                let Some((name, entry)) = path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .and_then(|name| next.mods.get_key_value(name))
+                else {
+                    continue;
+                };
+                (name.as_str(), &entry.info, &entry.nested)
+            };
+            if let Some(info) = info {
+                loaded.push((name, info));
+            }
+            all_nested.extend(nested.iter());
+        }
+        resolve(loaded, all_nested, instance, java, complete, issues);
     }
     if complete
         && issues.len() == initial
@@ -326,8 +347,8 @@ pub(super) fn inspect(
 }
 
 fn resolve(
-    loaded: Vec<(String, Fabric)>,
-    nested: Vec<Fabric>,
+    loaded: Vec<(&str, &Fabric)>,
+    nested: Vec<&Fabric>,
     instance: &InstanceMetadata,
     java: u32,
     complete: bool,
@@ -349,7 +370,7 @@ fn resolve(
             ));
         }
     }
-    for m in loaded.iter().map(|(_, m)| m).chain(&nested) {
+    for m in loaded.iter().map(|(_, m)| *m).chain(nested) {
         versions
             .entry(m.id.clone())
             .and_modify(|v| {

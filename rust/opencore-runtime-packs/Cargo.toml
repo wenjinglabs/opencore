@@ -11,3 +11,5 @@ opencore-download = { workspace = true }
 opencore-extract = { workspace = true }
 opencore-orchestrator-types = { workspace = true }
 opencore-runtime = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

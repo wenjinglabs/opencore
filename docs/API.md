@@ -209,8 +209,16 @@ remains a shared upper bound on file and range requests (default eight).
   hosts supply any custom metadata separately.
 - `RuntimePacks.prefetch(pack)` rechecks the extraction index, even for
   `PackState.Ready`. Missing or truncated files are restored from verified
-  cached blobs when possible. Changing sources resets status. Offline manifest
-  fallback requires a URL from the configured list.
+  cached blobs when possible. Changing sources resets status. The cached remote
+  manifest is scoped to the complete **ordered** list of effective source URLs,
+  including configured fallbacks. Reordering or changing a source refreshes the
+  catalog instead of silently preferring the previous mirror. With the same
+  ordered list, a fresh cache avoids network access for 24 hours; a stale cache
+  may be reused if the remote refresh fails. Upgrading from the old three-file
+  manifest cache requires one successful remote refresh: old body/base/URL
+  sidecars could come from different writes and cannot be safely combined.
+  Existing verified blobs and extracted packs are retained, and a host-supplied
+  local `packs.json` continues to work offline.
 - `RuntimePacks.prefetchAll(packs)` — batch prepare: loads the runtime manifest
   once, verifies shared blobs once, downloads missing blobs concurrently with
   bounded concurrency, and reports per-pack failures through `status` without

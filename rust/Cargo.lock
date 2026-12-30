@@ -912,6 +912,8 @@ dependencies = [
  "opencore-extract",
  "opencore-orchestrator-types",
  "opencore-runtime",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

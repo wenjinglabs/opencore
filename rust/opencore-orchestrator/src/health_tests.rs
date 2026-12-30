@@ -461,6 +461,214 @@ async fn warmup_reuses_unchanged_graph_and_detects_same_length_edits_and_removal
 }
 
 #[tokio::test]
+async fn warmup_resolves_cached_and_partial_fresh_nested_metadata_together() {
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    let mods = fabric_instance(root);
+    let cached = jar(&[("fabric.mod.json", br#"{"id":"shared","version":"1"}"#)]);
+    write_file(
+        &mods.join("a.jar"),
+        jar(&[
+            (
+                "fabric.mod.json",
+                br#"{"id":"base","version":"1","jars":[{"file":"shared.jar"}]}"#,
+            ),
+            ("shared.jar", &cached),
+        ]),
+    );
+    write_file(
+        &mods.join("b.jar"),
+        jar(&[(
+            "fabric.mod.json",
+            br#"{"id":"consumer","version":"1","depends":{"shared":"1","late":"1"}}"#,
+        )]),
+    );
+    let late = jar(&[("fabric.mod.json", br#"{"id":"late","version":"1"}"#)]);
+    write_file(
+        &mods.join("c.jar"),
+        jar(&[
+            (
+                "fabric.mod.json",
+                br#"{"id":"provider","version":"1","jars":[{"file":"late.jar"}]}"#,
+            ),
+            ("late.jar", &late),
+        ]),
+    );
+    assert_eq!(health::prewarm(root, ID).await.mods_opened, 3);
+    assert!(health::prewarm(root, ID).await.graph_reused);
+    let changed = jar(&[("fabric.mod.json", br#"{"id":"late","version":"2"}"#)]);
+    write_file(
+        &mods.join("c.jar"),
+        jar(&[
+            ("fabric.mod.json", br#"{"id":"provider","version":"1","jars":[{"file":"late.jar"},{"file":"missing.jar"}]}"#),
+            ("late.jar", &changed),
+        ]),
+    );
+    for _ in 0..2 {
+        let mut stats = health::StartupStats::default();
+        let findings = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+        assert_eq!(
+            (stats.mods_opened, stats.mods_reused, stats.graph_reused),
+            (1, 2, false)
+        );
+        assert_eq!(findings.len(), 2, "{findings:?}");
+        assert!(findings.iter().any(|i| i.code == "MOD_SCAN_PARTIAL"));
+        assert!(findings
+            .iter()
+            .any(|i| i.code == "MOD_VERSION_MISMATCH" && i.detail.contains("late")));
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn warmup_keeps_distinct_non_utf8_mods_in_path_order() {
+    use std::os::unix::ffi::OsStringExt;
+    let (dir, client, _server) = installed().await;
+    let root = &dir.0;
+    let mods = fabric_instance(root);
+    write_file(
+        &mods.join("0.jar"),
+        jar(&[("fabric.mod.json", br#"{"id":"base","version":"1"}"#)]),
+    );
+    for (byte, requirement) in [(0x80, "missing_first"), (0x81, "missing_second")] {
+        let name = std::ffi::OsString::from_vec(vec![b'a', byte, b'.', b'j', b'a', b'r']);
+        let info = json!({"id":"dup","version":"1","depends":{(requirement):"*"}});
+        write_file(
+            &mods.join(name),
+            jar(&[("fabric.mod.json", info.to_string().as_bytes())]),
+        );
+    }
+    assert_eq!(health::prewarm(root, ID).await.mods_opened, 3);
+    let expected = inspect(root, ID, None, &[], None).await;
+    assert_eq!(expected.len(), 3, "{expected:?}");
+    assert_eq!(expected[0].code, "DUPLICATE_MOD");
+    assert!(expected[1].detail.contains("missing_first"));
+    assert!(expected[2].detail.contains("missing_second"));
+    let mut stats = health::StartupStats::default();
+    let observed = health::inspect_launch(root, ID, None, &[], &client, &mut stats).await;
+    assert_eq!(observed, expected);
+    assert_eq!(
+        (stats.mods_opened, stats.mods_reused, stats.graph_reused),
+        (2, 1, false)
+    );
+}
+
+/// Repeat with the same build profile and host for a before/after comparison:
+/// cargo test --locked --offline --release -p opencore-orchestrator warm_mod_graph_benchmark -- --ignored --nocapture --test-threads=1
+#[tokio::test]
+#[ignore = "timing benchmark; synthetic mod pack, no external network or game"]
+async fn warm_mod_graph_benchmark() {
+    use std::time::Instant;
+    const MODS: usize = 192;
+    const REPS: usize = 40;
+    let (dir, _client, server) = installed().await;
+    let root = &dir.0;
+    let mods = fabric_instance(root);
+    // The install fixture uses dummy bytes; replace its classpath with genuine
+    // ZIPs and matching receipts to measure the normal warm graph fast path,
+    // not repeated ZIP failures or index publication.
+    let home = root.join("instances").join(ID);
+    let archive = jar(&[("fixture", b"valid ZIP")]);
+    let mut receipt: Value =
+        serde_json::from_slice(&fs::read(root.join(RECEIPT)).unwrap()).unwrap();
+    for path in [CLIENT, ASM] {
+        write_file(&home.join(path), &archive);
+        let entry = receipt["files"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|e| e["path"] == path)
+            .unwrap();
+        entry["sha1"] = json!(sha1_hex(&archive));
+        entry["size"] = json!(archive.len());
+    }
+    write_file(&root.join(RECEIPT), receipt.to_string());
+    for i in 0..MODS {
+        let mut depends = serde_json::Map::new();
+        depends.insert("minecraft".to_string(), json!("1.20.*"));
+        depends.insert("java".to_string(), json!(">=17"));
+        depends.insert("fabricloader".to_string(), json!([">=0.16", "0.15.x"]));
+        for offset in [1, 7, 13, 29] {
+            depends.insert(
+                format!("mod_{}", (i + offset) % MODS),
+                json!([">=1.0 <2", "3.0"]),
+            );
+        }
+        let mut info = json!({
+            "id": format!("mod_{i}"),
+            "version": "1.2.3",
+            "environment": "client",
+            "provides": [format!("alias_{i}"), format!("legacy_alias_{i}")],
+            "breaks": {(format!("old_extension_{i}")): "<1.0"},
+            "conflicts": {(format!("external_conflict_{i}")): [">=2.0", "1.5"]},
+        });
+        let archive = if i % 4 == 0 {
+            info["jars"] = json!([{"file":"lib/nested.jar"}]);
+            depends.insert(format!("nested_{i}"), json!("*"));
+            let nested = json!({
+                "id": format!("nested_{i}"),
+                "version": "1.0.0",
+                "provides": [format!("nested_alias_{i}")],
+                "depends": {"minecraft":"1.20.*","java":">=17","fabricloader":">=0.16"},
+                "breaks": {(format!("nested_old_{i}")): ["<1.0", ">5"]},
+            });
+            let nested = jar(&[("fabric.mod.json", nested.to_string().as_bytes())]);
+            info["depends"] = Value::Object(depends);
+            jar(&[
+                ("fabric.mod.json", info.to_string().as_bytes()),
+                ("lib/nested.jar", &nested),
+            ])
+        } else {
+            info["depends"] = Value::Object(depends);
+            jar(&[("fabric.mod.json", info.to_string().as_bytes())])
+        };
+        write_file(&mods.join(format!("mod_{i:03}.jar")), archive);
+    }
+    let cold = health::prewarm(root, ID).await;
+    assert_eq!(
+        (cold.mods_opened, cold.mods_reused, cold.published),
+        (MODS, 0, true)
+    );
+    let index = root.join("opencore/startup/1.20.1.json");
+    let expected = fs::read(&index).unwrap();
+    drop(server); // the timed warm path operates entirely on local files
+    for _ in 0..3 {
+        let warmed = health::prewarm(root, ID).await;
+        assert_eq!(
+            (
+                warmed.mods_opened,
+                warmed.mods_reused,
+                warmed.graph_reused,
+                warmed.published
+            ),
+            (0, MODS, true, false)
+        );
+    }
+    let mut durations = Vec::with_capacity(REPS);
+    for _ in 0..REPS {
+        let started = Instant::now();
+        let warmed = health::prewarm(root, ID).await;
+        durations.push(started.elapsed().as_secs_f64() * 1000.0);
+        assert_eq!(
+            (
+                warmed.mods_opened,
+                warmed.mods_reused,
+                warmed.graph_reused,
+                warmed.published
+            ),
+            (0, MODS, true, false)
+        );
+    }
+    assert_eq!(fs::read(&index).unwrap(), expected);
+    durations.sort_by(|a, b| a.total_cmp(b));
+    let median = (durations[REPS / 2 - 1] + durations[REPS / 2]) / 2.0;
+    println!(
+        "WARM_MOD_GRAPH mods={MODS} nested={} reps={REPS} cache_bytes={} median_ms={median:.3} p90_ms={:.3} min_ms={:.3} max_ms={:.3}",
+        MODS / 4, expected.len(), durations[REPS*9/10-1], durations[0], durations[REPS-1],
+    );
+}
+
+#[tokio::test]
 async fn warmup_checks_profile_and_java_and_never_grants_repair_or_reuses_custom_mods() {
     let (dir, client, _server) = installed().await;
     let root = &dir.0;
