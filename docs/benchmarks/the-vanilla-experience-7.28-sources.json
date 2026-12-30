@@ -1,0 +1,3741 @@
+{
+  "schema": 1,
+  "scope": "Verified public third-party software JAR source manifest for offline, no-execution Core metadata checks. No licensed Minecraft client/assets/runtime downloaded. No audio extracted/played. No official JARs, modpack archive or overrides rehosted here; only metadata and hashes.",
+  "pack": {
+    "name": "The Vanilla Experience",
+    "version_name": "[The Vanilla Experience] 1.21.8-7.28",
+    "version_number": "1.21.8-7.28",
+    "published": "2025-07-18T09:11:14.994887Z",
+    "project_id": "EnFnYkUj",
+    "version_id": "s0dIxtYD",
+    "official_version_page": "https://modrinth.com/modpack/the-vanilla-experience/version/s0dIxtYD",
+    "official_version_api": "https://api.modrinth.com/v2/version/s0dIxtYD",
+    "official_archive": {
+      "filename": "TheVanillaExperience_1.21.8-7.28.mrpack",
+      "url": "https://cdn.modrinth.com/data/EnFnYkUj/versions/s0dIxtYD/TheVanillaExperience_1.21.8-7.28.mrpack",
+      "bytes": 1338482,
+      "sha1": "ff412fabfe7766ed5072e75e6274b93c420e96d1",
+      "sha512": "77001194487fcee8885cefd8676bebe64d7fafae974ed41260b8bcb873d13f9af11fce34f86e9492e6a72815c1a04f6be8e9e9b455e4d19217c3cfa6578ee122",
+      "sha256": "d5952163ab6cacbede4f00464096051d25f044aa6a5bbc9d0d7a4e5e7de3bcde",
+      "size_sha1_sha512_verified": true
+    },
+    "manifest_name": "TheVanillaExperience_1.21.8",
+    "manifest_version_id": "7.28",
+    "manifest_sha256": "0b4d1fa69e16b10213d18fe5ccbbc7f1a4fe489aed346b94a602b3528d76cef1",
+    "format_version": 1,
+    "game": "minecraft",
+    "dependencies": {
+      "minecraft": "1.21.8",
+      "fabric-loader": "0.16.14"
+    },
+    "archive_central_entries": 159,
+    "archive_audio_music_or_embedded_jar_entries": 0,
+    "overrides_extracted": false
+  },
+  "mod_inventory": {
+    "manifest_files": 152,
+    "client_required": 152,
+    "server_required": 134,
+    "server_unsupported": 18,
+    "declared_bytes": 11738588,
+    "verified_jar_count": 152,
+    "verified_bytes": 11738588,
+    "nested_jar_entries": 47,
+    "declared_nested_jar_entries": 47,
+    "excluded": 0,
+    "failed": 0
+  },
+  "verification": {
+    "sources": "Official Modrinth API version artifact, all 152 manifest URLs official cdn.modrinth.com/data/ only. No redirects allowed. Official pack archive SHA1/SHA512 and exact bytes verified; only modrinth.index.json read.",
+    "prescreen": "Exact remote ZIP end-of-central-directory and central-directory byte ranges before full JAR download; parsed ZIP entry names, rejected unknown audio/music/video extensions. Local full sizes + SHA1 + SHA512 verified against manifest twice; SHA256 recorded. Compared remote central directory names with downloaded ZIP directory; bounded nested JAR names inspected, only fabric.mod.json metadata read, no Java classes executed or audio extracted/played.",
+    "nonmusical_release_exceptions": [
+      {
+        "path": "mods/aprilfools-1.21.8-1.7.jar",
+        "description": "Seven exact cat meow/wolf bark animal sound-effect entries (not music); initially excluded conservatively by prescreen, then verified exact official release as software data only.",
+        "official_description": "https://modrinth.com/mod/april-fools",
+        "entries": [
+          "assets/aprilfools/sounds/mob/cat/meow1.ogg",
+          "assets/aprilfools/sounds/mob/cat/meow2.ogg",
+          "assets/aprilfools/sounds/mob/cat/meow3.ogg",
+          "assets/aprilfools/sounds/mob/cat/meow4.ogg",
+          "assets/aprilfools/sounds/mob/wolf/bark1.ogg",
+          "assets/aprilfools/sounds/mob/wolf/bark2.ogg",
+          "assets/aprilfools/sounds/mob/wolf/bark3.ogg"
+        ]
+      },
+      {
+        "path": "mods/fabric-api-0.129.0+1.21.8.jar",
+        "description": "One exact nested Fabric sound API empty.ogg silence placeholder (not music); initially conservatively excluded after nested name inspection, then verified exact official release as software data only.",
+        "official_api_description": "https://maven.fabricmc.net/docs/fabric-api-0.119.2%2B1.21.4/net/fabricmc/fabric/api/client/sound/v1/FabricSoundInstance.html",
+        "entries": [
+          "META-INF/jars/fabric-sound-api-v1-1.0.42+946bf4c3f3.jar!/assets/fabric-sound-api-v1/sounds/empty.ogg"
+        ]
+      }
+    ],
+    "music_audio_control_software": "currentgamemusictrack, globalnarrationtoggle and omegamute contained no media entries and were verified as code-only utilities; no protected music found/downloaded."
+  },
+  "files": [
+    {
+      "path": "mods/advancementscreenshot-1.21.8-5.1.jar",
+      "expected_size": 42312,
+      "expected_sha1": "3c2182b0dc18e366098a91e21e2ec9ad9f5208f5",
+      "expected_sha512": "1c6d9fbf503d6946d7b59c2586e27217983274817b8183f042d8c26339406b40c2eaeb4128c2bce1b0c43f98c45043d29960f8b53890430818e4d81c87f1dfd7",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/lU8KbfG2/versions/OYsYtcKO/advancementscreenshot-1.21.8-5.1.jar",
+      "central_directory_sha256": "0e8bb3b03ea354039cbfb4ba7583ff6ef7ccfdee62dbe430a532e3ab1a57072f",
+      "central_entries": 73,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "advancementscreenshot",
+        "version": "5.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42312,
+      "sha256": "3a6ea89f4a321fafe6cf704132919466125584c0563923b6b8277662df2ad269",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/alllootdrops-1.21.8-3.5.jar",
+      "expected_size": 47795,
+      "expected_sha1": "f3f6e1763fa5e368d35282ca13d39a55f2f4600f",
+      "expected_sha512": "bfe3d94b91ad07957008708abc030cf13b8bb656298436519cb900fdaafeac5f984da693587415b5e27409593eafcfd355053d01ae35a88705d1d36c55daa0ea",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/n7PBO6pb/versions/8LXZ5AW4/alllootdrops-1.21.8-3.5.jar",
+      "central_directory_sha256": "a7da910fab9d8e367a7acb9aa1e9bbba71b68da411103773688124d11e37da34",
+      "central_entries": 62,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "alllootdrops",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 47795,
+      "sha256": "5905d6d179704330c5882112d8ecee53300e2ecfc3ad9c382a1ab80ed7f14e8d",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/alternativeworldsavelocation-1.21.8-3.6.jar",
+      "expected_size": 38707,
+      "expected_sha1": "0639f0402bc0c85b47f2f2c2b90a95b4dcbd12a9",
+      "expected_sha512": "559e8cffb8934afa3a6290f3821beaa5dee635c447948159f384e28be78caca642853892a2d2835d35c8507ec57cddf98a9148cdcdacbfb6180b64d9c5f44f40",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/ENWn9izD/versions/xBVNjusW/alternativeworldsavelocation-1.21.8-3.6.jar",
+      "central_directory_sha256": "8c3313ac5eb20953b07c83e2fe84069f101f6d9f09508ab3d6f30ad6141ac936",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "alternativeworldsavelocation",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 38707,
+      "sha256": "65deb4e3be080568b359da8e43af4d99179e35e673e87964c7c4b31c47ca39f6",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/alwaysawitherskull-1.21.8-3.5.jar",
+      "expected_size": 30113,
+      "expected_sha1": "52c252b1c63b4e6b5c066382684c10780f967f89",
+      "expected_sha512": "bf6c71e24b4591c5f6d47084679a27865f3e7c86b15befa23ef2237273dc5629707e49c694419983c393beccd424c99985ba237fa8322f11080afb9cc29403cd",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/RH07bruJ/versions/2xs0HJ2g/alwaysawitherskull-1.21.8-3.5.jar",
+      "central_directory_sha256": "9dac00c82914263552526c0fbc8c7221f1012f3fd88885bc2d34f077de4ed4eb",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "alwaysawitherskull",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 30113,
+      "sha256": "4a7b77351e18ec38aaa8df8a15336053808819fa34a69cbf55be691b7ea31f97",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/anvilrestoration-1.21.8-2.4.jar",
+      "expected_size": 25607,
+      "expected_sha1": "6d10401ff31002990e791f3b287adb7952798f9c",
+      "expected_sha512": "c0304bcf10556f8c88c10fe1e0362ee51304092d6a81630020f635c3978c0a4a050a23ad4d491bd502674c01fe7118bf6622e46b1cb9a217015250e54ddcf871",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/bd8nwTGy/versions/sbursSZZ/anvilrestoration-1.21.8-2.4.jar",
+      "central_directory_sha256": "bbd9ade8350f1f55ab49d90d16ca47eae6004d50cf3b467487ec1d1af23355df",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "anvilrestoration",
+        "version": "2.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 25607,
+      "sha256": "50388dc678ebbe8a92c60d8a58e4394f4ae7fd6c7316f4c198a11d07731ad447",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/aprilfools-1.21.8-1.7.jar",
+      "expected_size": 218768,
+      "expected_sha1": "6ac44a15dd2243441ad598e8e72e64ef24b50b52",
+      "expected_sha512": "c9901d5e810d4440b8d77a03d24b3e66759a5d2c3567ddfafef7f34ae6ba87b0e95cba071df33a3dba8a08f82e9699811d78bc303e527f470943aa0a0b83994e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Pgepow0I/versions/Kv1RI5Le/aprilfools-1.21.8-1.7.jar",
+      "central_directory_sha256": "41637de849523b48c9f55328d9f27b4b6755d1ccd42b9eb29b27db2450dc7163",
+      "central_entries": 163,
+      "allowed_nonmusical_media_entries": [
+        "assets/aprilfools/sounds/mob/cat/meow1.ogg",
+        "assets/aprilfools/sounds/mob/cat/meow2.ogg",
+        "assets/aprilfools/sounds/mob/cat/meow3.ogg",
+        "assets/aprilfools/sounds/mob/cat/meow4.ogg",
+        "assets/aprilfools/sounds/mob/wolf/bark1.ogg",
+        "assets/aprilfools/sounds/mob/wolf/bark2.ogg",
+        "assets/aprilfools/sounds/mob/wolf/bark3.ogg"
+      ],
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "aprilfools",
+        "version": "1.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 218768,
+      "sha256": "906bdf99ab821cc384b3491cb55a687d3e22712b93c2b6bea30c0686d84c1729",
+      "sha1_sha512_verified": true,
+      "prescreen_initial_decision": "audio/music/video files in remote ZIP directory"
+    },
+    {
+      "path": "mods/areas-1.21.8-6.1.jar",
+      "expected_size": 106138,
+      "expected_sha1": "c7277187be35f2a67f90270cc7e0c279d1199217",
+      "expected_sha512": "4d48ab483ecf5b6304d3274c881ba70fae7efea7152a983ec1779e53617419ef8aa052d65a43cddd0a64f636f2312d9b1f8fa03fcf469e86f2dac0902aca069c",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/NWvsqJ2Z/versions/r2dHFv6W/areas-1.21.8-6.1.jar",
+      "central_directory_sha256": "9aa16d53ce4e8daf9cd10c6cc7f6dccf2e05bf9f19d1df118d397609c43092e7",
+      "central_entries": 100,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "areas",
+        "version": "6.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 106138,
+      "sha256": "ba7fdcfdd2bf59c519088b24fdf0d4c435fb1cc0addff845da33f9198b9408f9",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/automaticdoors-1.21.8-4.9.jar",
+      "expected_size": 48795,
+      "expected_sha1": "d256bff37e9762b0b8eaa452de1f8feb6257035d",
+      "expected_sha512": "2a820ddceaf5f605d0fed10c7a0f7e2d2e2808fb18c483510e25608f7c958a0848e5c900d55a221f4f392c65fc20ee8b8064800f9e188aeda6688b69d2325493",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/PGBgocFc/versions/7RWaZ0o5/automaticdoors-1.21.8-4.9.jar",
+      "central_directory_sha256": "0cc63e3afd4d1d111a1427f219766a412677ae12e65d197eea640c6b328772eb",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "automaticdoors",
+        "version": "4.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 48795,
+      "sha256": "e90084589b5e493b7a376a37ef0f8eaa90645aee96ff9eedb8f8b24513054cef",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/barebackhorseriding-1.21.8-2.3.jar",
+      "expected_size": 51487,
+      "expected_sha1": "0a30c5958fc7a406da7bad0577c45fe72e93ac27",
+      "expected_sha512": "214be15742daa58af837d5fbe74af0ac668e85981c56010108040eddeb077d02c771a65b72ab9f7e9c67a5656520dc57d7db7674c35b85048603170b043539c8",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/gc78ZRwD/versions/zWApvNML/barebackhorseriding-1.21.8-2.3.jar",
+      "central_directory_sha256": "07800bac51ef75fad3ba73914f40909fd3fdf54fb16750288ac605cd63e930f6",
+      "central_entries": 66,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "barebackhorseriding",
+        "version": "2.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 51487,
+      "sha256": "f287a6ef3f62324cfc83adea4f15c1339410d6678307186e590d3bf1cc08dbba",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/beautifiedchatclient-1.21.8-2.7.jar",
+      "expected_size": 39427,
+      "expected_sha1": "fce23d2d1506753185ff0841283e15ba9728394f",
+      "expected_sha512": "984e784e35e7b8437704282177ae22a5afea8628290cde8e07bc5a3789c37297ef3f18a7e8c621bd27c83644fe6a5b606ac2588d4f3d203649b71d0463ac8ed6",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/mtIxmNw5/versions/UiEnUDWT/beautifiedchatclient-1.21.8-2.7.jar",
+      "central_directory_sha256": "019ec2e354895aeae82adbb9d5a802800b6bac87359269f0ea812bdaa0760ce7",
+      "central_entries": 60,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "beautifiedchatclient",
+        "version": "2.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 39427,
+      "sha256": "4c6aa7ad2c5a07848a9aaf7a1cb22ed96bbc8488a1f3aa6ba97015e2ef531a23",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/betterbeaconplacement-1.21.8-3.5.jar",
+      "expected_size": 46940,
+      "expected_sha1": "a3d9be5aecee59fb3a0184082a7f1c9a996243fc",
+      "expected_sha512": "35e294a469fd40fef3112c845659a50042d52a85716f516a3ee8d85d2556f148373fa6ddf66fe88912ab58f98654ceea9b4750f63fc3af6ff40c60cd1cc29ade",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/GOKA9KZY/versions/2aj9L3Qp/betterbeaconplacement-1.21.8-3.5.jar",
+      "central_directory_sha256": "50547b7b24dac5eabf377b809e20d58e76fa133d4d46f35b32592e5f3cd7ce0d",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "betterbeaconplacement",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 46940,
+      "sha256": "9dcc71f5254ad90a9df9aa206f55cedc522b2aebc2b32e0240877a0cea5b85eb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/betterconduitplacement-1.21.8-3.4.jar",
+      "expected_size": 53453,
+      "expected_sha1": "f051190a2547a78279b1095c0c9c10abd61fe970",
+      "expected_sha512": "a6b2e52751de0f7ccf00130eff28587bc399711c297227efd7d5092dd1cbb9fcf97aa01bb99083b91b070ac512f8e59680eb9d25835f4ea552860874bf3e8273",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/lRF5nzIz/versions/fVkU3CHI/betterconduitplacement-1.21.8-3.4.jar",
+      "central_directory_sha256": "00a37c1fe47e1dff638d47a97c8d0584520c9a35332a40a2153af576155146fb",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "betterconduitplacement",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 53453,
+      "sha256": "57cd91dccdc9864dda9c0692415c622f25d59003dfe17c65eb3bbb77a28bd9eb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/betterspawnercontrol-1.21.8-4.7.jar",
+      "expected_size": 33644,
+      "expected_sha1": "e80c9071a5a024aa84aadb3c846ca6823bd9e0c6",
+      "expected_sha512": "f5bffe3588d16b5502811461ea599f33c18e8029e84b7117b70f16111c522a1402d18fe529b5966aa0363f9565646a74db9d6168ee5e5c9b7e0a6d88509089f4",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/hmAeYRJT/versions/ESCKAabh/betterspawnercontrol-1.21.8-4.7.jar",
+      "central_directory_sha256": "73461f1c022d65992479068fee197fff607e4a6779d899559cd558556d78f12e",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "betterspawnercontrol",
+        "version": "4.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33644,
+      "sha256": "fb17c5689ccf8cda78720c0e8e8423d5c1e3da3f9b6b45d624db4ceb316b7515",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/biggerspongeabsorptionradius-1.21.8-3.7.jar",
+      "expected_size": 31043,
+      "expected_sha1": "ee97c5f9702783a06b336e282b3d576024b414c3",
+      "expected_sha512": "c1157741b3e4913a8b7a61f140f1b4fe3be843d0788ffef0b9020656a33323a868882f9ca89176ea11dab119d0d5118d17dfefe65d07d886a5c34b0ff4b30eaa",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/3PLAyBxz/versions/tmU71N15/biggerspongeabsorptionradius-1.21.8-3.7.jar",
+      "central_directory_sha256": "e15f3d5e8765d9fb5a67f101ec6700c5068a6247f0755ce2f8c0f3471d7c5c84",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "biggerspongeabsorptionradius",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 31043,
+      "sha256": "d6ea32f6776dc75a7b013232d85c877a436434ad307ffe48d797e288198f7aeb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/boggedspawn-1.21.8-1.1.jar",
+      "expected_size": 30061,
+      "expected_sha1": "9317d12ee58d156db9c3c259c0dc7cab9751496f",
+      "expected_sha512": "02b7787534fb1d83fef638a39760420547194e20e3ce7a6fab2fd258a6533faa3ec394a120b95993223ccc3e6fd8718a382b7b2968629375617630811f183a1d",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/1TyQZUcH/versions/lXvlsHkw/boggedspawn-1.21.8-1.1.jar",
+      "central_directory_sha256": "272a7f4fd9595aebafc792035d0459eb913cef775d0d01bd7b292ebd02b82fa6",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "boggedspawn",
+        "version": "1.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 30061,
+      "sha256": "5ca9aff1ee2bfc470765ad870221a2fe7d5f9c3d938ec218cacc5d34bce97932",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/bottledair-1.21.8-2.5.jar",
+      "expected_size": 42676,
+      "expected_sha1": "911522d6100773866f21e7901597248de0090572",
+      "expected_sha512": "0f9a12d9078e2dc71debd153e5ee3e2cb6f18bdbf22d23042deb83313af6b16f2d5da2e5f78e6f66232dc02fa5094009749bbbce9c67387f7da651ebb58d3f9a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/hvrrNux3/versions/E24u2Ozj/bottledair-1.21.8-2.5.jar",
+      "central_directory_sha256": "ceb8a97608f04c2135a8a6173ce7cf3be6f155d9fdbcd41d894d993425eadcfb",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "bottledair",
+        "version": "2.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42676,
+      "sha256": "2a5726d87a1b4fd0e7bbe1ad29e70fa31876cf826904521dbadf90a4ec9363af",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/bottleyourxp-1.21.8-3.5.jar",
+      "expected_size": 39693,
+      "expected_sha1": "fd6690d1f34861743fb1f097c5af90946dde00cd",
+      "expected_sha512": "65330c669346cdfec3e0697b6d777397410df8c9bcfe3803bd37545971a8a27ddb93622fcd4a91b38f6bc4b68215e84a202b4a8f537b39456e6e687d7fa7d238",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/bG2afBot/versions/3KjCJcXb/bottleyourxp-1.21.8-3.5.jar",
+      "central_directory_sha256": "27d79db1e966efcf86de11c1e62ca33f1e2aadf728bd7a1084e6d2683f3c7bf2",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "bottleyourxp",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 39693,
+      "sha256": "f413af885c4a2cc34682547eb29bb295f9e9e82c9e7d16dcf4e3d64fb0563ade",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/bouncierbeds-1.21.8-2.5.jar",
+      "expected_size": 38353,
+      "expected_sha1": "8e58beb1c0c2ab806792796de936bbe7f37bc2c4",
+      "expected_sha512": "864b688be24192bab2f28fbf36c66fc35c29f5132906b9206af1e519f481bc5fb64f73901a2a8f7e7e89716473fd67e86f5493fb220acae53e14e7d22d93bbdc",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/DqIJgy14/versions/QRzdCI12/bouncierbeds-1.21.8-2.5.jar",
+      "central_directory_sha256": "b50d693c4441bb4caf68bb551e2cb32709dc402a102a12fc98ddb371b9eba406",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "bouncierbeds",
+        "version": "2.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 38353,
+      "sha256": "12fc6a1363670ff2265a72040e591445cdfdfad517d05d054a6ac8460245d1fc",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/breedablekillerrabbit-1.21.8-3.8.jar",
+      "expected_size": 49456,
+      "expected_sha1": "ea151d5360a394d9e2d0f838f6e7aef9cb3808f4",
+      "expected_sha512": "75c22b7ee2ac2cf05eaa600144dc94fd6e0e959563b41c1a0da20294e6e6cfa42f8fc9b7310531a300086c907e607abee783c3c734f1a4254d2563378e75bd9f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/bhXPWTWy/versions/KrB20sJW/breedablekillerrabbit-1.21.8-3.8.jar",
+      "central_directory_sha256": "a9b81de5de8c9cb94a0dbbe0985bcee3c8cc1481bc1bd33e2b11d5c375a940fa",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "breedablekillerrabbit",
+        "version": "3.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 49456,
+      "sha256": "d4afef87ec7503e8506f9ebab4dacf8248a3bfa65aaaab84f9eecfc915d9fa8a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/breezespawn-1.21.8-1.1.jar",
+      "expected_size": 33593,
+      "expected_sha1": "a4f14c6c3b8a6b13706794842c6006fc4c1e2818",
+      "expected_sha512": "fcbd094d66829fcb48ac14e722d23a1327e48c5b8c594de41632e86c6e88e418351d227b3df1a38d9cab06249c35d79050a272098beabc6394c0bae708b6b205",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/fxCEHNcr/versions/Z8w7NTqD/breezespawn-1.21.8-1.1.jar",
+      "central_directory_sha256": "862eb59be1556daf5bd3855a362ac68934abf2f97ba17ceec5ee954b4da47969",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "breezespawn",
+        "version": "1.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33593,
+      "sha256": "4d0f0b4c288e17d77d90cb38dcd307c6b78c0a8f78c8f052fd92bbb49896f2ca",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/campfirespawnandtweaks-1.21.8-4.0.jar",
+      "expected_size": 70273,
+      "expected_sha1": "cc990d33355612747fb5410ffc5d8b83c6c93f61",
+      "expected_sha512": "03ac512f2d497b01da98bc432443824b21522644bd3e0aab64ca8f8312d6183af410fbc7abb04e89a1ba5dda3d5fc52c2a6a10d161245258fc4c5251d44a56d2",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/wcTF0Tg1/versions/ZiAE5wwf/campfirespawnandtweaks-1.21.8-4.0.jar",
+      "central_directory_sha256": "ccde1d6221f0264ae9fc1419cdc240d1d492139ec581916061d8ff0d4546064b",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "campfirespawnandtweaks",
+        "version": "4.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 70273,
+      "sha256": "45b73017e3b49b9925a6d37105b0d9001615144459e950295e4e3e0fb3731495",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/cavespiderspawn-1.21.8-1.2.jar",
+      "expected_size": 24280,
+      "expected_sha1": "3147fb092485854c7d58a5c8a901e847f1d9e065",
+      "expected_sha512": "2051be7b018af9dfce0868733a196473d85d07572b5965fc771ec46c9684c218f3cfa3a5dadf6981ed549a2754843ab9f0628545a374bc312cb00fa86c29a3e5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/9IUlkb2K/versions/ZkZNnZIo/cavespiderspawn-1.21.8-1.2.jar",
+      "central_directory_sha256": "18f8d12e005fb5476e4d7cd42006196c53b4778ddf713db6627c9cc79d5f64bf",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "cavespiderspawn",
+        "version": "1.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 24280,
+      "sha256": "0579270a6b33db00f3d0712dc89633ab26ef8565b11c791832b01141c1381231",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/chorusfruitdropsnearby-1.21.8-1.1.jar",
+      "expected_size": 23768,
+      "expected_sha1": "a1d2f18de2c5d70391bf9f4454df16949c6bad2f",
+      "expected_sha512": "ec120a13770a7ae51974ef98498a29046cbcedbcc8e7387f9a0b16b0e379dfc44bc5069eb636a54bd392c22e9cb24fb04d7961d4ebf374cf1c96ffb4411a5284",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/iXK7LqxS/versions/XnAqv1so/chorusfruitdropsnearby-1.21.8-1.1.jar",
+      "central_directory_sha256": "4a84c849e3ba10af998b043f4e16f55421f9da4b09c282d64557286f2b9b060d",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "chorusfruitdropsnearby",
+        "version": "1.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 23768,
+      "sha256": "2a6ca3dae05ca0cb17db49e6bc5356416704657c213189759a0fb75eaccab9c1",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/collective-1.21.8-8.4.jar",
+      "expected_size": 952218,
+      "expected_sha1": "afe63956769dcaaddf904ca28a528b117323f977",
+      "expected_sha512": "ef5fc74d45e6528fd3a358bff1ad038ace3cda1a3cd20ac91fe8a5215c39ca51f6d1e2c63f04df4bdb5c44d7798233cf6e71c03737badf677357f0a8f2bddcc9",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/e0M1UDsY/versions/mld0ZPD9/collective-1.21.8-8.4.jar",
+      "central_directory_sha256": "4412cdd8115cae21aa0e0ff37a77eaa14f3d8e36520e997c32f3666413de3df6",
+      "central_entries": 675,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "collective",
+        "version": "8.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 952218,
+      "sha256": "5837707eb60398021feb5324a093558130689a32c04637e7696ef6f7b23e6aa0",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/compacthelpcommand-1.21.8-2.8.jar",
+      "expected_size": 40961,
+      "expected_sha1": "f3396eb50496018f45b8c4b6e72bc66fb1e3cf34",
+      "expected_sha512": "52e25e193e79205c78ea8f1101783f9a277743606d0958f92094670d1f32b04d85d18386be8226893f4768db569ec33499fca9fc71fcbeacea60b3c3199503fd",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/XdiGl7ZL/versions/xDf1o80Y/compacthelpcommand-1.21.8-2.8.jar",
+      "central_directory_sha256": "95bf44c8b7ca1b33bf40c784096c257b5ef38c487e0b2f6def3af8c43377a35f",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "compacthelpcommand",
+        "version": "2.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40961,
+      "sha256": "7ddb77a2f82bd9820468ea930bbfca2aac1cb2fee7c7d03890e5ed71642916b3",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/conduitspreventdrowned-1.21.8-3.9.jar",
+      "expected_size": 40754,
+      "expected_sha1": "9402685f3a9433512e7072c818262da2087278fc",
+      "expected_sha512": "192ebb8738e2a2b204933371d0b72317694515f4a7b913ce754a85fa55209738e1af39a81e8f2b68e28d2c0a40bd29b12ced96154863ebeefa5ab3f9080f8c7f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/kpKchl4x/versions/L1RTkDsr/conduitspreventdrowned-1.21.8-3.9.jar",
+      "central_directory_sha256": "181cc63696ebafe5720e8836d85292cb2c672c9a973ad9f927d2f4877bec9c66",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "conduitspreventdrowned",
+        "version": "3.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40754,
+      "sha256": "781b23145f9dc8f71e673a2bc5adc05a274ea8d28ab53aad685af6d3907ef23c",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/configurabledespawntimer-1.21.8-4.3.jar",
+      "expected_size": 64103,
+      "expected_sha1": "29bf90b2fabf37685fe10b15946ffbdee5d8b0b6",
+      "expected_sha512": "2c9d1a7878ba3f1bf3ea555a5b25528fd99c218fe5a6f817573fea70c1d445a51e0d9a55f4db6a20e9d007d5989e77a3147d405410b895e447009b2fbfade11a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/9olMJ5Qp/versions/VsQUJurX/configurabledespawntimer-1.21.8-4.3.jar",
+      "central_directory_sha256": "2f1b277e81af59369fa934366e0ddfd589e6a0855dd180aefa5407b2893ddf84",
+      "central_entries": 78,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "configurabledespawntimer",
+        "version": "4.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 64103,
+      "sha256": "43d79f3979d615494f61269984f6e2bff54328661de5e1d87fd6820a5cbbb663",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/cryingghasts-1.21.8-3.6.jar",
+      "expected_size": 36730,
+      "expected_sha1": "57ee95d86dcc1fa05f668ce8caafa390f35c4df4",
+      "expected_sha512": "ea0d4ec9c340c7a3e65128d7004e8ddd3afc1d2f692571ba4e4a12457afc044ab9aeb2f209f6eda0ad9408e44e2ad5f8b2dba46dabf8b525110549c4fafc3cc7",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/SFBuyD9e/versions/VfO1O1EP/cryingghasts-1.21.8-3.6.jar",
+      "central_directory_sha256": "f90311e6c4adff85d75e44d050f1d7360eafbdf79bf5f10c3bd8371a385cd217",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "cryingghasts",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 36730,
+      "sha256": "efa501893d69b777a6f5add954ab300e4233463d057ea37549d573c7bdc3f356",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/cryingportals-1.21.8-2.9.jar",
+      "expected_size": 35723,
+      "expected_sha1": "208558f49a4550fd7a5e39787e87554b6499712f",
+      "expected_sha512": "d75085c219f3bea1b172f39155d14ec9be1c8d906eb212d07f4b56cea91e633550a96e9047adb0a16d0ef7a0b4451d8b0cb455cce11379051fb6fc087c8885f3",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/3RkVNglH/versions/DDZYsGn5/cryingportals-1.21.8-2.9.jar",
+      "central_directory_sha256": "7c4270dc918dc9e0d435aa6c424faea63cb1169b736f5ab952095bc4e112682e",
+      "central_entries": 40,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "cryingportals",
+        "version": "2.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 35723,
+      "sha256": "2cf858ed9fc320943a2510a9e1720139c5e3eac8aff7bd78b040d8afd2cb3077",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/currentgamemusictrack-1.21.8-2.4.jar",
+      "expected_size": 52341,
+      "expected_sha1": "b53dcd393875672dda3320c8ee3cdddceb8a2843",
+      "expected_sha512": "1d6efe74d57760e02e63063c878730e74cd14503e8bcc9a41b380d8c80d91b766d5437c3acf4062b095fbc0f4f98718b7bd8c98d4aa229d6a6fe55bfe52d333f",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/YWZbIwtC/versions/besfT5mx/currentgamemusictrack-1.21.8-2.4.jar",
+      "central_directory_sha256": "7c42d34657970b63bbb74cc8bda37e50f5f21e2a44505bdf687363cb3702f362",
+      "central_entries": 76,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "currentgamemusictrack",
+        "version": "2.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 52341,
+      "sha256": "693939af90e111ab3582586aeac6b975b7486a3664a27f4e5190a5269b03139f",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/cyclepaintings-1.21.8-4.1.jar",
+      "expected_size": 68279,
+      "expected_sha1": "fbe5b803aa2e9bf01cf75f553730ab77da52c45c",
+      "expected_sha512": "43a1472053cc8cac356576347825c2b2c5ee1de8e87dc9adf9a539d67a56ea659b1ef99a3bb121eb8b8ce69198f6bfe3f6aafc82482df524e0b9ab9d4128be17",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/c85whkNB/versions/grCE2GKf/cyclepaintings-1.21.8-4.1.jar",
+      "central_directory_sha256": "3706c271819c3eb164ea788ccb2185b310248307db0117df569f1d14fb5c0f58",
+      "central_entries": 70,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "cyclepaintings",
+        "version": "4.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 68279,
+      "sha256": "77ee24cd367caccc35ee1d493e0a9c1d7e8360b24e77af9c53405b4da516d772",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/deathbackup-1.21.8-3.5.jar",
+      "expected_size": 52633,
+      "expected_sha1": "f9892763ea27757f3a8fc6c9d86842aa014a5d88",
+      "expected_sha512": "708b150debadbe1724dba9ae41c552fa6b63813d474f460fe2591270b7d064156f1e70e54072fad5ff5f20fa31faf0db820064462c2155426ce01fb6ff6ed6c7",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Ot5JFxuv/versions/FDeuKGdx/deathbackup-1.21.8-3.5.jar",
+      "central_directory_sha256": "9f887b4375731e7eebf51f6424a19c0f3af4c7fb8b17c3d3d2789f7c700c1531",
+      "central_entries": 65,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "deathbackup",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 52633,
+      "sha256": "044ff48dbe2c406a746c50121d9d7c2cb027c81a21caa49221059d558da6cbbf",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/despawningeggshatch-1.21.8-4.5.jar",
+      "expected_size": 43473,
+      "expected_sha1": "b0afb2b698606ddd3fa8dc9bffa69b44234a162e",
+      "expected_sha512": "6fc5128bd6c164b1d5087779f29edcd0275091d1b6344d504a614314c75dce7ada73ee4137903827f38e16fdaceda4f350581deb61f8b24982bf2cd878781c7b",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/iKRtwScn/versions/MlmGoDvK/despawningeggshatch-1.21.8-4.5.jar",
+      "central_directory_sha256": "8dd932a4b068e278348b16c63c3cda24108c1d046b5aad93c7722453f1bd1ebb",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "despawningeggshatch",
+        "version": "4.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 43473,
+      "sha256": "2986389baf0c52ba0d27063d38ac7b59b2deff29a5685e9cfae2f963c504ece8",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/dismountentity-1.21.8-3.6.jar",
+      "expected_size": 40684,
+      "expected_sha1": "bf3ac9906e37b2f695a81c14aaaec91fe4402ace",
+      "expected_sha512": "a0217fc653c0a49ebc2529a4f9ed13f07ce8d85a156cc667b6030566a280130453ecaf6fd91b89652bf15a95b4942e0a2a12532b4680d3fcc825ce80a656650e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/H7N61Wcl/versions/9ZWYtyGx/dismountentity-1.21.8-3.6.jar",
+      "central_directory_sha256": "3fd565e3c35306645155d2f501558b6c3ccbb491b0f3a2899f083436a5244ba6",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "dismountentity",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40684,
+      "sha256": "c5944028352f271baad3b31b6a1819345860e0e032c88f4dc7f6c681f2dc3fc4",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/doubledoors-1.21.8-7.1.jar",
+      "expected_size": 76016,
+      "expected_sha1": "ea183a10bea6d8a7fb75efdbc9be47d7cf4a20bb",
+      "expected_sha512": "09370159d41925eec07558e65cf06cff99253503d55ff13b206bae1f2914c4e8cdab938747526e3e75f900793fa95eaf2636e7eead1f4bdfc9b0d9efeacfc50e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/JrvR9OHr/versions/Kaxph4k0/doubledoors-1.21.8-7.1.jar",
+      "central_directory_sha256": "34344b49900c22cf50f0fe6a782c83b72305e445e646dae21fa1b5a79bf0b7be",
+      "central_entries": 75,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "doubledoors",
+        "version": "7.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 76016,
+      "sha256": "d7f072e1dfbafe42071c46711ef844d6a48e30e71d7cc3d5d40c74c6ac3174f8",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/dragondropselytra-1.21.8-3.5.jar",
+      "expected_size": 31446,
+      "expected_sha1": "f6b9315978dab36e19733835d625c9ee863b4ed1",
+      "expected_sha512": "10d85086cbb4cb233929d9f68c165bdd8752624665b8ed3bba5d5405fb2228c420d690e5e4093936e9946a0d7d58ab487ba3083bdea9e196630715466e9005bf",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/DPkbo3dg/versions/PkaIW7cV/dragondropselytra-1.21.8-3.5.jar",
+      "central_directory_sha256": "b58e3c7e5e07cf65cad320c693ed4463873b9b5b17f3d13ec908b7a06bc2fc3c",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "dragondropselytra",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 31446,
+      "sha256": "0c2200c7b37b3cd2e57cea6ccaeee5832d006c157689b151d41098a64da4d2fd",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/easyelevators-1.21.8-1.3.jar",
+      "expected_size": 63789,
+      "expected_sha1": "0ac247e89b790bbe4f76b4d27751246680dfc4ef",
+      "expected_sha512": "535cfd4443a4484c29bb6fb351827147832bbca51d5481ebeea0bc9139d9af0935066711cdee28ca44af23b15fe04a85d877cbc4db48e038c568a38638ffe244",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/3uQY8yaJ/versions/6dBSV7aF/easyelevators-1.21.8-1.3.jar",
+      "central_directory_sha256": "5457f3ed87c06fa2aff6f427b273946e1e48b5cbd748dbd5563c3592622ba01c",
+      "central_entries": 78,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "easyelevators",
+        "version": "1.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 63789,
+      "sha256": "2b02fe60857c6b0f684db6e59e218263b6c3164e49fc0f0b9fe025da69058ea9",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/easyelytratakeoff-1.21.8-4.5.jar",
+      "expected_size": 42716,
+      "expected_sha1": "4897984c29bc32bfa55c23fdad94da208f8ad58b",
+      "expected_sha512": "1aaa3e80940eed69c27c6cae7b60b8e8625afbd86b508c5468e5af46067cf0bcfa45d9a6c211fa1bce05b9b38cd274a29421031432b3602b144ae8b74ad6fcbf",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/3hqwGCUB/versions/60YP8IZc/easyelytratakeoff-1.21.8-4.5.jar",
+      "central_directory_sha256": "f43d7ee2f5a290567168472d0fda53857adf68c04d9b54ff77a99fec1420d895",
+      "central_entries": 65,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "easyelytratakeoff",
+        "version": "4.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42716,
+      "sha256": "edf9458e1bd41b64027f9098cefc7d76baf325b5f414d3bfc545aa500deddd96",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/edibles-1.21.8-4.5.jar",
+      "expected_size": 52953,
+      "expected_sha1": "ab387a56a9bc77f1ce4f2cd636bfefe38c79c820",
+      "expected_sha512": "6f7d2856011032f7e170f556d7ab0e3049c8f6bff1ef3b0ae9d4e347a74b134175358588bcecd7cb597af146b53bb24b9ef6705af8ae67107326d17d884f4de3",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Rjl8pCZ9/versions/28Kca7xD/edibles-1.21.8-4.5.jar",
+      "central_directory_sha256": "36082f039205c53cdb4547f7fd1cda5416e99eb74f882ec38dd25d97e68771aa",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "edibles",
+        "version": "4.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 52953,
+      "sha256": "035d784d419e94c641ae6c034c1327a63b063157098eefc39f2757c32d125b16",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/enchantingcommands-1.21.8-3.5.jar",
+      "expected_size": 49248,
+      "expected_sha1": "6ce5e2914b29b7dd7cca66802dc9905f6c27414a",
+      "expected_sha512": "6be39d210ef249a94bbb41e59694613f0e0831e5e8177a9d1d7d9868ff535681b24cc966b123a77030efe0b0681baa7c1e91770d1d3ab8b58c78ff8c1c24f925",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/w8ljvewX/versions/JNdHdtSN/enchantingcommands-1.21.8-3.5.jar",
+      "central_directory_sha256": "5e20fd474ebd205f322693dae315c868215a431985e52b61e4604afef464d2a4",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "enchantingcommands",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 49248,
+      "sha256": "1b1a4e525081e3e0dae0131fb402c1473c9542d7da5eb3bd078adc0349a281d3",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/enchantmentlevelcapindicator-1.21.8-1.2.jar",
+      "expected_size": 33750,
+      "expected_sha1": "cb1e179b4b8dcdc4d57514b374bf67e86b780f11",
+      "expected_sha512": "2c5bb2d3c5ca43cca5168dbc43f9808eaf1e10956cc9c17826d482e56b74dd3275f294e1a616ff7761464de048d46cec7ac2681ed3e09a6d94342fd8c4834845",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/82BWabBj/versions/a5LDoHj5/enchantmentlevelcapindicator-1.21.8-1.2.jar",
+      "central_directory_sha256": "22429fad7a72f05ce6d437e882cff73f32cae9093381bc6b98c5478a6cfb3188",
+      "central_entries": 57,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "enchantmentlevelcapindicator",
+        "version": "1.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33750,
+      "sha256": "a0cb0b9bf2eaef6841af4eda05d6d57307cf21c7f43b3b10b3069338d1273511",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/endportalrecipe-1.21.8-5.7.jar",
+      "expected_size": 49695,
+      "expected_sha1": "a00a3fc1de93fa1fee8bf6bec5a3cff5a35c984c",
+      "expected_sha512": "b99b5b7a3ce4768745d7c6058aec7c127f8114eaac0e5219335a4b6e648f18f35363896b7a6e9f9366262452a6d1f359414e68311b544880527c3f1ad36d5b5e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/VbCjkvcq/versions/akD9BjXl/endportalrecipe-1.21.8-5.7.jar",
+      "central_directory_sha256": "c0b6de0169a1c2b197c61dea21b3d23af60269fd6e6d72c02d011b7605f4261d",
+      "central_entries": 60,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "endportalrecipe",
+        "version": "5.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 49695,
+      "sha256": "2e4448bdccb647acaab9d49aa38871a2cd391f89f465247490d1e83ba2b7af40",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/erodingstoneentities-1.21.8-4.7.jar",
+      "expected_size": 50407,
+      "expected_sha1": "06678a9b9a6867400ff7e33166513a8987b65103",
+      "expected_sha512": "308b8d3b468ac17638445dc95630834f52cd8d9b054de7d0a59d7b0e70b9083e3c232b07655119f1cfa4a771b18171e1f2e29fb935b442bde5b8afbec21499df",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/EwJ8fcSB/versions/lQEQMtHd/erodingstoneentities-1.21.8-4.7.jar",
+      "central_directory_sha256": "95a3aa44ce3d2cbbe97531d689f0ab24801f60672a65910df10be7a9d0f6e9e5",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "erodingstoneentities",
+        "version": "4.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 50407,
+      "sha256": "47033ec6fe59969244844e3e34e594758ec8721964ac6b40a5732aaba74a8d39",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/extendedbonemeal-1.21.8-3.6.jar",
+      "expected_size": 36549,
+      "expected_sha1": "606859079e712e42a3bef32ff8404697231c91c6",
+      "expected_sha512": "d00f95c3750290b135e201e9158e5284a6d20a84c4f2344bb9e52c2b6a4dfac617c68c23ac4217c425c0795feafb43e7221f60e80780a9974390e1cc5a06517f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/bHkCoxMs/versions/VWTadHJp/extendedbonemeal-1.21.8-3.6.jar",
+      "central_directory_sha256": "08e53c15a801c4513f690b5310ca9034547c107b38d09f7748f54aad5ba62752",
+      "central_entries": 45,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "extendedbonemeal",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 36549,
+      "sha256": "5c5755b893ec73e3c5242df911b5727559971c0b78201cd7f732d93730c307cb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/extractpoison-1.21.8-3.5.jar",
+      "expected_size": 44316,
+      "expected_sha1": "b2941d7ff89c7e4ae2c61671698d7a2dabd5c456",
+      "expected_sha512": "60ce99fced03ff9d719a98a4e8ef04db5e5fdfcb8231f75cfaf9ea1ac9628182c789f7a4cfa33058218462e079d21223bd530f314afb9f1dedd62c63155bc8aa",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/S4eFpJFD/versions/BwAefCyG/extractpoison-1.21.8-3.5.jar",
+      "central_directory_sha256": "09cd690bee13bae60bde3d9c561395902bce2a533d2f3f5b94ed2862d83b7cd0",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "extractpoison",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 44316,
+      "sha256": "d8d300106ab1b3cea3e8d117d78b9280bb3b69b747e45b5a94d8539dd05e80ba",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/fabric-api-0.129.0+1.21.8.jar",
+      "expected_size": 2212412,
+      "expected_sha1": "9be74f9c3120ffb9f38df8f4164392d69e6ba84e",
+      "expected_sha512": "471babff84b36bd0f5051051bc192a97136ba733df6a49f222cb67a231d857eb4b1c5ec8dea605e146f49f75f800709f8836540a472fe8032f9fbd3f6690ec3d",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/X2hTodix/fabric-api-0.129.0%2B1.21.8.jar",
+      "central_directory_sha256": "55bbd36dc04805047be81c615d92e28aa853ffaea6f443146d4dc8384caa15ef",
+      "central_entries": 51,
+      "allowed_nonmusical_media_entries": [
+        "META-INF/jars/fabric-sound-api-v1-1.0.42+946bf4c3f3.jar!/assets/fabric-sound-api-v1/sounds/empty.ogg"
+      ],
+      "nested_jar_entries": 41,
+      "fabric": {
+        "id": "fabric-api",
+        "version": "0.129.0+1.21.8",
+        "environment": "*",
+        "declared_nested": 41
+      },
+      "bytes": 2212412,
+      "sha256": "fe31a897f9886011914e3e8c292a2774d8427fe0cb2e3611cb8ce18289c612a7",
+      "sha1_sha512_verified": true,
+      "prescreen_initial_decision": "unexpected nested audio/media"
+    },
+    {
+      "path": "mods/fallthroughslime-1.21.8-3.5.jar",
+      "expected_size": 32761,
+      "expected_sha1": "53a05a3f23ba7b58cb5a72b7238f62c6a20eabae",
+      "expected_sha512": "85f91b4ee98e9f98292011048cf64fc11c982fd56a7b6bd30a5028bd6aa58fbe837817f06fe8b4602b433eb4fddcf9a7e3af4ef5b998f2026797c78150bf27c5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/nLMuJxdy/versions/xxosa8zc/fallthroughslime-1.21.8-3.5.jar",
+      "central_directory_sha256": "3a05d10fc789076813e97d02fd90328b0d769a9249b5b7086cfd8bf4499d0a2b",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "fallthroughslime",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 32761,
+      "sha256": "22cc876f92891dc880a4591b906c668eedead9e7ca7afac53235fe0604c76085",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/fastercrouching-1.21.8-2.7.jar",
+      "expected_size": 25695,
+      "expected_sha1": "dc073e13248084ae60524973779ee6135671da9e",
+      "expected_sha512": "cbafa7838b40daea2aeb7e061a61802483dcbe0864c835f00de4a831857408407db0958b7907652bd3243f180a5788ee2813704b577dda85e39544b7a6675bc1",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/lgEczyrc/versions/Ur57aCIs/fastercrouching-1.21.8-2.7.jar",
+      "central_directory_sha256": "1537526decccb7bb023ac86a00d6ac9020f4362d0717993a450234a4c7aaf851",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "fastercrouching",
+        "version": "2.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 25695,
+      "sha256": "d7b42e2bac4e19c90a2e1d5bfefda2c21adf1b0a13942535a9935a9132154cda",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/firespreadtweaks-1.21.8-2.8.jar",
+      "expected_size": 43012,
+      "expected_sha1": "ccbc2346f950a4bfb02050d49e47f235e2b837e0",
+      "expected_sha512": "14e27862c7c3467c4b433dc07944e57de8ecaafc095268240925d00b17e9e6db97c6301e0722a9c5d36ba0a9aca876b56838e5133cc189065a9e017a5eda5b1f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/vgI7KTun/versions/iE07U5j1/firespreadtweaks-1.21.8-2.8.jar",
+      "central_directory_sha256": "02bfce5ad6420e06d77afca044c03c75e61d80fbaf9756e0abccac30b9b31848",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "firespreadtweaks",
+        "version": "2.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 43012,
+      "sha256": "eeb927bf94cb286ac7675ad9145b22e1bd68f264e1a02ab5005d96a00b5b3388",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/firstjoinmessage-1.21.8-3.8.jar",
+      "expected_size": 33925,
+      "expected_sha1": "cfd1b6478e4fa26a98f5e698aad07a21bf0d2e03",
+      "expected_sha512": "7aecf47f564eb73123ee35dcbc5c413d1b50522254d9dbdb7286ecae3c0eeb33ea5c8905671ce0cab0090fab91689107cf39c3003d01327788899dd3e795c9d7",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Ppny3rjF/versions/MkmnXR4s/firstjoinmessage-1.21.8-3.8.jar",
+      "central_directory_sha256": "55516f4b696e0dd81fd6fa037e092526e49e6a32bb7791293767cf6f20dba993",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "firstjoinmessage",
+        "version": "3.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33925,
+      "sha256": "b47742042db633aa72d1a023de0caad32759db7e8d1ec0766a244ae0db5ecc88",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/fishontheline-1.21.8-3.5.jar",
+      "expected_size": 40647,
+      "expected_sha1": "3e01dbec1d1bcc2fdfa31639c1e9dcc9db6e8e7f",
+      "expected_sha512": "05f1406d323f6c7e3ada6417fc1304c62069484e86d340a1c47baa47c0f2594eb3ab31f8120c906d979fa2d18ec1e690b832203ad06d64628547cd16392ab75c",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/R6PYx1PW/versions/aoKw6oXj/fishontheline-1.21.8-3.5.jar",
+      "central_directory_sha256": "3ab515efb86527e396b211d98e67fde49ebfc89e0887ab882e3470f8924fcee5",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "fishontheline",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40647,
+      "sha256": "ddee0689ab5f1f4a913eea974df773c0d60f92092605e9c6252455c0c00e5196",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/fixedanvilrepaircost-1.21.8-3.5.jar",
+      "expected_size": 42592,
+      "expected_sha1": "3d87d739af61840abafd14a36a3739f70d6cffb4",
+      "expected_sha512": "5c254d9ec626c6c463f3d2fbea662fee5c9c5baf698f3920958bdfefb790fc57e0fe1aeedc2f51d5e522170df2b798961ecedd5685acab7a5f4e2a39ab8443fe",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/jmLyNFBG/versions/xr9fPLT0/fixedanvilrepaircost-1.21.8-3.5.jar",
+      "central_directory_sha256": "57ca0f93c151ec928c6f522703beacfebec365562ff6cab04c128e74670b1271",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "fixedanvilrepaircost",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42592,
+      "sha256": "3a9accc41a3227e49cd1352c7bcc519ec9dd54a957bfb2407a1471539e1c60e5",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/flowermimics-1.21.8-2.1.jar",
+      "expected_size": 111927,
+      "expected_sha1": "6e851a5381fd8445b4ba224462060d9370530079",
+      "expected_sha512": "68350afdd86f68e72353444a095401f2e7abe84b5a12a7905d2685f385ee71ae457cebfccad54879e408d2984f963d8e91e3c3e382a2a4fa1bab0d9d769fb3ef",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/1r5vvCad/versions/ue9Yh3hb/flowermimics-1.21.8-2.1.jar",
+      "central_directory_sha256": "5b85c51ee832daeda8906f83a32bf35a4fdc748433c2b1cc08f5917750faa1de",
+      "central_entries": 78,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "flowermimics",
+        "version": "2.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 111927,
+      "sha256": "439a30aa1145f6a22db6040ff27392a114a731b9c852e0667857812939ca16f4",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/followersteleporttoo-1.21.8-2.7.jar",
+      "expected_size": 34339,
+      "expected_sha1": "3641c62f7da46379c25f122bdcdd4e0642f7e56b",
+      "expected_sha512": "80b5bb77ae3ea1fed06eda95c91eb69634ad200c9a51480201d2a489e1b4154661b7d7105506470dec9196ea54242e663020c3ffaaafa500ad7f63e1c4e72a51",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/E5YVNsbH/versions/Iyo0Uc3H/followersteleporttoo-1.21.8-2.7.jar",
+      "central_directory_sha256": "74aaef59a2a307996cede37048a26a2a569a65922a1514a180dfbdfb014d96fc",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "followersteleporttoo",
+        "version": "2.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 34339,
+      "sha256": "dad458f4dfb66c7e7b45ee8b36899b21d77f32f01e49af4430940752cc78f709",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/furnacerecycle-1.21.8-2.6.jar",
+      "expected_size": 27284,
+      "expected_sha1": "c61e0a2c1e003c5179e4c5e6f033c4709e790059",
+      "expected_sha512": "a8e11603f75ef2b521fc1097dea15d0a3a10f7523573b9e26f57df82fcd50c33e37009fdd60634ccf932367fb2f43af0facc5cf65be1602af0f361649bd6c6b5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/HyKmtI3L/versions/QXVNpaWM/furnacerecycle-1.21.8-2.6.jar",
+      "central_directory_sha256": "785711bc349c398096de902b46ece955a3baa2696a92a5cc42b3e8123b7e9a6a",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "furnacerecycle",
+        "version": "2.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 27284,
+      "sha256": "e9f192f7a0f967ce91fe6062dcc8853a382124bd9e8b85fad37de01d6b4bd97a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/giantspawn-1.21.8-5.3.jar",
+      "expected_size": 53873,
+      "expected_sha1": "fe47d3f4332624c84092efcb50f15c18ad5501e0",
+      "expected_sha512": "06e9fb89f9a4d2772399f17ca33bf0d392a6b26ec7b82f90e377193f65807a1bbdc21cab99a77219c18f11dafc114eeeb98fdac04e30288f32ac2c7763553ed2",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/iWwn7s9U/versions/W3mYXClp/giantspawn-1.21.8-5.3.jar",
+      "central_directory_sha256": "0a8df0c7d682009385f5deddd357f9e774e7d9b44658ac6100a3bd5abd430238",
+      "central_entries": 72,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "giantspawn",
+        "version": "5.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 53873,
+      "sha256": "6ee46dd6f453250ccaebc882c4983c0ed05ab40cf46729cf032bca7797b69944",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/globalnarrationtoggle-1.21.8-1.4.jar",
+      "expected_size": 39983,
+      "expected_sha1": "e9737de7ab267f3e950c8d22eed466efb524aea8",
+      "expected_sha512": "f5a43b1735267c6f9b6a0292be9f7fae909451ce4aea336f58592f9b77dafd998890862b46f9c629846144d763ea6a7d58c356ba76e9a9de37f290d4c36e1b6f",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/UxJVewrJ/versions/fUxQqAR2/globalnarrationtoggle-1.21.8-1.4.jar",
+      "central_directory_sha256": "29de98cc3089aab5ed492991f4e468e5ca1370fb37368e0f485500dc767da5c7",
+      "central_entries": 49,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "globalnarrationtoggle",
+        "version": "1.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 39983,
+      "sha256": "5f5d263f00c179cc520c91968b668c0658190e59bbcace6285af078bef4745fd",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/grabbymobs-1.21.8-1.7.jar",
+      "expected_size": 38131,
+      "expected_sha1": "ffbd2ff552b88c25eef06bd069425779199c57d1",
+      "expected_sha512": "a961dd76ada5f3b75876dea1b3b66164a3f30e4e44a4a9a0a1c07bf73592a8897a1661c2147aa9b7d5ecec73f5bde78ea2f5c962111fa467ac9c9582334d08d9",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/O6Sh7btX/versions/Zba4QwUD/grabbymobs-1.21.8-1.7.jar",
+      "central_directory_sha256": "2adb46609f56cf2e63abfefddd3a04f492f48fce8765830158b5535fc2e11ae2",
+      "central_entries": 43,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "grabbymobs",
+        "version": "1.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 38131,
+      "sha256": "f55865209f74dbd99b5378d7c068350d94c5bf051ef00f439d083c1f78ce7220",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/grassseeds-1.21.8-3.4.jar",
+      "expected_size": 35161,
+      "expected_sha1": "91de9b1ff0feae42b80e79c07db3245f546e0944",
+      "expected_sha512": "3f90f03894023658130263fa35cc8967fb8fc7658b70b0e20b70771d1ba11e544b23d4c42aec3f63ca9f77a47f4d27b8b58f4acd6e016d221dea3a40661544d5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Y6d4uRJn/versions/IUld8D4g/grassseeds-1.21.8-3.4.jar",
+      "central_directory_sha256": "d32484d827d7fd2a75cae49722c9e5b123982b09453d48938e6141c8e112b08f",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "grassseeds",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 35161,
+      "sha256": "badc59ed297f181bc17ce5e00816f73054111d80d19394c8359bf3009b8e6d83",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/grindstonesharpertools-1.21.8-3.9.jar",
+      "expected_size": 53478,
+      "expected_sha1": "d2d64b23b7d2027d3113bd7ba9bb9937baff77ba",
+      "expected_sha512": "a2e99988fd0844318830b38f287ce8c19fa70022d9a73e5a745352ad3ad115b6e710a566767bec8c44e1e293cbe068a79f3e5876ba7c9ee5a671aec6bf2df3b3",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/p6y1z1Qa/versions/2qEwc5Zd/grindstonesharpertools-1.21.8-3.9.jar",
+      "central_directory_sha256": "c985ced95eb9d61cbbd74bf11155e0e547a58af7c5ba6acac001b0e55c0f26d9",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "grindstonesharpertools",
+        "version": "3.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 53478,
+      "sha256": "6e21dea8abb866116743e25f3da8859670dd2e9ecb1ab5cfd018b05e1e181a81",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/guiclock-1.21.8-4.7.jar",
+      "expected_size": 53631,
+      "expected_sha1": "03f02cdbd491d700db8267105c32475298ba4cf6",
+      "expected_sha512": "bf45b3c004759b3f91e466d954bd5e7df3efbc64500542da114031d47acd6610dc2c9f6e405186ed36734904db2234577e5bc3eeb6787509e7beea30f4ce99ca",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/g1yXisD2/versions/ejmNQWRh/guiclock-1.21.8-4.7.jar",
+      "central_directory_sha256": "8ac332f7284e1c18a150ab5c08d168336a63f8c78959a917954108c855793eaf",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "guiclock",
+        "version": "4.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 53631,
+      "sha256": "96279f2065f31362deca4474afee52a3985784c8fc5889b00e6c25a9984c447b",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/guicompass-1.21.8-4.9.jar",
+      "expected_size": 46127,
+      "expected_sha1": "aa1fe5c32577d048d63ace01f9188c59947acbe0",
+      "expected_sha512": "f8338fc2fa5750dfe65ef1bd690a4e437ec65b1a6f4210fe6885ded0b9f6f4b1ab7a41488783786312c512c28407e179233b4ba8427378bff02e80ec366ba912",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/ZORMkttv/versions/mIculsPk/guicompass-1.21.8-4.9.jar",
+      "central_directory_sha256": "122816cfbc5a2ff61dfa1061cbc3c70d4ca10157dbaf9851860b2d59e92d5006",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "guicompass",
+        "version": "4.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 46127,
+      "sha256": "e91273d51770563d5da423cfc2bb1cc40e2c9f5a86c470b03e530fe40e27b08a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/guieffecttimer-1.21.8-1.0.jar",
+      "expected_size": 31217,
+      "expected_sha1": "7a994c869b2eb963b7c6a0901b41e2ba556b61cc",
+      "expected_sha512": "735e5ca7b8eb9e5d178e08c400778827b77d67f610e6f25152776db9195f61ab1528fa16a62245520cc30c47864fa1353e0d9b8b963e9b7944e62def53ffca26",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/R0GPb3QZ/versions/uBnizgOR/guieffecttimer-1.21.8-1.0.jar",
+      "central_directory_sha256": "468964f42316462264232e6d124d708af8f60de9e2a1d935a6b14a37ec30a506",
+      "central_entries": 57,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "guieffecttimer",
+        "version": "1.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 31217,
+      "sha256": "2901b968d244e283afd938d9d17ef655c93263aa91daef891bb56449f603a00f",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/guifollowers-1.21.8-4.0.jar",
+      "expected_size": 65492,
+      "expected_sha1": "14492cb511e7d4167831fa22278ab27e11efe0dc",
+      "expected_sha512": "a344e860111778b48dfe8388d782412844fcc922688e3ccf8cd49c48047cc0d75fc07f550cbeba783ed1df4a9b95450a7cc23c7f64c70e8d3b436fd33bc2f9f7",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/hTGmExq6/versions/x3xjg9hZ/guifollowers-1.21.8-4.0.jar",
+      "central_directory_sha256": "d31795496e0373c42acdf37b7741bfac527a28d13883ec6f0da2d02489149545",
+      "central_entries": 72,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "guifollowers",
+        "version": "4.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 65492,
+      "sha256": "2a9e041ba2737d9cd6edf93b0fa39c83ccc105effee918f1037ff69903b6cf5b",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/handoveryouritems-1.21.8-3.6.jar",
+      "expected_size": 36840,
+      "expected_sha1": "f943a420408b47838d5f78fcc01e098b40fba134",
+      "expected_sha512": "ce6aa1458191beb5ee10c84e6a630ed0eacb9b0ea91ed3fafaa1148fc53fa216c2b5760c31f05bcb2d649b92b8704347e1246050275825a16cc788c04e8f6393",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Z9RMqaGu/versions/kBg5RBAE/handoveryouritems-1.21.8-3.6.jar",
+      "central_directory_sha256": "72c812cbddef6ce81e0019d1b8fa8e9846b138f9650610a914dc04d5cc5852bf",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "handoveryouritems",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 36840,
+      "sha256": "88e3caf8ad83843752880f9bea662a202b06a3422339cc7863097f9f3d0400cb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/healingcampfire-1.21.8-6.2.jar",
+      "expected_size": 47824,
+      "expected_sha1": "4a2d25850eafa97fae50ded1a5e4da9c59da13e1",
+      "expected_sha512": "b13d714aaa49a40f21758becbef5eb8e4ff732b9af7ebfb4005e879ba67bd430b1cc506d71d889d03147fa7c773c6b455079b14dfe69030eada48ca326974472",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/kOuPUitF/versions/b3skB7UI/healingcampfire-1.21.8-6.2.jar",
+      "central_directory_sha256": "ba7a48a9a079214a8997ea705ff761b0e9e25eeda670f069c768ddee8b74973f",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "healingcampfire",
+        "version": "6.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 47824,
+      "sha256": "84d067789eb490f10ef7b12f92ee371cb9831e18fe403328cf70fc5d6cb62f3b",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/hidehands-1.21.8-4.5.jar",
+      "expected_size": 33477,
+      "expected_sha1": "89adeb5d8746a417e058a230c936a06abf1939be",
+      "expected_sha512": "bfd58094ee5a8e3d25dc4d510c88144667b40e5ee745f9bff5cb59f0af95388527b04b93465e4d6b641181af6768ec67afe669887022542968e709afcfcddfa6",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/HIhV91PH/versions/PxZ2Joe3/hidehands-1.21.8-4.5.jar",
+      "central_directory_sha256": "b13661afe29dc0f07ea19e33789d325fc28e787621be26b0347996520244ee8f",
+      "central_entries": 57,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "hidehands",
+        "version": "4.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33477,
+      "sha256": "7dcccb0ab0785f4e11ade41bf9a50dc411f3af342357f44eda774197c8887be6",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/hoetweaks-1.21.8-3.6.jar",
+      "expected_size": 43465,
+      "expected_sha1": "1bbadc0a253565cf713f0a25622dae7b4d115707",
+      "expected_sha512": "f09dd4735edbbfa5c2e34b3e10eb9b2136a73dde373ae4839b0bc6bd30c89827b4bb9c4481b8af18d0d1e03044a4d8ad5e7ff3f9a0546e785065f157fab1dc8b",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/9vlChzlU/versions/OgctVyXv/hoetweaks-1.21.8-3.6.jar",
+      "central_directory_sha256": "5fb0b1b87fbb95f1fd600343ddbb168618ff70aec1640977e7e78cd5aee10461",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "hoetweaks",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 43465,
+      "sha256": "0a3cbfb23c470df8420f9193b16af559d845fd5de071eeae73b203d410e841df",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/huskspawn-1.21.8-3.6.jar",
+      "expected_size": 33690,
+      "expected_sha1": "fe4f198e5b94512706fb8957fb08f9e21c607764",
+      "expected_sha512": "f4704ebb569fa83f7485956ad1bd75929a5a8469c8c192e57040d64b0f9ad188606cad97e55cecc03225c2fd03ba05e0c7fb3d7cd025f3085ba65e3d590d9336",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/pfNveXQV/versions/KvNEGrVI/huskspawn-1.21.8-3.6.jar",
+      "central_directory_sha256": "c53a342b0299aa069767c29bb0fa00c5419a8b84493adfeb3e3fd098103cf422",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "huskspawn",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33690,
+      "sha256": "38ef73a7ea0389aec9ef1ff4d6638caefe36ca3c049dd93246a37acda7fe28d9",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/icepreventscropgrowth-1.21.8-3.5.jar",
+      "expected_size": 32510,
+      "expected_sha1": "83c77a131c2d903d01ef262a4cf3fa3da72582d5",
+      "expected_sha512": "e4814d884383ad9f5c056c5a2d26c525faa5fdecc8652da72b7e9e141f1b037aa49162227667d812683c360cf9b76006e4ba831b6896d6824556a8fd3547076f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/6rPhicfw/versions/3XSRn8m8/icepreventscropgrowth-1.21.8-3.5.jar",
+      "central_directory_sha256": "0d871e3736cb14c3d2e2957682ba8567abc651434982b386264a83c4e792c2bc",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "icepreventscropgrowth",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 32510,
+      "sha256": "bbd78a977b068744d70c1a4109a1a654dcfb13c89e22f68bd42c6eaa4bd01054",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/improvedsignediting-1.21.8-1.5.jar",
+      "expected_size": 56666,
+      "expected_sha1": "dfbdb769e155325fe7365d8d7b3c1a932fd90dfe",
+      "expected_sha512": "ccd3cf229e61be9d9024efa29259e53208f3c78cb5beb740bfdc1a4b50d96d5091f67bcfcd62d77ffe08ca2e32a1d9d9a75911acdf3bc6c514f686ae33912c30",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/EWQifKYI/versions/MlYNLB8J/improvedsignediting-1.21.8-1.5.jar",
+      "central_directory_sha256": "ba1c1d81ad2c09ff1688057217ff64e9555fc81482f8035a56d28dbcd5bf7ec6",
+      "central_entries": 79,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "improvedsignediting",
+        "version": "1.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 56666,
+      "sha256": "2dfdebdeb0f27c5002e61ea2c777cb47a85795edf806d349dcf855d027915795",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/infinitetrading-1.21.8-4.6.jar",
+      "expected_size": 37366,
+      "expected_sha1": "bd67b071c12da9df020d2cfd643abc623a225a30",
+      "expected_sha512": "ad0263c8fad6f0e97208bc90e23af9b1457d2f554611a2d762a6cb223fae418a2171df60ab74e53d65e39942a3ba02a90a8757df7fa0a0eda60b1b4e80a57617",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/U3eoZT3o/versions/QwKnodPi/infinitetrading-1.21.8-4.6.jar",
+      "central_directory_sha256": "474602113ea5f2767137d72879a42ddfba731a697b5be8e82dbda6e99cbde361",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "infinitetrading",
+        "version": "4.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 37366,
+      "sha256": "220bb26990a7908111c431a66f56b2da37b1c1b98eb6992f342671da194c6b12",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/inventorymending-1.21.8-1.2.jar",
+      "expected_size": 39465,
+      "expected_sha1": "43cacfa51a24b4797e350b9fc4f043f0417d6c6c",
+      "expected_sha512": "14a7b7e9917e9c963dc0c5b54e3def43d910ea369cae5a7e5862d2e7fb9da4b9ce689569265fb3c1590255ec5442af7b0dc452ef964e6e75d1e9f321b630bf2c",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/y6Ryy40D/versions/6Mv2BKrQ/inventorymending-1.21.8-1.2.jar",
+      "central_directory_sha256": "1508f6633a8d0837e7b8dd09ea7bc105bf3dd7586a5711da54bc080c8efbf90c",
+      "central_entries": 54,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "inventorymending",
+        "version": "1.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 39465,
+      "sha256": "7339db0b072702ff4a19e88ad7e044462cdbc3306c960d7c3f271b352b1e9d8c",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/inventorytotem-1.21.8-3.4.jar",
+      "expected_size": 25196,
+      "expected_sha1": "e4c4cad54753fc8c195b065582339399879bd1e8",
+      "expected_sha512": "e4f95b161e926e95a69ebe8c8ce0d184ed826c78c611392c43aaf8158e51c2562acfbe9b01bc21a0212518e3a0c9cb54d8aff7e2afe68de082058d0635be7de5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/yQj7xqEM/versions/EKYaWQlO/inventorytotem-1.21.8-3.4.jar",
+      "central_directory_sha256": "3fc6904658013752ffaaff88ccfeb5c4f8be92875fad0467186db5ce7d5b3c3b",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "inventorytotem",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 25196,
+      "sha256": "ca62177690669ffcc09985117f9c4aa0144386278bb8a9c083ad9d4e6d777e3d",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/justmobheads-1.21.8-8.7.jar",
+      "expected_size": 162049,
+      "expected_sha1": "bf488e7ff155fe2b57ae6198a14e985da960da17",
+      "expected_sha512": "e9c6c016521fdf6b0c0716474e70cc833fb3e047378a6e0b0bfd438fe7f1507865d022fef71e52469deb976dda3c37e06c41ea732f09b82334e69616cb9e4092",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/jzTUm9hE/versions/iTnmqZt7/justmobheads-1.21.8-8.7.jar",
+      "central_directory_sha256": "0268d7e66a0b003bf325e4d522ae5952316b4118f1a0ab5df156dc4fa58d147e",
+      "central_entries": 77,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "justmobheads",
+        "version": "8.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 162049,
+      "sha256": "6e05fb9ed18e7c089a8c383fdb86aff2c20cc0b782ada792181403579f70af7d",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/justplayerheads-1.21.8-4.2.jar",
+      "expected_size": 46573,
+      "expected_sha1": "694628f6a364b11fc0a7331e6555d9198ab30b74",
+      "expected_sha512": "23f4bf21f41ca7d9b28f71eb6048aeae3dd9083219307c044bfa22759f43576db799efb693c55758c7ede164f82baa02aa5bfa33c416cb8ebe03dcd23c924d82",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/YdVBZMNR/versions/nQOODU0d/justplayerheads-1.21.8-4.2.jar",
+      "central_directory_sha256": "de0d866f3ab6d28b1474f37a8130c10a7ac04f5c34d11bd3d2adc9ce3e582874",
+      "central_entries": 62,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "justplayerheads",
+        "version": "4.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 46573,
+      "sha256": "28d70c1ee9651313e4f89f05bae67d638031c496c110ba73d4c1139d7993c5ab",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/keepmysoiltilled-1.21.8-2.5.jar",
+      "expected_size": 35471,
+      "expected_sha1": "432ed20de88651c64701ed00a7b1c2da755407b8",
+      "expected_sha512": "4e6596985a14825392166f87dbd8c35775a5d56f572c71408132ec3dd0019ae36842b754dbdb4e0474d06a10807717d0903023e8219e785800c21495549a457b",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/OC5Zubbe/versions/rPwQcqQl/keepmysoiltilled-1.21.8-2.5.jar",
+      "central_directory_sha256": "fd65690174f269ddf7b254daca633a629bcb29315abc397b509e89f7d01fb534",
+      "central_entries": 45,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "keepmysoiltilled",
+        "version": "2.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 35471,
+      "sha256": "66d1f0c95d34044210dd07244dc3a48f3fd9db3c0e4a75d94ea81faca6d247ff",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/kelpfertilizer-1.21.8-3.4.jar",
+      "expected_size": 36997,
+      "expected_sha1": "3645ff74857952e67f5757c12f20bf27663e93cc",
+      "expected_sha512": "1335487da130e585a7bd6ad82580039be069b048a809c5a2c1675771def899e8b2a6267b44e44b4954842b473785809a08265ba3da99ad9ae2978435bb431e17",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/eKxUpBGQ/versions/akenCxch/kelpfertilizer-1.21.8-3.4.jar",
+      "central_directory_sha256": "90ba4ef6b0b1ff571b8729b73c19bc869035877219b8037608f374531e4a50f7",
+      "central_entries": 51,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "kelpfertilizer",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 36997,
+      "sha256": "7bb3fadfd69747747404d88c8116144c1a303464428046374db2511e11db5b37",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/milkallthemobs-1.21.8-3.4.jar",
+      "expected_size": 32289,
+      "expected_sha1": "b28bacd111cc638bf139190c19b19455796092eb",
+      "expected_sha512": "ac5501416a773f4f40a8717f4a622a94d699262123f0897cebfbb7cbe67680d5b424689f83f05e7bd89d2399939b173c1ea2f66c2ab203d2eccf99ffdf892976",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/qRidloO4/versions/xUlMtm0h/milkallthemobs-1.21.8-3.4.jar",
+      "central_directory_sha256": "bf33886c6d236f5ee5865fc9a76c8d3e6524748999eec85ca3390fc73a96e7e2",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "milkallthemobs",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 32289,
+      "sha256": "b92958b872194f380e0f4d8ad316da48b897e13cc9f966e2f850df743c4a8a00",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/mineralchance-1.21.8-3.8.jar",
+      "expected_size": 42386,
+      "expected_sha1": "1b14a545eaf458e6dd35d8a39d51452f5940ef67",
+      "expected_sha512": "d2714521332a60925c13c83c8a3175d30e183041c4aa1e9cc8890e7ef2e6f263ae06349e28179f786f53dab3f30bf82a4b185ea6581e9ee8cfcccb93ceb36cc5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/bu1hACOl/versions/t0fPyPTs/mineralchance-1.21.8-3.8.jar",
+      "central_directory_sha256": "a1a0c1a90173c148ab5ae136145ea0e09396fa33a53b1935cc69350ac7db5a1a",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "mineralchance",
+        "version": "3.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42386,
+      "sha256": "6ae09fef81285ed7dd8bad4244678b1d7ba44e9b09ca9fe55612661541ffd6f8",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/modmenu-15.0.0-beta.3.jar",
+      "expected_size": 1076199,
+      "expected_sha1": "84089aea3ca333e23df7f409d4daf497cc2660d1",
+      "expected_sha512": "f8d21aa13f1f081bc928df2904346cd5e29bb358c34346bedb6bf4de04eeb5eba499d7b4a7b6c17a44663805457f8119698b70b1a26b7fca29c66e35cea8f1eb",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/JY1tNj8H/modmenu-15.0.0-beta.3.jar",
+      "central_directory_sha256": "f2f460be227a2746eb11c2be9e017c3801382fc68db3cf394592ec569b363977",
+      "central_entries": 286,
+      "nested_jar_entries": 6,
+      "fabric": {
+        "id": "modmenu",
+        "version": "15.0.0-beta.3",
+        "environment": "client",
+        "declared_nested": 6
+      },
+      "bytes": 1076199,
+      "sha256": "c5785c03fe1f075563c8f108bbd638750eeb4a11b351a829317fa1acca1299ee",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/mooshroomspawn-1.21.8-3.6.jar",
+      "expected_size": 34687,
+      "expected_sha1": "419058b0b80ef11c86f69deb3d581045343a481f",
+      "expected_sha512": "ca3dfe90dd85146d7b047588cab36ebba85dee74ccaecc957c78fcf8a5c539eb6eeb987052883a4588ff46266ad2b87be6ef1c2e71457c5d6137ebf1a65181d9",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Gx3OPAlS/versions/qE8ic0WY/mooshroomspawn-1.21.8-3.6.jar",
+      "central_directory_sha256": "1aea80202c588962d24843b7014f44275bd91d4ff8ad9072e3dce71e6e7d7cb0",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "mooshroomspawn",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 34687,
+      "sha256": "2808700a3514b24aae900e6f1c6e6e5b1d4b2f926f95519fdd5ec549b09d3f38",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/mooshroomtweaks-1.21.8-3.6.jar",
+      "expected_size": 37062,
+      "expected_sha1": "c607de0499ee6785fde784d2197cfae330001d6a",
+      "expected_sha512": "5c58a078637e27fc7c383f52d9398224d5d42d31ec6f43fa1d9f36f543d1c2f2c2d5d7605f4c4000bd72fbabd35009626b61d6e5493574edac0c6fcb1de522a2",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/B10lMHiA/versions/5rPSGVkI/mooshroomtweaks-1.21.8-3.6.jar",
+      "central_directory_sha256": "9b3d17569e1ab1abe554516c4dafb64a310c5eb9004e795d0269e76af20f4469",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "mooshroomtweaks",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 37062,
+      "sha256": "bbff99cfbf1893967cfaccded66c6b61435fefa95a5bd15f7d57bc05417594c9",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/morezombievillagers-1.21.8-3.6.jar",
+      "expected_size": 25902,
+      "expected_sha1": "3628a2bbe6c485ec0e92359029981e9bdcb5304c",
+      "expected_sha512": "75f0160a4125a377a0f9dcfdbdb18bc14380f5b14d7ee2317d840de95d09f3dc67c41159a03f7a55ebfa5bd82916ad1c2830e39b3cade126849f66c0fd7a950e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/xu15hkKT/versions/MwiEWjBy/morezombievillagers-1.21.8-3.6.jar",
+      "central_directory_sha256": "a90c1955d9c22b4b79296fd6fa05dfd7c85fde4a69d5ae93ba222cd9c6df81a5",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "morezombievillagers",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 25902,
+      "sha256": "2a02da3a3c9c81d7f12c4966e7afe8a822e4771fc01e721adea5eb601095a6c4",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/moveboats-1.21.8-3.5.jar",
+      "expected_size": 34876,
+      "expected_sha1": "2bc7d4d5a9fc40e72efe17c6b5052dc44ace7e6e",
+      "expected_sha512": "48f3fab293ccc6b8942f9eacbcb0d0571e500b4cb87d8069faeefc21eb8826da082ef79d0f018e0bf26e99074c016a86a4f22adae571b8c0958052a68332b0b0",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/7qPEjpyt/versions/FzRM9ZZo/moveboats-1.21.8-3.5.jar",
+      "central_directory_sha256": "17b90f3ac6650c86917f63cadef297442e977ec895e254f750cda9245667fb4d",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "moveboats",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 34876,
+      "sha256": "b444cb4c1a24646e373226b41edee00a62eced921973f2eb22c10548dd1f7888",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/moveminecarts-1.21.8-3.7.jar",
+      "expected_size": 36724,
+      "expected_sha1": "51b6db9aa147e367db902db62d7641865aca52be",
+      "expected_sha512": "14e9396425daf04c86eb8e0f6f0ce0d4de4dc3790e02320fac0e8929f66bd00d3c7114a574d5834b2e410359a802ceadb1304fc958220c14434ce5cf8226b54f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/JpVB2WA8/versions/72sXV6qs/moveminecarts-1.21.8-3.7.jar",
+      "central_directory_sha256": "b4db9deac7b49f4a225b87e726883c0118e46bab304994179aa26486068068f6",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "moveminecarts",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 36724,
+      "sha256": "43b6c920801a4fa933629ca0f25f6ccb7dd2497ee9158c339c394392597e2af5",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/nametagtweaks-1.21.8-4.0.jar",
+      "expected_size": 40979,
+      "expected_sha1": "a01615a46df05ea7dc3225946c75a84dc5b62b89",
+      "expected_sha512": "e5dfa02a3ecaab762568f0084cd0cd8c16a3166f112b541d23917b1d211523890af61b24610d52049913d94ebddb95afc48bd768ce846d379b9383a30e93965a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/LrLZEnPl/versions/mNWXpzrm/nametagtweaks-1.21.8-4.0.jar",
+      "central_directory_sha256": "29e5a5362c7e4c4c5f3cfeea926d8faecbccdb7cf68ff40a137e68b3f66fdae9",
+      "central_entries": 66,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "nametagtweaks",
+        "version": "4.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40979,
+      "sha256": "0474304eedbafcb5c8c80618206b7082cead038b25b40bf67002994d48f0b14e",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/naturalcharcoal-1.21.8-1.1.jar",
+      "expected_size": 40343,
+      "expected_sha1": "478e5b846e35eff621aa6874c3ab1c4bbb8be392",
+      "expected_sha512": "4247f4723f2fefcb5fc8db3146348c949ad53d00886c7bbe127f577fa246c8918c0143f6b9e45c0a6e84f77148d6bdeac56af60e35f1f068d9b9482284bed94f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/19crKDsZ/versions/lvSBhQNY/naturalcharcoal-1.21.8-1.1.jar",
+      "central_directory_sha256": "8844b56c7ff49a6af3d55723d789cb891678e70c4d6c2139e5725572af3feb08",
+      "central_entries": 61,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "naturalcharcoal",
+        "version": "1.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40343,
+      "sha256": "3226c52d0560ab0f3c17aebf56cc65da263d7ac7b0078747a930d9111ae5bd9b",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/naturallychargedcreepers-1.21.8-3.6.jar",
+      "expected_size": 38910,
+      "expected_sha1": "2edb75165a507c1c74d7152b68df79e7a5125435",
+      "expected_sha512": "c0a84f1ed7daaf89475272ec929170757d63b974632fbc30f819f58b6113b130adf00cc6a980c56825c204444e8d7e09672d79142023f3c3a8df0fc62aab2ca0",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/j5LquiGA/versions/soN9eCfd/naturallychargedcreepers-1.21.8-3.6.jar",
+      "central_directory_sha256": "cbd6b8e009db834a42ba8331667defff4e695d3c5dfd8e839c36d5b801b0525b",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "naturallychargedcreepers",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 38910,
+      "sha256": "12a7ed25ba250134e129a91b13a086b24cdef8c7e6ef65233126c38c27c7d79d",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/netherportalspread-1.21.8-8.4.jar",
+      "expected_size": 84203,
+      "expected_sha1": "ef690a99b4cbb8c09de1a834f78b78f6e70a0b80",
+      "expected_sha512": "125fabe3966101533ca16e8426cdb04ba0b0fd1220deba430c62a58479882a07561d72370035a684b8e0e8f98f74c21d1ae9f7a19bbcf615ad31e90ed7975f94",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/z7UX4SHt/versions/a1pNJC0L/netherportalspread-1.21.8-8.4.jar",
+      "central_directory_sha256": "0f0fe6ee1228cbfcc5ff950a0925baa63fc8fb0da7f2db92b91bbf3c28bdaa1f",
+      "central_entries": 68,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "netherportalspread",
+        "version": "8.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 84203,
+      "sha256": "1d21d9f7bf4ed2eb1aa5bbe32e783e67848cc91b33327be803848fd9353a4f8b",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/noanimaltemptdelay-1.21.8-1.2.jar",
+      "expected_size": 21318,
+      "expected_sha1": "72a995b6935f016f7c50c4577582ab5938a7b1ea",
+      "expected_sha512": "696ac4be83c1e9cc85b83b68c9c5462f5fb169096fbac7b43e78cf3fad26e4dcc36152e0b38b183d0d188502ab0b9c9227f2d86b8c6c1ab82f685c9a002cc474",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/7YM5AXYm/versions/RWXHcqXn/noanimaltemptdelay-1.21.8-1.2.jar",
+      "central_directory_sha256": "e2758a853bc36d21588dc15574be4e29e0a760053c350e0031495da04583aad8",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "noanimaltemptdelay",
+        "version": "1.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 21318,
+      "sha256": "14bbe0ae32c96cd61a0a6fc0a0f64c8e81116d3fdc9b552c891681f5b2a797a5",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/nofeathertrample-1.21.8-1.3.jar",
+      "expected_size": 23550,
+      "expected_sha1": "0c4b1d207bf7a6453747a39256fca4cadfc49501",
+      "expected_sha512": "e6ee7fb8f034f539487669c037c4c1c176b0d998057fdca387bf0b7463705eadf521673f1abbaaa966734b350c233f0de8944bbd7188fa36454642a8dba679f0",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/VmGOLJeH/versions/T1Be86YM/nofeathertrample-1.21.8-1.3.jar",
+      "central_directory_sha256": "8d11b90f7a72486e8a96f0a13304a1275e351bf20d77bb43eca3ab8ffbc15b0f",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "nofeathertrample",
+        "version": "1.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 23550,
+      "sha256": "2740f0411a6bac4c7961c7ba90d5b4c21bf5613a159f291454779a50a959993a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/nohostilesaroundcampfire-1.21.8-7.2.jar",
+      "expected_size": 54060,
+      "expected_sha1": "87b2c4da25f7a7e746617861b55ceb0e423fee4b",
+      "expected_sha512": "8bc5376830de5fc47b5d23b6e9c23e23f93bd8ad95fe97b975dcb4ba2d1964982c7b23d407c372b20bbf96cd67b20e5c3dd50890acb9c38e416d28673ff1a0d3",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/EJqeyaVz/versions/pmsuQ7No/nohostilesaroundcampfire-1.21.8-7.2.jar",
+      "central_directory_sha256": "115a7537e3fe5c6aae9742706b9a12516f759fe1195fbedc214c09586fa8606f",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "nohostilesaroundcampfire",
+        "version": "7.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 54060,
+      "sha256": "5592373ae6f283da33b759a39e6ea81c004fcf54167875f6404cab12454c2835",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/nutritiousmilk-1.21.8-3.5.jar",
+      "expected_size": 35092,
+      "expected_sha1": "3e5a368460991c8fc4655a898c488fd5c696ebb3",
+      "expected_sha512": "b83fe9dc6684c69f6da12ce00a0aa6885f190252a5ee45e138bb14d86bfed4a4d8b5c49b67e365b987929858ace34a4e749e90973823b973963dc8930c8f80b6",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/V4iy0Bhx/versions/f5BWXov6/nutritiousmilk-1.21.8-3.5.jar",
+      "central_directory_sha256": "07c0d986aa7988f656b942dbe3414246693709625b050574d091a08d7e192076",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "nutritiousmilk",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 35092,
+      "sha256": "7a91f7d4f2751436d3206c3b4deea7b60340fef92f046bb88f88c900975646f2",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/omegamute-1.21.8-4.3.jar",
+      "expected_size": 60563,
+      "expected_sha1": "19f1689c617b3a4f81e452df7a77ed276609eba3",
+      "expected_sha512": "1a421f6b374742240040c63496d8dacd4dfd1b148eb3c6e24177dc292416abcf1525115e4c13f90a64173bb06b5a85e39a13729aeb5c2e9733962e26d557ad86",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/2ots5RF5/versions/B8PQIWzZ/omegamute-1.21.8-4.3.jar",
+      "central_directory_sha256": "283458b5821a22aca372fa440fb7c25f8013f16c8c10f38ddae05a324050fb81",
+      "central_entries": 64,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "omegamute",
+        "version": "4.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 60563,
+      "sha256": "f3c8d79337d82e3f51aaec2510e0ef76dd04f3cffda921cbaf098462444f4586",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/oreharvester-1.21.8-1.5.jar",
+      "expected_size": 83662,
+      "expected_sha1": "d8a9482249e4c7a6aad3ab1c26a18d87d09db63b",
+      "expected_sha512": "bca8c7bfa41f4355ea5868a7ff3bd4d814b3724a735c74e9e13980a9c12251b37240205fa9539d650dbecbfd4bf3ad344c30d22d3eed8baac22e62f336de233e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Xiv4r347/versions/yoU23imR/oreharvester-1.21.8-1.5.jar",
+      "central_directory_sha256": "313c4a933871df5a2c4b1698f4f06b41e864f40921a9fec10af7a2d0c14cc80d",
+      "central_entries": 80,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "oreharvester",
+        "version": "1.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 83662,
+      "sha256": "de3e50a38acc147ce6f86050804f55677db880aadf4950a9970885a0d47028d0",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/overworldpiglins-1.21.8-1.6.jar",
+      "expected_size": 32936,
+      "expected_sha1": "678aef9e473fbef48bd2db01e5036321ee7be853",
+      "expected_sha512": "4dd315a4ca35c51ef7c5530771749780a7c0e4332c0154e3a5d25dbf445284eb6b6743ff1a0965cb68ce17a9f524e05a700a52a4bfa8d6d286f479f55e910a2f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/jKFstkn1/versions/x5IbowyM/overworldpiglins-1.21.8-1.6.jar",
+      "central_directory_sha256": "ebcf70102faa1bea8c1cf30d47c0889d8dc8c869265281e4d5d63e1458cdd1f0",
+      "central_entries": 43,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "overworldpiglins",
+        "version": "1.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 32936,
+      "sha256": "dd0bcbf6420b1a7545fd3cb41a7ff257dfa54ea21fe4a1e1adb4b8d1de806116",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/paperbooks-1.21.8-3.6.jar",
+      "expected_size": 15376,
+      "expected_sha1": "ddcba88f32366a5bfcf3c3a5cdc8ec127544bbcd",
+      "expected_sha512": "c635357b5b716121b4aaf44b8f87dac5a58e436ae37f9620c8f93c2cb427c4d6c9b0f61ac54e5353c21fcaa69f4f1bc50ed373217259f062d78352daa4499724",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/QM2wt9X3/versions/TIr2ljt1/paperbooks-1.21.8-3.6.jar",
+      "central_directory_sha256": "10ba88ae5d05e66616b40d6ca3816c39cba378ac2bbaca6765456928a7d4aff3",
+      "central_entries": 34,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "paperbooks",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 15376,
+      "sha256": "324797d4d2e34374e1530d7873ce7e4554b66577c3ec958906afe373fe23326f",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/passiveendermen-1.21.8-4.9.jar",
+      "expected_size": 37411,
+      "expected_sha1": "7b60febb3b515c589b17890780d2d2320498df5a",
+      "expected_sha512": "65324f815e99d80fc769ff0207fc7683700e723f593e6b66b55ddd35751e8a639b4868d14173b3472c0cf941e77d840fc0e0b50597d55e471c58c7a8ed5a2a0c",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/N7UFQA9x/versions/liIxm8HE/passiveendermen-1.21.8-4.9.jar",
+      "central_directory_sha256": "864cff39dd2eb2a11fdc8efa72f8224349d2a8edb4b777f115fcc42bd6ab5877",
+      "central_entries": 58,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "passiveendermen",
+        "version": "4.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 37411,
+      "sha256": "3059642012ddb61c28997aa36b36edea29a0e25e1825582ffbe0706d4119e92d",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/passiveshield-1.21.8-3.7.jar",
+      "expected_size": 46064,
+      "expected_sha1": "b070831e20ffe67a0dd740dcff54543079846f30",
+      "expected_sha512": "00f10c67036d646a9e53258be4c8f827f8ca956da29e80f805b259eec67331003d6167a8844319ed9317cb58d153b8797d9eae2ce621be0377f673a8cc84d005",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/iQBrasyH/versions/xl9avL2V/passiveshield-1.21.8-3.7.jar",
+      "central_directory_sha256": "de9418e4e16e7f6accb76396bb49199e6e0099cf72020cc90a4492b2ec48a701",
+      "central_entries": 62,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "passiveshield",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 46064,
+      "sha256": "f1dffa9a70a5131f1910ab8b153fc82e8e09b9cde7a583551109565b5bb52a99",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/persistentinventorysearch-1.21.8-1.5.jar",
+      "expected_size": 20380,
+      "expected_sha1": "810c877eec2fbafd3d329dc5e55da672445dd894",
+      "expected_sha512": "44f3adf76716f3ca26588891404f39331fc6d75263564af9fc42019a71133e79c4df4f83ac320e5b88d8d0b4c999cf7e001780d64b5c3c84685edb34045c14a4",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/KYSUUp57/versions/6LERH2uq/persistentinventorysearch-1.21.8-1.5.jar",
+      "central_directory_sha256": "819a382515a7975a43dc64d2ebbc1c96dcd126983c962553c8a087b125c1ae3f",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "persistentinventorysearch",
+        "version": "1.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 20380,
+      "sha256": "d17444a52567a55bb93b006d7bfbbb13118cd6b34af076f1447c23e56bcc6460",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/petnames-1.21.8-3.5.jar",
+      "expected_size": 42454,
+      "expected_sha1": "78f7167a5a022e0f285dc0f27d78189ab2273d36",
+      "expected_sha512": "d03059b1a568740bcea44e634de768a04446284d6358bcbd5871236b5014a26ed0be2b255dbcfc08750f9a2eddebe9d08d3072bd8e6a86e565833769f8a3f9b1",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/tOoh2eQm/versions/vdowgUwk/petnames-1.21.8-3.5.jar",
+      "central_directory_sha256": "87a24603c1ae203d6460fadd407996185a63fa0b4a8d1668a209ac2c7bacf2c9",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "petnames",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42454,
+      "sha256": "7ccc5a09b8c646527e7fad81a06af17db4f5658de7b5aacf54952edc4bf531dd",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/piglinnames-1.21.8-1.3.jar",
+      "expected_size": 62821,
+      "expected_sha1": "c3721c6d592ff669dac9aeebd2910354f2537cf5",
+      "expected_sha512": "83ce6db8dd2609bf649dc9f6f9b83d0055a0d6b2a3f528c84ce0794348d6a3eb93ea37d9810baff07c44a8fee8286f59ad6eac93228b47a167c336889d778e3e",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/54plduvG/versions/rovc3uxc/piglinnames-1.21.8-1.3.jar",
+      "central_directory_sha256": "fd5e2d0ad9e8a479389c7be383e576622998e7b141d6ce89abf4c05d4a02fad4",
+      "central_entries": 74,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "piglinnames",
+        "version": "1.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 62821,
+      "sha256": "04109baba25d63a3fd51efeec2a6be6aaa090812d4f483c761b8160a8644f9b7",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/pumpkillagersquest-1.21.8-4.6.jar",
+      "expected_size": 395363,
+      "expected_sha1": "f44eea8ac7636b07c1a1cab71dea1836ba7f406c",
+      "expected_sha512": "293384482e0d47781b316cb386273b7e68a54c9e1b22143f2d523c6b898c686a0a55faaf3ccbc449f65dad70fae3dd6bab2774a78239d724125b813bbbacbf96",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/KhJx1K92/versions/OpXd8m1o/pumpkillagersquest-1.21.8-4.6.jar",
+      "central_directory_sha256": "cc909f310c75752c7d406a6a4d9f3b5dd7141d93bc5f21e2d7b06b555f308a07",
+      "central_entries": 200,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "pumpkillagersquest",
+        "version": "4.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 395363,
+      "sha256": "5215cee3303ccb31d140ddf885732ccd63aaae6b64fab463af81a2cba3f77deb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/quickpaths-1.21.8-3.7.jar",
+      "expected_size": 43377,
+      "expected_sha1": "01de2ba496d1643f022a7143fa53615c336532d2",
+      "expected_sha512": "83b3bec184c747960442fa12526b6a6453a012b298cdaaf883d093e4c6f25c8bfc6ab33ba395d4c36b1d612f6d3ef6bcf61f0870542d496c1b3338836cf431c9",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/IPbFTPzw/versions/oCB4bww4/quickpaths-1.21.8-3.7.jar",
+      "central_directory_sha256": "73c94b1e43968cef419f48bb140cbb9f72bf409b607aecb6d71259e5608bb54a",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "quickpaths",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 43377,
+      "sha256": "271fbe86483c3dac442e0faab4def1fcc6cc5df3161a118312755ecf7a37c5d7",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/quickrightclick-1.21.8-1.7.jar",
+      "expected_size": 122289,
+      "expected_sha1": "3172f564bc3ba296faddd98e2f7afe396ce962bc",
+      "expected_sha512": "75d753e1c8efc4a9c0abed90ae78188d1e47523a62740b73fdd6b78c206c90f0bd23e5199e9a92ef5f83da7c5449e2900311f2cbd8a8856f3c55b88d3313eabe",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/e8mI328p/versions/GHpSOEFx/quickrightclick-1.21.8-1.7.jar",
+      "central_directory_sha256": "e970e4ffe6b99463b732dd3e1b67a87e431a4291a413b417baceb1caef41845a",
+      "central_entries": 126,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "quickrightclick",
+        "version": "1.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 122289,
+      "sha256": "b0ddf1c6a8e164f5af1d7102d354987e629efed08680c720c6a80dd019145329",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/rainbegoneritual-1.21.8-3.6.jar",
+      "expected_size": 40416,
+      "expected_sha1": "108be8f024c2264323660d517ec9b69da0867409",
+      "expected_sha512": "f3796f82bc4fa0612ffc62b787bb822f1716206b971c192cddc8c24a82115fc0664c0295505e857d51d6e74ac46d1a50e4686ec0281281d3bbffa533073ba730",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/172ZQNmN/versions/y5ICQ0gn/rainbegoneritual-1.21.8-3.6.jar",
+      "central_directory_sha256": "0638668b20da3161e727dfcd8c831222b895f44361a617591c63a7d7e10dac3f",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "rainbegoneritual",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40416,
+      "sha256": "2587b43fd4d5cd258aaf02aa25b48a20c74ebe9068badf58a4a70949bae264d7",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/randombonemealflowers-1.21.8-4.7.jar",
+      "expected_size": 48480,
+      "expected_sha1": "2d7efab59380a64f61571948cbc00e4fa3d1d508",
+      "expected_sha512": "f3ed7c09c2998a92d9896a3a5edd418093dde47cfbfec04027c230a4ec4148a273ea6af5452101ab89aeda8dc5892841147ed6f9ae6e1628b538474e5db42e1a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/17enPZMC/versions/V8p1ZJM2/randombonemealflowers-1.21.8-4.7.jar",
+      "central_directory_sha256": "73241d477ada005eabbbd5b387dd31b30cda33dfe276a603bdb238d25b5c2223",
+      "central_entries": 51,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "randombonemealflowers",
+        "version": "4.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 48480,
+      "sha256": "d87098dd8a810b98009ce38f287e39130cc316ddd4c340b4ad0fdc7e522f12b4",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/randomsheepcolours-1.21.8-3.5.jar",
+      "expected_size": 36850,
+      "expected_sha1": "50341d965d515dccfc754c1bb483e35acd1158b8",
+      "expected_sha512": "b4bfa8af767fa20abb8a55f11950dd79e0e75acef5b944fae2680e20abfaa8439e6f8a1e207798485fec444650ffbdd2648a4df2ba1980c32f9115581b184994",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/SvQDJzPJ/versions/8zBdSlus/randomsheepcolours-1.21.8-3.5.jar",
+      "central_directory_sha256": "0d605f0376ab4cfc4edec17e49babe2963a7728aaa9d8161ac6d9a3f9f869763",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "randomsheepcolours",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 36850,
+      "sha256": "e7c8732e1b1239dc7d4940ed2f2393442bfcc35f8ce0615ce2657cabfc5524ed",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/randomshulkercolours-1.21.8-3.4.jar",
+      "expected_size": 40847,
+      "expected_sha1": "92695f2f1bd7928823949d8f30e37b6c297c4a5f",
+      "expected_sha512": "bc88cf904aea0bc23c2295d42472c7856f883c1f1ecd9baa6dc4b877d5d8fe2eff30d21157be89c8949b6bd591e6ec573bda2b42ad41327eafd2ccaa011cb8c3",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/mT4tJQIo/versions/HieYwU17/randomshulkercolours-1.21.8-3.4.jar",
+      "central_directory_sha256": "4f4286cf3235b97ed4fa93b395072d427e1d8b39524de294cb81657c9c4ee5d3",
+      "central_entries": 59,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "randomshulkercolours",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40847,
+      "sha256": "3142730b34c8c361eb7f5a04b2926a0f739a248e65582030c8a11bdd41ecac85",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/randomvillagenames-1.21.8-3.8.jar",
+      "expected_size": 44068,
+      "expected_sha1": "f5727e7e39a2e3d48970855bf0e5195aecd0b107",
+      "expected_sha512": "a9b237ccc7e7d5c6d5e28a2b78338844d86866396d0de7426a52d73fef02faabfc90376b787e30db95c1ff36e14b0a211e2315af25fcf87166a72f67d1cd1830",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/N0ytbukx/versions/uOH59BPv/randomvillagenames-1.21.8-3.8.jar",
+      "central_directory_sha256": "f2b9ffd24286c7aa53c01f0472b2815d365aa0702b1254550c66d471d6e10182",
+      "central_entries": 45,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "randomvillagenames",
+        "version": "3.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 44068,
+      "sha256": "be8a4e16f7687e1750911e59b6908f6fc5c5ebffa308acbc2e99e5c89e296d57",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/realisticbees-1.21.8-4.3.jar",
+      "expected_size": 65330,
+      "expected_sha1": "51da1f2f1c7efedef25bdcf5b89b0ce182b2e2b1",
+      "expected_sha512": "1a07484e31fd56e7f99c2717814e98d54a093e102803f08860accf78bdcd09dbacd8b467bda5d136141684a8db0b8a5b16816e90baf21bf3691588e19eacf2b6",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/tG6HkcWx/versions/xbj16xhA/realisticbees-1.21.8-4.3.jar",
+      "central_directory_sha256": "ce2e6a5abe2a29c6ecc865e8537f73ad2e06d37419aa2893fdd9f119bdd2a8f8",
+      "central_entries": 86,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "realisticbees",
+        "version": "4.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 65330,
+      "sha256": "81934782f8746df22f5e92c5c8ec7839490b917dd672c2098b59911945371810",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/recast-1.21.8-3.7.jar",
+      "expected_size": 33122,
+      "expected_sha1": "bed359fe70fef839964343c4b53cebe3e499cc6a",
+      "expected_sha512": "1d313170621c2807cec42a42307ecc3bea6c1b4bedf9db872f655dc289451865f6b73b07b08a1b1b24d2a6c0a050424cc046e728fddef6d85300f1a4d0f87ed2",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/8TWzoOby/versions/DRurPuCn/recast-1.21.8-3.7.jar",
+      "central_directory_sha256": "559cec237f92a9bc951d74ad10ff357e408d6d1ce8a11f7090611957d42850a0",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "recast",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33122,
+      "sha256": "9560ab2f15825bcb90ead5692adb61ca064bfd451135374793780080ae19eb41",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/replantingcrops-1.21.8-5.5.jar",
+      "expected_size": 43341,
+      "expected_sha1": "26be7dcc6c4976cab7e8a944810b859d706ffa26",
+      "expected_sha512": "9c1214a9ab34ea478ab4c2565124fdad0e24ac67730da44749e43b485a602066e92120f56c61057e330b81b93391bb4080d92a3973d91846e810757df502bfcb",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/EXzIPtJo/versions/GsZKN4VV/replantingcrops-1.21.8-5.5.jar",
+      "central_directory_sha256": "54cdedd64a8ba5087c052831f5f896ae7279e25eac0601e7aea03df52df2291d",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "replantingcrops",
+        "version": "5.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 43341,
+      "sha256": "e8180ef1b16c9ddd7f063db18dfde51234d4e2466da018a30a22b311223669fc",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/respawningshulkers-1.21.8-4.2.jar",
+      "expected_size": 45438,
+      "expected_sha1": "530e69ac68b21a79d53eed126360f29581566a03",
+      "expected_sha512": "3d5ce622dc155cb87a7a65a10bfad64c8239eef01de05ebe87b79522761af2cca03cc558bfc79fc408a7001005822a579a330386cde95f9399ad20c7056e7f24",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/gHCmhGUV/versions/S0RRJmJH/respawningshulkers-1.21.8-4.2.jar",
+      "central_directory_sha256": "cbe2f0cb5d2d2ecf17b9f951d1f507d2b4270a9587e831d3027a4c8fdf862107",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "respawningshulkers",
+        "version": "4.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 45438,
+      "sha256": "ed776877b1cfb50493313a43c0815efb64f536b5bcef7b164d799800562e8613",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/scaffoldingdropsnearby-1.21.8-3.4.jar",
+      "expected_size": 33472,
+      "expected_sha1": "2a5d6b31df68a69fc67a602c8dcf3cc5eaa44a58",
+      "expected_sha512": "7d57ab76c8e52c6d4c8bb478a86b151c99e7bdbcbd6a7509c3eddda9dec19769856f7858f7e9257268f747f1f8cd59e416d3ed7b22b0f6de8a8767ae38540f1f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/uO522mgw/versions/mWwBuVO5/scaffoldingdropsnearby-1.21.8-3.4.jar",
+      "central_directory_sha256": "8c8677d3e0e906b1d4f9bbbcd238ab4d745aed5c77f24e20eb9b1245ee2da610",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "scaffoldingdropsnearby",
+        "version": "3.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 33472,
+      "sha256": "4e91ff9ec06fd6a47a29a32117ef5069185aa8138126a472a8b9d47d99b3f50e",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/setworldspawnpoint-1.21.8-3.7.jar",
+      "expected_size": 40456,
+      "expected_sha1": "aaf2ded7cf315d24d4010f7bcfc38df559e20a53",
+      "expected_sha512": "2767e0a870a4ea8e23d346c119f9d2747f99e666e801658f88cea6898b04bea667b40516e7ed2b10eea6817e92112a6abed6adc7d116808e9845da1e5810507f",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/EL8fq1gi/versions/i9zA1Dup/setworldspawnpoint-1.21.8-3.7.jar",
+      "central_directory_sha256": "8af51b150b31377133b89d8de72d444b99d46a6512dfc6e664c20127f23a4e52",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "setworldspawnpoint",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40456,
+      "sha256": "74c25bcc56c505ad297e999c9ab6873e5b8ba10017d9b6edf49a72c395af9812",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/shulkerdropstwo-1.21.8-3.6.jar",
+      "expected_size": 42387,
+      "expected_sha1": "7fe65350b623ef5b21b518a068a20813d9fb3756",
+      "expected_sha512": "c491c24c60564fadfa7dbacaeb3bc29b7ec68c2e5aab8dba6a8a57c456d6362dc0d61135a0dc360726de08048b43ada3419aaac53a407a77d56cb4536952fb82",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/UjXIyw47/versions/duYGkd9m/shulkerdropstwo-1.21.8-3.6.jar",
+      "central_directory_sha256": "f159db0835fc084967a6696b40f0d44d28111dbf80f8338e2cf755f5e36646c3",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "shulkerdropstwo",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42387,
+      "sha256": "0a2043b23f1595499e0500fa20d2328290994cbc8fbb5b06ac236db56187ddb0",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/silkiertouch-1.21.8-1.1.jar",
+      "expected_size": 61398,
+      "expected_sha1": "409573b087cb13ff56aa18f34093576872a9a3d4",
+      "expected_sha512": "937a5d80edd35f2bbdb580ccb897b7d845933cdb621ae4fce5d4ef080943424116432c2a4d0491a07d9e32ea5d324a3bc88a1eb47fdf5160ce0da90f6ff3c2bc",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/dUaXeoyM/versions/CvqYWQwf/silkiertouch-1.21.8-1.1.jar",
+      "central_directory_sha256": "9b99e175fdee2312d148a96863883123e4757efe43ad0772e7b664193ea1e7ce",
+      "central_entries": 79,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "silkiertouch",
+        "version": "1.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 61398,
+      "sha256": "88977bbf4857bf19b547d4435f630bd6211bd6a667e08894ac7b7f12a6beb5fb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/simplemenu-1.21.8-2.0.jar",
+      "expected_size": 85177,
+      "expected_sha1": "25025e67ab4e41b081457396965306aaca95039b",
+      "expected_sha512": "0491b4d803c17ef6e9fd63c49e475a0058dbe17d95de59aa02a9825c9d622b23db7784cc86c91df8a27b680bcd7bfe00a1af14b26045e8f0e40679880e044cf6",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/6pdhya1q/versions/zs3Ecc5N/simplemenu-1.21.8-2.0.jar",
+      "central_directory_sha256": "3208d824a93773dc21246c2a81437fbf10b172a150c6dbb0595411f097875811",
+      "central_entries": 89,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "simplemenu",
+        "version": "2.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 85177,
+      "sha256": "41ad7de24ace4621cdf65f9a0407ba16a9f03a935fe9230ea02a78580dbe776f",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/skeletonhorsespawn-1.21.8-4.1.jar",
+      "expected_size": 44267,
+      "expected_sha1": "abdef9ed0d8ffdaeec11f2ae32a31e0aa8762d0b",
+      "expected_sha512": "d77f5b31fea670eacc01031f512cb98ee65c96c21e723f78b05226df27bd7e48763d81d6ea46ed88ae195e8b4e2c8f9715109ec988c949d0b4855847d70c4797",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/ZcqNoW8j/versions/REnQiAFz/skeletonhorsespawn-1.21.8-4.1.jar",
+      "central_directory_sha256": "61a6e2880bc0e20e2f9aa402bb835c514fa86d0f4a071aea7d1a0db262b04517",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "skeletonhorsespawn",
+        "version": "4.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 44267,
+      "sha256": "101c71e4bbfe82c5249e59fc82b5a615b7da6a245dc55a925f1e6bae31c2d62c",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/sleepsooner-1.21.8-4.8.jar",
+      "expected_size": 42997,
+      "expected_sha1": "d2ab6cb3112003892ff09f489708d75ef560d5b5",
+      "expected_sha512": "be43f1fda998f5a627a116986d18ae8d77c105db4216d19c486f6e45da0bd9898e5f2383b182588a31c9020919820771efffa0a31cfb197242e2bbbbb2e2c740",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/NHjSAFFN/versions/PsFYjfSn/sleepsooner-1.21.8-4.8.jar",
+      "central_directory_sha256": "2bc9d6c2b0010eb57baba87db39aebae299577dc39c916f561a11f0fd27ffc6c",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "sleepsooner",
+        "version": "4.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42997,
+      "sha256": "bfe88b6a330d008914e72ffa9c434757111e9f115f79a40898c7352cec66a330",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/smallernetherportals-1.21.8-4.0.jar",
+      "expected_size": 49078,
+      "expected_sha1": "df39b41384936a463ead25a1a5526d2f99dea1f7",
+      "expected_sha512": "8407cc20d6377573fa1a36658fe75e663672609d45ef516fc5336b36607350ee27422b06908d61ee9d7f97955ebe9676ed35b1741c727580226d18182cb80892",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/fYAofsi6/versions/XieoOFhO/smallernetherportals-1.21.8-4.0.jar",
+      "central_directory_sha256": "6668185b82ac4b45904116479effd83a8a534dc67b904633c70a5cf7ad18bc8a",
+      "central_entries": 45,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "smallernetherportals",
+        "version": "4.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 49078,
+      "sha256": "0cf58ea91ecf0b43e11ec3079d01e3f8b035c81481e1f0710fc5884f4dfadb6c",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/snowballsfreezemobs-1.21.8-3.9.jar",
+      "expected_size": 40401,
+      "expected_sha1": "edfc17185c8d7381250a80db4021c8a6e5bb5eec",
+      "expected_sha512": "606dd57c00926c33c6a9c4b9b09a212156cf8bb44e6f735f97039f4a7beedd5fe714a1effd42804baa900283588d8194f77b2c310148f065505a44f427e9c322",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/ETKe9DNz/versions/iRdbh1Bu/snowballsfreezemobs-1.21.8-3.9.jar",
+      "central_directory_sha256": "40bfbd7d4d5e62699c35dc901d8699b3fc9ae304c150943ee67444f40c48f39a",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "snowballsfreezemobs",
+        "version": "3.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40401,
+      "sha256": "a60cf2519f116c0b0ec5b69fa48881a5dbe64a26bf606bdf492bec471c7be6d5",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/softerhaybales-1.21.8-3.5.jar",
+      "expected_size": 31137,
+      "expected_sha1": "bad29b89c06b40b85eeb9cbdb45d597d1d8a4354",
+      "expected_sha512": "e8bf3d0a786ecbc6db93a6609211f94355e973584af9c8e104748fcb091845190dace03cd6fe142bcb0318ff3631c24fb46b27fc1ba471ef340c43d8e97ec219",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/RtmujAUl/versions/SoXBKZzF/softerhaybales-1.21.8-3.5.jar",
+      "central_directory_sha256": "417786d2df0e5287709cc2aebb9ce70fbe9e8be695ee95ad38a44f6c42f501e3",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "softerhaybales",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 31137,
+      "sha256": "1071b9ee0dc9d84dce93cf3fd9996ab3d789d7264f60c991c1181140cfd20c27",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/spidersproducewebs-1.21.8-3.7.jar",
+      "expected_size": 42832,
+      "expected_sha1": "6fd492682034e0670c287db5d0c27863cfde04df",
+      "expected_sha512": "5e65459b90f362f4077bc18b0c3b0d0f6ee570cfea1f23c9ba25c3be75a3f2df9d46d50e8453aaf383aafe6b2bc64b02f886ca9c6d35899e7e29ca098b538bc6",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/NoznOJXq/versions/mJbEfWPL/spidersproducewebs-1.21.8-3.7.jar",
+      "central_directory_sha256": "dc5b142c800eb8945dc4bc8bcbccde9a8fd5b3ffe7b8cba8df43727a4eaa7f52",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "spidersproducewebs",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42832,
+      "sha256": "133da4135686f7fc61a763d4381e00e39e22cc02807f4eca6a47acd4a09c3b7a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/stackrefill-1.21.8-4.9.jar",
+      "expected_size": 47377,
+      "expected_sha1": "c7115cac068407d79fd58d2f4dd9c367fd1b85e2",
+      "expected_sha512": "d7a1f6acc12cbced8e6c1533657ed463ad4af859b87aaf5e7f54d495a6cea4c13aaf3c5f6dcbe1ae5206871598603698ccf9334b61c83e6da2f7dcdd3fa26825",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/mQWkB9ON/versions/rOD8gQJ5/stackrefill-1.21.8-4.9.jar",
+      "central_directory_sha256": "aff4fb2b395ab6209267321925a2d13cdb0dd395a2da9feeed2e7e267b77c92a",
+      "central_entries": 48,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "stackrefill",
+        "version": "4.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 47377,
+      "sha256": "21ea5f3c7dd0bfa2a479a17b4b7e5996a4683ce6b1bf8a014aa181a514e49fd9",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/starterkit-1.21.8-7.4.jar",
+      "expected_size": 271892,
+      "expected_sha1": "a28bf73e04a6edb85dcdca5c0ac7200461db7680",
+      "expected_sha512": "36e1a2513aa039c70d1c71eb6f604cdb9108a7f3ec828ff64196d7496a9ffe73946416506fe4af762a0ce86287476cacab1d0637e33cb6fce44dd428ef8e9409",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/6L3ydNi8/versions/CFZUHa60/starterkit-1.21.8-7.4.jar",
+      "central_directory_sha256": "4265a41cbe76f45ed2f0e05c08996f109efd6aed14627357eff0ba55f67ae33b",
+      "central_entries": 161,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "starterkit",
+        "version": "7.4",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 271892,
+      "sha256": "9e9d23e1032278a21969ff9d99be5fb1b74d1b4c86e504081d188345ea5d0073",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/stickyenchantinglapis-1.21.8-1.5.jar",
+      "expected_size": 61327,
+      "expected_sha1": "e64e3e6858d3b2afe183cd848016d947ce7df876",
+      "expected_sha512": "58db8237efd79174c1796eba56eab831b6d28b433edc14eb0058933ddd5d416ddec382592bb904886fd63d579d2d91af49f3616f786d6eb4e5cb48a4e8b622ae",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/tH1zAs3C/versions/fiZtCREY/stickyenchantinglapis-1.21.8-1.5.jar",
+      "central_directory_sha256": "d58e22baa6a8f5c1cfc7db75821a81f8ee5eda4b3e53609db0319bb7957e3cd3",
+      "central_entries": 74,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "stickyenchantinglapis",
+        "version": "1.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 61327,
+      "sha256": "231a2a4d651daa07a985bfea00e529586d95b7c84a52d889b4cb09025f69ec9d",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/strayspawn-1.21.8-3.7.jar",
+      "expected_size": 31072,
+      "expected_sha1": "52eb2033e2057e1849f017d226e16171ac34b040",
+      "expected_sha512": "fa96f8381df40ecc5c076ec7ef71c197ed8a344fc0a437293e2f918266bbfbbca2771b5a4a6c9861d2a18ee3665b279c96e0ccfd08ba59ead44449c0312a4532",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/2lg2mCPe/versions/wJ4vywA6/strayspawn-1.21.8-3.7.jar",
+      "central_directory_sha256": "9ad33b5543d971a028e3545bc585ceddfc70372bfe51d3671138831d34070f66",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "strayspawn",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 31072,
+      "sha256": "2c274c353a241eb26c12f2f8a12ed456828333905c0aa187f9c45e6879f0b609",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/superflatworldnoslimes-1.21.8-3.6.jar",
+      "expected_size": 25949,
+      "expected_sha1": "a5b582788b522120c3c0fc2302514b5f5a63f0a0",
+      "expected_sha512": "6b6570f476b2947696304e656ab3dbc03c4fb0d7899390ac8f6150bfa8bef29ca686774755009e23d9ed69aa410152a077f8cb6ce656f5472d75dcaae083f88d",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/7lrBqj5C/versions/dwxntG7X/superflatworldnoslimes-1.21.8-3.6.jar",
+      "central_directory_sha256": "89fe4240c44adf4f510ca1c837fffb8bce05b5fc19c93da8ef15974af7660260",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "superflatworldnoslimes",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 25949,
+      "sha256": "89b6968b482c3e8eaa85d2c9bf9d47fc1cbca31027f922f91aabbfc0ce0e1bdd",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/surfacemushrooms-1.21.8-3.7.jar",
+      "expected_size": 28575,
+      "expected_sha1": "0141e1f4b8529893ce062c52095382ab06c824b0",
+      "expected_sha512": "8424680d52e78dc0de341de033277060d0219f1b627dc429c36f07459e0f3155d85b5996c2cc63cea5531ef934876451f6b8f70b89a90f25626b202c69e5ea85",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/Jch00SNX/versions/W5fSDGFA/surfacemushrooms-1.21.8-3.7.jar",
+      "central_directory_sha256": "223c4cf46011c0ec89483608a120942efceef16e96ec1b74896e6bfc50670e5d",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "surfacemushrooms",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 28575,
+      "sha256": "3e84d99a24fffdbb2b6fdfbbe7b5af14c408ac8e4f572a8752ece3151eb1afbe",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/thornybushprotection-1.21.8-1.5.jar",
+      "expected_size": 40044,
+      "expected_sha1": "b4f39ca4a2e0759578592a657dba0bff0d2ce85b",
+      "expected_sha512": "ec11c0252e437fd61c847934e30cc61cd6902c16926da3376c34317bd1cc60e558e315a50104fc3c5cbb4e423139f162667b291a47f91878f71158ee666ede7a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/hYGSXIE7/versions/kJ1YT208/thornybushprotection-1.21.8-1.5.jar",
+      "central_directory_sha256": "8749b69bcbfa4ebcba2dea374e3c98a96c60c2affe3ceb2973dc7551049b397d",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "thornybushprotection",
+        "version": "1.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 40044,
+      "sha256": "aa303753864c79316dd227ddea917dc3f69a2fa8e39133f47b982fabcd4164aa",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/tntbreaksbedrock-1.21.8-3.6.jar",
+      "expected_size": 34293,
+      "expected_sha1": "09a464d73ef0d7903a495b1e5094bc4d6c5f5738",
+      "expected_sha512": "6409da5e07d7717549081f90b290e7d9d5081343537ac18e5466ee53b8012882dabf7f5dfe98b97c4aac4057e6338b01cdc5790e9625fd61f7dbdabce4fa42ae",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/eU2O6Xp1/versions/M1v6MqMj/tntbreaksbedrock-1.21.8-3.6.jar",
+      "central_directory_sha256": "e1705b04fdd897656c3cfb063dde2f0e6a4a537a3ddab151ee38afee0feade1f",
+      "central_entries": 45,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "tntbreaksbedrock",
+        "version": "3.6",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 34293,
+      "sha256": "a462821e79406b7151db7354218b86f416c6d93ce05aea3342ffb2391806e6de",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/transcendingtrident-1.21.8-5.0.jar",
+      "expected_size": 42419,
+      "expected_sha1": "0b1e73229d64bc638dd5f6a6e4e011a31a7046b5",
+      "expected_sha512": "f131426ab442d1e82528618ac8602e8e58ccb95367a152fe3a3f00635b1871fcc93a60741dd0caafaa0b8a4b92af5939d64fb50faf2394516869ee42f8c84ba2",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/7GxZi46W/versions/9SbT8o7w/transcendingtrident-1.21.8-5.0.jar",
+      "central_directory_sha256": "483d9d69e852aff0e48ad756f8d292c24974217828984f445e978cdd1e522d87",
+      "central_entries": 66,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "transcendingtrident",
+        "version": "5.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42419,
+      "sha256": "401fc8af59912f7334245aaeeaa58b6a2b6c1ef5cbaf231b7095473e104be62e",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/treeharvester-1.21.8-9.2.jar",
+      "expected_size": 120361,
+      "expected_sha1": "2139b3e8bf51c441d09e41373ef812e5f5602b30",
+      "expected_sha512": "e4fbb526ad1523ec835c323a3506a3c34e8b4ce89521ab6ff2f9c196cd151aa85bde4cbb61d1f8168ccd468c1469b5a057bd7f48bccdf3c259bc31ccd4d4147c",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/abooMhox/versions/LG3WQ1fx/treeharvester-1.21.8-9.2.jar",
+      "central_directory_sha256": "105cbb411f09a38aab652c6fb2f1561deee85f98446f046219ba5e47154e5edc",
+      "central_entries": 101,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "treeharvester",
+        "version": "9.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 120361,
+      "sha256": "738efefe9558c2860217aa30f9af18724dac2c83e1a467c7bd6d89a8af1618e2",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/undergroundbeacons-1.21.8-1.0.jar",
+      "expected_size": 29420,
+      "expected_sha1": "c820a04a8eebee5f1d949bfb76169408d65cd4de",
+      "expected_sha512": "7c19335547b366dc6fdc36cf5713243cbdba676d4d7b776c8fef0b9b322a1ecdb63a62de4acf6bae00ea7a8dd672526eaef0a3495a4855a80ba8ba40317104fe",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/SMC0xf5E/versions/gst2Fdou/undergroundbeacons-1.21.8-1.0.jar",
+      "central_directory_sha256": "a4fda3aa1f16a1ca7be135731d6dfa404d7305fbe25234a841591d1558e110f4",
+      "central_entries": 38,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "undergroundbeacons",
+        "version": "1.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 29420,
+      "sha256": "5a78c742c5ef4a36f2287829adc3caa0dbecbad471877bbecfa04f61acc1bd72",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/underwaterenchanting-1.21.8-2.9.jar",
+      "expected_size": 32968,
+      "expected_sha1": "3684fedc58dc581fdcb18c9f35fe38d82dbf518f",
+      "expected_sha512": "b5d8cdd087a0a18bae01ccdafb27854eac2c73888fa438c0119dea43a01d907979813cc9d7b59580773d77c00ac2a1d2fbdba34f73cbc6ec3808072e0dcef6a6",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/e8JtTY4h/versions/kQfxWQDc/underwaterenchanting-1.21.8-2.9.jar",
+      "central_directory_sha256": "01189958825fb2c42454a4217613a9114546c62331af8ef3634ecce873f5f252",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "underwaterenchanting",
+        "version": "2.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 32968,
+      "sha256": "a9cb7e622b72e0230a03767030d4e8e1803f912d10cf4c06ff659ee91f0a38f5",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/vanillazoom-1.21.8-2.8.jar",
+      "expected_size": 34358,
+      "expected_sha1": "36ab916ae4c4e2bce76669bc013bae7680e8b49c",
+      "expected_sha512": "7a30872be74b25367c9c21407b0d9c75b2e88ba9d508e48c79bd7cb131d7fafede43c5d28f41962000d77b501617b074a683878a465c0f44ce5ff5650743aa28",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/CDbpcSM6/versions/9H1Fa1yY/vanillazoom-1.21.8-2.8.jar",
+      "central_directory_sha256": "8ad50199cd11b7429c888ad338f415fc4e01905c9c783d9a7faf6691d43da79f",
+      "central_entries": 50,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "vanillazoom",
+        "version": "2.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 34358,
+      "sha256": "cff2b08922e76e257bfe5e5c5fccc1608c3c94c64bfcdaf80719e5ae533cf0c6",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/villagebellrecipe-1.21.8-3.7.jar",
+      "expected_size": 18864,
+      "expected_sha1": "7173080ac0c517f03e8f50348cc08e4485e0cb10",
+      "expected_sha512": "7b9d43c6b41d24f08cb02af7287a38580e1ac1d37a4a5e97cfc5b17dfc4a7b09d4250fe00d1d10ac4c19c7b2e62a875fcf5a6abdcb3647de56a90cbe45731ee5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/u692zai1/versions/ICZJArzX/villagebellrecipe-1.21.8-3.7.jar",
+      "central_directory_sha256": "b521644c53c4332564303d81e9395c60199484fd7900c0b413bc289202bb5e9b",
+      "central_entries": 34,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "villagebellrecipe",
+        "version": "3.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 18864,
+      "sha256": "69006ce02f5ecc5b3cd05654e5216c5de8489309ebaf903b78af0f9928c61c08",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/villagerdeathmessages-1.21.8-3.8.jar",
+      "expected_size": 42632,
+      "expected_sha1": "046d78a10110beedd03d9c73a3d4d10b6dbea355",
+      "expected_sha512": "b6ebe751055105c2c340525790be52888268d29646954976071cef2f57893d3565090d4ea9161c2b219dbec4c207c9ac2b3c5cf4151669da2914eaf5608b313a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/9uICvZTr/versions/Us8MdZHl/villagerdeathmessages-1.21.8-3.8.jar",
+      "central_directory_sha256": "1b845194aabd16084ae3ca30fd399f179e6fbd71e92a7d3239d67ee34f8eac29",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "villagerdeathmessages",
+        "version": "3.8",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 42632,
+      "sha256": "1915b1b28133d11bd92099f2fdf2adccdf36eaeb49291e8bee244ddaf2c0db4a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/villagernames-1.21.8-8.3.jar",
+      "expected_size": 77091,
+      "expected_sha1": "f33ceba1dfdf00c1dd014c821e04c7f55e1583a7",
+      "expected_sha512": "75ce85664ead7c4f700799d9bbd1d8235c615a9b485701a8a6422cb9989c0227908fd4809688485bd9081d58c5f31766ee138ef51beefb0fa2f47d1f912eea7d",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/gqRXDo8B/versions/zsczq7H3/villagernames-1.21.8-8.3.jar",
+      "central_directory_sha256": "d3542ee58e62c8c951f36a82810090e8a11dddc7ae13ec867658868d2aeff6cc",
+      "central_entries": 81,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "villagernames",
+        "version": "8.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 77091,
+      "sha256": "20085e5b16da72936a5bfc25de56f331b0493253ae690634c6331d137eda3300",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/villagespawnpoint-1.21.8-4.7.jar",
+      "expected_size": 46876,
+      "expected_sha1": "02102623d932d2f51c63c17c7e1c151ff708bdcf",
+      "expected_sha512": "086c796dfae6aed5897647b3f98b8a6bcdd284474d6d5a5fbbd679f3c247db93d759906011ecf91ba30a1887fc885dda3f138a8f9ff379b07d7f974793a3fcdc",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/KplTt9Ku/versions/iXTpJzSt/villagespawnpoint-1.21.8-4.7.jar",
+      "central_directory_sha256": "a7f5094ff30ae9f13602aa7560144b95ea3fbc8d55b9ef77ea7e9a0e112665fa",
+      "central_entries": 62,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "villagespawnpoint",
+        "version": "4.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 46876,
+      "sha256": "0afee7eb4d628f74cb987b9a157946b6a9aafc719a30c90852e40eee4c21a87f",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/wanderingtradermayleave-1.21.8-1.1.jar",
+      "expected_size": 78278,
+      "expected_sha1": "683e48d354fea3aeeb53341b453f175b3e37a9ca",
+      "expected_sha512": "6880da34724b68d6de7997a8013c8902693eabb32c2a8c9ba5eda333e9881623f9a0428c60eb6b39996ac00c653cd945aa55cbe3eb7925e4ea0b245f3b4e0b0c",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/kj7dPTJo/versions/rxLu3KBe/wanderingtradermayleave-1.21.8-1.1.jar",
+      "central_directory_sha256": "01530c873cc42765ef9d4f144c2bcd4d87de97dd61ec89644ae83f0ed5d9aaf4",
+      "central_entries": 97,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "wanderingtradermayleave",
+        "version": "1.1",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 78278,
+      "sha256": "5a8419d9404cb3f619c94175a89aea07242ea5ef050ab4d9144a71cf8eccaf63",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/weakerspiderwebs-1.21.8-3.9.jar",
+      "expected_size": 44631,
+      "expected_sha1": "ccdcefbbb11606109e06395af6ff5bb7cc339f76",
+      "expected_sha512": "e940b6b32a9d43200bd618f03116240418d09031894f0e71206aa79e6e7d26cb720861f406d03ab98b8cfcdafc80c07515f0e4b20360dcc0d29d01b3a7a8112a",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/7L1HalIW/versions/HqdcWin6/weakerspiderwebs-1.21.8-3.9.jar",
+      "central_directory_sha256": "f432ca468fba5e5b6570ec33f4fe59eea0401c62cb9fb2db8655b44393ea3613",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "weakerspiderwebs",
+        "version": "3.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 44631,
+      "sha256": "f085d172be7324b926307be5ac0ad2f82cf9f2cc481b22796227e807bdfb6a25",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/whatdurability-1.21.8-1.3.jar",
+      "expected_size": 21692,
+      "expected_sha1": "db60c1cfa4184db0bb1f16b46b1dbcf2d76591fb",
+      "expected_sha512": "08af176be002fda3d87c87e7dc77af7d95f38f0a682b7124b507460ff1397adfdd138ccc7253f449aae6fea6a0c3e57b815c0e8708bff05bc501b75bebf606df",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/lKY2kyjj/versions/UmUYjbeo/whatdurability-1.21.8-1.3.jar",
+      "central_directory_sha256": "e005a02b10cec379a4ff56f5374ff677dbffcbc8f087bc7f5d81a118a6ba1678",
+      "central_entries": 37,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "whatdurability",
+        "version": "1.3",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 21692,
+      "sha256": "995d4cbdc6a4a6ff3788b77563ae7cb6cd2f55a53f3d348a9a87fcfbc1af8b0a",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/wheredididie-1.21.8-1.0.jar",
+      "expected_size": 39069,
+      "expected_sha1": "70c837320a60573f4c7086a43ccbc4f00d4aa744",
+      "expected_sha512": "0a77767b9e18533af9f38d4f64e682818f1897ee89ece259a47f95330d516dc668ef1b21df06be257555a1b48aec9487a0bb3add96e22b3d489509f5f867e952",
+      "env": {
+        "server": "unsupported",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/bzsPcleL/versions/v3JdvDbj/wheredididie-1.21.8-1.0.jar",
+      "central_directory_sha256": "eaf79de2a3185c6538b5769380fea23b6c991fcad8964ec709bac3243824ac44",
+      "central_entries": 57,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "wheredididie",
+        "version": "1.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 39069,
+      "sha256": "42f01ac659e34f0f04646fbbbaa814a865a254298236f67b53318d7869d76317",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/wooltweaks-1.21.8-4.0.jar",
+      "expected_size": 48609,
+      "expected_sha1": "0049eef7cd642f62f56bc22bec7795f543d18d00",
+      "expected_sha512": "d433ff23893a7c213fd3d789f76150fc6153b3d6ddb0d7949180b7569e4b7e3e496c760ab128bdae2436422e71a39e0c579256278fe0f10b064e296cfe70c75b",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/lqQsKUma/versions/3A8zam3A/wooltweaks-1.21.8-4.0.jar",
+      "central_directory_sha256": "04863836e6b4e72c0978119655549837b0c88967783f4df3ed1846d07e222476",
+      "central_entries": 97,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "wooltweaks",
+        "version": "4.0",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 48609,
+      "sha256": "f42924851a200257cefc044776946547b2b3b29dc1c4f52d332bc2a339586f76",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/youritemsaresafe-1.21.8-4.7.jar",
+      "expected_size": 69211,
+      "expected_sha1": "d93aa7045e6a400103f7186742c827e81c98b979",
+      "expected_sha512": "8aa73ce7882e4a74686fd83936f011e231b44d3b24274d58642cb244e3e622a5e2f55ada6293c70941d6bbea7ba33313dee04b0a61bb78a5ec55937bc45074d5",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/lL35xmSR/versions/m5qYhEeg/youritemsaresafe-1.21.8-4.7.jar",
+      "central_directory_sha256": "549cadf9c29463566215ec8a12b80ea97e9108f4c79476a8d6fa96ab93ba884b",
+      "central_entries": 65,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "youritemsaresafe",
+        "version": "4.7",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 69211,
+      "sha256": "55f1eff6ef5aeefc206451b763741f576ed9daf969b0a5972c5dbe49d4e6ea56",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/zombiehorsespawn-1.21.8-5.2.jar",
+      "expected_size": 44974,
+      "expected_sha1": "b3ffeb261a3a18ed13f7cefdf0896c8e1d5e9b38",
+      "expected_sha512": "66ad23814b5f3db66fc40982ecc93d6f0b2354ef390ba6c339846f0ffb51333e4def0ebf8c5d6388ed7d25d7d43ff817079b5f29436ea37161e995e3845d8001",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/owDBGfRd/versions/J6cmt4YM/zombiehorsespawn-1.21.8-5.2.jar",
+      "central_directory_sha256": "59e32b85deeaaf7296f9ccbba2856299cc8f5ad2373fcdd190cf55356caf228f",
+      "central_entries": 56,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "zombiehorsespawn",
+        "version": "5.2",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 44974,
+      "sha256": "1f7c49aa77133db720f0a36c99ff12008220f578da84bfc46957f1b6b87386bf",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/zombieproofdoors-1.21.8-3.5.jar",
+      "expected_size": 25156,
+      "expected_sha1": "ad490b9a386bfb00dd069e40eb875155787d2cef",
+      "expected_sha512": "9cd13ea6e2d8882a30e3c8feba905ca12d747325a0f11089f0e70d3f51d5dde4bfb351b708047e6683514caea0d54b09885ad51847c84aeebc32d79a923c30ff",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/hDKfXb0T/versions/V71M0esm/zombieproofdoors-1.21.8-3.5.jar",
+      "central_directory_sha256": "827bf3e4baabd9a74ee794f0c76632fc584e35e92a84792ed545f197cfdc84b2",
+      "central_entries": 42,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "zombieproofdoors",
+        "version": "3.5",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 25156,
+      "sha256": "3bbe2afbaa6445770f15671309f54142353411cb1f62fe46845a94c07732b1cb",
+      "sha1_sha512_verified": true
+    },
+    {
+      "path": "mods/zombievillagersfromspawner-1.21.8-3.9.jar",
+      "expected_size": 34238,
+      "expected_sha1": "2010c881652e37a95fb2b33c7810629d73c1a275",
+      "expected_sha512": "73c92d60f52ca170eb37c835cecdf041ab759b8ce3bb513eb9fb1e7b610e24aaf8038a19d6d11d935e9950717a8d641dc5b8b7c542dc1cdb0b2bc16b87494e54",
+      "env": {
+        "server": "required",
+        "client": "required"
+      },
+      "status": "verified",
+      "official_url": "https://cdn.modrinth.com/data/wQlT8uIq/versions/lZNb5P66/zombievillagersfromspawner-1.21.8-3.9.jar",
+      "central_directory_sha256": "551994eae89714df3025657a24ac15ef76fbcc0367acef8d45cc396c386cefeb",
+      "central_entries": 46,
+      "nested_jar_entries": 0,
+      "fabric": {
+        "id": "zombievillagersfromspawner",
+        "version": "3.9",
+        "environment": "*",
+        "declared_nested": 0
+      },
+      "bytes": 34238,
+      "sha256": "a560be256cf307cd769be92266b397d487bf625309e9658f983ec6165ef2e1e1",
+      "sha1_sha512_verified": true
+    }
+  ]
+}

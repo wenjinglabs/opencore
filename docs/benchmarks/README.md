@@ -218,3 +218,7 @@ One launch per build, with the same save restored. The candidate reached local l
 ## 无窗口 Core 整合包宿主回归 / Headless Core modpack exercise
 
 [192 个合成模组与 48 个嵌套 JAR 的实际 Core 检查、缓存失效回归及宿主计时 / Synthetic installed-pack health and prewarm host exercise](headless-modpack-host.md)
+
+## 真实整合包的无窗口 Core 检查 / Real modpack archive Core test
+
+[The Vanilla Experience 7.28 的 152 个真实模组 JAR、47 个嵌套 JAR、依赖提示与预热计时（不启动游戏）/ Real archive graph and host prewarm evidence](the-vanilla-experience-7.28-core-host.md)
