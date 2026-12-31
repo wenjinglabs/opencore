@@ -1,0 +1,24 @@
+variant=old
+dense24: unique=3072 first_jobs=1536 first_regions=64 peak_per_pass=1536 drained_passes=2 summed_regions=128
+sparse: unique=128 first_jobs=64 first_regions=64 peak_per_pass=64 drained_passes=2 summed_regions=128
+saturated_tall: unique=254 first_jobs=254 first_regions=1 peak_per_pass=254 drained_passes=1 summed_regions=1
+continuous_low_edit: residual=0 after_16_passes
+same_key: tracked_latest=1 submitted_undrained=128 (not a global job cap)
+800 deterministic moving-centre/backpressure/dirty-mask passes: matched independent sorted-per-section oracle; no lost sections
+AArch64 Android test harness object: OK
+variant=new
+dense24: unique=3072 first_jobs=64 first_regions=3 peak_per_pass=64 drained_passes=48 summed_regions=160
+sparse: unique=128 first_jobs=64 first_regions=64 peak_per_pass=64 drained_passes=2 summed_regions=128
+saturated_tall: unique=254 first_jobs=1 first_regions=1 peak_per_pass=1 drained_passes=254 summed_regions=254
+continuous_low_edit: residual=255 after_16_passes
+same_key: tracked_latest=1 submitted_undrained=128 (not a global job cap)
+800 deterministic moving-centre/backpressure/dirty-mask passes: matched independent sorted-per-section oracle; no lost sections
+AArch64 Android test harness object: OK
+variant=soft
+dense24: unique=3072 first_jobs=72 first_regions=3 peak_per_pass=72 drained_passes=43 summed_regions=128
+sparse: unique=128 first_jobs=64 first_regions=64 peak_per_pass=64 drained_passes=2 summed_regions=128
+saturated_tall: unique=254 first_jobs=254 first_regions=1 peak_per_pass=254 drained_passes=1 summed_regions=1
+continuous_low_edit: residual=0 after_16_passes
+same_key: tracked_latest=1 submitted_undrained=128 (not a global job cap)
+800 deterministic moving-centre/backpressure/dirty-mask passes: matched independent sorted-per-section oracle; no lost sections
+AArch64 Android test harness object: OK

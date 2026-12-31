@@ -1,0 +1,36 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -2303,12 +2303,20 @@
+         // them until the system swapped.
+         let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+         nearest_first(&mut candidates, room);
++        // A candidate is a column, but room counts section jobs. Leave the
++        // unsent suffix dirty so the next update ranks it from the current centre.
++        let mut remaining = room;
+         for (_, x, z, sections) in candidates.drain(..) {
++            if remaining == 0 {
++                break;
++            }
+             let Some(region) = Self::region(world, x, z) else {
+                 continue;
+             };
+             world.dirty_sections.take_column(x, z);
+-            for sy in sections.iter().map(|sy| sy as i32) {
++            let mut indexes = sections.iter();
++            for sy in indexes.by_ref().take(remaining).map(|sy| sy as i32) {
++                remaining -= 1;
+                 let first = self.meshed.insert((x, z));
+                 self.sequence += 1;
+                 self.meshing.insert((x, sy, z), self.sequence);
+@@ -2337,6 +2345,11 @@
+                     ),
+                 );
+             }
++            if let Some(first_deferred) = indexes.next() {
++                world
++                    .dirty_sections
++                    .insert_column_mask((x, z), sections.from(first_deferred));
++            }
+         }
+         self.cover_current = false;
+         self.light_scratch = light;

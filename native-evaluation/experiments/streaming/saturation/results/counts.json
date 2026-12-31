@@ -1,0 +1,90 @@
+{
+  "base": {
+    "full": {
+      "light_ready_calls": 49152,
+      "distance_calls": 97488,
+      "lit_membership_checks": 437064,
+      "lighting_membership_checks": 437064,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "open": {
+      "light_ready_calls": 49152,
+      "distance_calls": 98194,
+      "lit_membership_checks": 441653,
+      "lighting_membership_checks": 441653,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "alternating": {
+      "light_ready_calls": 49152,
+      "distance_calls": 97704,
+      "lit_membership_checks": 438468,
+      "lighting_membership_checks": 438468,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "light_full": {
+      "light_ready_calls": 49152,
+      "distance_calls": 97488,
+      "lit_membership_checks": 437064,
+      "lighting_membership_checks": 437064,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "mesh_full": {
+      "light_ready_calls": 49152,
+      "distance_calls": 98194,
+      "lit_membership_checks": 441653,
+      "lighting_membership_checks": 441653,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "edge": {
+      "light_ready_calls": 48817,
+      "distance_calls": 48138,
+      "lit_membership_checks": 31751,
+      "lighting_membership_checks": 31561,
+      "peak_two_candidate_vec_capacity_bytes": 19456
+    }
+  },
+  "candidate": {
+    "full": {
+      "light_ready_calls": 0,
+      "distance_calls": 0,
+      "lit_membership_checks": 0,
+      "lighting_membership_checks": 0,
+      "peak_two_candidate_vec_capacity_bytes": 0
+    },
+    "open": {
+      "light_ready_calls": 49152,
+      "distance_calls": 98194,
+      "lit_membership_checks": 441653,
+      "lighting_membership_checks": 441653,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "alternating": {
+      "light_ready_calls": 18432,
+      "distance_calls": 38658,
+      "lit_membership_checks": 182669,
+      "lighting_membership_checks": 182669,
+      "peak_two_candidate_vec_capacity_bytes": 40960
+    },
+    "light_full": {
+      "light_ready_calls": 0,
+      "distance_calls": 48336,
+      "lit_membership_checks": 437064,
+      "lighting_membership_checks": 437064,
+      "peak_two_candidate_vec_capacity_bytes": 24576
+    },
+    "mesh_full": {
+      "light_ready_calls": 49152,
+      "distance_calls": 49152,
+      "lit_membership_checks": 0,
+      "lighting_membership_checks": 0,
+      "peak_two_candidate_vec_capacity_bytes": 16384
+    },
+    "edge": {
+      "light_ready_calls": 24404,
+      "distance_calls": 24564,
+      "lit_membership_checks": 21168,
+      "lighting_membership_checks": 21041,
+      "peak_two_candidate_vec_capacity_bytes": 19456
+    }
+  }
+}

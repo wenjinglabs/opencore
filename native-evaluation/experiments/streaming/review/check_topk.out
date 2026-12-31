@@ -1,0 +1,2 @@
+63520 stable-full-sort differential cases, full key/multiplicity matched
+existing capacity 8192 retained after tiny k=1 run; logical scratch bound is not retained heap bound

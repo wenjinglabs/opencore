@@ -1,0 +1,72 @@
+{
+  "('light_random', 16384, 8)": {
+    "base_bytes": 262144,
+    "candidate_bytes": 512,
+    "median_paired_cpu_pct": -65.96,
+    "candidate_faster": 13,
+    "pairs": 13
+  },
+  "('mesh_random', 16384, 32)": {
+    "base_bytes": 786432,
+    "candidate_bytes": 3072,
+    "median_paired_cpu_pct": -75.78,
+    "candidate_faster": 13,
+    "pairs": 13
+  },
+  "('mesh_near_first', 16384, 32)": {
+    "base_bytes": 786432,
+    "candidate_bytes": 3072,
+    "median_paired_cpu_pct": -84.45,
+    "candidate_faster": 13,
+    "pairs": 13
+  },
+  "('mesh_far_first', 16384, 32)": {
+    "base_bytes": 786432,
+    "candidate_bytes": 3072,
+    "median_paired_cpu_pct": 101.17,
+    "candidate_faster": 0,
+    "pairs": 13
+  },
+  "('mesh_random', 16384, 512)": {
+    "base_bytes": 786432,
+    "candidate_bytes": 49152,
+    "median_paired_cpu_pct": -46.35,
+    "candidate_faster": 12,
+    "pairs": 13
+  },
+  "('mesh_random', 512, 512)": {
+    "base_bytes": 24576,
+    "candidate_bytes": 24576,
+    "median_paired_cpu_pct": -6.68,
+    "candidate_faster": 9,
+    "pairs": 13
+  },
+  "('mesh_random', 256, 32)": {
+    "base_bytes": 12288,
+    "candidate_bytes": 3072,
+    "median_paired_cpu_pct": 28.24,
+    "candidate_faster": 6,
+    "pairs": 13
+  },
+  "('mesh_random', 64, 64)": {
+    "base_bytes": 3072,
+    "candidate_bytes": 3072,
+    "median_paired_cpu_pct": 8.46,
+    "candidate_faster": 4,
+    "pairs": 13
+  },
+  "('carried_random', 16384, 32)": {
+    "base_bytes": 1572864,
+    "candidate_bytes": 1572864,
+    "median_paired_cpu_pct": -76.22,
+    "candidate_faster": 13,
+    "pairs": 13
+  },
+  "('zero_random', 16384, 0)": {
+    "base_bytes": 786432,
+    "candidate_bytes": 0,
+    "median_paired_cpu_pct": -99.98,
+    "candidate_faster": 13,
+    "pairs": 13
+  }
+}

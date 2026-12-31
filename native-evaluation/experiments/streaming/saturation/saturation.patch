@@ -1,0 +1,50 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -2194,17 +2194,17 @@
+         // grew with the render distance and outlived the columns they
+         // were queued for (#3629). What stays in `dirty_light` is asked
+         // for again, from the current centre, as capacity frees.
++        let room = (self.workers * 4).saturating_sub(self.lighting.len());
+         for &(x, z) in world.dirty_light.iter() {
+             if !world.chunks.contains_key(&(x, z)) {
+                 gone.push((x, z));
+-            } else if self.light_region_ready(world, x, z) {
++            } else if room != 0 && self.light_region_ready(world, x, z) {
+                 light.push((self.distance(x, z), x, z));
+             }
+         }
+         for key in gone.drain(..) {
+             world.dirty_light.remove(&key);
+         }
+-        let room = (self.workers * 4).saturating_sub(self.lighting.len());
+         nearest_first(&mut light, room);
+         for (_, x, z) in light.drain(..) {
+             let Some(region) = self.light_region(world, x, z) else {
+@@ -2260,6 +2260,7 @@
+         hz_laps.lap("st_waiting");
+         // Column by column: the checks below hold for all of a column's
+         // sections, and columns waiting for light cost one look per frame.
++        let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+         columns.extend(world.dirty_sections.columns());
+         for ((x, z), sections) in columns.iter().copied() {
+             if !world.chunks.contains_key(&(x, z)) {
+@@ -2273,6 +2274,11 @@
+                 }
+                 continue;
+             }
++            // Even with no room we must purge missing columns and park out-of-view
++            // sections above. Only readiness/ranking can be skipped until room opens.
++            if room == 0 {
++                continue;
++            }
+             // A neighbour being lit dirties this column again when its light
+             // job finishes (new chunks relight their eight neighbours), so
+             // wait for it rather than mesh once per neighbour. Columns still
+@@ -2301,7 +2307,6 @@
+         // Meshes waiting for upload count too: when uploads fall behind (a
+         // low frame rate at a wide distance), meshing on held gigabytes of
+         // them until the system swapped.
+-        let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+         nearest_first(&mut candidates, room);
+         for (_, x, z, sections) in candidates.drain(..) {
+             let Some(region) = Self::region(world, x, z) else {

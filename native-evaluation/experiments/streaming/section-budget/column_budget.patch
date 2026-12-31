@@ -1,0 +1,21 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -2303,10 +2303,18 @@
+         // them until the system swapped.
+         let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+         nearest_first(&mut candidates, room);
++        // Budget sections, not columns. Finish a selected column as one unit:
++        // at most one column can exceed the remaining room, and edits of a
++        // lower section cannot repeatedly defer higher sections in that column.
++        let mut remaining = room;
+         for (_, x, z, sections) in candidates.drain(..) {
++            if remaining == 0 {
++                break;
++            }
+             let Some(region) = Self::region(world, x, z) else {
+                 continue;
+             };
++            remaining = remaining.saturating_sub(sections.len());
+             world.dirty_sections.take_column(x, z);
+             for sy in sections.iter().map(|sy| sy as i32) {
+                 let first = self.meshed.insert((x, z));

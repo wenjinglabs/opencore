@@ -1,0 +1,3 @@
+13312 oracle cases: base, strict and soft dispatch match their ordered prefixes and conserve every remainder
+soft cap serves both same-column keys on first pass; 256-section column exactly reaches R+255 when R=1
+64 consecutive room=1 passes re-dirtying sy=0 defer sy=255 throughout; it runs on next quiet pass

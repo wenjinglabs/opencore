@@ -1,0 +1,32 @@
+{
+  "full": {
+    "median_paired_thread_cpu_pct": -87.704,
+    "candidate_faster_pairs": 9,
+    "pairs": 9
+  },
+  "open": {
+    "median_paired_thread_cpu_pct": -5.901,
+    "candidate_faster_pairs": 6,
+    "pairs": 9
+  },
+  "alternating": {
+    "median_paired_thread_cpu_pct": -52.225,
+    "candidate_faster_pairs": 9,
+    "pairs": 9
+  },
+  "light_full": {
+    "median_paired_thread_cpu_pct": -18.118,
+    "candidate_faster_pairs": 8,
+    "pairs": 9
+  },
+  "mesh_full": {
+    "median_paired_thread_cpu_pct": -62.688,
+    "candidate_faster_pairs": 9,
+    "pairs": 9
+  },
+  "edge": {
+    "median_paired_thread_cpu_pct": -43.094,
+    "candidate_faster_pairs": 9,
+    "pairs": 9
+  }
+}
