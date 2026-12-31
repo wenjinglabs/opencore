@@ -1,0 +1,706 @@
+{
+  "orders": [
+    {
+      "end": {
+        "frame_pose_parity": 289,
+        "pose_parity_ticks": 3600,
+        "retirement_and_cap_checks": 7,
+        "status": "ok",
+        "type": "end"
+      },
+      "policies": [
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 235210629,
+              "p50_nearest_rank_ns": 3100263,
+              "p95_nearest_rank_ns": 87567091,
+              "sum_ns": 5126187631
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 380325601,
+              "p50_nearest_rank_ns": 3673921,
+              "p95_nearest_rank_ns": 87652962,
+              "sum_ns": 5525953911
+            }
+          },
+          "cache": {
+            "cpu": {
+              "max_ns": 182540323,
+              "p50_nearest_rank_ns": 2118328,
+              "p95_nearest_rank_ns": 87757034,
+              "sum_ns": 2492133805
+            },
+            "frames": 155,
+            "wall": {
+              "max_ns": 188042839,
+              "p50_nearest_rank_ns": 2361761,
+              "p95_nearest_rank_ns": 88254237,
+              "sum_ns": 2647141357
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 68318219,
+                "p50_nearest_rank_ns": 2947844,
+                "p95_nearest_rank_ns": 63089451,
+                "sum_ns": 773303567
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 70332777,
+                "p50_nearest_rank_ns": 3405003,
+                "p95_nearest_rank_ns": 63180816,
+                "sum_ns": 804123425
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 182540323,
+                "p50_nearest_rank_ns": 2947844,
+                "p95_nearest_rank_ns": 87567091,
+                "sum_ns": 2396001037
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 188042839,
+                "p50_nearest_rank_ns": 3305963,
+                "p95_nearest_rank_ns": 87652962,
+                "sum_ns": 2487176495
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 235210629,
+                "p50_nearest_rank_ns": 3100263,
+                "p95_nearest_rank_ns": 87567091,
+                "sum_ns": 5126187631
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 380325601,
+                "p50_nearest_rank_ns": 3673921,
+                "p95_nearest_rank_ns": 87652962,
+                "sum_ns": 5525953911
+              }
+            }
+          },
+          "diagnostic": {
+            "cpu": {
+              "max_ns": 235210629,
+              "p50_nearest_rank_ns": 3879562,
+              "p95_nearest_rank_ns": 84127187,
+              "sum_ns": 2634053826
+            },
+            "frames": 134,
+            "wall": {
+              "max_ns": 380325601,
+              "p50_nearest_rank_ns": 4709711,
+              "p95_nearest_rank_ns": 85280135,
+              "sum_ns": 2878812554
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 235210629,
+              "p50_nearest_rank_ns": 73611276,
+              "p95_nearest_rank_ns": 182540323,
+              "sum_ns": 4377794151
+            },
+            "frames": 49,
+            "wall": {
+              "max_ns": 380325601,
+              "p50_nearest_rank_ns": 73705958,
+              "p95_nearest_rank_ns": 188042839,
+              "sum_ns": 4612899968
+            }
+          },
+          "initial_or_changed_mode_selections": 49,
+          "mode_transitions": {
+            "cache->diagnostic": 24,
+            "diagnostic->cache": 24
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 17750157,
+              "p50_nearest_rank_ns": 2703452,
+              "p95_nearest_rank_ns": 6942551,
+              "sum_ns": 713762079
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 35709612,
+              "p50_nearest_rank_ns": 3041911,
+              "p95_nearest_rank_ns": 7792698,
+              "sum_ns": 876721287
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 402112,
+            "cache_gpu_peak": 917424,
+            "cap": 1048576,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 5126187631,
+            "draw_wall_ns": 5525953911,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 155,
+            "frames_diagnostic": 134,
+            "hits": 2340,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 49,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 2862,
+            "rust_baseline": 418514,
+            "rust_draw_delta_peak": 944016,
+            "rust_draw_peak": 1362530,
+            "rust_ready_delta_peak": 550800,
+            "rust_ready_peak": 969314,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3772229,
+            "step_wall_ns": 4722486,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 37014643,
+            "transition_wall_ns": 38007078,
+            "turn_cpu_ns": 124103,
+            "turn_wall_ns": 177994,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 145221984
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 234387932,
+              "p50_nearest_rank_ns": 6374339,
+              "p95_nearest_rank_ns": 13333871,
+              "sum_ns": 2365240323
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 245563665,
+              "p50_nearest_rank_ns": 6830488,
+              "p95_nearest_rank_ns": 14424983,
+              "sum_ns": 2587379236
+            }
+          },
+          "cache": {
+            "frames": 0
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 234387932,
+                "p50_nearest_rank_ns": 6583070,
+                "p95_nearest_rank_ns": 12123276,
+                "sum_ns": 716709532
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 245563665,
+                "p50_nearest_rank_ns": 7352453,
+                "p95_nearest_rank_ns": 14298985,
+                "sum_ns": 798590362
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 234387932,
+                "p50_nearest_rank_ns": 7508562,
+                "p95_nearest_rank_ns": 13958479,
+                "sum_ns": 1387455004
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 245563665,
+                "p50_nearest_rank_ns": 7938957,
+                "p95_nearest_rank_ns": 14698131,
+                "sum_ns": 1538215862
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 234387932,
+                "p50_nearest_rank_ns": 6374339,
+                "p95_nearest_rank_ns": 13333871,
+                "sum_ns": 2365240323
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 245563665,
+                "p50_nearest_rank_ns": 6830488,
+                "p95_nearest_rank_ns": 14424983,
+                "sum_ns": 2587379236
+              }
+            }
+          },
+          "diagnostic": {
+            "cpu": {
+              "max_ns": 234387932,
+              "p50_nearest_rank_ns": 6374339,
+              "p95_nearest_rank_ns": 13333871,
+              "sum_ns": 2365240323
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 245563665,
+              "p50_nearest_rank_ns": 6830488,
+              "p95_nearest_rank_ns": 14424983,
+              "sum_ns": 2587379236
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 234387932,
+              "p50_nearest_rank_ns": 234387932,
+              "p95_nearest_rank_ns": 234387932,
+              "sum_ns": 234387932
+            },
+            "frames": 1,
+            "wall": {
+              "max_ns": 245563665,
+              "p50_nearest_rank_ns": 245563665,
+              "p95_nearest_rank_ns": 245563665,
+              "sum_ns": 245563665
+            }
+          },
+          "initial_or_changed_mode_selections": 1,
+          "mode_transitions": {},
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 83875856,
+              "p50_nearest_rank_ns": 5785181,
+              "p95_nearest_rank_ns": 11545685,
+              "sum_ns": 1569525477
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 83229025,
+              "p50_nearest_rank_ns": 6212212,
+              "p95_nearest_rank_ns": 12897452,
+              "sum_ns": 1758735804
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 0,
+            "cache_gpu_peak": 0,
+            "cap": 524288,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 2365240323,
+            "draw_wall_ns": 2587379236,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 0,
+            "frames_diagnostic": 289,
+            "hits": 0,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 1,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 5202,
+            "rust_baseline": 418514,
+            "rust_draw_delta_peak": 739200,
+            "rust_draw_peak": 1157714,
+            "rust_ready_delta_peak": 345984,
+            "rust_ready_peak": 764498,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3966607,
+            "step_wall_ns": 5510267,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 50159350,
+            "transition_wall_ns": 50443030,
+            "turn_cpu_ns": 71014,
+            "turn_wall_ns": 124774,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 261835488
+          }
+        }
+      ],
+      "policy_order": [
+        1048576,
+        524288
+      ]
+    },
+    {
+      "end": {
+        "frame_pose_parity": 289,
+        "pose_parity_ticks": 3600,
+        "retirement_and_cap_checks": 7,
+        "status": "ok",
+        "type": "end"
+      },
+      "policies": [
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 114700742,
+              "p50_nearest_rank_ns": 3864208,
+              "p95_nearest_rank_ns": 11816437,
+              "sum_ns": 1466393171
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 116258681,
+              "p50_nearest_rank_ns": 3925221,
+              "p95_nearest_rank_ns": 13979580,
+              "sum_ns": 1846586385
+            }
+          },
+          "cache": {
+            "frames": 0
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 114700742,
+                "p50_nearest_rank_ns": 4217603,
+                "p95_nearest_rank_ns": 9369842,
+                "sum_ns": 451218508
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 116258681,
+                "p50_nearest_rank_ns": 4286402,
+                "p95_nearest_rank_ns": 12049462,
+                "sum_ns": 567231242
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 114700742,
+                "p50_nearest_rank_ns": 4168103,
+                "p95_nearest_rank_ns": 12179621,
+                "sum_ns": 844640725
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 116258681,
+                "p50_nearest_rank_ns": 4468517,
+                "p95_nearest_rank_ns": 20037241,
+                "sum_ns": 1080932124
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 114700742,
+                "p50_nearest_rank_ns": 3864208,
+                "p95_nearest_rank_ns": 11816437,
+                "sum_ns": 1466393171
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 116258681,
+                "p50_nearest_rank_ns": 3925221,
+                "p95_nearest_rank_ns": 13979580,
+                "sum_ns": 1846586385
+              }
+            }
+          },
+          "diagnostic": {
+            "cpu": {
+              "max_ns": 114700742,
+              "p50_nearest_rank_ns": 3864208,
+              "p95_nearest_rank_ns": 11816437,
+              "sum_ns": 1466393171
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 116258681,
+              "p50_nearest_rank_ns": 3925221,
+              "p95_nearest_rank_ns": 13979580,
+              "sum_ns": 1846586385
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 114700742,
+              "p50_nearest_rank_ns": 114700742,
+              "p95_nearest_rank_ns": 114700742,
+              "sum_ns": 114700742
+            },
+            "frames": 1,
+            "wall": {
+              "max_ns": 116258681,
+              "p50_nearest_rank_ns": 116258681,
+              "p95_nearest_rank_ns": 116258681,
+              "sum_ns": 116258681
+            }
+          },
+          "initial_or_changed_mode_selections": 1,
+          "mode_transitions": {},
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 31781725,
+              "p50_nearest_rank_ns": 3509786,
+              "p95_nearest_rank_ns": 11040919,
+              "sum_ns": 1028173088
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 112249787,
+              "p50_nearest_rank_ns": 3690965,
+              "p95_nearest_rank_ns": 14621151,
+              "sum_ns": 1380307088
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 0,
+            "cache_gpu_peak": 0,
+            "cap": 524288,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 1466393171,
+            "draw_wall_ns": 1846586385,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 0,
+            "frames_diagnostic": 289,
+            "hits": 0,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 1,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 5202,
+            "rust_baseline": 418514,
+            "rust_draw_delta_peak": 739200,
+            "rust_draw_peak": 1157714,
+            "rust_ready_delta_peak": 345984,
+            "rust_ready_peak": 764498,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3946795,
+            "step_wall_ns": 5104597,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 41754260,
+            "transition_wall_ns": 42047713,
+            "turn_cpu_ns": 198417,
+            "turn_wall_ns": 244471,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 261835488
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 265514697,
+              "p50_nearest_rank_ns": 3315036,
+              "p95_nearest_rank_ns": 120623741,
+              "sum_ns": 5809398848
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 616727923,
+              "p50_nearest_rank_ns": 3999264,
+              "p95_nearest_rank_ns": 139765419,
+              "sum_ns": 7501301083
+            }
+          },
+          "cache": {
+            "cpu": {
+              "max_ns": 265514697,
+              "p50_nearest_rank_ns": 2091723,
+              "p95_nearest_rank_ns": 129660078,
+              "sum_ns": 2864848704
+            },
+            "frames": 155,
+            "wall": {
+              "max_ns": 616727923,
+              "p50_nearest_rank_ns": 2228175,
+              "p95_nearest_rank_ns": 139765419,
+              "sum_ns": 3566567838
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 265514697,
+                "p50_nearest_rank_ns": 4995869,
+                "p95_nearest_rank_ns": 118912899,
+                "sum_ns": 1471886987
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 294460064,
+                "p50_nearest_rank_ns": 5531063,
+                "p95_nearest_rank_ns": 156666002,
+                "sum_ns": 1774444293
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 265514697,
+                "p50_nearest_rank_ns": 5386433,
+                "p95_nearest_rank_ns": 182425500,
+                "sum_ns": 3940594518
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 616727923,
+                "p50_nearest_rank_ns": 6638967,
+                "p95_nearest_rank_ns": 189471154,
+                "sum_ns": 5445982292
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 265514697,
+                "p50_nearest_rank_ns": 3315036,
+                "p95_nearest_rank_ns": 120623741,
+                "sum_ns": 5809398848
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 616727923,
+                "p50_nearest_rank_ns": 3999264,
+                "p95_nearest_rank_ns": 139765419,
+                "sum_ns": 7501301083
+              }
+            }
+          },
+          "diagnostic": {
+            "cpu": {
+              "max_ns": 209266016,
+              "p50_nearest_rank_ns": 5386433,
+              "p95_nearest_rank_ns": 118912899,
+              "sum_ns": 2944550144
+            },
+            "frames": 134,
+            "wall": {
+              "max_ns": 582766063,
+              "p50_nearest_rank_ns": 7108228,
+              "p95_nearest_rank_ns": 156666002,
+              "sum_ns": 3934733245
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 265514697,
+              "p50_nearest_rank_ns": 62026336,
+              "p95_nearest_rank_ns": 221986359,
+              "sum_ns": 4822385415
+            },
+            "frames": 49,
+            "wall": {
+              "max_ns": 616727923,
+              "p50_nearest_rank_ns": 69956069,
+              "p95_nearest_rank_ns": 393250956,
+              "sum_ns": 6277873387
+            }
+          },
+          "initial_or_changed_mode_selections": 49,
+          "mode_transitions": {
+            "cache->diagnostic": 24,
+            "diagnostic->cache": 24
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 33669604,
+              "p50_nearest_rank_ns": 2782271,
+              "p95_nearest_rank_ns": 11441244,
+              "sum_ns": 947303002
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 33362621,
+              "p50_nearest_rank_ns": 3078103,
+              "p95_nearest_rank_ns": 14710830,
+              "sum_ns": 1152837566
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 402112,
+            "cache_gpu_peak": 917424,
+            "cap": 1048576,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 5809398848,
+            "draw_wall_ns": 7501301083,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 155,
+            "frames_diagnostic": 134,
+            "hits": 2340,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 49,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 2862,
+            "rust_baseline": 418514,
+            "rust_draw_delta_peak": 944016,
+            "rust_draw_peak": 1362530,
+            "rust_ready_delta_peak": 550800,
+            "rust_ready_peak": 969314,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 4669633,
+            "step_wall_ns": 6132632,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 56151989,
+            "transition_wall_ns": 66185843,
+            "turn_cpu_ns": 96164,
+            "turn_wall_ns": 147957,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 145221984
+          }
+        }
+      ],
+      "policy_order": [
+        524288,
+        1048576
+      ]
+    }
+  ],
+  "schema": 1,
+  "scope": "authored_host_mesa_offscreen_stress"
+}
