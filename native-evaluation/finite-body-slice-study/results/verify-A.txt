@@ -1,0 +1,1 @@
+PASS 70000 exact per-control states, 5100040 independent body boxes incl all local seams/empty/outside/unknown/far signed/edited/reopened/moved, full raw and NWP2 bytes

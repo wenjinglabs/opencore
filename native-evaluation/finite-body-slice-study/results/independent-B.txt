@@ -1,0 +1,1 @@
+PASS all 32 shapes, 64 opposite-edge signed worlds, 160324 independent raw boxes, true 40329, false 119995, same/seam/large/empty-or-outside [43879, 25282, 8504, 82659]

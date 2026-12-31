@@ -1,0 +1,8 @@
+route,ops,committed_section_lookups,misses,actual_raw_cell_reads,digest
+idle,10000,20000,0,60000,9a5c6cf65208acf6
+square,10000,40389,0,58941,f0978c4e12654276
+wall_jump,10000,29037,0,119038,3e2353b94583ed82
+mixed,10000,74273,0,196319,2ab1556c647bec45
+seam,10000,46793,0,63329,d9bc71d1efe07095
+edited,10000,80077,0,249186,cc41e77fc78e3e60
+look_only,10000,0,0,0,cbc2ca2ec5f5675a

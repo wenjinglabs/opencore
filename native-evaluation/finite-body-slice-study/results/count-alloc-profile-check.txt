@@ -1,0 +1,1 @@
+PASS exact14 P records and21 count/alloc rows each, A original cells=lookups, B exact reads and one per same-section box, C pure grouped work; zero allocations

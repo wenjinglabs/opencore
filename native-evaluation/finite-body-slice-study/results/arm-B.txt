@@ -1,0 +1,15 @@
+Variant B
+4640376 bytes
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x01a590 0x01a590 R   0x4000
+  LOAD           0x01a590 0x000000000001e590 0x000000000001e590 0x060690 0x060690 R E 0x4000
+  LOAD           0x07ac20 0x0000000000082c20 0x0000000000082c20 0x002800 0x0033e0 RW  0x4000
+  LOAD           0x07d420 0x0000000000089420 0x0000000000089420 0x0009a0 0x001290 RW  0x4000
+    48: 000000000004187c     4 FUNC    GLOBAL DEFAULT    13 f256_body_probe
+    49: 0000000000041880 22572 FUNC    GLOBAL DEFAULT    13 f256_motion_probe
+  3456: 000000000004187c     4 FUNC    GLOBAL DEFAULT    13 f256_body_probe
+  3457: 0000000000041880 22572 FUNC    GLOBAL DEFAULT    13 f256_motion_probe
+00000000000001ac t arm::controller::collides::<arm::adapter::transition::OwnedWorld>
+00000000000002e4 t <arm::adapter::transition::OwnedWorld as arm::controller::PlayWorld>::collision_box
+00000000000004c0 t arm::controller::contact_bisect::<arm::adapter::transition::OwnedWorld>
+07bb2a8112abf6566b548f1e3d0566b4627dad5f0ee4f0f7067211cd46cf0adb

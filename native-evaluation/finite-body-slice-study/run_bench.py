@@ -12,7 +12,7 @@ try:
  for k,(name,n,work) in enumerate(cases):
   for v in ('A','B','C'):sample(v,name,1000)
   for j in range(18):
-   order=orders[(j+k)%6];r={v:sample(v,name,n)for v in order};assert len({(x[2],x[3])for x in r.values()})==1
+   order=orders[(j+k)%6];r={v:sample(v,name,n)for v in order};assert len({(x[2],x[3])for x in r.values()})==1 and all(int(x[3])==n for x in r.values())
    for v in order:out.writerow([name,work,j,''.join(order),v,n,r[v][0],r[v][1],r[v][2]])
    sys.stdout.flush()
 finally:
