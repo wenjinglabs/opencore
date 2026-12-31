@@ -1,0 +1,10 @@
+test_cli_cannot_accept_fake_pin (__main__.FakeRunner.test_cli_cannot_accept_fake_pin) ... ok
+test_failure_no_false_success (__main__.FakeRunner.test_failure_no_false_success) ... ok
+test_no_real_consent_no_launch (__main__.FakeRunner.test_no_real_consent_no_launch) ... ok
+test_positive_fake_2boot_flow (__main__.FakeRunner.test_positive_fake_2boot_flow) ... ok
+test_wrong_hash_and_nonempty_refuse (__main__.FakeRunner.test_wrong_hash_and_nonempty_refuse) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 19.461s
+
+OK

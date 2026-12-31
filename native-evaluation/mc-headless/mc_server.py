@@ -24,7 +24,9 @@ SEED=31415926
 INFO=r'^(?:\[\d{2}:\d{2}:\d{2}\]\s+)?\[Server thread/INFO\]:\s+'
 START_VERSION=re.compile(INFO+r'Starting minecraft server version (1\.21\.8)\s*$')
 READY=re.compile(INFO+r'Done \(([0-9]+(?:\.[0-9]+)?)s\)! For help, type "help"\s*$')
-SPRINT=re.compile(INFO+r'Sprint completed with an average of\s+([0-9]+(?:\.[0-9]+)?)\s+ticks per second,\s+or\s+([0-9]+(?:\.[0-9]+)?)\s+ms per tick\.?\s*$',re.I)
+# Vanilla 1.21.8 observed format omits "an average of". Retain that older
+# wording for historical synthetic protocol fixtures, not as extra evidence.
+SPRINT=re.compile(INFO+r'Sprint completed with (?:an average of\s+)?([0-9]+(?:\.[0-9]+)?)\s+ticks per second,\s+or\s+([0-9]+(?:\.[0-9]+)?)\s+ms per tick\.?\s*$',re.I)
 PROPS={
     "server-ip":"127.0.0.1","server-port":"0","online-mode":"true",
     "enable-rcon":"false","enable-query":"false","enable-status":"false",
@@ -156,7 +158,7 @@ class Console:
             except ProcessLookupError:pass
             self.reader.join(timeout=2)
 
-def verify_blocks(console, command, timeout, edit):
+def verify_blocks(console, command, timeout, edit, target="minecraft:emerald_block"):
     # Force-loading may not synchronously complete chunk generation. Retry
     # boundedly; on restart never change blocks before verification.
     until=time.monotonic()+timeout
@@ -164,7 +166,7 @@ def verify_blocks(console, command, timeout, edit):
     while time.monotonic()<until:
         if edit:
             console.send("fill 1 100 1 3 100 3 minecraft:stone")
-            console.send("setblock 2 100 2 minecraft:emerald_block")
+            console.send("setblock 2 100 2 "+target)
         console.send(command)
         try:console.wait(marker(token),min(2,max(.05,until-time.monotonic())),"verify_"+token);return True
         except Failure:
@@ -205,6 +207,8 @@ def run(args, result, *, test_pin=None):
     (work/"eula.txt").write_text("eula=true\n",encoding="utf-8")
     (work/"server.properties").write_text("".join(f"{k}={v}\n" for k,v in PROPS.items()),encoding="utf-8")
     cmd=[executable,"-Xms256m",f"-Xmx{args.heap_mib}m","-Djava.awt.headless=true","-jar",str(local_jar),"nogui"]
+    target = "minecraft:dirt" if getattr(args, "fixture", "unsupported-marker") == "supported-marker" else "minecraft:emerald_block"
+    result["fixture_target_block"]=target
     result["runs"]=[]
     for phase in ("first","restart"):
         stage={"phase":phase};result["runs"].append(stage)
@@ -213,7 +217,7 @@ def run(args, result, *, test_pin=None):
             stage.update(console.ready(args.ready_timeout));stage["ready"]=True
             console.send("forceload add 0 0 15 15")
             edit=phase=="first"
-            stage["blocks_verified"]=verify_blocks(console,EDIT if edit else RESTART,args.command_timeout,edit)
+            stage["blocks_verified"]=verify_blocks(console,(EDIT if edit else RESTART).replace("minecraft:emerald_block",target),args.command_timeout,edit,target)
             if edit:
                 t=time.monotonic();console.send(f"tick sprint {args.sprint_ticks}")
                 m=console.wait(SPRINT,args.command_timeout,"tick_sprint")
@@ -250,6 +254,7 @@ def main(argv=None, *, test_pin=None):
     p.add_argument("--ready-timeout",type=bounded_int(1,600),default=180)
     p.add_argument("--command-timeout",type=bounded_int(1,180),default=30)
     p.add_argument("--sprint-ticks",type=bounded_int(1,1200),default=200)
+    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker"],default="unsupported-marker",help="controlled comparison: emerald or native-ID-supported dirt marker")
     p.add_argument("--heap-mib",type=bounded_int(512,4096),default=1024)
     args=p.parse_args(argv);result={"schema_version":1,"status":"failed","scope":"dedicated_server_no_players_no_rendering"}
     try:run(args,result,test_pin=test_pin)

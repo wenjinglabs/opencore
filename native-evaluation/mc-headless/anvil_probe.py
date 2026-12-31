@@ -3,8 +3,9 @@
 
 No launcher, assets, game binaries, world export or network. Counts refer only
 to block palettes/sections present in successfully decoded requested chunks.
-Missing sections are explicit, not inferred as air; block properties are not
-exported. Supports stock 1.21.x padded block-state long arrays, not legacy
+Missing sections are explicit, not inferred as air. Tiny coordinate queries
+ignore properties; the explicit local-only one-section export preserves palette
+indices and property strings. Supports stock 1.21.x padded block-state long arrays, not legacy
 layouts, external .mcc chunks, or LZ4 (unsupported compression is explicit).
 """
 import argparse
@@ -160,13 +161,29 @@ class Reader:
 def id_ok(name):
     return isinstance(name, str) and 0 < len(name) <= 256 and RESOURCE.fullmatch(name) is not None
 
+def properties(r):
+    """Preserve bounded string-valued block-state properties, including unknowns."""
+    out = {}
+    for typ, field in r.compound(6):
+        require(typ == 8 and len(out) < 64 and 0 < len(field) <= 256,
+                "invalid_block_state_property")
+        value = r.string()
+        require(len(value) <= 256, "invalid_block_state_property")
+        try:
+            key, val = field.decode("utf-8"), value.decode("utf-8")
+        except UnicodeError:
+            raise ProbeError("invalid_block_state_property")
+        require(key not in out, "duplicate_block_state_property")
+        out[key] = val
+    return out
+
 def palette(r):
     require(r.u8() == 10, "invalid_palette_type")
     count = r.length()
     require(1 <= count <= 4096, "invalid_palette_size")
     out = []
     for _ in range(count):
-        name = None
+        name = props = None
         for typ, field in r.compound(5):
             if field == b"Name":
                 require(typ == 8 and name is None, "invalid_palette_name")
@@ -176,15 +193,19 @@ def palette(r):
                 except UnicodeError:
                     raise ProbeError("invalid_palette_name")
                 require(id_ok(name), "invalid_palette_name")
+            elif field == b"Properties":
+                require(typ == 10 and props is None, "invalid_properties_tag")
+                props = properties(r)
             else:
                 r.skip(typ, 6)
         require(name is not None, "missing_palette_name")
-        out.append(name)
+        out.append({"id": name, "properties": props if props is not None else {}})
     return out
 
 class BlockStates:
-    def __init__(self, names, words):
-        self.names = names
+    def __init__(self, entries, words):
+        self.entries = entries
+        names = self.names = [p["id"] for p in entries]
         self.bits = max(4, (len(names)-1).bit_length())
         self.per = 64 // self.bits
         self.mask = (1 << self.bits)-1
@@ -201,11 +222,13 @@ class BlockStates:
                     require(word & self.mask < len(names), "invalid_palette_index")
                     word >>= self.bits
                 left -= self.per
+    def index_at(self, i):
+        if self.words is None:
+            return 0
+        return (self.words[i//self.per] >> (self.bits*(i % self.per))) & self.mask
     def at(self, x, y, z):
         i = (y % 16)*256 + (z % 16)*16 + (x % 16)
-        if self.words is None:
-            return self.names[0]
-        return self.names[(self.words[i//self.per] >> (self.bits*(i % self.per))) & self.mask]
+        return self.names[self.index_at(i)]
     def add_counts(self, counts):
         if self.words is None:
             name = self.names[0]
@@ -324,13 +347,35 @@ def probe(source, positions, names=()):
                         "counted_cells":4096*blocks_sections if counts else 0},
             "count_scope":"block-state cells in decoded requested chunks only; properties ignored"}
 
+def export_section(source, position):
+    """Explicit local-only one-section extraction. Position is a block coordinate."""
+    x,y,z = position
+    require(all(isinstance(c,int) and -(1<<31) <= c < (1<<31) for c in position), "coordinate_limit")
+    cx,sy,cz = x//16,y//16,z//16
+    source = Path(source)
+    path = source if source.suffix == ".mca" else source / f"r.{cx//32}.{cz//32}.mca"
+    data = parse_chunk(read_region(path,cx,cz),cx,cz).get(sy)
+    require(data is not None, "missing_section_block_states")
+    return {"schema_version":1,"origin":[cx*16,sy*16,cz*16],
+            "dimensions":[16,16,16],"order":"x-fastest,z-next,y-last",
+            "palette":data.entries,"states":[data.index_at(i) for i in range(4096)],
+            "properties_preserved":True}
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path, help="local region directory or matching r.X.Z.mca")
-    p.add_argument("--block", type=int, nargs=3, metavar=("X","Y","Z"), action="append", required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--block", type=int, nargs=3, metavar=("X","Y","Z"), action="append")
+    mode.add_argument("--section", type=int, nargs=3, metavar=("X","Y","Z"),
+                      help="explicit local-only one saved 16³ block-state section")
     p.add_argument("--count", action="append", default=[], metavar="ID")
     a = p.parse_args()
     try:
+        if a.section is not None:
+            require(not a.count, "count_requires_block_mode")
+            result = export_section(a.source,a.section)
+            print(json.dumps(result,ensure_ascii=True,separators=(",",":")))
+            return 0
         result = probe(a.source,a.block,a.count)
         print(json.dumps(result,ensure_ascii=True,indent=2))
         return 2 if any("error" in q for q in result["queries"]) else 0

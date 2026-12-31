@@ -107,3 +107,32 @@ negative coordinates, 5/9 bit palettes and corrupted sectors, chunks or
 decompression over limit. No actual official server start, EULA acceptance,
 MC timing measurement or real world extraction has occurred in this
 preparation phase. Synthetic fixture TPS values are not Minecraft data.
+
+## Executed reference
+See [actual official run](REAL-RUN.md). After explicit owner EULA acceptance,
+the runner now completed an actual official no-UI 1.21.8 server smoke, edited
+and saved blocks, ran 200 ticks, restarted and verified persisted IDs, and
+the saved .mca was decoded independently. This supersedes the preparation-
+only status above; the explicit EULA gate still applies to any future run.
+
+### Selected real section → Rust adapter
+The probe's explicit section mode reads one saved 16×16×16 block-state
+section, preserving the full palette properties and 4,096 state indices
+in x-fastest order. This private output stays local:
+
+```sh
+python3 -B anvil_probe.py /path/to/generated/world/region --section 2 100 2 > /tmp/private-section.json
+rustc --edition=2024 -Copt-level=2 rust-adapter/main.rs -o /tmp/native-id-adapter
+python3 -B rust-adapter/adapter.py --section /tmp/private-section.json --rust-bin /tmp/native-id-adapter
+```
+
+The finite Rust engine has only a small original registry. Unknown IDs and
+unsupported properties are explicitly rejected; opt-in ID-only projection
+for known material names is lossy, not equivalent MC gameplay state.
+Independent synthetic tests compare all 4,096 imported and 24,576 finite
+world cells and deterministic native 12,304-byte save/load. Actual test
+section with emerald block is rejected because this ID is unsupported;
+its separate occupancy-only counts do not assert material/shape/collision
+equivalence. The section at y=80 was all air and accepted by the adapter;
+this is a real but trivial fixture. Do not commit private section files,
+raw NBT, original world files, or server JAR.

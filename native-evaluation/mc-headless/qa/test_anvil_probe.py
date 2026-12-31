@@ -75,6 +75,46 @@ class AnvilProbeTest(unittest.TestCase):
                     self.assertEqual(state.at(i%16,i//256,(i//16)%16),names[v])
                 report=a.probe(path,[(15,15,15),(0,0,0)],names[:2])
                 self.assertEqual(report["counts"],{x: values.count(i) for i,x in enumerate(names[:2])})
+    def test_section_exact_all_indices_and_properties(self):
+        names=["example:id"+str(i) for i in range(17)]
+        # Repeated block name with different states: palette identity, not just name.
+        names[1]=names[0]
+        values=[(i*7)%17 for i in range(4096)]
+        bits=5;per=64//bits
+        raw=[sum(v<<(bits*i) for i,v in enumerate(values[p:p+per])) for p in range(0,4096,per)]
+        entries=[]
+        for i,name in enumerate(names):
+            props=comp(tag(8,b"mod_property",s(str(i).encode())),tag(8,b"future_value",s(b"custom")))
+            entries.append(comp(tag(8,b"Name",s(name.encode())),tag(10,b"Properties",props)))
+        state=comp(tag(9,b"palette",lst(10,entries)),
+                   tag(12,b"data",i32(len(raw))+b"".join(struct.pack(">Q",v) for v in raw)))
+        sec=comp(tag(1,b"Y",struct.pack(">b",-4)),tag(10,b"block_states",state))
+        path=region(self.d,-1,-33,nbt(-1,-33,[sec]))
+        export=a.export_section(path,(-1,-64,-513))
+        self.assertEqual(export["origin"],[-16,-64,-528])
+        self.assertEqual(export["dimensions"],[16,16,16])
+        self.assertEqual(export["order"],"x-fastest,z-next,y-last")
+        self.assertEqual(export["states"],values)
+        self.assertEqual(export["palette"][0]["id"],export["palette"][1]["id"])
+        self.assertEqual(export["palette"][0]["properties"],{"mod_property":"0","future_value":"custom"})
+        self.assertEqual(export["palette"][1]["properties"],{"mod_property":"1","future_value":"custom"})
+        self.assertTrue(export["properties_preserved"])
+        self.assertNotIn("not-exported",str(export))
+    def test_section_uniform_missing_and_invalid_properties(self):
+        p=region(self.d,0,0,nbt(0,0,[section(6,["minecraft:air"])]))
+        result=a.export_section(p,(1,100,1))
+        self.assertEqual(result["origin"],[0,96,0])
+        self.assertEqual(result["states"],[0]*4096)
+        self.assertEqual(result["palette"],[{"id":"minecraft:air","properties":{"axis":"y"}}])
+        with self.assertRaisesRegex(a.ProbeError,"missing_section_block_states"):
+            a.export_section(p,(1,0,1))
+        properties=comp(tag(8,b"x",s(b"a")),tag(8,b"x",s(b"b")))
+        entry=comp(tag(8,b"Name",s(b"example:block")),tag(10,b"Properties",properties))
+        state=comp(tag(9,b"palette",lst(10,[entry])))
+        sec=comp(tag(1,b"Y",b"\x06"),tag(10,b"block_states",state))
+        path=region(self.d,0,0,nbt(0,0,[sec]))
+        with self.assertRaisesRegex(a.ProbeError,"duplicate_block_state_property"):
+            a.export_section(path,(1,100,1))
     def test_duplicate_name_distinct_properties(self):
         names=["example:test","example:test","minecraft:air"]
         p=region(self.d,0,0,nbt(0,0,[section(0,names,[i%3 for i in range(4096)])]))
