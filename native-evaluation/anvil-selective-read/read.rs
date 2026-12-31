@@ -88,3 +88,63 @@ impl Index{
         Ok(Chunk{codec:m.codec,payload,sector_offset:m.start,sector_count:m.count})
     }
 }
+
+/// Explicit all-or-nothing bounded batch. No caller-visible payload on failure.
+/// This is optional for a stable closed file, not a live-world snapshot.
+#[derive(Debug)]
+pub enum BatchError { Read(Error), Duplicate, Budget, Allocation }
+impl From<Error> for BatchError { fn from(e:Error)->Self {Self::Read(e)} }
+#[derive(Clone,Copy)]
+struct BatchRecord { meta:Meta, pos:usize }
+pub struct Batch { data:Vec<u8>, records:Vec<BatchRecord> }
+pub struct BorrowedChunk<'a> { pub codec:Codec, pub payload:&'a[u8], pub sector_offset:u32, pub sector_count:u8 }
+impl Batch {
+    pub fn len(&self)->usize {self.records.len()}
+    pub fn retained_capacity(&self)->usize {self.data.capacity()+self.records.capacity()*size_of::<BatchRecord>()}
+    pub fn get(&self,i:usize)->Option<BorrowedChunk<'_>> {
+        let r=self.records.get(i)?;
+        Some(BorrowedChunk{codec:r.meta.codec,payload:&self.data[r.pos+5..r.pos+5+r.meta.payload as usize],sector_offset:r.meta.start,sector_count:r.meta.count})
+    }
+}
+impl Index {
+    /// cap includes logical payload, five-byte prefixes and batch metadata.
+    /// Entire returned ownership is bounded; caller owns key list/other batches.
+    /// Each requested record is read with one exact requested range; all are checked
+    /// before exposing bytes, and the open FD identity is checked around the
+    /// operation. No concurrent hostile writer or physical allocator guarantee.
+    pub fn read_batch(&self,keys:&[(i32,i32)],cap:usize)->Result<Batch,BatchError>{
+        if keys.len()>SLOT_COUNT{return Err(BatchError::Budget)}
+        if identity(&self.file).map_err(BatchError::from)?!=self.identity{return Err(Error::Changed.into())}
+        let mut seen=[0u64;16];
+        let mut size=0usize;
+        for &(cx,cz) in keys {
+            if region_coordinates(cx,cz)!=(self.rx,self.rz){return Err(Error::from(Format::ForeignRegion).into())}
+            let slot=location_slot(cx,cz);
+            let bit=1u64<<(slot%64);
+            if seen[slot/64]&bit!=0{return Err(BatchError::Duplicate)}
+            seen[slot/64]|=bit;
+            let m=self.records[slot].ok_or_else(||BatchError::from(Error::from(Format::MissingChunk)))?;
+            size=size.checked_add(5+m.payload as usize).ok_or(BatchError::Budget)?;
+        }
+        let meta_bytes=keys.len().checked_mul(size_of::<BatchRecord>()).ok_or(BatchError::Budget)?;
+        if size.checked_add(meta_bytes).ok_or(BatchError::Budget)?>cap{return Err(BatchError::Budget)}
+        let mut data=Vec::new();
+        let mut records=Vec::new();
+        data.try_reserve_exact(size).map_err(|_|BatchError::Allocation)?;
+        records.try_reserve_exact(keys.len()).map_err(|_|BatchError::Allocation)?;
+        if data.capacity().checked_add(records.capacity().checked_mul(size_of::<BatchRecord>()).ok_or(BatchError::Budget)?).ok_or(BatchError::Budget)?>cap{return Err(BatchError::Budget)}
+        data.resize(size,0);
+        let mut pos=0;
+        for &(cx,cz) in keys {
+            let slot=location_slot(cx,cz);let m=self.records[slot].expect("preflight index immutable");
+            let n=5+m.payload as usize;
+            exact_at(&self.file,u64::from(m.start)*SECTOR_BYTES as u64,&mut data[pos..pos+n]).map_err(BatchError::from)?;
+            let prefix:&[u8;5]=data[pos..pos+5].try_into().expect("exact batch prefix");
+            let e=Extent{start:m.start,end:m.start+u32::from(m.count),slot:slot as u16};
+            if parse_prefix(prefix,e).ok()!=Some(m){return Err(Error::Changed.into())}
+            records.push(BatchRecord{meta:m,pos});pos+=n;
+        }
+        if identity(&self.file).map_err(BatchError::from)?!=self.identity{return Err(Error::Changed.into())}
+        Ok(Batch{data,records})
+    }
+}
