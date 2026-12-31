@@ -3,6 +3,7 @@
 mod game_mod;
 mod memory;
 
+use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -24,7 +25,7 @@ pub use opencore_runtime_packs::{
 };
 
 /// JSON request used by the Kotlin shell to compile a launch plan from an installed instance.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchPrepareRequest {
     pub root: String,
@@ -60,6 +61,32 @@ pub struct LaunchPrepareRequest {
     /// Android API level used to validate renderer requirements.
     #[serde(default)]
     pub android_api: Option<u32>,
+}
+
+/// This request carries the game credential and arbitrary host-provided
+/// paths/arguments. Keep Debug diagnostic-only and do not change serde/JNI.
+impl fmt::Debug for LaunchPrepareRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LaunchPrepareRequest")
+            .field("root", &"<redacted>")
+            .field("version_id", &"<redacted>")
+            .field("game_directory_set", &self.game_directory.is_some())
+            .field("account", &self.account)
+            .field("native_library_dir", &"<redacted>")
+            .field("java_binary_set", &self.java_binary.is_some())
+            .field("renderer_set", &self.renderer.is_some())
+            .field("allow_renderer_fallback", &self.allow_renderer_fallback)
+            .field("runtime_root_set", &self.runtime_root.is_some())
+            .field("extra_jvm_args_count", &self.extra_jvm_args.len())
+            .field("extra_game_args_count", &self.extra_game_args.len())
+            .field("extra_env_count", &self.extra_env.len())
+            .field("memory_mb", &self.memory_mb)
+            .field("resolution", &self.resolution)
+            .field("renderer_metadata_set", &self.renderer_metadata.is_some())
+            .field("platform_abi_set", &self.platform_abi.is_some())
+            .field("android_api", &self.android_api)
+            .finish()
+    }
 }
 
 fn default_true() -> bool {

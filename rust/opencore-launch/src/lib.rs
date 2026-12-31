@@ -1,6 +1,7 @@
 //! Pure deterministic LaunchPlan compiler for modern Minecraft (1.20.1+).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -13,7 +14,7 @@ pub enum LaunchPlanError {
     UnresolvedPlaceholder(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountInfo {
     pub username: String,
@@ -21,6 +22,24 @@ pub struct AccountInfo {
     pub access_token: String,
     /// Mojang `--userType` value, e.g. `legacy` (offline) or `msa`.
     pub account_type: String,
+}
+
+/// Diagnostic formatting is intentionally non-secret. Serialization remains
+/// the launch protocol; callers must never use serialized payloads as logs.
+impl fmt::Debug for AccountInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let account_type = match self.account_type.as_str() {
+            "legacy" => "legacy",
+            "msa" => "msa",
+            _ => "<redacted>",
+        };
+        f.debug_struct("AccountInfo")
+            .field("username", &"<redacted>")
+            .field("uuid", &"<redacted>")
+            .field("access_token", &"<redacted>")
+            .field("account_type", &account_type)
+            .finish()
+    }
 }
 
 impl AccountInfo {
@@ -36,7 +55,7 @@ impl AccountInfo {
 
 /// All inputs required to compile a launch plan. This struct is plain data:
 /// compilation performs no filesystem or network access.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchInputs {
     pub java_binary: String,
@@ -65,8 +84,38 @@ pub struct LaunchInputs {
     pub extra_env: BTreeMap<String, String>,
 }
 
+/// Diagnostic-only allowlist. JVM/game arguments and environment keys may
+/// contain credentials in any position; paths and identities are private.
+impl fmt::Debug for LaunchInputs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LaunchInputs")
+            .field("java_binary", &"<redacted>")
+            .field("main_class", &"<redacted>")
+            .field("classpath_count", &self.classpath.len())
+            .field("jvm_args_count", &self.jvm_args.len())
+            .field("game_args_count", &self.game_args.len())
+            .field("game_directory", &"<redacted>")
+            .field("assets_root", &"<redacted>")
+            .field("assets_index_name", &"<redacted>")
+            .field("libraries_directory", &"<redacted>")
+            .field("natives_directory", &"<redacted>")
+            .field("native_library_dir", &"<redacted>")
+            .field("version_name", &"<redacted>")
+            .field("version_type", &"<redacted>")
+            .field("account", &self.account)
+            .field("launcher_name", &"<redacted>")
+            .field("launcher_version", &"<redacted>")
+            .field("memory_mb", &self.memory_mb)
+            .field("resolution", &self.resolution)
+            .field("extra_jvm_args_count", &self.extra_jvm_args.len())
+            .field("extra_game_args_count", &self.extra_game_args.len())
+            .field("extra_env_count", &self.extra_env.len())
+            .finish()
+    }
+}
+
 /// Fully expanded, deterministic launch plan ready to spawn a JVM.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchPlan {
     pub java_binary: String,
@@ -78,6 +127,24 @@ pub struct LaunchPlan {
     pub game_args: Vec<String>,
     pub env: BTreeMap<String, String>,
     pub ld_library_path: String,
+}
+
+/// Arguments are fully expanded at this boundary and include the actual
+/// game-session credential. Debug only a safe structural summary.
+impl fmt::Debug for LaunchPlan {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LaunchPlan")
+            .field("java_binary", &"<redacted>")
+            .field("main_class", &"<redacted>")
+            .field("classpath_count", &self.classpath.len())
+            .field("classpath_arg", &"<redacted>")
+            .field("game_directory", &"<redacted>")
+            .field("jvm_args_count", &self.jvm_args.len())
+            .field("game_args_count", &self.game_args.len())
+            .field("env_count", &self.env.len())
+            .field("ld_library_path", &"<redacted>")
+            .finish()
+    }
 }
 
 /// Compiles [`LaunchInputs`] into a [`LaunchPlan`] (pure function).
@@ -218,7 +285,7 @@ fn ensure_jna_library_path(jvm_args: &mut Vec<String>, native_library_dir: &str)
 /// flags, supported ABIs, Android API range and LWJGL version range either in
 /// the runtime manifest (`packs.json` / `renderer/<id>/...` flat entries) or
 /// directly from `Renderer.Custom` via [`LaunchPrepareRequest`].
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RendererMetadata {
     /// OpenGL library filename loaded by LWJGL (`-Dorg.lwjgl.opengl.libname`).
@@ -242,6 +309,22 @@ pub struct RendererMetadata {
     /// Maximum LWJGL version (numeric dotted, e.g. `"3.4"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_lwjgl: Option<String>,
+}
+
+/// A custom renderer can provide arbitrary environment keys and values;
+/// do not expose them or host-provided strings through Debug.
+impl fmt::Debug for RendererMetadata {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RendererMetadata")
+            .field("library_set", &self.library.is_some())
+            .field("env_count", &self.env.len())
+            .field("abi_count", &self.abis.len())
+            .field("min_api", &self.min_api)
+            .field("max_api", &self.max_api)
+            .field("min_lwjgl_set", &self.min_lwjgl.is_some())
+            .field("max_lwjgl_set", &self.max_lwjgl.is_some())
+            .finish()
+    }
 }
 
 impl RendererMetadata {
