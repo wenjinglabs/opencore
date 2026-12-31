@@ -1,0 +1,5 @@
+mod workload;use local_ring::*;use workload::*;
+fn main(){let r=registry();println!("operation,mode,path,operations,raw_calls,in_bounds,outside,digest,sidecar_bytes,session_extra_bytes");
+ for mode in MOTION_CASES{let(mut a,mut b)=setup_motion(&r,mode);let q=controls(mode);clear_counts();let ha=motion_run(&mut a,&q);let x=counts();clear_counts();let hb=motion_run(&mut b,&q);let y=counts();assert_eq!(ha,hb);assert_eq!(x,y);assert_eq!(a.pose_bits(),b.pose_bits());for(p,(total,valid))in[("direct",x),("ring",y)]{println!("motion,{mode},{p},{},{total},{valid},{},{ha:016x},{},{}",q.len(),total-valid,if p=="ring"{map_bytes()}else{0},if p=="ring"{ring_size_diff()}else{0});}}
+ let(a,b)=setup_motion(&r,"mixed");for mode in RAY_CASES{let q=rays(mode);clear_counts();let ha=ray_run(&q,|x|ray_a(&a,x.o,x.d,x.reach));let x=counts();clear_counts();let hb=ray_run(&q,|x|ray_b(&b,x.o,x.d,x.reach));let y=counts();assert_eq!(ha,hb);assert_eq!(x,y);for(p,(total,valid))in[("direct",x),("ring",y)]{println!("ray,{mode},{p},{},{total},{valid},{},{:016x},{},{}",q.len(),total-valid,ha.0,if p=="ring"{map_bytes()}else{0},if p=="ring"{ring_size_diff()}else{0});}}
+}

@@ -1,0 +1,17 @@
+operation,mode,path,operations,raw_calls,in_bounds,outside,digest,sidecar_bytes,session_extra_bytes
+motion,idle_ground,direct,30000,60004,60004,0,1290d6c7ee24a574,0,0
+motion,idle_ground,ring,30000,60004,60004,0,1290d6c7ee24a574,96,96
+motion,walk_square,direct,30000,177828,177828,0,5ab1aa1001e4897b,0,0
+motion,walk_square,ring,30000,177828,177828,0,5ab1aa1001e4897b,96,96
+motion,wall_jump,direct,30000,518860,518860,0,9614905265077e7a,0,0
+motion,wall_jump,ring,30000,518860,518860,0,9614905265077e7a,96,96
+motion,mixed,direct,30000,1998128,1998128,0,7a1d1e5f9ab72cb6,0,0
+motion,mixed,ring,30000,1998128,1998128,0,7a1d1e5f9ab72cb6,96,96
+motion,look_only,direct,30000,0,0,0,e57b761c21df1e7c,0,0
+motion,look_only,ring,30000,0,0,0,e57b761c21df1e7c,96,96
+ray,down_hit,direct,50000,239989,239989,0,82a42be2a3750a52,0,0
+ray,down_hit,ring,50000,239989,239989,0,82a42be2a3750a52,96,96
+ray,mixed,direct,50000,198392,195212,3180,5bfdfdae4950c566,0,0
+ray,mixed,ring,50000,198392,195212,3180,5bfdfdae4950c566,96,96
+ray,outside,direct,50000,50000,0,50000,f7fc40eb3f524565,0,0
+ray,outside,ring,50000,50000,0,50000,f7fc40eb3f524565,96,96
