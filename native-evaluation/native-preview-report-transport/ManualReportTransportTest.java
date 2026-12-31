@@ -1,0 +1,176 @@
+package io.opencore.voxelpreview;
+
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
+import static io.opencore.voxelpreview.ManualReportTransport.*;
+
+/** Offline synthetic fake adapter only. No connection, endpoint probe, device or real report. */
+final class ManualReportTransportTest {
+    static final String DEST="https://native-preview.invalid"+PATH, MIME="application/json; charset=utf-8";
+    static int checks,adapterCalls,permittedPosts;
+    static synchronized void check(boolean b){checks++;if(!b)throw new AssertionError("transport assertion "+checks);}
+    static final class TestClock implements Clock {volatile long value=123;public long nowNs(){return value;}}
+    static ManualFeedback.Event feedback(String v){return ManualFeedback.feedback(v,ManualFeedback.Feedback.SLOW_RENDER).confirm();}
+    static ManualFeedback.Event marker(String v){return ManualFeedback.crash(v,ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm();}
+    static Policy policy(String version){return Policy.offlineFixture(true,DEST,version);}
+    static ManualReportTransport gate(TestClock time,ManualFeedback.Event e){
+        ManualReportTransport g=new ManualReportTransport(policy("0.19.0"),"0.19.0",time);g.foreground(true);
+        check(g.enabled()&&g.select(e)&&g.hasRetryDraft());return g;
+    }
+    static Attempt queue(ManualReportTransport g,ManualFeedback.Event e){
+        Preview p=g.preview();check(p!=null&&p.endpoint().equals(DEST)&&p.body().equals(e.copyJson()));
+        Attempt a=g.submit(p);check(a!=null&&g.submit(p)==null&&g.busy()&&g.preview()==null);return a;
+    }
+    static Response reply(int status,String endpoint,boolean redirect,String type,String encoding,String body){
+        return new Response(status,endpoint,redirect,type,encoding,body==null?null:body.getBytes(StandardCharsets.UTF_8));
+    }
+    static Response ackResponse(ManualFeedback.Event e,String state){
+        return reply(200,DEST,false,MIME,null,"{\"status\":\""+state+"\",\"event_id\":\""+e.id+"\"}");
+    }
+    static Request permit(Permit p,ManualFeedback.Event e){
+        Request r=p.beginPost();check(r!=null&&r.endpoint().equals(DEST)&&r.method().equals("POST")&&r.contentType().equals(MIME)
+            &&!r.followRedirects()&&!r.automaticRetry()&&!r.cookies()&&r.length()<=MAX_REQUEST_BYTES);
+        check(new String(r.body(),StandardCharsets.US_ASCII).equals(e.copyJson()));
+        byte[] clone=r.body();clone[0]=0;check(r.body()[0]=='{'&&p.beginPost()==null);
+        permittedPosts++;return r;
+    }
+    static Completion exchange(ManualReportTransport g,Attempt a,ManualFeedback.Event e,Response r){
+        return g.execute(a,p->{adapterCalls++;check(!p.cancelled()&&p.remainingNs()>0&&p.remainingNs()<=TIMEOUT_NS);permit(p,e);return r;});
+    }
+    static void outcome(ManualReportTransport g,Completion c,Outcome want){
+        check(c!=null&&g.takeCompletion(c)==want&&g.takeCompletion(c)==null&&!g.busy());
+    }
+    static void endpoints(){
+        check(strictLiteral(DEST)&&strictLiteral("https://xn--example.test"+PATH));
+        for(String s:new String[]{null,"",PATH,"https://","https://v1/native-preview/events","https:///v1/native-preview/events",
+                "http://native-preview.invalid"+PATH,"https://native-preview.invalid"+PATH+"/","https://native-preview.invalid"+PATH+"?v=1",
+                "https://native-preview.invalid"+PATH+"#frag","https://native-preview.invalid:443"+PATH,"https://u@native-preview.invalid"+PATH,
+                "https://native-preview.invalid@evil.invalid"+PATH,"https://native-preview.invalid."+PATH,"https://NATIVE-PREVIEW.invalid"+PATH,
+                "https://native-preview..invalid"+PATH,"https://-a.invalid"+PATH,"https://a-.invalid"+PATH,"https://127.0.0.1"+PATH,
+                "https://[::1]"+PATH,"https://localhost"+PATH,"https://native-preview%2einvalid"+PATH,"https://a.invalid\\evil"+PATH,
+                "https://native-preview.invalid"+PATH+"\n"," https://native-preview.invalid"+PATH,"https://a.invalid\n"+PATH,
+                "https://a.invalid/v1//native-preview/events","https://a.invalid/v1/../v1/native-preview/events",
+                "https://a.invalid/v1/native-preview/%65vents","https://"+"a".repeat(64)+".invalid"+PATH})check(!strictLiteral(s));
+        check(!Policy.offlineFixture(false,DEST,"0.19.0").configured());
+        check(!Policy.offlineFixture(true,"https://other.invalid"+PATH,"0.19.0").configured());
+        check(!Policy.offlineFixture(true,"https://www.example.com"+PATH,"0.19.0").configured());
+        check(policy("0.20.0").configured()&&!policy("0.21.0").configured()&&policy("0.17.0").configured());
+        TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");
+        for(Policy p:new Policy[]{Policy.disabled(),null,policy("0.18.0")}){
+            ManualReportTransport g=new ManualReportTransport(p,"0.19.0",t);g.foreground(true);
+            check(!g.enabled()&&!g.select(e)&&g.preview()==null&&g.submit(null)==null&&g.execute(null,k->{throw new AssertionError();})==null);
+        }
+        ManualReportTransport g=gate(t,e);
+        check(!g.select(feedback("0.18.0"))&&!g.select(feedback("0.20.0")));
+        check(!g.select(ManualFeedback.crash("0.19.0",ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.JAVA_UNCAUGHT).confirm()));
+        check(!g.select(ManualFeedback.crash("0.19.0",ManualFeedback.Component.LAUNCHER,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm()));
+        check(g.select(marker("0.19.0")));
+        for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values())check(g.select(ManualFeedback.feedback("0.19.0",f).confirm()));
+        // Exact prospective local encoder is now independently verified release0.20,
+        // locally reviewed server only. This remains an offline fixture, not real configuration.
+        ManualFeedback.Event latest=marker("0.20.0");
+        ManualReportTransport g20=new ManualReportTransport(policy("0.20.0"),"0.20.0",t);g20.foreground(true);
+        check(g20.enabled()&&!g20.select(e)&&g20.select(latest));
+        outcome(g20,exchange(g20,queue(g20,latest),latest,ackResponse(latest,"accepted")),Outcome.ACCEPTED);
+        check(!g20.select(latest));
+    }
+    static void receipts(){
+        ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";
+        check(ack(accepted.getBytes(StandardCharsets.US_ASCII),id)==Outcome.ACCEPTED);
+        String reversed=" \r\n{ \"event_id\" : \""+id+"\" ,\t\"status\" : \"duplicate\" } \n";
+        check(ack(reversed.getBytes(StandardCharsets.US_ASCII),id)==Outcome.DUPLICATE);
+        String[] hostile={"","[]","{}","null",accepted+"{}","\ufeff"+accepted,accepted+"\u0000",accepted.replace("accepted","ACCEPTED"),
+                accepted.replace("accepted","rejected"),accepted.replace("accepted","acce\\u0070ted"),accepted.replace("status","sta\\u0074us"),
+                accepted.replace("event_id","EVENT_ID"),accepted.replace(id.toString(),UUID.randomUUID().toString()),
+                accepted.replace(id.toString(),id.toString().toUpperCase(Locale.ROOT)),accepted.replace("\"accepted\"","true"),
+                accepted.replace("\"accepted\"","{\"ok\":true}"),accepted.replace("\"event_id\"","\"status\""),
+                accepted.replace("}",",\"status\":\"accepted\"}"),accepted.replace("}",",\"extra\":0}"),
+                accepted.replace("}",",}"),accepted.replace(",", ";"),accepted+" ".repeat(MAX_ACK_BYTES),
+                accepted.replace("accepted","accept\ned"),accepted.replace("accepted","accepté")};
+        for(String s:hostile)check(ack(s.getBytes(StandardCharsets.UTF_8),id)==Outcome.UNCERTAIN);
+        byte[] exact=accepted.getBytes(StandardCharsets.US_ASCII);
+        for(int i=0;i<exact.length;i++)for(int ch=0;ch<256;ch++){
+            if((byte)ch==exact[i])continue;byte[] m=exact.clone();m[i]=(byte)ch;
+            check(ack(m,id)==Outcome.UNCERTAIN);
+        }
+        Random rng=new Random(1729);
+        for(int i=0;i<20000;i++){byte[] m=new byte[rng.nextInt(320)];rng.nextBytes(m);check(ack(m,id)==Outcome.UNCERTAIN);}
+        check(classify(ackResponse(e,"accepted"),DEST,id)==Outcome.ACCEPTED);
+        check(classify(ackResponse(e,"duplicate"),DEST,id)==Outcome.DUPLICATE);
+        for(Response r:new Response[]{null,reply(200,DEST,true,MIME,null,accepted),reply(200,"https://wrong.invalid"+PATH,false,MIME,null,accepted),
+                reply(200,DEST,false,"text/html",null,accepted),reply(200,DEST,false,MIME,"gzip",accepted),
+                reply(200,DEST,false,MIME,"identity",accepted),reply(200,DEST,false,MIME,null,accepted+" ".repeat(MAX_ACK_BYTES)),
+                reply(201,DEST,false,MIME,null,accepted),reply(204,DEST,false,MIME,null,""),
+                reply(302,DEST,false,MIME,null,accepted),reply(307,DEST,false,MIME,null,accepted),
+                reply(200,DEST,false,MIME,null,null)})check(classify(r,DEST,id)==Outcome.UNCERTAIN);
+        byte[] mutable=exact.clone();Response immutable=new Response(200,DEST,false,MIME,null,mutable);mutable[0]=0;
+        check(classify(immutable,DEST,id)==Outcome.ACCEPTED);
+        for(int code:new int[]{408,425,429,500,502,503,599})check(classify(reply(code,DEST,false,MIME,null,"{\"status\":\"rejected\"}"),DEST,id)==Outcome.RETRYABLE);
+        for(int code:new int[]{400,401,403,404,405,413,415,422,451})check(classify(reply(code,DEST,false,MIME,null,"{\"status\":\"rejected\"}"),DEST,id)==Outcome.REJECTED);
+        check(classify(reply(409,DEST,false,MIME,null,"{\"status\":\"rejected\"}"),DEST,id)==Outcome.CONFLICT);
+    }
+    static void retryAndScope() throws Exception {
+        TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");ManualReportTransport g=gate(t,e);
+        check(g.submit(null)==null);
+        Preview first=g.preview(),last=g.preview();check(g.submit(first)==null);
+        Attempt a=g.submit(last);check(a!=null&&g.submit(last)==null);
+        outcome(g,g.notScheduled(a),Outcome.NOT_SENT);check(g.hasRetryDraft());
+        check(g.execute(a,p->{throw new AssertionError("old queued execution");})==null);
+        a=queue(g,e);outcome(g,g.execute(a,p->{adapterCalls++;return ackResponse(e,"accepted");}),Outcome.NOT_SENT);
+        a=queue(g,e);outcome(g,g.execute(a,p->{adapterCalls++;permit(p,e);throw new java.io.IOException("synthetic");}),Outcome.UNCERTAIN);
+        a=queue(g,e);outcome(g,exchange(g,a,e,ackResponse(feedback("0.19.0"),"accepted")),Outcome.UNCERTAIN);
+        a=queue(g,e);outcome(g,exchange(g,a,e,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
+        a=queue(g,e);outcome(g,exchange(g,a,e,ackResponse(e,"duplicate")),Outcome.DUPLICATE);
+        check(!g.hasRetryDraft()&&g.preview()==null&&!g.select(e));
+        ManualFeedback.Event next=marker("0.19.0");check(g.select(next));
+        a=queue(g,next);outcome(g,exchange(g,a,next,reply(409,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.CONFLICT);
+        check(!g.hasRetryDraft()&&!g.select(next)&&g.preview()==null);
+        check(g.select(e));a=queue(g,e);g.cancel();check(!g.busy()&&g.execute(a,p->{throw new AssertionError();})==null&&g.preview()==null);
+        check(g.select(e));a=queue(g,e);g.foreground(false);g.foreground(true);
+        check(g.execute(a,p->{throw new AssertionError();})==null&&g.hasRetryDraft());a=queue(g,e);
+        Completion c=exchange(g,a,e,ackResponse(e,"accepted"));check(c!=null);g.foreground(false);g.foreground(true);
+        check(g.takeCompletion(c)==null&&g.hasRetryDraft());a=queue(g,e);outcome(g,exchange(g,a,e,ackResponse(e,"duplicate")),Outcome.DUPLICATE);
+        check(g.select(next));a=queue(g,next);
+        ManualReportTransport other=gate(t,next);check(other.execute(a,p->{throw new AssertionError();})==null&&other.notScheduled(a)==null);
+        g.destroy();g.foreground(true);check(!g.enabled()&&!g.select(e)&&g.preview()==null&&g.execute(a,p->{throw new AssertionError();})==null);
+    }
+    static void deadline(){
+        TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");ManualReportTransport g=gate(t,e);
+        Attempt a=queue(g,e);t.value+=TIMEOUT_NS;outcome(g,g.execute(a,p->{throw new AssertionError("expired before dispatch");}),Outcome.NOT_SENT);
+        a=queue(g,e);outcome(g,g.execute(a,p->{adapterCalls++;t.value+=TIMEOUT_NS;check(p.beginPost()==null&&p.cancelled());return ackResponse(e,"accepted");}),Outcome.NOT_SENT);
+        a=queue(g,e);outcome(g,g.execute(a,p->{adapterCalls++;permit(p,e);t.value+=TIMEOUT_NS;check(p.cancelled());return ackResponse(e,"accepted");}),Outcome.UNCERTAIN);
+        a=queue(g,e);outcome(g,g.execute(a,p->{adapterCalls++;long before=t.value;t.value+=200;check(p.remainingNs()==TIMEOUT_NS-200);t.value=before+150;check(p.remainingNs()==0&&p.beginPost()==null);t.value=before+300;check(p.remainingNs()==0);return ackResponse(e,"accepted");}),Outcome.NOT_SENT);
+        t.value=Long.MAX_VALUE-10;a=queue(g,e);t.value+=20;
+        outcome(g,g.execute(a,p->{adapterCalls++;check(p.remainingNs()==TIMEOUT_NS-20);permit(p,e);return ackResponse(e,"accepted");}),Outcome.ACCEPTED);
+    }
+    static void races() throws Exception {
+        for(boolean before:new boolean[]{true,false})for(int i=0;i<100;i++){
+            TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");ManualReportTransport g=gate(t,e);
+            Attempt a=queue(g,e);CountDownLatch at=new CountDownLatch(1),resume=new CountDownLatch(1);
+            AtomicReference<Completion> finished=new AtomicReference<>();AtomicReference<Permit> leaked=new AtomicReference<>();
+            AtomicReference<Throwable> failure=new AtomicReference<>();
+            Thread worker=new Thread(()->{try{finished.set(g.execute(a,p->{
+                adapterCalls++;leaked.set(p);if(!before)permit(p,e);
+                at.countDown();resume.await();check(p.cancelled());
+                if(before)check(p.beginPost()==null);
+                return ackResponse(e,"accepted");
+            }));}catch(Throwable bad){failure.set(bad);at.countDown();}});
+            worker.start();at.await();if(failure.get()!=null)throw new AssertionError(failure.get());
+            check(leaked.get().beginPost()==null&&leaked.get().remainingNs()==0); // no cross-thread permit use
+            g.foreground(false);g.foreground(true);
+            check(g.busy()&&g.preview()==null&&!g.select(feedback("0.19.0")));
+            resume.countDown();worker.join();if(failure.get()!=null)throw new AssertionError(failure.get());
+            check(finished.get()==null&&g.takeCompletion(finished.get())==null&&g.hasRetryDraft()&&leaked.get().beginPost()==null);
+            Attempt retry=queue(g,e);outcome(g,exchange(g,retry,e,ackResponse(e,"duplicate")),Outcome.DUPLICATE);
+        }
+        TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");ManualReportTransport g=gate(t,e);
+        Attempt a=queue(g,e);try{g.execute(a,p->{permit(p,e);throw new AssertionError("synthetic fatal");});throw new AssertionError("fatal swallowed");}
+        catch(AssertionError expected){check("synthetic fatal".equals(expected.getMessage())&&!g.busy()&&g.hasRetryDraft());}
+    }
+    public static void main(String[] args)throws Exception{
+        endpoints();receipts();retryAndScope();deadline();races();
+        System.out.println("PASS "+checks+" offline endpoint/consent/same-UUID/ACK/deadline/worker/lifecycle/hostile assertions, "+adapterCalls+" synthetic exchanges, "+permittedPosts+" permitted fake POSTs; no network");
+    }
+}
