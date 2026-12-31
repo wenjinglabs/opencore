@@ -1,0 +1,326 @@
+{
+  "actual_invalid_windows": 5,
+  "actual_windows": [
+    {
+      "accepted_color_read_write_logical_bytes": 5529600,
+      "accepted_swaps": 36,
+      "buffer_height": 120,
+      "buffer_width": 160,
+      "cache_draws": 30,
+      "clock": "monotonic_wall_and_owner_thread_cpu_ns",
+      "diagnostic_draws": 0,
+      "distinct_source_fronts": 30,
+      "draw_operations": 30,
+      "draw_upload_bytes": 0,
+      "jump_operations": 3,
+      "kind": "owned_egl_operation_window",
+      "look_operations": 4,
+      "named_bytes": {
+        "native_lifetime_peaks_observed": {
+          "cache_cpu": 402112,
+          "cache_logical_gpu": 917424,
+          "description": "may_predate_window",
+          "diagnostic_cpu": 0,
+          "diagnostic_logical_gpu": 0,
+          "owner_metadata": 1440,
+          "owner_reserved": 163960,
+          "proof_inline_metadata": 8104,
+          "proof_scratch": 393216
+        },
+        "sampled_current_max": {
+          "description": "before_and_after_info_observations",
+          "owner_metadata": 1440,
+          "owner_reserved": 147456,
+          "owner_resident": 147456,
+          "private_attachments_logical": 307200,
+          "renderer_cpu": 402112,
+          "renderer_logical_gpu": 917424
+        }
+      },
+      "operation_limit": 128,
+      "render_profile": 0,
+      "requested_accepted_swaps": 36,
+      "schema_version": 1,
+      "status": "ok",
+      "step_operations": 30,
+      "successful_operations": 103,
+      "timing": {
+        "all": {
+          "owner_thread_cpu": {
+            "max_ns": 1972520,
+            "p50_nearest_rank_ns": 178621,
+            "p95_nearest_rank_ns": 1640504,
+            "p99_nearest_rank_ns": 1871164,
+            "samples": 103,
+            "sum_ns": 48231798
+          },
+          "wall": {
+            "max_ns": 14678318,
+            "p50_nearest_rank_ns": 436327,
+            "p95_nearest_rank_ns": 5244639,
+            "p99_nearest_rank_ns": 11363750,
+            "samples": 103,
+            "sum_ns": 153558601
+          }
+        },
+        "description": "successful_owner_operations_only",
+        "draw": {
+          "owner_thread_cpu": {
+            "max_ns": 1972520,
+            "p50_nearest_rank_ns": 1237576,
+            "p95_nearest_rank_ns": 1871164,
+            "p99_nearest_rank_ns": 1972520,
+            "samples": 30,
+            "sum_ns": 39048057
+          },
+          "wall": {
+            "max_ns": 11363750,
+            "p50_nearest_rank_ns": 2437070,
+            "p95_nearest_rank_ns": 9568611,
+            "p99_nearest_rank_ns": 11363750,
+            "samples": 30,
+            "sum_ns": 96079964
+          }
+        },
+        "jump": {
+          "owner_thread_cpu": {
+            "max_ns": 66638,
+            "p50_nearest_rank_ns": 31422,
+            "p95_nearest_rank_ns": 66638,
+            "p99_nearest_rank_ns": 66638,
+            "samples": 3,
+            "sum_ns": 118423
+          },
+          "wall": {
+            "max_ns": 68352,
+            "p50_nearest_rank_ns": 33798,
+            "p95_nearest_rank_ns": 68352,
+            "p99_nearest_rank_ns": 68352,
+            "samples": 3,
+            "sum_ns": 123486
+          }
+        },
+        "look": {
+          "owner_thread_cpu": {
+            "max_ns": 81693,
+            "p50_nearest_rank_ns": 28134,
+            "p95_nearest_rank_ns": 81693,
+            "p99_nearest_rank_ns": 81693,
+            "samples": 4,
+            "sum_ns": 200341
+          },
+          "wall": {
+            "max_ns": 414176,
+            "p50_nearest_rank_ns": 57656,
+            "p95_nearest_rank_ns": 414176,
+            "p99_nearest_rank_ns": 414176,
+            "samples": 4,
+            "sum_ns": 565536
+          }
+        },
+        "present_default": {
+          "owner_thread_cpu": {
+            "max_ns": 355988,
+            "p50_nearest_rank_ns": 191881,
+            "p95_nearest_rank_ns": 352561,
+            "p99_nearest_rank_ns": 355988,
+            "samples": 36,
+            "sum_ns": 7522680
+          },
+          "wall": {
+            "max_ns": 14678318,
+            "p50_nearest_rank_ns": 496817,
+            "p95_nearest_rank_ns": 5616360,
+            "p99_nearest_rank_ns": 14678318,
+            "samples": 36,
+            "sum_ns": 55366388
+          }
+        },
+        "step": {
+          "owner_thread_cpu": {
+            "max_ns": 150991,
+            "p50_nearest_rank_ns": 31438,
+            "p95_nearest_rank_ns": 122976,
+            "p99_nearest_rank_ns": 150991,
+            "samples": 30,
+            "sum_ns": 1342297
+          },
+          "wall": {
+            "max_ns": 158143,
+            "p50_nearest_rank_ns": 32659,
+            "p95_nearest_rank_ns": 157557,
+            "p99_nearest_rank_ns": 158143,
+            "samples": 30,
+            "sum_ns": 1423227
+          }
+        }
+      },
+      "window_limit_ns": 120000000000,
+      "window_owner_thread_cpu_ns": 54318212,
+      "window_wall_ns": 168538120
+    },
+    {
+      "accepted_color_read_write_logical_bytes": 5529600,
+      "accepted_swaps": 36,
+      "buffer_height": 120,
+      "buffer_width": 160,
+      "cache_draws": 0,
+      "clock": "monotonic_wall_and_owner_thread_cpu_ns",
+      "diagnostic_draws": 30,
+      "distinct_source_fronts": 30,
+      "draw_operations": 30,
+      "draw_upload_bytes": 27522720,
+      "jump_operations": 3,
+      "kind": "owned_egl_operation_window",
+      "look_operations": 4,
+      "named_bytes": {
+        "native_lifetime_peaks_observed": {
+          "cache_cpu": 0,
+          "cache_logical_gpu": 0,
+          "description": "may_predate_window",
+          "diagnostic_cpu": 196608,
+          "diagnostic_logical_gpu": 196416,
+          "owner_metadata": 1440,
+          "owner_reserved": 163960,
+          "proof_inline_metadata": 8104,
+          "proof_scratch": 393216
+        },
+        "sampled_current_max": {
+          "description": "before_and_after_info_observations",
+          "owner_metadata": 1440,
+          "owner_reserved": 147456,
+          "owner_resident": 147456,
+          "private_attachments_logical": 307200,
+          "renderer_cpu": 196608,
+          "renderer_logical_gpu": 2592
+        }
+      },
+      "operation_limit": 128,
+      "render_profile": 1,
+      "requested_accepted_swaps": 36,
+      "schema_version": 1,
+      "status": "ok",
+      "step_operations": 30,
+      "successful_operations": 103,
+      "timing": {
+        "all": {
+          "owner_thread_cpu": {
+            "max_ns": 20998911,
+            "p50_nearest_rank_ns": 227020,
+            "p95_nearest_rank_ns": 5053752,
+            "p99_nearest_rank_ns": 13273528,
+            "samples": 103,
+            "sum_ns": 165290740
+          },
+          "wall": {
+            "max_ns": 27581713,
+            "p50_nearest_rank_ns": 518147,
+            "p95_nearest_rank_ns": 11902731,
+            "p99_nearest_rank_ns": 27126196,
+            "samples": 103,
+            "sum_ns": 307230226
+          }
+        },
+        "description": "successful_owner_operations_only",
+        "draw": {
+          "owner_thread_cpu": {
+            "max_ns": 20998911,
+            "p50_nearest_rank_ns": 3869639,
+            "p95_nearest_rank_ns": 13273528,
+            "p99_nearest_rank_ns": 20998911,
+            "samples": 30,
+            "sum_ns": 151057484
+          },
+          "wall": {
+            "max_ns": 27581713,
+            "p50_nearest_rank_ns": 5418724,
+            "p95_nearest_rank_ns": 27126196,
+            "p99_nearest_rank_ns": 27581713,
+            "samples": 30,
+            "sum_ns": 244112120
+          }
+        },
+        "jump": {
+          "owner_thread_cpu": {
+            "max_ns": 26165,
+            "p50_nearest_rank_ns": 17106,
+            "p95_nearest_rank_ns": 26165,
+            "p99_nearest_rank_ns": 26165,
+            "samples": 3,
+            "sum_ns": 59995
+          },
+          "wall": {
+            "max_ns": 27311,
+            "p50_nearest_rank_ns": 17544,
+            "p95_nearest_rank_ns": 27311,
+            "p99_nearest_rank_ns": 27311,
+            "samples": 3,
+            "sum_ns": 61953
+          }
+        },
+        "look": {
+          "owner_thread_cpu": {
+            "max_ns": 21200,
+            "p50_nearest_rank_ns": 16499,
+            "p95_nearest_rank_ns": 21200,
+            "p99_nearest_rank_ns": 21200,
+            "samples": 4,
+            "sum_ns": 70659
+          },
+          "wall": {
+            "max_ns": 22324,
+            "p50_nearest_rank_ns": 16972,
+            "p95_nearest_rank_ns": 22324,
+            "p99_nearest_rank_ns": 22324,
+            "samples": 4,
+            "sum_ns": 73078
+          }
+        },
+        "present_default": {
+          "owner_thread_cpu": {
+            "max_ns": 3388084,
+            "p50_nearest_rank_ns": 230169,
+            "p95_nearest_rank_ns": 487887,
+            "p99_nearest_rank_ns": 3388084,
+            "samples": 36,
+            "sum_ns": 12402971
+          },
+          "wall": {
+            "max_ns": 9571432,
+            "p50_nearest_rank_ns": 589595,
+            "p95_nearest_rank_ns": 6145149,
+            "p99_nearest_rank_ns": 9571432,
+            "samples": 36,
+            "sum_ns": 61116507
+          }
+        },
+        "step": {
+          "owner_thread_cpu": {
+            "max_ns": 595301,
+            "p50_nearest_rank_ns": 29967,
+            "p95_nearest_rank_ns": 120129,
+            "p99_nearest_rank_ns": 595301,
+            "samples": 30,
+            "sum_ns": 1699631
+          },
+          "wall": {
+            "max_ns": 596984,
+            "p50_nearest_rank_ns": 31231,
+            "p95_nearest_rank_ns": 246280,
+            "p99_nearest_rank_ns": 596984,
+            "samples": 30,
+            "sum_ns": 1866568
+          }
+        }
+      },
+      "window_limit_ns": 120000000000,
+      "window_owner_thread_cpu_ns": 169043012,
+      "window_wall_ns": 311002070
+    }
+  ],
+  "checked_predicates": 2332,
+  "deterministic_clock_fixtures": 2,
+  "invalid_cases": 35,
+  "schema_version": 1,
+  "scope": "authored_host_owned_egl_operation_gate"
+}
