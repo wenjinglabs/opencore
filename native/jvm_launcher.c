@@ -39,10 +39,15 @@ typedef struct {
 
 /* Embedded HotSpot VM for the active game session. The Android ART VM is
  * cached separately in jni_bridge.c; never confuse the two. */
-static JavaVM *volatile g_game_vm = NULL;
-static volatile int g_exit_requested = 0;
+/* All ownership and exit state below is protected by g_game_vm_lock. */
+static JavaVM *g_game_vm = NULL;
+static int g_exit_requested = 0;
 static int g_game_launch_active = 0;
+static uintptr_t g_game_generation = 0;
+enum ExitPhase { EXIT_NONE, EXIT_SCHEDULED, EXIT_ATTACHING, EXIT_ATTACHED, EXIT_DIRECT };
+static enum ExitPhase g_exit_phase = EXIT_NONE;
 static pthread_mutex_t g_game_vm_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_exit_cond = PTHREAD_COND_INITIALIZER;
 
 /* HotSpot calls the JNI exit hook after System.exit shutdown hooks. In the
  * dedicated game process, libc exit() would run global C++ destructors
@@ -52,43 +57,78 @@ static void JNICALL game_vm_exit(jint code) {
     _exit(code);
 }
 
-static void *exit_jvm_thread(void *arg) {
-    int code = (int)(intptr_t)arg;
-    JavaVM *vm = g_game_vm;
-    if (vm != NULL) {
-        JNIEnv *jvm_env = NULL;
-        if ((*vm)->AttachCurrentThread(vm, &jvm_env, NULL) == JNI_OK && jvm_env != NULL) {
-            jclass sys_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/System");
-            if (sys_cls != NULL) {
-                jmethodID exit_mid =
-                    (*jvm_env)->GetStaticMethodID(jvm_env, sys_cls, "exit", "(I)V");
-                if (exit_mid != NULL) {
-                    (*jvm_env)->CallStaticVoidMethod(jvm_env, sys_cls, exit_mid, code);
-                }
-            }
+/* Graceful requests use status 0 (the only existing caller). Preserve
+ * System.exit and the process-exit fallback on the attached game thread. */
+static void exit_on_game_thread(JNIEnv *env) {
+    if (env != NULL) {
+        jclass sys_cls = (*env)->FindClass(env, "java/lang/System");
+        if (sys_cls != NULL) {
+            jmethodID exit_mid = (*env)->GetStaticMethodID(env, sys_cls, "exit", "(I)V");
+            if (exit_mid != NULL) (*env)->CallStaticVoidMethod(env, sys_cls, exit_mid, 0);
         }
     }
-    _exit(code);
+    _exit(0);
+}
+
+static void *exit_jvm_thread(void *arg) {
+    uintptr_t generation = (uintptr_t)arg;
+    pthread_mutex_lock(&g_game_vm_lock);
+    if (!g_game_launch_active || generation != g_game_generation ||
+        g_game_vm == NULL || g_exit_phase != EXIT_SCHEDULED) {
+        pthread_mutex_unlock(&g_game_vm_lock);
+        return NULL;
+    }
+    JavaVM *vm = g_game_vm;
+    g_exit_phase = EXIT_ATTACHING;
+    pthread_mutex_unlock(&g_game_vm_lock);
+
+    JNIEnv *env = NULL;
+    jint rc = (*vm)->AttachCurrentThread(vm, &env, NULL);
+    pthread_mutex_lock(&g_game_vm_lock);
+    /* The owning VM thread cannot retire while Attach is in flight. Keep
+     * failure's process exit inside that live lease, before releasing it. */
+    if (rc != JNI_OK || env == NULL) _exit(0);
+    g_exit_phase = EXIT_ATTACHED;
+    pthread_cond_broadcast(&g_exit_cond);
+    pthread_mutex_unlock(&g_game_vm_lock);
+    /* AttachCurrentThread is non-daemon. DestroyJavaVM must now wait for
+     * this attached thread; never detach before the terminal exit path. */
+    exit_on_game_thread(env);
     return NULL;
 }
 
-static void request_game_jvm_exit(int code) {
-    JavaVM *vm;
+static void request_game_jvm_exit(void) {
     pthread_mutex_lock(&g_game_vm_lock);
     g_exit_requested = 1;
-    vm = g_game_vm;
-    pthread_mutex_unlock(&g_game_vm_lock);
-    if (vm == NULL) {
-        /* Requested before the VM finished starting; jvm_main_thread will
-         * notice g_exit_requested right after JNI_CreateJavaVM. */
-        return;
-    }
-    pthread_t thread;
-    if (pthread_create(&thread, NULL, exit_jvm_thread, (void *)(intptr_t)code) == 0) {
+    /* Before VM publication the pending request is processed by its owner.
+     * Coalesce duplicate graceful requests; force remains independent. */
+    if (g_game_launch_active && g_game_vm != NULL && g_exit_phase == EXIT_NONE) {
+        pthread_t thread;
+        g_exit_phase = EXIT_SCHEDULED;
+        if (pthread_create(&thread, NULL, exit_jvm_thread,
+                           (void *)g_game_generation) != 0) {
+            /* The exact current VM is still published under this lock. */
+            _exit(0);
+        }
         pthread_detach(thread);
-    } else {
-        _exit(code);
     }
+    pthread_mutex_unlock(&g_game_vm_lock);
+}
+
+/* Called by the original owning JVM thread immediately before DestroyJavaVM.
+ * A scheduled worker becomes stale; wait only for the in-flight attachment
+ * handoff. A successful non-daemon attach transfers lifetime responsibility
+ * to the JVM's standard DestroyJavaVM contract. Never hold the lock in JNI. */
+static void retire_game_vm(JavaVM *vm) {
+    pthread_mutex_lock(&g_game_vm_lock);
+    while (g_game_vm == vm && g_exit_phase == EXIT_ATTACHING) {
+        pthread_cond_wait(&g_exit_cond, &g_game_vm_lock);
+    }
+    if (g_game_vm == vm) {
+        g_game_vm = NULL;
+        g_exit_phase = EXIT_NONE;
+    }
+    pthread_mutex_unlock(&g_game_vm_lock);
 }
 
 static char *dup_jstring(JNIEnv *env, jstring value) {
@@ -408,9 +448,12 @@ static void *jvm_main_thread(void *arg) {
     pthread_mutex_lock(&g_game_vm_lock);
     g_game_vm = jvm;
     int exit_after_start = g_exit_requested;
+    if (exit_after_start) g_exit_phase = EXIT_DIRECT;
     pthread_mutex_unlock(&g_game_vm_lock);
     if (exit_after_start) {
-        exit_jvm_thread(NULL);
+        JNIEnv *exit_env = NULL;
+        if ((*jvm)->AttachCurrentThread(jvm, &exit_env, NULL) != JNI_OK) exit_env = NULL;
+        exit_on_game_thread(exit_env);
     }
     bind_system_class_loader(jvm_env);
     initialize_awt_mode(jvm_env);
@@ -422,9 +465,7 @@ static void *jvm_main_thread(void *arg) {
         emit_both(msg);
         describe_java_exception(jvm_env);
         free(slash_class);
-        pthread_mutex_lock(&g_game_vm_lock);
-        if (g_game_vm == jvm) g_game_vm = NULL;
-        pthread_mutex_unlock(&g_game_vm_lock);
+        retire_game_vm(jvm);
         (*jvm)->DestroyJavaVM(jvm);
         ctx->exit_code = 1;
         return NULL;
@@ -436,9 +477,7 @@ static void *jvm_main_thread(void *arg) {
     if ((*jvm_env)->ExceptionCheck(jvm_env) || main_mid == NULL) {
         emit_both("GetStaticMethodID main([Ljava/lang/String;)V failed");
         describe_java_exception(jvm_env);
-        pthread_mutex_lock(&g_game_vm_lock);
-        if (g_game_vm == jvm) g_game_vm = NULL;
-        pthread_mutex_unlock(&g_game_vm_lock);
+        retire_game_vm(jvm);
         (*jvm)->DestroyJavaVM(jvm);
         ctx->exit_code = 1;
         return NULL;
@@ -462,11 +501,7 @@ static void *jvm_main_thread(void *arg) {
 
     fflush(stdout);
     fflush(stderr);
-    pthread_mutex_lock(&g_game_vm_lock);
-    if (g_game_vm == jvm) {
-        g_game_vm = NULL;
-    }
-    pthread_mutex_unlock(&g_game_vm_lock);
+    retire_game_vm(jvm);
     (*jvm)->DestroyJavaVM(jvm);
     return NULL;
 }
@@ -843,11 +878,13 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
     JNIEnv *env, jobject thiz, jstring java_binary, jobjectArray jvm_args,
     jstring main_class, jobjectArray game_args, jobjectArray env_pairs, jstring working_dir) {
     pthread_mutex_lock(&g_game_vm_lock);
-    if (g_game_launch_active) {
+    if (g_game_launch_active || g_game_generation == UINTPTR_MAX) {
         pthread_mutex_unlock(&g_game_vm_lock);
         return -1;
     }
+    ++g_game_generation;
     g_game_launch_active = 1;
+    g_exit_phase = EXIT_NONE;
     pthread_mutex_unlock(&g_game_vm_lock);
     jint code = launch_game_jvm(env, thiz, java_binary, jvm_args, main_class,
                                 game_args, env_pairs, working_dir);
@@ -855,6 +892,7 @@ JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
     g_game_launch_active = 0;
     g_game_vm = NULL;
     g_exit_requested = 0;
+    g_exit_phase = EXIT_NONE;
     pthread_mutex_unlock(&g_game_vm_lock);
     return code;
 }
@@ -863,7 +901,7 @@ JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeRequestExitJvm(
     JNIEnv *env, jobject thiz) {
     (void)env;
     (void)thiz;
-    request_game_jvm_exit(0);
+    request_game_jvm_exit();
 }
 
 JNIEXPORT void JNICALL Java_io_opencore_core_Native_nativeKillJvm(
