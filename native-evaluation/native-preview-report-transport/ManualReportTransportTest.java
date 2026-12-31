@@ -56,8 +56,8 @@ final class ManualReportTransportTest {
         check(!Policy.offlineFixture(false,DEST,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://other.invalid"+PATH,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://www.example.com"+PATH,"0.19.0").configured());
-        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"})check(policy(version).configured());
-        for(String version:new String[]{null,"","0.23.0","0.22","0.22.0-beta","0.22.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
+        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0"})check(policy(version).configured());
+        for(String version:new String[]{null,"","0.24.0","0.23","0.23.0-beta","0.23.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
         TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");
         for(Policy p:new Policy[]{Policy.disabled(),null,policy("0.18.0")}){
             ManualReportTransport g=new ManualReportTransport(p,"0.19.0",t);g.foreground(true);
@@ -114,6 +114,23 @@ final class ManualReportTransportTest {
         check(!g22.select(next22));
         ManualReportTransport denied23=new ManualReportTransport(policy("0.22.0"),"0.23.0",t);denied23.foreground(true);
         check(!denied23.enabled()&&!denied23.select(next22)&&!denied23.select(feedback("0.23.0"))&&denied23.preview()==null&&denied23.submit(null)==null);
+        // Explicitly reviewed offline simulated release0.23, same reserved
+        // synthetic endpoint only; no new transport capability or HTTP code.
+        check(!Policy.offlineFixture(false,DEST,"0.23.0").configured());
+        ManualFeedback.Event event23=feedback("0.23.0");
+        ManualReportTransport off23=new ManualReportTransport(Policy.disabled(),"0.23.0",t);off23.foreground(true);
+        check(!off23.enabled()&&!off23.select(event23)&&off23.preview()==null);
+        ManualReportTransport g23=new ManualReportTransport(policy("0.23.0"),"0.23.0",t);g23.foreground(true);
+        check(g23.enabled()&&!g23.select(next22)&&!g23.select(current));
+        check(!g23.select(ManualFeedback.crash("0.23.0",ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.JAVA_UNCAUGHT).confirm()));
+        check(!g23.select(ManualFeedback.crash("0.23.0",ManualFeedback.Component.LAUNCHER,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm()));
+        for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values())check(g23.select(ManualFeedback.feedback("0.23.0",f).confirm()));
+        check(g23.select(event23));outcome(g23,exchange(g23,queue(g23,event23),event23,ackResponse(event23,"accepted")),Outcome.ACCEPTED);
+        check(!g23.select(event23));ManualFeedback.Event marker23=marker("0.23.0");check(g23.select(marker23));
+        outcome(g23,exchange(g23,queue(g23,marker23),marker23,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
+        check(g23.hasRetryDraft());outcome(g23,exchange(g23,queue(g23,marker23),marker23,ackResponse(marker23,"duplicate")),Outcome.DUPLICATE);check(!g23.select(marker23));
+        ManualReportTransport future24=new ManualReportTransport(policy("0.23.0"),"0.24.0",t);future24.foreground(true);
+        check(!future24.enabled()&&!future24.select(marker23)&&future24.preview()==null&&future24.submit(null)==null);
     }
     static void receipts(){
         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";
