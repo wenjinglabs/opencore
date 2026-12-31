@@ -1,0 +1,9 @@
+{
+  "apk_sha256": "7af1a81561bfb30dfe54951ca1c1cb3e3e2df479a70108a608b78abf0ef61467",
+  "byte_identical": true,
+  "dex_bytes": 670952,
+  "dex_sha256": "804febbdeab7a1c101c6f8a27c2ab2e73e5347ab63d225e8babe4901ec0c8e5b",
+  "physical_install_tested": false,
+  "scope": "actual_signed_apk_dex_exact_independent_reviewed_composed_source_d8",
+  "status": "ok"
+}

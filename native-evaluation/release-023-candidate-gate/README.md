@@ -84,7 +84,7 @@ from a final APK. The independently reviewed twelve top-level roots include the
 new form and intent helper classes. No host/test or optional diagnostic observer.
 See `results/ui-source-proof.json` and `results/ui-dex-proof.json`.
 
-## Strict real signed APK/Core gate after UI freeze (not yet executed)
+## Strict real signed APK/Core gate after UI freeze (final actual PASS recorded)
 
 Complete manifest equality compares typed full AXML tree against 0.22, changing
 only version and exactly the eighth internal Activity. This preserves all seven
@@ -120,6 +120,7 @@ outputs, unchanged prior separate typed ABI24/header/licensing, exact source
 closure committed Git SHA/mode, source manifest/binder equal actual committed
 source, no premature committed Worker protocol change, and exact manifest.json
 version/hash/tree metadata. See `gate.py core --help`. This code does not fetch,
-compile, sign, install, push or publish. Requires parent-provided artifacts and
-reviewed class-list pin; until then only `prep` and controlled hostile test
-fixtures have been independently run. No final 0.23 APK/Core approval implied.
+compile, sign, install, push or publish. Requires parent-provided artifacts and reviewed class-list pin. The actual
+0.23 signed APK/Core pair, committed source and canonical A/B have now passed
+that strict gate: see `FINAL-AUDIT.md` and `results/actual-core-audit.json`. This
+is artifact/source verification, not real-device installation or gameplay.

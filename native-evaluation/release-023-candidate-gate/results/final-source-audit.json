@@ -1,0 +1,12 @@
+{
+  "binder_sha256": "14622d09371a4daacb8f7f9bc9d8493a8d16ef266c28904befefc3e7a6251e22",
+  "commit_changed_paths": 54,
+  "exact_java_sources": 73,
+  "java_text_bytes": 773727,
+  "manifest_sha256": "f6ded7e155e8bb25296bf76329a24b0b5c1fd4b09b56fabe6fa9016fe68ecfe2",
+  "released_worker_unchanged": true,
+  "reviewed_source_hash_list_sha256": "292982ef56030af3b05c30944923efb8a188f5b62042d8559ca085efd89b7a58",
+  "source_commit": "6cf9ad3f26fde5bed134ab840fdb143cdd66a192",
+  "status": "ok",
+  "tree": "138f92a72fa4a4091a1fd039cd8a8a9d9ec3fe4d"
+}

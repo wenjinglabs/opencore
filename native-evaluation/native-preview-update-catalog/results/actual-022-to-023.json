@@ -1,0 +1,39 @@
+{
+  "abi": "arm64-v8a",
+  "candidate": {
+    "apk_bytes": 1794663,
+    "apk_sha256": "7af1a81561bfb30dfe54951ca1c1cb3e3e2df479a70108a608b78abf0ef61467",
+    "core_bytes": 1630938,
+    "core_sha256": "f5e1bd6d679044d7e8a1660fba98f827d5c496624c30cc56bc59a809f5626435",
+    "preview_sha256": "8fc741581c7c91e31797b8091a76c6796f6a03f3e156ab8247fcfc76629ba1c1",
+    "source_remote_commit": "9a98a27664ed1f3fda821f0c74c7e83af2b0d9cf",
+    "source_tree": "138f92a72fa4a4091a1fd039cd8a8a9d9ec3fe4d",
+    "typed_core_sha256": "69b7ef51aed687e831d659a8806184628df84f5d398d0342a026c655d9dce14a",
+    "version_code": 23,
+    "version_name": "0.23.0"
+  },
+  "catalog_schema": 1,
+  "deployment_performed": false,
+  "installation_required_for_binary_update": true,
+  "min_api": 29,
+  "package": "io.opencore.voxelpreview",
+  "physical_install_tested": false,
+  "preview_native_changed": true,
+  "previous": {
+    "apk_bytes": 1466983,
+    "apk_sha256": "944be8dcc2bec22cd6a13c7ce09b44b8bace1b22b92485a2c9cfa1fce37a7c14",
+    "core_bytes": 1428057,
+    "core_sha256": "2f8623b1551b8c7588f7be7da0c991a8a1c4f92a06f1d11f56bd4eaacc531b61",
+    "preview_sha256": "f3a1284309e0b518e1166eb46c4c587d1c61d7557ab38ea5c2955a238553a4b7",
+    "source_remote_commit": "48f8d53a746dd6edec5626112b262257081c5ace",
+    "source_tree": "2021529bacda8c4c0c4e50fc8df219af49c9b890",
+    "typed_core_sha256": "69b7ef51aed687e831d659a8806184628df84f5d398d0342a026c655d9dce14a",
+    "version_code": 22,
+    "version_name": "0.22.0"
+  },
+  "previous_version_code": 22,
+  "signer_sha256": "d7675c29f28d59e09f9185dcc945882fb328ae78d8f37bca4d4186fcf992a2e6",
+  "status": "offline_candidate_only",
+  "target_api": 35,
+  "typed_core_changed": false
+}
