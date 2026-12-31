@@ -52,9 +52,9 @@ Source restored while frozen at game time 89: observed lit immediately
 (offset 0, same game time). Additional remove/re-power trial at game
 time 89, repowered at tick 90 (offset 1), then observed lit through
 ticks 91…95 (including original due tick 93 and two ticks beyond).
-This is evidence of a delayed-off event rechecking the powered lamp
-under these controlled inputs; it does not identify an internal queue
-implementation.
+The observations are consistent with a delayed-off event being
+rechecked or cancelled when power returns. They do not distinguish
+these internal mechanisms or identify the queue implementation.
 
 All **17 frozen samples** had intact game-time brackets; every stepped
 sample had verified exact +1 and stable refreeze. Final saved and
