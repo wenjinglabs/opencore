@@ -1,0 +1,43 @@
+{
+  "apk_sha256": "33d4122464a3aea92d253205a325b0e1d033916e7a067d5d64baed710f31b47a",
+  "signer_sha256": "7223babe24193e21c8283d8ddf582ed5bee454cdb8450748fa56e2ca425f56f3",
+  "app_id": "com.wenjinglabs.opencorebench",
+  "min_sdk": 26,
+  "target_sdk": 35,
+  "permissions": [],
+  "dex": [
+    "classes.dex"
+  ],
+  "native": [
+    {
+      "name": "lib/arm64-v8a/libopencorebench.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "needed": [
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libc.so"
+      ]
+    }
+  ],
+  "entries": [
+    "AndroidManifest.xml",
+    "resources.arsc",
+    "classes.dex",
+    "lib/arm64-v8a/libopencorebench.so",
+    "assets/license/upstream-MIT.txt",
+    "assets/license/THIRD_PARTY_NOTICES.md",
+    "assets/license/LICENSE-OpenCore-Apache-2.0",
+    "assets/license/PROVENANCE.md",
+    "assets/license/Rust-COPYRIGHT-library.html",
+    "assets/license/Rust-LICENSE-MIT",
+    "assets/license/Rust-LICENSE-APACHE"
+  ],
+  "modern_signature": true,
+  "zipalign16K": true
+}

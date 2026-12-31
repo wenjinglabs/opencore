@@ -1,0 +1,4 @@
+{
+    global: Java_com_wenjinglabs_opencorebench_MainActivity_nativeRun;
+    local: *;
+};

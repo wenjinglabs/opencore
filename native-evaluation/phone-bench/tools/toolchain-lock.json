@@ -1,0 +1,44 @@
+{
+  "rust_manifest": "https://static.rust-lang.org/dist/channel-rust-1.97.0.toml",
+  "android_manifest": "https://dl.google.com/android/repository/repository2-1.xml",
+  "artifacts": [
+    {
+      "artifact": "android-ndk-r27c-linux.zip",
+      "bytes": 663987688,
+      "sha256": "59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc",
+      "repository_xml_sha1": "090e8083a715fdb1a3e402d0763c388abb03fb4e"
+    },
+    {
+      "artifact": "build-tools_r35_linux.zip",
+      "bytes": 61958799,
+      "sha256": "bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88",
+      "repository_xml_sha1": "2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc"
+    },
+    {
+      "artifact": "cargo-1.97.0-x86_64-unknown-linux-gnu.tar.xz",
+      "bytes": 11147356,
+      "sha256": "5c5bc94af02797b699bb7d4e85b356192eab9fb50376053a1e6edf509fcf7129"
+    },
+    {
+      "artifact": "platform-35_r02.zip",
+      "bytes": 64273788,
+      "sha256": "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0",
+      "repository_xml_sha1": "0bb560a90a7a2cbd0dd8348224d518b638fe7949"
+    },
+    {
+      "artifact": "rust-std-1.97.0-aarch64-linux-android.tar.xz",
+      "bytes": 28105292,
+      "sha256": "eb75fbb2b02bda4402a286dd66644ccaa0d379240bd43fa096d0857386974eff"
+    },
+    {
+      "artifact": "rust-std-1.97.0-x86_64-unknown-linux-gnu.tar.xz",
+      "bytes": 30076456,
+      "sha256": "0c43618128a7a6b96b0b04c04cf7b28dd52fb0991a74c9615fbd1a684ff88712"
+    },
+    {
+      "artifact": "rustc-1.97.0-x86_64-unknown-linux-gnu.tar.xz",
+      "bytes": 81045896,
+      "sha256": "0a8787303c88b018af61b5c53a0c7024d516d175e623eeab35a35eab11dbcad0"
+    }
+  ]
+}

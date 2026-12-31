@@ -1,0 +1,27 @@
+apk_sha256 33d4122464a3aea92d253205a325b0e1d033916e7a067d5d64baed710f31b47a bytes 426834
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=OpenCore Bench Test
+Signer #1 certificate SHA-256 digest: 7223babe24193e21c8283d8ddf582ed5bee454cdb8450748fa56e2ca425f56f3
+Signer #1 certificate SHA-1 digest: 6bfb24a82deb49c5c71a364af47898545dc5e3a8
+Signer #1 certificate MD5 digest: b6fb11c9dae3eb705daed8aa72a1e010
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: bd55ef6519318d49fb6f9981fcfbff1fd5e7de44153c126df5bedc24eeebdd71
+Signer #1 public key SHA-1 digest: 06620d02fee4f041ec91311256f22eb358020651
+Signer #1 public key MD5 digest: 37db1be0917da6d5e20224d493ad3c21
+package: name='com.wenjinglabs.opencorebench' versionCode='1' versionName='0.1.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'26'
+targetSdkVersion:'35'
+launchable-activity: name='com.wenjinglabs.opencorebench.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a'
+manifest elements: manifest,uses-sdk,application,activity,intent-filter,action,category
+so lib/arm64-v8a/libopencorebench.so 352215138c025a7c06dbe2dae986a4aa105e1fa64a191715a13bf518f935f616 PT_LOAD [16384, 16384, 16384, 16384] zip-method 0 offset 16384 aligned16k True
+payloads AndroidManifest.xml,resources.arsc,classes.dex,assets/license/upstream-MIT.txt,assets/license/THIRD_PARTY_NOTICES.md,assets/license/LICENSE-OpenCore-Apache-2.0,assets/license/PROVENANCE.md,assets/license/Rust-COPYRIGHT-library.html,assets/license/Rust-LICENSE-MIT,assets/license/Rust-LICENSE-APACHE
+PASS; static packaging gate only, not a real phone or installation test.

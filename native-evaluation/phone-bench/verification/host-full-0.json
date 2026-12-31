@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "status": "ok",
+  "profile": "full",
+  "clock": "thread_cpu_ns",
+  "upstream": "97dd36553a67cbd7af3038603464f7725b9efaa0",
+  "candidate": "740940f2d591f8ebcc797710720d3df1b396a8a3",
+  "results": [
+    {
+      "id": "freelist_fragmented_miss",
+      "oracle_ok": true,
+      "output_digest_hex": "020e0ec75a06b4c7",
+      "input_size": 512,
+      "operations": 8192,
+      "room": 0,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 10069857,
+          "b_ns": 19146
+        },
+        {
+          "order": "BA",
+          "a_ns": 13091274,
+          "b_ns": 28408
+        },
+        {
+          "order": "AB",
+          "a_ns": 10069236,
+          "b_ns": 19275
+        },
+        {
+          "order": "BA",
+          "a_ns": 10504720,
+          "b_ns": 65768
+        },
+        {
+          "order": "AB",
+          "a_ns": 9735237,
+          "b_ns": 20446
+        },
+        {
+          "order": "BA",
+          "a_ns": 8514424,
+          "b_ns": 20289
+        },
+        {
+          "order": "AB",
+          "a_ns": 10203011,
+          "b_ns": 19265
+        },
+        {
+          "order": "BA",
+          "a_ns": 11085317,
+          "b_ns": 46822
+        },
+        {
+          "order": "AB",
+          "a_ns": 11160807,
+          "b_ns": 20490
+        },
+        {
+          "order": "BA",
+          "a_ns": 7397534,
+          "b_ns": 20451
+        },
+        {
+          "order": "AB",
+          "a_ns": 22543740,
+          "b_ns": 19163
+        },
+        {
+          "order": "BA",
+          "a_ns": 13415960,
+          "b_ns": 20206
+        }
+      ]
+    },
+    {
+      "id": "freelist_first_hit",
+      "oracle_ok": true,
+      "output_digest_hex": "b1a4a215a758ab40",
+      "input_size": 512,
+      "operations": 16384,
+      "room": 0,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 647920,
+          "b_ns": 1073671
+        },
+        {
+          "order": "BA",
+          "a_ns": 645992,
+          "b_ns": 892680
+        },
+        {
+          "order": "AB",
+          "a_ns": 865688,
+          "b_ns": 959249
+        },
+        {
+          "order": "BA",
+          "a_ns": 803947,
+          "b_ns": 1291524
+        },
+        {
+          "order": "AB",
+          "a_ns": 795647,
+          "b_ns": 754522
+        },
+        {
+          "order": "BA",
+          "a_ns": 986970,
+          "b_ns": 1112034
+        },
+        {
+          "order": "AB",
+          "a_ns": 714230,
+          "b_ns": 922629
+        },
+        {
+          "order": "BA",
+          "a_ns": 893448,
+          "b_ns": 869047
+        },
+        {
+          "order": "AB",
+          "a_ns": 889170,
+          "b_ns": 737633
+        },
+        {
+          "order": "BA",
+          "a_ns": 1160301,
+          "b_ns": 774366
+        },
+        {
+          "order": "AB",
+          "a_ns": 947238,
+          "b_ns": 749404
+        },
+        {
+          "order": "BA",
+          "a_ns": 1218244,
+          "b_ns": 993215
+        }
+      ]
+    },
+    {
+      "id": "topk_shuffled",
+      "oracle_ok": true,
+      "output_digest_hex": "a2ffcd4ec121e015",
+      "input_size": 8192,
+      "operations": 24,
+      "room": 64,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 1281628,
+          "b_ns": 302671
+        },
+        {
+          "order": "BA",
+          "a_ns": 1396646,
+          "b_ns": 784110
+        },
+        {
+          "order": "AB",
+          "a_ns": 1343451,
+          "b_ns": 1798052
+        },
+        {
+          "order": "BA",
+          "a_ns": 5888340,
+          "b_ns": 341757
+        },
+        {
+          "order": "AB",
+          "a_ns": 2050209,
+          "b_ns": 357424
+        },
+        {
+          "order": "BA",
+          "a_ns": 2095387,
+          "b_ns": 326633
+        },
+        {
+          "order": "AB",
+          "a_ns": 1241470,
+          "b_ns": 1004335
+        },
+        {
+          "order": "BA",
+          "a_ns": 104557183,
+          "b_ns": 991134
+        },
+        {
+          "order": "AB",
+          "a_ns": 1176713,
+          "b_ns": 355280
+        },
+        {
+          "order": "BA",
+          "a_ns": 1232232,
+          "b_ns": 391365
+        },
+        {
+          "order": "AB",
+          "a_ns": 1532538,
+          "b_ns": 351609
+        },
+        {
+          "order": "BA",
+          "a_ns": 1381847,
+          "b_ns": 750922
+        }
+      ],
+      "a_scratch_capacity_bytes": 196608,
+      "b_scratch_capacity_bytes": 3072
+    },
+    {
+      "id": "topk_descending",
+      "oracle_ok": true,
+      "output_digest_hex": "a2ffcd4ec121e015",
+      "input_size": 8192,
+      "operations": 24,
+      "room": 64,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 1106760,
+          "b_ns": 2026815
+        },
+        {
+          "order": "BA",
+          "a_ns": 1570328,
+          "b_ns": 2869918
+        },
+        {
+          "order": "AB",
+          "a_ns": 1442097,
+          "b_ns": 2450662
+        },
+        {
+          "order": "BA",
+          "a_ns": 1532103,
+          "b_ns": 2531226
+        },
+        {
+          "order": "AB",
+          "a_ns": 1636200,
+          "b_ns": 2812273
+        },
+        {
+          "order": "BA",
+          "a_ns": 1931032,
+          "b_ns": 2761131
+        },
+        {
+          "order": "AB",
+          "a_ns": 1601506,
+          "b_ns": 2133145
+        },
+        {
+          "order": "BA",
+          "a_ns": 2087197,
+          "b_ns": 2787034
+        },
+        {
+          "order": "AB",
+          "a_ns": 1510566,
+          "b_ns": 3807160
+        },
+        {
+          "order": "BA",
+          "a_ns": 1169923,
+          "b_ns": 2536755
+        },
+        {
+          "order": "AB",
+          "a_ns": 1577071,
+          "b_ns": 2267489
+        },
+        {
+          "order": "BA",
+          "a_ns": 1541903,
+          "b_ns": 4171977
+        }
+      ],
+      "a_scratch_capacity_bytes": 196608,
+      "b_scratch_capacity_bytes": 3072
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "status": "ok",
+  "profile": "quick",
+  "clock": "thread_cpu_ns",
+  "upstream": "97dd36553a67cbd7af3038603464f7725b9efaa0",
+  "candidate": "740940f2d591f8ebcc797710720d3df1b396a8a3",
+  "results": [
+    {
+      "id": "freelist_fragmented_miss",
+      "oracle_ok": true,
+      "output_digest_hex": "a6803bba7d634d0f",
+      "input_size": 512,
+      "operations": 4096,
+      "room": 0,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 9572646,
+          "b_ns": 10880
+        },
+        {
+          "order": "BA",
+          "a_ns": 10844476,
+          "b_ns": 10102
+        },
+        {
+          "order": "AB",
+          "a_ns": 9542641,
+          "b_ns": 10201
+        },
+        {
+          "order": "BA",
+          "a_ns": 9418128,
+          "b_ns": 10730
+        },
+        {
+          "order": "AB",
+          "a_ns": 11830341,
+          "b_ns": 10289
+        },
+        {
+          "order": "BA",
+          "a_ns": 9033046,
+          "b_ns": 97315
+        }
+      ]
+    },
+    {
+      "id": "freelist_first_hit",
+      "oracle_ok": true,
+      "output_digest_hex": "195e32500c8f367a",
+      "input_size": 512,
+      "operations": 8192,
+      "room": 0,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 1505386,
+          "b_ns": 2855189
+        },
+        {
+          "order": "BA",
+          "a_ns": 331265,
+          "b_ns": 452720
+        },
+        {
+          "order": "AB",
+          "a_ns": 1084781,
+          "b_ns": 1236615
+        },
+        {
+          "order": "BA",
+          "a_ns": 1105381,
+          "b_ns": 1177806
+        },
+        {
+          "order": "AB",
+          "a_ns": 325661,
+          "b_ns": 2242711
+        },
+        {
+          "order": "BA",
+          "a_ns": 810432,
+          "b_ns": 2739156
+        }
+      ]
+    },
+    {
+      "id": "topk_shuffled",
+      "oracle_ok": true,
+      "output_digest_hex": "a2ffcd4ec121e015",
+      "input_size": 8192,
+      "operations": 12,
+      "room": 64,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 1505219,
+          "b_ns": 3100311
+        },
+        {
+          "order": "BA",
+          "a_ns": 3037953,
+          "b_ns": 897538
+        },
+        {
+          "order": "AB",
+          "a_ns": 712162,
+          "b_ns": 169951
+        },
+        {
+          "order": "BA",
+          "a_ns": 618777,
+          "b_ns": 710523
+        },
+        {
+          "order": "AB",
+          "a_ns": 1041222,
+          "b_ns": 1858067
+        },
+        {
+          "order": "BA",
+          "a_ns": 1405198,
+          "b_ns": 192661
+        }
+      ],
+      "a_scratch_capacity_bytes": 196608,
+      "b_scratch_capacity_bytes": 3072
+    },
+    {
+      "id": "topk_descending",
+      "oracle_ok": true,
+      "output_digest_hex": "a2ffcd4ec121e015",
+      "input_size": 8192,
+      "operations": 12,
+      "room": 64,
+      "samples": [
+        {
+          "order": "AB",
+          "a_ns": 3389450,
+          "b_ns": 3461278
+        },
+        {
+          "order": "BA",
+          "a_ns": 2352728,
+          "b_ns": 1341873
+        },
+        {
+          "order": "AB",
+          "a_ns": 508893,
+          "b_ns": 3217152
+        },
+        {
+          "order": "BA",
+          "a_ns": 4077521,
+          "b_ns": 10272647
+        },
+        {
+          "order": "AB",
+          "a_ns": 1792145,
+          "b_ns": 2891755
+        },
+        {
+          "order": "BA",
+          "a_ns": 668026,
+          "b_ns": 2962159
+        }
+      ],
+      "a_scratch_capacity_bytes": 196608,
+      "b_scratch_capacity_bytes": 3072
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 运行时或双引擎作为产品方案。** 目标是让手机上的精选原生整合包保持明确
 定义的玩法体验，而不是保证原样运行任意 Fabric/Forge 二进制模组。
 
-这是隔离的源码与算法评估分支，不是可玩的 APK、不代表已经移植整个游戏。
+这是隔离的源码与算法评估分支，不是可玩的游戏 APK、不代表已经移植整个游戏。另有不含游戏素材的 ARM64 基准测试 App。
 原 Java OpenCore 历史分支保留。本目录没有 Mojang 游戏文件、模组 JAR、
 资源、音乐、账号、上游 APK 或上游完整引擎。只在测试目录获取
 明确列出的区块存储与渲染器 Rust 源码和许可/通知；不会运行上游游戏准备脚本。
@@ -35,6 +35,7 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [渲染器空闲区间、扩容与压力回收实验](experiments/arena/README.md)
 - [流式调度饱和短路、区段预算与候选缓冲](experiments/streaming/README.md)
 - [过期 Mesh 工作、锁外释放及队列诊断](experiments/queue/README.md)
+- [OpenCore Bench 0.1.0 ARM64 无素材真机基准测试 APK 源码与验收](phone-bench/README.md)
 - [Android ARM64 构建条件与 A/B 真机验证计划](docs/android-ab-plan.md)
 - [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）
