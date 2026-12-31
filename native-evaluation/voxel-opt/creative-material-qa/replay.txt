@@ -1,0 +1,5 @@
+8edbd84dca8ff690a2790938774095e25a8a31fb2bd3f413f1c82c53650f554b  baseline.rs
+341cee8b0a06bf8169257fda662f993d69ab86cab8482d42977a9bd22f1277c7  candidate game.rs
+PASS material gate six valid ids, 54 invalid selections, all exact save/reload, remove priority/no-hit/overlap
+host Game logical struct size: baseline 96 B, candidate 104 B (not process RSS)
+PASS default replay 100000 steps bit-exact controls/position/vertical/yaw/pitch/matrix/all voxels/revisions; 1672 VXL comparisons; 2887 placements,6824 removals

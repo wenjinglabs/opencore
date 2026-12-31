@@ -135,3 +135,16 @@ JNIEXPORT jbyteArray JNICALL Java_io_opencore_voxelpreview_NativeModInspector_na
     if(result)(*e)->SetByteArrayRegion(e,result,0,(jsize)size,(const jbyte*)report);
     return (*e)->ExceptionCheck(e)?NULL:result;
 }
+
+// Process-local original creative palette. No material ID is clamped, and
+// selection itself never writes a world block or changes a saved payload.
+extern int32_t voxel_set_material(int32_t id);
+extern int32_t voxel_get_material(void);
+JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSetMaterial
+    (JNIEnv *e,jclass c,jint id){
+    (void)e;(void)c;return voxel_set_material((int32_t)id)?JNI_TRUE:JNI_FALSE;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeGetMaterial
+    (JNIEnv *e,jclass c){
+    (void)e;(void)c;return (jint)voxel_get_material();
+}

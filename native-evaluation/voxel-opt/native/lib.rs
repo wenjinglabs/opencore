@@ -9,7 +9,7 @@ mod typed_inspector;
 mod native_mod_inspector;
 #[path="../../typed-section-preview/preview.rs"] mod typed_preview;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::cell::RefCell;
+use std::cell::{Cell,RefCell};
 use std::sync::{Mutex, OnceLock};
 use world::{World,Vertex};
 use render::Renderer;
@@ -118,7 +118,20 @@ impl ActiveRenderer {
     fn resize(&mut self,w:i32,h:i32){match self{Self::Baseline(r)=>r.resize(w,h),Self::Packed(r)=>r.resize(w,h)}}
     fn destroy(&mut self){match self{Self::Baseline(r)=>r.destroy(),Self::Packed(r)=>r.destroy()}}
 }
-thread_local! { static RENDERER: RefCell<Option<ActiveRenderer>> = const { RefCell::new(None) }; }
+type EglOwner=(*mut std::ffi::c_void,*mut std::ffi::c_void);
+unsafe extern "C" {
+    fn eglGetCurrentContext()->*mut std::ffi::c_void;
+    fn eglGetCurrentDisplay()->*mut std::ffi::c_void;
+}
+fn current_egl_owner()->Option<EglOwner>{
+    let (display,context)=unsafe{(eglGetCurrentDisplay(),eglGetCurrentContext())};
+    if display.is_null()||context.is_null(){None}else{Some((display,context))}
+}
+thread_local! {
+    static RENDERER: RefCell<Option<ActiveRenderer>> = const { RefCell::new(None) };
+    // Material control ownership only; never consulted by the frame hot path.
+    static GAME_EGL_OWNER:Cell<Option<EglOwner>> = const { Cell::new(None) };
+}
 
 fn run<T: Copy>(fallback: T, f: impl FnOnce(&mut State) -> T) -> T {
     catch_unwind(AssertUnwindSafe(|| {
@@ -129,7 +142,10 @@ fn run<T: Copy>(fallback: T, f: impl FnOnce(&mut State) -> T) -> T {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn voxel_surface_created() -> i32 {
-    run(0, |state| RENDERER.with(|cell| {
+    // onSurfaceCreated is a generation boundary, including on initialization
+    // failure. Never retain an old context identity for a new generation.
+    GAME_EGL_OWNER.with(|owner|owner.set(None));
+    let result=run(0, |state| RENDERER.with(|cell| {
         // Never delete obsolete GL handles in a replacement context. No GL Drop.
         *cell.borrow_mut() = None;
         match ActiveRenderer::new(state.packed_enabled) {
@@ -143,7 +159,9 @@ pub extern "C" fn voxel_surface_created() -> i32 {
             }
             Err(_) => 0,
         }
-    }))
+    }));
+    if result!=0{GAME_EGL_OWNER.with(|owner|owner.set(current_egl_owner()));}
+    result
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn voxel_resize(w: i32,h: i32) {
@@ -196,6 +214,23 @@ pub unsafe extern "C" fn voxel_load(src:*const u8,len:usize)->i32 {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn voxel_set_packed(enabled:i32)->i32{run(0,|s|if s.set_mode(enabled!=0){1}else{0})}
+// Material selection runs only on the initialized game GL thread, not the
+// launcher/diagnostic viewer or UI thread. No GL call or world change in setter.
+fn game_gl_thread()->bool{
+    if !RENDERER.try_with(|r|r.try_borrow().is_ok_and(|r|r.is_some())).unwrap_or(false){return false;}
+    let Some(current)=current_egl_owner()else{return false;};
+    GAME_EGL_OWNER.try_with(|owner|owner.get()==Some(current)).unwrap_or(false)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn voxel_set_material(id:i32)->i32{
+    if !(1..=i32::from(world::MAX_BLOCK)).contains(&id)||!game_gl_thread(){return 0;}
+    run(0,|s|i32::from(s.game.select_material(id)))
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn voxel_get_material()->i32{
+    if !game_gl_thread(){return 0;}
+    run(0,|s|i32::from(s.game.material()))
+}
 #[cfg(test)]
 mod chunk_cache_tests {
     use super::*;

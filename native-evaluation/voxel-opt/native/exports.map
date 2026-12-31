@@ -13,5 +13,7 @@
   Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerDraw;
   Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerRelease;
   Java_io_opencore_voxelpreview_NativeModInspector_nativeInspectNativeMod;
+  Java_io_opencore_voxelpreview_MainActivity_nativeSetMaterial;
+  Java_io_opencore_voxelpreview_MainActivity_nativeGetMaterial;
  local: *;
 };

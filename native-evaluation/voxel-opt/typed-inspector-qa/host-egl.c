@@ -18,19 +18,20 @@ extern void glReadPixels(int,int,int,int,unsigned,unsigned,void*);
 extern unsigned glGetError(void);
 #define W 160
 #define H 120
-static _Thread_local E display,context,surface;
+static _Thread_local E display,context,surface,config,foreign_context;
 static void stop(void){
     if(display){
         eglMakeCurrent(display,NULL,NULL,NULL);
+        if(foreign_context)eglDestroyContext(display,foreign_context);
         if(context)eglDestroyContext(display,context);
         if(surface)eglDestroySurface(display,surface);
         eglTerminate(display);
     }
-    display=context=surface=NULL;
+    display=context=surface=config=foreign_context=NULL;
 }
 JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeHostStart(JNIEnv*env,jclass c){
     (void)env;(void)c;stop();display=eglGetDisplay(NULL);
-    int x=0,y=0,n=0;E config=NULL;
+    int x=0,y=0,n=0;config=NULL;
     const int attr[]={0x3033,1,0x3040,0x40,0x3024,8,0x3023,8,0x3022,8,0x3021,8,0x3025,16,0x3038};
     const int pbuf[]={0x3057,W,0x3056,H,0x3038},ctx[]={0x3098,3,0x3038};
     if(!display||!eglInitialize(display,&x,&y)||!eglBindAPI(0x30a0)||
@@ -41,6 +42,25 @@ JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActiv
         stop();return JNI_FALSE;
     }
     return JNI_TRUE;
+}
+// Keep original game context alive while an unshared foreign context is
+// current on this same test thread. Both EGL handles must be distinct.
+JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeHostForeignContext(JNIEnv*env,jclass c,jboolean enabled){
+    (void)env;(void)c;
+    if(!display||!context||!surface||!config)return JNI_FALSE;
+    if(enabled){
+        if(foreign_context)return JNI_FALSE;
+        const int attr[]={0x3098,3,0x3038};
+        foreign_context=eglCreateContext(display,config,NULL,attr);
+        if(!foreign_context||foreign_context==context)return JNI_FALSE;
+        if(!eglMakeCurrent(display,surface,surface,foreign_context)){
+            eglDestroyContext(display,foreign_context);foreign_context=NULL;return JNI_FALSE;
+        }
+        return JNI_TRUE;
+    }
+    if(!foreign_context||!eglMakeCurrent(display,surface,surface,context))return JNI_FALSE;
+    unsigned ok=eglDestroyContext(display,foreign_context);foreign_context=NULL;
+    return ok?JNI_TRUE:JNI_FALSE;
 }
 JNIEXPORT void JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeHostStop(JNIEnv*env,jclass c){(void)env;(void)c;stop();}
 JNIEXPORT jlongArray JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeHostPixels(JNIEnv*env,jclass c){

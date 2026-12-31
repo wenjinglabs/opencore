@@ -9,8 +9,9 @@ public final class TypedSectionViewerActivity {
     private static native void nativeViewerResize(int w,int h);
     private static native int nativeViewerDraw(float yaw,float pitch,float zoom);
     private static native void nativeViewerRelease();
-    private static native boolean nativeHostStart();
-    private static native void nativeHostStop();
+    static native boolean nativeHostStart();
+    static native void nativeHostStop();
+    static native boolean nativeHostForeignContext(boolean enabled);
     private static native long[] nativeHostPixels();
     private static void check(boolean yes,String text){if(!yes)throw new AssertionError(text);}
     private static void crc(byte[] d){CRC32 c=new CRC32();c.update(d,0,4116);ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN).putInt(4116,(int)c.getValue());}

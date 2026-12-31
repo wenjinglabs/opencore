@@ -86,7 +86,7 @@ public final class LauncherActivity extends Activity {
             .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。可以手动导出带可选内存/热状态/反馈的报告；不会自动上传。")
             .setNegativeButton("关闭",null).setPositiveButton("进入世界",(d,w)->openWorld()).show());
         Button help=button("玩法与存档说明");help.setOnClickListener(v->new AlertDialog.Builder(this)
-            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。保存记录方块状态，视角不保存。读取会使用单一本地存档；游戏内菜单返回此页，后台会尽量保存（无效旧档不会自动覆盖）。实验紧凑网格默认关闭，启用需确认。目前没有正式 Minecraft 登录、模组支持或多人联机。")
+            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。底部六色面板只选择原创方块材料，原生确认后再点放置才改变世界；不是 Minecraft 的方块行为或背包。保存记录方块状态，视角不保存。读取会使用单一本地存档；游戏内菜单返回此页，后台会尽量保存（无效旧档不会自动覆盖）。实验紧凑网格默认关闭，启用需确认。目前没有正式 Minecraft 登录、模组支持或多人联机。")
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }

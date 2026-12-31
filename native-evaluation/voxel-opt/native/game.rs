@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Native first-person controller. All positions are voxel units; dt and angles are seconds/radians.
-use crate::world::{World, WIDTH, HEIGHT, DEPTH};
+use crate::world::{World, WIDTH, HEIGHT, DEPTH, MAX_BLOCK};
 const RADIUS: f32 = 0.29;
 const BODY: f32 = 1.78;
 const EYE: f32 = 1.62;
@@ -18,6 +18,8 @@ pub struct Game {
     pub yaw: f32,
     pub pitch: f32,
     vertical: f32,
+    // Process-only creative control, not part of any VXL save.
+    material: u8,
 }
 
 fn inside(c: Cell) -> bool {
@@ -165,8 +167,17 @@ impl Game {
     pub fn new(seed:u32)->Self {
         let world=World::new(seed);
         let position=spawn(&world);
-        Self {world,position,yaw:0.0,pitch:-0.24,vertical:0.0}
+        Self {world,position,yaw:0.0,pitch:-0.24,vertical:0.0,material:1}
     }
+
+    /// Select one existing original opaque material. Invalid values are
+    /// rejected before narrowing; no world write or cache revision change.
+    /// Selection survives replace_world, but a new process/Game defaults to 1.
+    pub fn select_material(&mut self,id:i32)->bool {
+        if !(1..=i32::from(MAX_BLOCK)).contains(&id){return false;}
+        self.material=id as u8; true
+    }
+    pub fn material(&self)->u8 {self.material}
 
     pub fn replace_world(&mut self,world:World) {
         self.position=spawn(&world);
@@ -237,8 +248,8 @@ impl Game {
                     let _=self.world.set(hit.block[0],hit.block[1],hit.block[2],0);
                 } else if let Some(c)=hit.before {
                     if !player_overlaps_cell(self.position,c) && !solid(&self.world,c) {
-                        // One original opaque block type; no material or inventory dependencies yet.
-                        let _=self.world.set(c[0],c[1],c[2],1);
+                        // Same deliberate placement gate; selected original opaque ID only.
+                        let _=self.world.set(c[0],c[1],c[2],self.material);
                     }
                 }
             }

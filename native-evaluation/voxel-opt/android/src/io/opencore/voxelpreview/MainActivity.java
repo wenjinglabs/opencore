@@ -14,6 +14,7 @@ import org.json.JSONObject;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
@@ -49,6 +50,8 @@ public final class MainActivity extends Activity {
     static native boolean nativeLoad(byte[] bytes);
     static native long[] nativeStats();
     static native boolean nativeSetPacked(boolean enabled);
+    static native boolean nativeSetMaterial(int id);
+    static native int nativeGetMaterial();
 
     private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185, WORLD_EXPORT=189, WORLD_INSPECT=190;
     private static String pendingExitExport = "", pendingPerfExport = "";
@@ -79,7 +82,13 @@ public final class MainActivity extends Activity {
     private GameView view;
     private GameRenderer renderer;
     private TextView status, diagnostics, timingLabel;
-    private Button save, load, packedToggle;
+    private Button save, load, packedToggle, placeAction;
+    private TextView materialLabel;
+    private final Button[] materialSwatches=new Button[CreativeMaterials.LAST+1];
+    private final CreativeMaterials.Gate materialGate=new CreativeMaterials.Gate();
+    private int materialSelected, materialRequested;
+    private boolean materialHostReady, materialPending;
+    private String materialNotice="等待原生同步";
     private boolean packedUi, switchPending, preparingPerformance;
     private boolean resumed;
     private volatile boolean destroyed;
@@ -230,10 +239,36 @@ public final class MainActivity extends Activity {
         actions.addView(hint);
         actions.addView(action("跳跃",ACTION_JUMP));
         actions.addView(action("移除方块",ACTION_REMOVE));
-        actions.addView(action("放置方块",ACTION_PLACE));
+        placeAction=action("放置方块",ACTION_PLACE);
+        actions.addView(placeAction);
         FrameLayout.LayoutParams actionPos = new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
         actionPos.setMargins(0,0,dp(10),dp(10));
         root.addView(actions,actionPos);
+
+        LinearLayout palette=new LinearLayout(this);
+        palette.setOrientation(LinearLayout.VERTICAL);palette.setGravity(Gravity.CENTER_HORIZONTAL);
+        palette.setPadding(dp(3),dp(2),dp(3),dp(2));palette.setBackgroundColor(0xA0000000);
+        materialLabel=new TextView(this);materialLabel.setTextColor(Color.WHITE);
+        materialLabel.setTextSize(12);materialLabel.setGravity(Gravity.CENTER);
+        materialLabel.setOnClickListener(v -> {if(resumed&&!materialPending)requestMaterialSync();});
+        palette.addView(materialLabel,new LinearLayout.LayoutParams(-2,-2));
+        for(int start=1;start<=CreativeMaterials.LAST;start+=3){
+            LinearLayout swatches=row();
+            for(int id=start;id<start+3;id++){
+                final int chosen=id;
+                Button swatch=new Button(this);
+                swatch.setAllCaps(false);swatch.setTextSize(11);swatch.setPadding(0,0,0,0);
+                swatch.setMinWidth(0);swatch.setMinimumWidth(0);swatch.setMinHeight(0);swatch.setMinimumHeight(0);
+                swatch.setOnClickListener(v -> chooseMaterial(chosen));
+                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(dp(52),dp(42));
+                cell.setMargins(dp(1),dp(1),dp(1),dp(1));swatches.addView(swatch,cell);
+                materialSwatches[id]=swatch;
+            }
+            palette.addView(swatches);
+        }
+        FrameLayout.LayoutParams palettePos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        palettePos.setMargins(0,0,0,dp(5));root.addView(palette,palettePos);
+        renderMaterial();
 
         setContentView(root);
         root.requestApplyInsets();
@@ -242,6 +277,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        requestMaterialSync();
         int requested=PacingSettings.read(this);
         if(requested!=callbackTarget){
             callbackTarget=requested;pacer.configure(requested);invalidateTiming();
@@ -255,6 +291,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         resumed=false;
+        requestMaterialSync();
         updatePacing(false);
         setTimingActive(false);
         input.clear();
@@ -313,9 +350,72 @@ public final class MainActivity extends Activity {
     }
     private Button action(String text,int flag) {
         Button b=smallButton(text);
-        b.setOnClickListener(v -> { if(resumed) input.pulse(flag); });
+        b.setOnClickListener(v -> {
+            if(resumed && (flag!=ACTION_PLACE || (materialHostReady&&!materialPending&&CreativeMaterials.valid(materialSelected))))
+                input.pulse(flag);
+        });
         return b;
     }
+    private void requestMaterialSync(){
+        final long token=materialGate.requestSync();
+        runOnUiThread(() -> {
+            if(destroyed||!materialGate.current(token))return;
+            materialHostReady=false;materialPending=false;materialSelected=0;materialRequested=0;
+            materialNotice="等待原生同步";
+            renderMaterial();
+        });
+    }
+    private void chooseMaterial(int desired){
+        if(!resumed||!materialHostReady||materialPending||!CreativeMaterials.valid(materialSelected)
+                ||!CreativeMaterials.valid(desired)||desired==materialSelected)return;
+        // A prior Place tap queued for the next (possibly capped) frame must use the old material.
+        // Don't reorder the native selection before that pending action.
+        if(input.hasPending(ACTION_PLACE)){
+            Toast.makeText(this,"请等上一放置操作处理后再切换材料",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final long token=materialGate.selection();
+        materialPending=true;materialRequested=desired;
+        renderMaterial();
+        view.queueEvent(() -> renderer.selectMaterial(desired,token));
+    }
+    private void publishMaterial(long token,int actual,boolean usable,String notice){
+        runOnUiThread(() -> {
+            if(destroyed||!materialGate.current(token))return;
+            materialSelected=CreativeMaterials.confirmed(actual);
+            materialHostReady=usable;materialPending=false;materialRequested=0;
+            materialNotice=notice;
+            renderMaterial();
+        });
+    }
+    private void renderMaterial(){
+        if(materialLabel==null)return;
+        boolean known=CreativeMaterials.valid(materialSelected);
+        String title=known?"放置："+CreativeMaterials.label(materialSelected):"放置材质未确认";
+        if(materialPending)title+="（确认 "+CreativeMaterials.label(materialRequested)+"…）";
+        else if(materialNotice!=null&&!materialNotice.isEmpty())title+=" · "+materialNotice;
+        materialLabel.setText(title);
+        for(int id=1;id<=CreativeMaterials.LAST;id++){
+            Button b=materialSwatches[id];if(b==null)continue;
+            boolean selected=known&&materialSelected==id;
+            String label=CreativeMaterials.label(id);
+            b.setText((selected?"✓":"")+label);
+            b.setContentDescription(label+(selected?"，原生当前选中":"，原创建造方块"));
+            GradientDrawable background=new GradientDrawable();
+            background.setColor(0xff000000|CreativeMaterials.rgb(id));
+            background.setCornerRadius(dp(4));
+            background.setStroke(dp(selected?3:1),selected?Color.WHITE:0xFF252525);
+            b.setBackgroundTintList(null);
+            b.setBackground(background);
+            b.setSelected(selected);
+            b.setTextColor(CreativeMaterials.darkText(id)?Color.BLACK:Color.WHITE);
+            b.setEnabled(resumed&&materialHostReady&&known&&!materialPending);
+            b.setAlpha(materialHostReady&&known&&!materialPending?1f:0.65f);
+        }
+        materialLabel.setContentDescription(title+"，点击重新同步材质");
+        if(placeAction!=null)placeAction.setEnabled(resumed&&materialHostReady&&known&&!materialPending);
+    }
+
     private void showStatus(String text, boolean usable) {
         runOnUiThread(() -> {
             if (destroyed || status == null) return;
@@ -324,6 +424,7 @@ public final class MainActivity extends Activity {
             save.setEnabled(usable);
             load.setEnabled(usable);
             if(packedToggle!=null)packedToggle.setEnabled(usable && !switchPending);
+            if(!usable){materialHostReady=false;renderMaterial();}
         });
     }
 
@@ -651,6 +752,7 @@ public final class MainActivity extends Activity {
         private float dx,dy;
         synchronized void hold(int mask,boolean on) { if(on)moves|=mask;else moves&=~mask; }
         synchronized void pulse(int mask) { actions|=mask; }
+        synchronized boolean hasPending(int mask){return (actions&mask)!=0;}
         synchronized void look(float x,float y) {
             // Bound queued angular deltas if the renderer is briefly delayed.
             dx=Math.max(-1.5f,Math.min(1.5f,dx+x));
@@ -712,6 +814,7 @@ public final class MainActivity extends Activity {
         GameRenderer(File dir){worldFile=new AtomicFile(new File(dir,"voxel-world.bin"));}
         @Override public void onSurfaceCreated(GL10 gl,EGLConfig config) {
             ready=false;sized=false;packed=false;lastFrame=0;loadNotice=null;input.clear();
+            requestMaterialSync();
             invalidateTiming();
             try {
                 System.loadLibrary("voxelpreview");
@@ -740,6 +843,7 @@ public final class MainActivity extends Activity {
             try{
                 nativeResize(width,height);sized=true;lastFrame=0;
                 surfaceWidth=width;surfaceHeight=height;invalidateTiming();
+                requestMaterialSync();
                 showStatus(loadNotice == null ? "原生世界已就绪 · 原创有限体素场景（非 Minecraft）" : loadNotice,true);
                 publishMode(packed,true,true);
             }catch(Exception|LinkageError error){ready=false;sized=false;lastFrame=0;invalidateTiming();showStatus("原生画面尺寸初始化失败",false);}
@@ -769,7 +873,31 @@ public final class MainActivity extends Activity {
                     maybePublishTiming(now,epoch);
                 }
                 if(packed) sampleStats(now);
+                // Query only requested synchronization after successful game work; preserve the
+                // existing callback-start clock and timing-work boundary.
+                final long materialToken=materialGate.pollSync();
+                if(materialToken!=0)syncMaterial(materialToken);
             }catch(Exception|LinkageError e){ready=false;invalidateTiming();showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
+        }
+        private int getConfirmedMaterial(){
+            try{return CreativeMaterials.confirmed(nativeGetMaterial());}
+            catch(RuntimeException|LinkageError unavailable){return 0;}
+        }
+        private void syncMaterial(long token){
+            int actual=getConfirmedMaterial();
+            publishMaterial(token,actual,ready&&sized,actual==0?"点此重试同步":"");
+        }
+        void selectMaterial(int desired,long token){
+            if(!materialGate.current(token))return;
+            if(!ready||!sized){
+                publishMaterial(token,0,false,"世界未就绪");return;
+            }
+            boolean set=false;
+            try{set=nativeSetMaterial(desired);}catch(RuntimeException|LinkageError unavailable){}
+            int actual=getConfirmedMaterial();
+            boolean confirmed=CreativeMaterials.selectionConfirmed(desired,set,actual);
+            String notice=confirmed?"":actual==0?"选择未确认·点此同步":"选择未确认，保留原生当前值";
+            publishMaterial(token,actual,true,notice);
         }
         void resetFrameClock(){lastFrame=0;}
         private long threadCpuTime(){
@@ -867,7 +995,7 @@ public final class MainActivity extends Activity {
                     showStatus(loadNotice,sized);return;
                 }
                 autoSaveBlocked=false;
-                input.clear();lastFrame=0;
+                input.clear();lastFrame=0;requestMaterialSync();
                 loadNotice="本地方块已载入（"+bytes.length+" 字节），视角恢复默认";
                 showStatus(loadNotice,sized);
             }catch(Exception|LinkageError error){

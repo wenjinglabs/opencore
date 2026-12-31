@@ -18,6 +18,8 @@ test = r"""
         i.hold(MOVE_RIGHT,false);i.consume(f,a);check(f[0]==0&&f[1]==1);
         i.hold(MOVE_BACK,true);i.consume(f,a);check(f[1]==0);
         i.look(-100f,100f);i.consume(f,a);check(f[2]==-1.5f&&f[3]==1.5f);
+        i.pulse(ACTION_PLACE);check(i.hasPending(ACTION_PLACE)&&!i.hasPending(ACTION_REMOVE));
+        i.consume(f,a);check(a[0]==ACTION_PLACE&&!i.hasPending(ACTION_PLACE));
         i.pulse(ACTION_PLACE);i.clear();i.consume(f,a);check(f[0]==0&&f[1]==0&&f[2]==0&&f[3]==0&&a[0]==0);
         System.out.println("PASS input hold/release, normalized diagonal, opposite gestures, bounded drag, one-frame pulses, clear");
     }
