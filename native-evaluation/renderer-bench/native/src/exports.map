@@ -1,0 +1,4 @@
+{
+    global: Java_io_opencore_rendererbench_MainActivity_nativeRun;
+    local: *;
+};

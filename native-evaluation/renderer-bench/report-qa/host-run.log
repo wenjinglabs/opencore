@@ -1,0 +1,5 @@
+PASS actual Linux host padding quick 12 72 wall_ms 3061
+PASS actual Linux host sides quick 7 42 wall_ms 1744
+PASS actual Linux host padding full 12 144 wall_ms 15000
+PASS actual Linux host sides full 7 168 wall_ms 11471
+PASS seven invalid native CLI argument vectors; no partial timings

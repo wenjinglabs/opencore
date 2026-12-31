@@ -1,0 +1,13 @@
+test_all_pinned_legacy_references (__main__.ReportContract.test_all_pinned_legacy_references) ... ok
+test_fail_closed_cli_per_input_and_mixed (__main__.ReportContract.test_fail_closed_cli_per_input_and_mixed) ... ok
+test_host_padding_and_sides_complete_profiles (__main__.ReportContract.test_host_padding_and_sides_complete_profiles) ... ok
+test_invalid_outer_fields (__main__.ReportContract.test_invalid_outer_fields) ... ok
+test_invalid_padding_native_payload (__main__.ReportContract.test_invalid_padding_native_payload) ... ok
+test_invalid_sides_payload_and_rows (__main__.ReportContract.test_invalid_sides_payload_and_rows) ... ok
+test_legacy32_is_not_shipped_apk_quick (__main__.ReportContract.test_legacy32_is_not_shipped_apk_quick) ... ok
+test_thermal_policy_for_synthetic_device_shapes (__main__.ReportContract.test_thermal_policy_for_synthetic_device_shapes) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.727s
+
+OK
