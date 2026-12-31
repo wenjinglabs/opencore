@@ -17,10 +17,10 @@ python3 - "$android" "$here/../../../streaming-editable-android/tests/io/opencor
 import pathlib,sys,re,xml.etree.ElementTree as E
 p=pathlib.Path(sys.argv[1]);a='{http://schemas.android.com/apk/res/android}';m=E.parse(p/'AndroidManifest.xml').getroot()
 version=(m.get(a+'versionCode'),m.get(a+'versionName'))
-assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'),('21','0.21.0'),('22','0.22.0'),('23','0.23.0')) and not m.findall('uses-permission')
+assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'),('21','0.21.0'),('22','0.22.0'),('23','0.23.0'),('24','0.24.0')) and not m.findall('uses-permission')
 activities=m.findall('application/activity');expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity','.EditableStreamingActivity'}
-if version in (('21','0.21.0'),('22','0.22.0'),('23','0.23.0')):expected.add('.OriginalScene3DManualActivity')
-if version==('23','0.23.0'):expected.add('.EditableScene3DManualActivity')
+if version in (('21','0.21.0'),('22','0.22.0'),('23','0.23.0'),('24','0.24.0')):expected.add('.OriginalScene3DManualActivity')
+if version in (('23','0.23.0'),('24','0.24.0')):expected.add('.EditableScene3DManualActivity')
 assert len(activities)==len(expected) and {x.get(a+'name') for x in activities}==expected
 assert [x.get(a+'name') for x in activities if x.get(a+'exported')=='true']==['.LauncherActivity']
 assert all(x.get(a+'exported')=='false' and not x.findall('intent-filter') for x in activities if x.get(a+'name')!='.LauncherActivity')

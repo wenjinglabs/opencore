@@ -21,7 +21,7 @@ def perf(v=100,count=128,*,version="0.11.0",storage="legacy_vxl1",path="original
     timing=None if not window else {"renderer_path":path,"surface_width_px":w,"surface_height_px":h,
        "callback_request_target_hz":target,"callback_pacing_mode":"continuous" if target==0 else "choreographer_when_dirty",
        "callback_work_wall":q(count,v),"gl_thread_cpu":q(count,v//2) if cpu else q(0),"callback_start_interval":q(count,v*10)}
-    result={"report_schema_version":2 if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0") else 1,"kind":t.PERF_KIND,"app_version":version,"sample_stride":4,"window_capacity":128,
+    result={"report_schema_version":2 if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0") else 1,"kind":t.PERF_KIND,"app_version":version,"sample_stride":4,"window_capacity":128,
         "min_samples_for_quantiles":8,"scope":t.FRAME_SCOPE,
         "device":{"manufacturer":PRIVATE_MFR,"model":PRIVATE_MODEL,"android_api_level":37} if device else None,
         "thermal_status_at_export":thermal if device else None,
@@ -146,7 +146,9 @@ class Validation(unittest.TestCase):
         self.assertEqual(t.parse_perf(finite22).key[:3],("0.22.0","finite_nwp1","finite_baseline"))
         finite23=perf(version="0.23.0",storage="finite_nwp1",path="finite_baseline")
         self.assertEqual(t.parse_perf(finite23).key[:3],("0.23.0","finite_nwp1","finite_baseline"))
-        self.assert_bad(dict(finite23,app_version="0.24.0"))
+        finite24=perf(version="0.24.0",storage="finite_nwp1",path="finite_baseline")
+        self.assertEqual(t.parse_perf(finite24).key[:3],("0.24.0","finite_nwp1","finite_baseline"))
+        self.assert_bad(dict(finite24,app_version="0.25.0"))
         self.assert_bad(dict(finite22,report_schema_version=1))
         self.assert_bad(dict(finite22,kind="owned_egl_operation_window"))
         self.assert_bad(dict(finite21,report_schema_version=1))

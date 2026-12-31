@@ -34,7 +34,7 @@ final class CorpusTest {
         check(!s.closeWorker()&&s.releaseGl()&&s.closeWorker()&&nativeStreamingInfo(sid)==null&&destroy(0));return digests;
     }
     public static void main(String[] args)throws Exception{
-        check(args.length==5&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")||args[0].equals("0.20.0")||args[0].equals("0.21.0")||args[0].equals("0.22.0")||args[0].equals("0.23.0")));
+        check(args.length==5&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")||args[0].equals("0.20.0")||args[0].equals("0.21.0")||args[0].equals("0.22.0")||args[0].equals("0.23.0")||args[0].equals("0.24.0")));
         Path reportDir=Paths.get(args[1]);
         TARGET=new BenchmarkPlan.RuntimeTarget(args[0],BenchmarkPlan.NATIVE_VARIANT,1);
         for(String arg:Arrays.copyOfRange(args,2,args.length)){
@@ -42,7 +42,7 @@ final class CorpusTest {
             BenchmarkPlan plan=BenchmarkPlan.parse(bytes,TARGET);
             // A plan belongs to its exact installed version; future/earlier
             // runtime targets must not silently adopt this authored file.
-            for(String version:new String[]{"0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0"}){
+            for(String version:new String[]{"0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0","0.25.0"}){
                 if(version.equals(TARGET.appVersion))continue;
                 try{BenchmarkPlan.parse(bytes,new BenchmarkPlan.RuntimeTarget(version,BenchmarkPlan.NATIVE_VARIANT,1));check(false);}
                 catch(BenchmarkPlan.Invalid refusal){check("target".equals(refusal.getMessage()));}

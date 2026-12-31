@@ -21,7 +21,7 @@ class ReplayTest(unittest.TestCase):
     def setUpClass(cls):
         global FIXTURE_DIR
         external=os.environ.get("NATIVE_PREVIEW_SYNTHETIC_FIXTURES")
-        if external and (Path(external)/"replay019-valid.json").is_file() and (Path(external)/"replay020-valid.json").is_file() and (Path(external)/"replay021-local-valid.json").is_file() and (Path(external)/"replay022-local-valid.json").is_file() and (Path(external)/"replay023-local-valid.json").is_file():
+        if external and (Path(external)/"replay019-valid.json").is_file() and (Path(external)/"replay020-valid.json").is_file() and (Path(external)/"replay021-local-valid.json").is_file() and (Path(external)/"replay022-local-valid.json").is_file() and (Path(external)/"replay023-local-valid.json").is_file() and (Path(external)/"replay024-local-valid.json").is_file():
             FIXTURE_DIR=Path(external)
             return
         # Self-contained trusted repository source compilation. No staged
@@ -45,7 +45,7 @@ class ReplayTest(unittest.TestCase):
         compiler=[javac] if javac else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
         subprocess.run([*compiler,"-encoding","UTF-8","-d",str(classes),
                         *(str(src/f) for f in files),str(prod/"StreamingNativeContract.java"),
-                        str(tests),str(fixture),str(fixture.with_name("Replay019Fixtures.java")),str(fixture.with_name("Replay020Fixtures.java")),str(Path(__file__).with_name("Replay021LocalFixtures.java")),str(Path(__file__).with_name("Replay022LocalFixtures.java")),str(Path(__file__).with_name("Replay023LocalFixtures.java"))],check=True,timeout=90)
+                        str(tests),str(fixture),str(fixture.with_name("Replay019Fixtures.java")),str(fixture.with_name("Replay020Fixtures.java")),str(Path(__file__).with_name("Replay021LocalFixtures.java")),str(Path(__file__).with_name("Replay022LocalFixtures.java")),str(Path(__file__).with_name("Replay023LocalFixtures.java")),str(Path(__file__).with_name("Replay024LocalFixtures.java"))],check=True,timeout=90)
         for mode in MODES:
             run=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay018Fixtures",mode],
                                check=True,timeout=30,stdout=subprocess.PIPE)
@@ -71,6 +71,10 @@ class ReplayTest(unittest.TestCase):
                                check=True,timeout=30,stdout=subprocess.PIPE)
             assert 0<len(run23.stdout)<=MAX_FILE_BYTES
             (FIXTURE_DIR/f"replay023-local-{mode}.json").write_bytes(run23.stdout)
+            run24=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay024LocalFixtures",mode],
+                               check=True,timeout=30,stdout=subprocess.PIPE)
+            assert 0<len(run24.stdout)<=MAX_FILE_BYTES
+            (FIXTURE_DIR/f"replay024-local-{mode}.json").write_bytes(run24.stdout)
     def test_exact_018_java_encoder_and_prescope(self):
         for mode in MODES:
             r=source(mode);x=parse(strict_json(json.dumps(r).encode()))
@@ -100,7 +104,7 @@ class ReplayTest(unittest.TestCase):
             self.assertEqual(x21.key[0],"0.21.0")
             self.assertEqual((x21.valid,x21.reason,x21.frames,x21.verified),(x20.valid,x20.reason,x20.frames,x20.verified))
             self.assertNotEqual(x21.key,x20.key)
-            with self.assertRaises(Invalid):parse(dict(r21,app_version="0.24.0"))
+            with self.assertRaises(Invalid):parse(dict(r21,app_version="0.25.0"))
             with self.assertRaises(Invalid):parse(dict(r21,scope="owned_egl_3d"))
             with self.assertRaises(Invalid):parse(dict(r21,kind="owned_egl_operation_window"))
     def test_exact_022_candidate_local_java_encoder_scope(self):
@@ -111,7 +115,7 @@ class ReplayTest(unittest.TestCase):
             self.assertEqual(x22.key[0],"0.22.0")
             self.assertEqual((x22.valid,x22.reason,x22.frames,x22.verified),(x21.valid,x21.reason,x21.frames,x21.verified))
             self.assertNotEqual(x22.key,x21.key)
-            with self.assertRaises(Invalid):parse(dict(r22,app_version="0.24.0"))
+            with self.assertRaises(Invalid):parse(dict(r22,app_version="0.25.0"))
             with self.assertRaises(Invalid):parse(dict(r22,scope="owned_egl_3d"))
             with self.assertRaises(Invalid):parse(dict(r22,kind="owned_egl_operation_window"))
     def test_exact_023_candidate_local_java_encoder_scope(self):
@@ -122,9 +126,20 @@ class ReplayTest(unittest.TestCase):
             self.assertEqual(x23.key[0],"0.23.0")
             self.assertEqual((x23.valid,x23.reason,x23.frames,x23.verified),(x22.valid,x22.reason,x22.frames,x22.verified))
             self.assertNotEqual(x23.key,x22.key)
-            with self.assertRaises(Invalid):parse(dict(r23,app_version="0.24.0"))
+            with self.assertRaises(Invalid):parse(dict(r23,app_version="0.25.0"))
             with self.assertRaises(Invalid):parse(dict(r23,scope="owned_egl_3d"))
             with self.assertRaises(Invalid):parse(dict(r23,kind="owned_egl_operation_window"))
+    def test_exact_024_candidate_local_java_encoder_scope(self):
+        for mode in MODES:
+            r24=json.loads((FIXTURE_DIR/f"replay024-local-{mode}.json").read_text())
+            x24=parse(strict_json(json.dumps(r24).encode()))
+            x23=parse(json.loads((FIXTURE_DIR/f"replay023-local-{mode}.json").read_text()))
+            self.assertEqual(x24.key[0],"0.24.0")
+            self.assertEqual((x24.valid,x24.reason,x24.frames,x24.verified),(x23.valid,x23.reason,x23.frames,x23.verified))
+            self.assertNotEqual(x24.key,x23.key)
+            with self.assertRaises(Invalid):parse(dict(r24,app_version="0.25.0"))
+            with self.assertRaises(Invalid):parse(dict(r24,scope="owned_egl_3d"))
+            with self.assertRaises(Invalid):parse(dict(r24,kind="owned_egl_operation_window"))
     def test_exact_shape_group_and_invalid_never_timing(self):
         r=source("valid")
         with tempfile.TemporaryDirectory() as d:

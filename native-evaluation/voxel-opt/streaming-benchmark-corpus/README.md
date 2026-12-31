@@ -123,3 +123,11 @@ steps, counts, digests and equal independent host pixel traces; 0.24.0
 remains unsupported. The optional candidate gate requires the released
 0.22 Worker to reject all six actual .23 replay report payloads and
 envelopes. No network or performance-on-phone claim.
+
+### 0.24 local candidate
+
+Three version-only copies of exact prior .23 corpus plans, same old
+read-only route and strict action/count/digest plus equal host traces.
+Candidate .24 accepted locally, .25 rejected; existing released .23
+Worker must deny all six actual candidate report payloads and envelopes.
+No network or device performance claim.

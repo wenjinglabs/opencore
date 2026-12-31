@@ -243,9 +243,10 @@ test('atomic row ceiling, exact repeated retries, expiry and invalid input not s
 });
 
 test('actual seven released versions accepted, future .24 and owned EGL refused',async()=>{
- const {db,env}=dbEnv(),counts=new Map();
+ const {db,env}=dbEnv(),counts=new Map();let candidate24=0;
  for(const line of fixture('coded.jsonl').trim().split('\n')){
   const e=strictJSON(line);
+  if(e.app_version==='0.24.0'){assert.throws(()=>validate(e));assert.equal((await post(env,line)).status,400);candidate24++;continue;}
   validate(e);
   assert(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0'].includes(e.app_version));
   counts.set(e.app_version,(counts.get(e.app_version)??0)+1);
@@ -265,6 +266,6 @@ test('actual seven released versions accepted, future .24 and owned EGL refused'
   const e=event('owned_egl_operation_window',x.report,version);assert.throws(()=>validate(strictJSON(JSON.stringify(e))));
   assert.equal((await post(env,e)).status,400);
  }
- assert.equal(rows(db),98);db.close();
- console.log('98 actual canonical Java coded envelopes incl14 exact 0.23, exact duplicate ACKs; '+owned.length*8+' owned EGL report envelope refusals; no network');
+ assert.equal(candidate24,14);assert.equal(rows(db),98);db.close();
+ console.log('98 actual canonical Java coded envelopes incl14 exact 0.23, 14 actual .24 denied, exact duplicate ACKs; '+owned.length*8+' owned EGL report envelope refusals; no network');
 });

@@ -129,7 +129,7 @@ final class ManualReportTransportTest {
         check(!g23.select(event23));ManualFeedback.Event marker23=marker("0.23.0");check(g23.select(marker23));
         outcome(g23,exchange(g23,queue(g23,marker23),marker23,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
         check(g23.hasRetryDraft());outcome(g23,exchange(g23,queue(g23,marker23),marker23,ackResponse(marker23,"duplicate")),Outcome.DUPLICATE);check(!g23.select(marker23));
-        ManualReportTransport future24=new ManualReportTransport(policy("0.23.0"),"0.24.0",t);future24.foreground(true);
+        ManualReportTransport future24=new ManualReportTransport(policy("0.23.0"),"0.24.0",t);future24.foreground(true);check(!future24.select(feedback("0.24.0")));
         check(!future24.enabled()&&!future24.select(marker23)&&future24.preview()==null&&future24.submit(null)==null);
     }
     static void receipts(){
