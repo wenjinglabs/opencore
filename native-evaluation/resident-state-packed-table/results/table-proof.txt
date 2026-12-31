@@ -1,0 +1,3 @@
+PASS exact115/6133 bytes and116 checked u16 offsets, independent fingerprint e9922a8e06931b7e276fd3fe055e050b01e07068735365e539900f1a97205cf6
+packed-text.txt 9691bdd3f69a45f5e9a69a5c36bf7ddd1ef15a789f57bd181d79156a2b2f7734
+packed-offsets.rs 2463554ed63bec1965dd9ae7b7244b599a72a24de1c101c490539c9f591298aa

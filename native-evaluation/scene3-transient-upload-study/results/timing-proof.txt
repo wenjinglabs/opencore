@@ -1,0 +1,1 @@
+PASS complete 2048 actual frame samples,64 fresh runs/32 balanced A/B pairs,144 independent CPU/wall median/P95/P99 summaries, exact work/receipt/paired and cross-profile pixel identities

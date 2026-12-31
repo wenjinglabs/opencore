@@ -1,0 +1,19 @@
+{
+  "candidate_java_count": 88,
+  "candidate_source_manifest_sha256": "4511f80cb83d542029d9b86e18423dac51be11ea1519822bb52e849a04c3101a",
+  "candidate_sources_approved": false,
+  "jni_exports": 126,
+  "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "native_source_count": 331,
+  "network": false,
+  "next_version": "0.26.0",
+  "old24_fallback_unchanged": true,
+  "physical_install_tested": false,
+  "previous_package": "io.opencore.voxelpreview.next",
+  "previous_version": "0.25.0",
+  "same_public_key_expected": true,
+  "same_signer_expected": true,
+  "scope": "actual_prior_025_and_unchanged_native_preflight_no_026_review_or_apk",
+  "staged_next_manifest_sha256": "20cc7c7b63b41f87ff5c544f09d0cf70017d9c8c322a62207327c50719ce6bef",
+  "status": "ok"
+}

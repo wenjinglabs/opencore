@@ -64,7 +64,7 @@ merged Rust archives. Extra actual `run-disturb.sh` generates two
 otherwise exact old 3D verifier trees and binds an unrelated valid
 16-byte VBO immediately before every diagnostic draw; verifies its
 size remains unchanged and exact independent RGBA+D24. Both A and B
-43+1 =44 frame/844,800-pixel proofs byte-identical, including nonempty→
+44-frame/844,800-pixel proofs byte-identical, including nonempty→
 empty old-buffer clear, actual vertical seam, bounds, pending/stale and
 wrong-current-context cases (`results/disturb-proof.txt`).
 
@@ -107,5 +107,44 @@ An initially longer serial 8-pair-per-group pilot was stopped after the
 first five completed **cached-control-only** pairs because full-color and
 depth readbacks made the protocol too slow. No timing values inspected
 before deciding to use the balanced 4-pair parallel protocol above;
-pilot rows not mixed into formal results. Final complete paired CPU/wall
-proof still running. No performance recommendation claimed yet.
+pilot rows not mixed into formal results. The complete formal matrix passed
+all 2,048 actual frames, 32 balanced A/B pairs, exact work/receipt hashes,
+and cross-profile exact RGBA+D24. All 144 CPU/wall median/P95/P99 summaries
+independently recomputed with rational arithmetic. Retained raw and
+summary CSV and `verify-pairs.py` (`results/timing-proof.txt`).
+
+## Complete actual results: do not select the candidate
+
+Timing: median of within-pair percentage differences (negative faster),
+not ratio of the displayed aggregate medians. Actual total includes
+pre-/post-native call overhead between draw and accepted pbuffer swap.
+Rounded milliseconds are medians of the run medians; tails are medians
+of paired percentages, with worst individual pair retained. One software
+x86_64 host, not two independent devices or mobile GLES driver.
+
+| Host CPU | Path/work | total CPU median ms A→B | paired total CPU median | total wall median ms A→B | paired wall median | paired total wall P95 / P99 | worst wall P99 pair |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0 | cache steady | 1.439→1.445 | +2.00% | 2.342→2.418 | +6.07% | −16.88% / −1.19% | +57.63% |
+| 0 | cache look | 1.304→1.400 | +7.25% | 2.133→2.243 | +8.79% | +69.02% / +101.84% | +279.82% |
+| 0 | diagnostic steady | 2.873→2.992 | +4.23% | 3.706→3.897 | +5.16% | −28.71% / −28.08% | −19.76% |
+| 0 | diagnostic look | 2.884→2.834 | +0.41% | 3.571→3.834 | +8.78% | −3.71% / +10.18% | +100.53% |
+| 5 | cache steady | 2.907→2.786 | −1.53% | 4.794→4.673 | +2.21% | −7.53% / −23.34% | +1.02% |
+| 5 | cache look | 1.813→2.076 | −5.14% | 3.479→3.621 | +1.86% | +15.38% / +51.68% | +519.94% |
+| 5 | diagnostic steady | 3.947→3.852 | −2.29% | 5.332→5.069 | −4.90% | −54.77% / −56.90% | +19.78% |
+| 5 | diagnostic look | 7.907→7.430 | −17.11% | 9.613→9.479 | −10.59% | −1.92% / −28.69% | +88.12% |
+
+The diagnostic draw CPU paired medians were +5.48% / −3.13% on CPU0
+and −5.89% / −19.15% on CPU5 (steady/look); total CPU median and tails
+do not consistently improve. CPU5 diagnostic look worst individual pair
+was +133.95% total CPU median and +203.19% at P99. The unmodified cache
+control itself showed large noisy tails (e.g. CPU0 look total CPU P99
+paired median +208.88%, worst +495.95%). Therefore neither a robust
+performance benefit nor a causal regression is established. Counted
+17 redundant binds removed is the only reliable gain, and the existing
+cached rendering path already has zero steady upload/bind. Actual
+geometry upload bytes, logical VBO/scratch capacity and quality
+unchanged; +80B ARM DSO file size. **Do not integrate or set default.**
+Retain the negative/uncertain study and original renderer. Analyze
+larger same-quality stage costs before another phone candidate; require
+actual physical ARM GPU comparison for any device performance/power
+claim.
