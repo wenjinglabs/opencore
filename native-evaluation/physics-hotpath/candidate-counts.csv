@@ -1,0 +1,7 @@
+case,steps,occupancy_cache_miss_queries,cache_miss_cell_probes,bisection_moves,bisection_probes,boundary_probes,blocked_cache_hits,free_cache_hits,accepted_edits
+idle,100000,0,0,0,0,0,0,0,0
+flat_walk,100000,0,0,0,0,0,0,0,0
+wall_jump,100000,203,435,334982,2679856,0,2678952,701,0
+terrain_mixed,100000,2350,6724,254316,2034528,401458,1624403,6317,235
+touch_edit,100000,0,0,0,0,0,0,0,100000
+touch_miss,100000,0,0,0,0,0,0,0,0

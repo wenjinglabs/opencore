@@ -1,0 +1,20 @@
+
+running 16 tests
+test baseline::tests::diagonal_speed_dt_clamp_and_wall_bounds ... ok
+test baseline::tests::finite_controls_matrix_and_fixed_seed ... ok
+test baseline::tests::matrix_points_camera_forward_to_center ... ok
+test baseline::tests::raycast_and_action_roundtrip ... ok
+test baseline::tests::wall_and_fall_jump_collisions ... ok
+test candidate::tests::diagonal_speed_dt_clamp_and_wall_bounds ... ok
+test candidate::tests::finite_controls_matrix_and_fixed_seed ... ok
+test candidate::tests::matrix_points_camera_forward_to_center ... ok
+test candidate::tests::raycast_and_action_roundtrip ... ok
+test candidate::tests::wall_and_fall_jump_collisions ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::chunk_noops_wrap_and_load ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_chunk_dirty_boundaries ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

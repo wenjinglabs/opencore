@@ -1,0 +1,7 @@
+direct_oracle,120000 collision/move cases,40000 exact ray cases,nonfinite controls,zero mismatch
+route_oracle,idle,100000,edits=0,state=[1099169792, 1088421888, 1099169792, 0, 3195388559, 0]
+route_oracle,flat_walk,100000,edits=0,state=[1100939282, 1065353216, 1087110996, 1070141403, 0, 0]
+route_oracle,wall_jump,100000,edits=0,state=[1095017328, 1065352892, 1101377086, 1083624420, 0, 0]
+route_oracle,terrain_mixed,100000,edits=235,state=[1080914495, 1088421735, 1090823075, 1060909081, 1069652377, 0]
+route_oracle,touch_edit,100000,edits=100000,state=[1099169792, 1065437102, 1099169792, 0, 0, 0]
+route_oracle,touch_miss,100000,edits=0,state=[1099169792, 1065437102, 1099169792, 1086175705, 1069883064, 0]

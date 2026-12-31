@@ -52,6 +52,60 @@ fn collides(w: &World, p: Vec3) -> bool {
     false
 }
 
+// Collision contact probes move only one axis. The other two integer
+// voxel intervals are invariant during the eight original bisection steps.
+// A cached result is valid only for the SAME moving-axis integer interval;
+// continuous world-wall/bottom/sky bounds are checked separately EVERY probe.
+#[inline]
+fn contact_wall(p:Vec3)->bool{
+    p[0] < RADIUS || p[0] > WIDTH as f32 - RADIUS
+        || p[2] < RADIUS || p[2] > DEPTH as f32 - RADIUS
+        || p[1] < 0.0 || p[1] > HEIGHT as f32 + 4.0
+}
+#[inline]
+fn contact_interval(axis:usize,p:f32)->[i32;2]{
+    if axis==1{[(p+EPS).floor() as i32,(p+BODY-EPS).floor() as i32]}
+    else{[(p-RADIUS+EPS).floor() as i32,(p+RADIUS-EPS).floor() as i32]}
+}
+#[inline]
+fn contact_occupied(w:&World,min:Cell,max:Cell)->bool{
+    // Same original cell bounds/order and same solid() predicate.
+    for x in min[0]..=max[0]{for y in min[1]..=max[1]{for z in min[2]..=max[2]{
+        if solid(w,[x,y,z]){return true}
+    }}}
+    false
+}
+/// Keep the contact-only work out of the successful free-move fast path.
+#[inline(never)]
+fn contact_bisect(world:&World,base:Vec3,mut target:Vec3,i:usize,amount:f32)->f32{
+    let (mut lo,mut hi)=(0.0f32,1.0f32);
+    let mut min=[0;3];let mut max=[0;3];
+    for axis in 0..3{
+        if axis!=i{let range=contact_interval(axis,base[axis]);min[axis]=range[0];max[axis]=range[1];}
+    }
+    // Initial target already collided. If this was an occupancy collision
+    // (not a continuous wall bound), seed its exact integer key.
+    let mut blocked=if contact_wall(target){None}else{Some(contact_interval(i,target[i]))};
+    let mut free=None;
+    for _ in 0..8 {
+        let mid=(lo+hi)*0.5;
+        target[i]=base[i]+amount*mid;
+        let hit=if contact_wall(target){true}else{
+            let key=contact_interval(i,target[i]);
+            if blocked==Some(key){true}
+            else if free==Some(key){false}
+            else{
+                min[i]=key[0];max[i]=key[1];
+                let hit=contact_occupied(world,min,max);
+                if hit{blocked=Some(key);}else{free=Some(key);}
+                hit
+            }
+        };
+        if hit {hi=mid;} else {lo=mid;}
+    }
+    base[i]+amount*lo
+}
+
 fn standing(w: &World, mut p: Vec3) -> bool {
     p[1] -= 0.04;
     collides(w, p)
@@ -142,13 +196,7 @@ impl Game {
             return false;
         }
         // Snap to contact without leaving visible per-step gaps or entering the voxel.
-        let (mut lo,mut hi)=(0.0f32,1.0f32);
-        for _ in 0..8 {
-            let mid=(lo+hi)*0.5;
-            target[i]=base[i]+amount*mid;
-            if collides(&self.world,target) {hi=mid;} else {lo=mid;}
-        }
-        self.position[i]=base[i]+amount*lo;
+        self.position[i]=contact_bisect(&self.world,base,target,i,amount);
         true
     }
 

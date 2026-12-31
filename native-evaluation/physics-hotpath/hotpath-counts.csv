@@ -1,0 +1,7 @@
+case,steps,collides,wall_bound_exit,collision_cell_probes,solid_hit_collision,ray_calls,ray_cells,ray_hits,nonzero_axis_moves,bisection_moves,bisection_probes,jumps,accepted_edits
+idle,100000,225003,0,225009,224997,0,0,0,3,0,0,0,0
+flat_walk,100000,618573,0,1469855,224997,0,0,0,393573,0,0,0,0
+wall_jump,100000,3375431,0,6033409,3197787,0,0,0,491703,334982,2679856,556,0
+terrain_mixed,100000,2733537,451732,5220122,2015462,788,5226,261,491432,254316,2034528,494,235
+touch_edit,100000,0,0,0,0,100000,350000,100000,0,0,0,0,100000
+touch_miss,100000,0,0,0,0,100000,600000,0,0,0,0,0,0
