@@ -1,0 +1,68 @@
+/tmp/scene-front-blit-arm
+/tmp/scene-front-blit-arm/mesh-pinned
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          5428584 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         10
+  Size of section headers:           64 (bytes)
+  Number of section headers:         33
+  Section header string table index: 31
+
+Elf file type is DYN (Shared object file)
+Entry point 0x0
+There are 10 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000230 0x000230 R   0x8
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x049698 0x049698 R   0x4000
+  LOAD           0x049698 0x000000000004d698 0x000000000004d698 0x0ab028 0x0ab028 R E 0x4000
+  LOAD           0x0f46c0 0x00000000000fc6c0 0x00000000000fc6c0 0x006bc0 0x007940 RW  0x4000
+  LOAD           0x0fb280 0x0000000000107280 0x0000000000107280 0x000ab0 0x0013c8 RW  0x4000
+  DYNAMIC        0x0fa848 0x0000000000102848 0x0000000000102848 0x0001b0 0x0001b0 RW  0x8
+  GNU_RELRO      0x0f46c0 0x00000000000fc6c0 0x00000000000fc6c0 0x006bc0 0x007940 R   0x1
+  GNU_EH_FRAME   0x028a0c 0x0000000000028a0c 0x0000000000028a0c 0x004b24 0x004b24 R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  NOTE           0x000270 0x0000000000000270 0x0000000000000270 0x000098 0x000098 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame 
+   02     .text .plt 
+   03     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
+   04     .data .bss 
+   05     .dynamic 
+   06     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
+   07     .eh_frame_hdr 
+   08     
+   09     .note.android.ident 
+   None   .comment .debug_abbrev .debug_info .debug_aranges .debug_ranges .debug_str .debug_line .symtab .shstrtab .strtab 
+     6: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glGetFramebufferAttachmentParameteriv
+    15: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glReadBuffer
+    16: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glDrawBuffers
+    18: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glBlitFramebuffer
+    19: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glFinish
+    21: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglGetCurrentContext
+   202: 000000000005b144 23176 FUNC    GLOBAL DEFAULT    13 opencore_scene_front_copy_probe
+  9301: 000000000005b144 23176 FUNC    GLOBAL DEFAULT    13 opencore_scene_front_copy_probe
+  9307: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glGetFramebufferAttachmentParameteriv
+  9316: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glReadBuffer
+  9317: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glDrawBuffers
+  9319: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glBlitFramebuffer
+  9320: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glFinish
+  9322: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglGetCurrentContext
+e736adbee5073e94e2fe63f100dbb118ba587c669eeae7013a5a4a92ed94927f  /tmp/scene-front-blit-arm/libscenecopy.so

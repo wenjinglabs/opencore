@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+// Test-only actual full RGBA8 + original quantized D24 readback, size explicit.
+// Borrow source/target names solely via cfg service_fault, never normal API.
+struct Capture{fb:u32,tex:u32,program:u32,vao:u32,uniform:i32,s:Surface}
+impl Capture{
+ fn new(s:Surface)->Self{unsafe{let mut tex=0;glGenTextures(1,&mut tex);assert_ne!(tex,0);glBindTexture(TEX,tex);glTexStorage2D(TEX,1,0x8d7c,s.width,s.height);glTexParameteri(TEX,0x2801,0x2600);glTexParameteri(TEX,0x2800,0x2600);let mut fb=0;glGenFramebuffers(1,&mut fb);glBindFramebuffer(FB,fb);glFramebufferTexture2D(FB,0x8ce0,TEX,tex,0);assert_eq!(glCheckFramebufferStatus(FB),0x8cd5);let(vs,fs)=(shader(0x8b31,DEPTH_VS),shader(0x8b30,DEPTH_FS));let p=glCreateProgram();glAttachShader(p,vs);glAttachShader(p,fs);glLinkProgram(p);let mut status=0;glGetProgramiv(p,0x8b82,&mut status);assert_eq!(status,1);glDeleteShader(vs);glDeleteShader(fs);let uniform=glGetUniformLocation(p,b"u_depth\0".as_ptr().cast());assert!(uniform>=0);let mut vao=0;glGenVertexArrays(1,&mut vao);assert_ne!(vao,0);check("capture init");Self{fb,tex,program:p,vao,uniform,s}}}
+ fn read(&self,n:(u32,u32,u32))->Pixels{unsafe{let s=self.s;let mut color=vec![0;(s.width*s.height*4)as usize];let mut depth=vec![0;color.len()];glBindFramebuffer(FB,n.0);glReadPixels(0,0,s.width,s.height,0x1908,0x1401,color.as_mut_ptr().cast());glBindFramebuffer(FB,self.fb);glViewport(0,0,s.width,s.height);glDisable(0x0b71);glDisable(0x0b44);glDisable(0x0be2);glDisable(0x0bd0);glDisable(0x0c11);glUseProgram(self.program);glUniform1i(self.uniform,0);glActiveTexture(0x84c0);glBindTexture(TEX,n.2);glBindVertexArray(self.vao);glDrawArrays(4,0,3);glBindVertexArray(0);glReadPixels(0,0,s.width,s.height,0x8d99,0x1401,depth.as_mut_ptr().cast());check("color and depth snapshot");Pixels{color,depth}}}
+ fn destroy(&self){unsafe{glBindFramebuffer(FB,0);glDeleteFramebuffers(1,&self.fb);glDeleteTextures(1,&self.tex);glDeleteVertexArrays(1,&self.vao);glUseProgram(0);glDeleteProgram(self.program);}}
+}
+fn same(a:&Pixels,b:&Pixels){assert_eq!(a.color,b.color);assert_eq!(a.depth,b.depth);}
