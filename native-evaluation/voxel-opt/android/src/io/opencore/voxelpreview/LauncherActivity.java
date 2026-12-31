@@ -36,7 +36,8 @@ public final class LauncherActivity extends Activity {
     private LinearLayout content;
     private RadioGroup choices;
     private TextView pacingStatus;
-    private Button play,streamingPreview,scene3DPreview,editable3DPreview,benchmarkStart,benchmarkImport;
+    private Button play,streamingPreview,scene3DPreview,editable3DPreview,benchmarkStart,benchmarkImport,finite3DPreview;
+    private boolean finite3DResumeOffered;
     private TextView editableStatus;private EditText editableCenterX,editableCenterZ;
     private Button editableResume;
     private TextView benchmarkStatus;
@@ -101,6 +102,10 @@ public final class LauncherActivity extends Activity {
         label("固定独立的新格式存档，明确选择种子、有符号 X/Y/Z 中心和局部出生坐标，只在空存储创建。七种原创方块；须有当前 EGL 接受收据才可移除/放置。离开 EGL 后手动保存、对账或明确处置未存编辑，不自动保存、回退、迁移或删除旧世界。返回可继续本进程保留的会话。不是 Minecraft/模组导入。",14);
         editable3DPreview=button("打开多高度编辑世界（选择参数）");
         editable3DPreview.setOnClickListener(v->launchEditable3D());refreshEditable3D();
+        title("原创多高度有限合成演示（独立 NWP2）",19);
+        label("固定原创声明配方；独立配对存档，只有确认空存档新建才得到 8 板岩、0 琥珀瓦；明确打开不会补库存。2 板岩合成 1 琥珀瓦，放置扣 1，移除不返还。当前 EGL 提交收据才允许明确合成/编辑，世界与库存成对主动保存。不自动恢复、覆盖或丢弃，不导入 Minecraft 模组。",14);
+        finite3DPreview=button("打开多高度有限合成演示（选择参数）");
+        finite3DPreview.setOnClickListener(v->launchFinite3D());refreshFinite3D();
         title("原创区块测试方案（本地数据）",19);
         label("手动选择不超过16 KiB、适配本版本的 JSON 数据。仅允许已定义移动/转向/空闲/显式区块移动或传送，最多120秒；不执行代码、不覆盖存档、不自动更新 APK。所选文档提供方可能自行同步。",14);
         benchmarkStatus=label(benchmarkNotice,13);
@@ -155,9 +160,9 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();OriginalScene3DManualActivity.cancelUnclaimed();EditableScene3DManualActivity.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshScene3D();refreshBenchmark();refreshEditable();refreshEditable3D();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();OriginalScene3DManualActivity.cancelUnclaimed();EditableScene3DManualActivity.cancelUnclaimed();FiniteScene3DManualActivity.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshScene3D();refreshBenchmark();refreshEditable();refreshEditable3D();refreshFinite3D();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
     @Override public void onWindowFocusChanged(boolean focus){
-        super.onWindowFocusChanged(focus);if(feedbackPanel!=null)feedbackPanel.foreground(resumed&&focus&&!isFinishing()&&!isDestroyed());if(resumed&&focus)refreshEditable3D();
+        super.onWindowFocusChanged(focus);if(feedbackPanel!=null)feedbackPanel.foreground(resumed&&focus&&!isFinishing()&&!isDestroyed());if(resumed&&focus){refreshEditable3D();refreshFinite3D();}
     }
     @Override protected void onPause(){
         if(feedbackPanel!=null)feedbackPanel.foreground(false);
@@ -257,8 +262,26 @@ public final class LauncherActivity extends Activity {
         editable3DPreview.setText(resumable?"继续保留的多高度编辑会话（未自动保存）":retained?"多高度编辑会话未完成退场":"打开多高度编辑世界（选择参数）");
         editable3DPreview.setEnabled(slotGate.canOpenPreview()&&(resumable||!retained&&!StreamingPreviewLaunch.GATE.busy()));
     }
+    private void launchFinite3D(){
+        if(!liveLauncher()||!hasWindowFocus())return;
+        boolean resume=finite3DResumeOffered,retained=FiniteScene3DManualActivity.hasLease();
+        if(resume!=retained||(resume&&!FiniteScene3DManualActivity.canResume())||(!resume&&StreamingPreviewLaunch.GATE.busy())){
+            refreshFinite3D();toast("有限演示状态已变化，或已有另一原生所有者；请重新选择。");return;
+        }
+        WorldSlotGate.Token token=slotGate.beginOpenPreview();
+        if(token==null||!slotGate.authorizeOpen(token))return;
+        renderSlots();boolean started=resume?FiniteScene3DManualActivity.resume(this):FiniteScene3DManualActivity.open(this);
+        if(!started){slotGate.launchFailed(token);renderSlots();toast("尚未连接选定有限演示；不会开启第二世界。");}
+    }
+    private void refreshFinite3D(){
+        if(finite3DPreview==null)return;
+        boolean retained=FiniteScene3DManualActivity.hasLease(),resumable=retained&&FiniteScene3DManualActivity.canResume();
+        finite3DResumeOffered=resumable;
+        finite3DPreview.setText(resumable?"继续保留的有限演示（未自动保存）":retained?"有限演示会话尚未退场":"打开多高度有限合成演示（选择参数）");
+        finite3DPreview.setEnabled(slotGate.canOpenPreview()&&(resumable||!retained&&!StreamingPreviewLaunch.GATE.busy()));
+    }
     private void renderSlots(){
-        refreshBenchmark();refreshEditable();refreshScene3D();refreshEditable3D();
+        refreshBenchmark();refreshEditable();refreshScene3D();refreshEditable3D();refreshFinite3D();
         if(play!=null)play.setEnabled(slotGate.canOpen(0));
         if(streamingPreview!=null)streamingPreview.setEnabled(slotGate.canOpenPreview());
         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());

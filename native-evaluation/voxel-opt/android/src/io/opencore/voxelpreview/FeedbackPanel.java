@@ -40,7 +40,7 @@ final class FeedbackPanel {
         show.setOnClickListener(v->{if(!live())return;expanded=!expanded;choices.setVisibility(expanded?View.VISIBLE:View.GONE);show.setText(expanded?"收起反馈":"选择反馈问题");if(!expanded)clear("已取消未提交草稿。");update();});
         evidence.setOnClickListener(v->readEvidence());copy.setOnClickListener(v->copy());cancel.setOnClickListener(v->clear("已取消草稿。已复制内容无法撤回系统剪贴板。"));
         if(!gate.supported()){show.setText("当前版本尚未纳入反馈编码");root.addView(text("安装版本不在已核对本地编码范围内；不会伪造为旧版本。",13));}
-        else if(gate.prospective()){root.addView(text("0.24.0 本地候选封包；接收端需独立核对该版本。本应用不发送。",13));}
+        else if(gate.prospective()){root.addView(text("0.25.0 本地候选封包；接收端需独立核对该版本。本应用不发送。",13));}
         update();
     }
     View view(){return root;}
