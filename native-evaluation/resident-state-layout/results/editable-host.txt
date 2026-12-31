@@ -1,0 +1,3 @@
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 4034 checks
+8c0f11748c0b0418a7bcad1b7de5d35c1a5019b9f2fe0779b34b87517f6ccc1a  libeditable3d.so

@@ -189,5 +189,70 @@ exports; not full production old126 library. Actual ARM link only, not
 Android/phone execution. Actual JDK Mesa host pbuffer exact geometry and
 saved-world behavior tests are not a physical screen or power measurement.
 
-WIP: full actual Rust, JNI and ARM tests in progress; final evidence
-will replace this status once verified. No automatic production changes.
+## Exact completed correctness and linked-size evidence
+
+Both actual A/B full Rust core 79/79 each, including unchanged complete
+actual owner/world/cell/pixel, signed seam ray/edit, stock crafting,
+paired save, staged/commit/abort, actual child-process crash cuts, exact
+old/candidate and partial stamped ACK gates. Added test
+**655,360 exhaustive raw-u16 owner and Pack registry lookups in each arm**
+across 0/1/8/64/4096 extension declarations, all accepted exact canonical
+roundtrips, direct baseline-generated 115 builtin texts, independent
+sorted fingerprint construction, malformed ASCII/invalid UTF-8 decoding
+boundary, permutation/alias, duplicate/unknown/foreign/version property
+refusal. Registry API accepts Rust &str, no invalid UTF-8 str fabricated.
+Source static text independently mechanically re-emitted literal equal
+and exact Python hashlib builtin-only fingerprint.
+
+Existing actual JDK21 -Xcheck:jni B:
+- RO22 74,158 checks,18 exact RGBA8+D24 frames/345,600 pixels,
+ 9 actual copies and326 ascending physical stair steps within actual
+ original host scene; independent184 checks and2,709 default surface
+ checks/6 accepted actual explicit pbuffer swaps/115,200 exact color
+ pixels. These are software Mesa host pbuffer calls, no display claim.
+- D22426 37,912 checks,24 exact RGBA8+D24 frames/460,800 pixels,
+ 20 accepted actual explicit pbuffer swaps and4 actual child cuts;
+ independent4,034 checks/57,600 pixels and exact same signed edit+durable
+ bytes/tiny-budget refusal.
+- F25626 1,941 actual checks,12 exact RGBA8+D24 frames/230,400 pixels,
+ 12 accepted pbuffer swaps,4 actual crafts/3 placements/1 no-drop and
+ actual signed seam/full paired store reopen/failure gates.
+ Independent1,126 checks/9 exact same all-profile RGBA+D24 frame pairs
+ and accepted swaps; identical all3 final pair saves/color/depth and tiny
+ far-shift unchanged refusal.
+
+Normal freshly cross-linked scoped combined RO22+D22426+F25626 library
+A/B have exact identical74 JNI dynamic symbol names, six exact dependencies,
+ELF64 AArch64 4×16KiB aligned LOAD headers, nonexecuting GNU stack and no
+TEXTREL; source closures RO87/D22487/F256107 files each (3 path rebinding
+only, sole registry semantics leaf). No production old126 build or install,
+actual scoped ARM API29 link only. Actual same-build stripped file and
+sections:
+
+| Linked bytes | A | B | Difference |
+|---|---:|---:|---:|
+| File | 1,221,152 | 1,242,320 | **+21,168 (+1.73%)** |
+| .text | 926,552 | 918,468 | -8,084 |
+| .rodata | 77,664 | 94,648 | +16,984 |
+| .data.rel.ro | 24,896 | 30,152 | +5,256 |
+| .rela.dyn | 27,144 | 35,064 | +7,920 |
+| .data | 11,576 | 11,480 | -96 |
+| .bss | 2,288 | 2,288 | 0 |
+
+This is a real static data and relocation cost (separate registry crate
+modules; linker does not merge away all duplicated strings/pointer
+tables). Not physical resident mapping or total memory arithmetic:
+heap requests saved and file/section sizes are not directly additive
+PSS/RSS metrics. The actual static pointer-table candidate increases
+linked footprint despite reducing constructor formatting code and owned
+heap. Exact artifact/source/ABI/section evidence in results/arm.txt;
+`verify-arm.py` recomputes all normal A/B source and artifact checks.
+
+**Decision**: reject automatic/default rollout because whole-operation
+CPU/wall tails remain mixed and linked file grows, despite meaningful
+deterministic per-registry heap reduction and strong isolated constructor
+medians. Keep the exact reviewed source and all raw evidence; potential
+separate compact immutable ASCII text + u16 offset representation could
+remove pointer-relocation overhead, but is not implemented by this study.
+No production, APK, file format, owner/path, stock or renderer change.
+

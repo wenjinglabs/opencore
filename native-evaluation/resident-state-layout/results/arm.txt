@@ -1,0 +1,16 @@
+ro exact generated source 87 files; 83 literal equal, 3 generated path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; sole registry leaf A=8e4e068abd7bed328ee4b905d9146575f86e2b1a71e7b20a10cdf0a50e7ec702 B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3
+ed exact generated source 87 files; 83 literal equal, 3 generated path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; sole registry leaf A=8e4e068abd7bed328ee4b905d9146575f86e2b1a71e7b20a10cdf0a50e7ec702 B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3
+fi exact generated source 107 files; 103 literal equal, 3 generated path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; sole registry leaf A=8e4e068abd7bed328ee4b905d9146575f86e2b1a71e7b20a10cdf0a50e7ec702 B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3
+A exact scoped74 JNI normal ARM64 API29, 4×16KiB LOAD, GNU_STACK RW, six deps, no TEXTREL; 1221152 file bytes SHA256=9289bc7a2f2868da06940a233d00adb348afd50b6f223b80bcbbc67bdb620b8a
+B exact scoped74 JNI normal ARM64 API29, 4×16KiB LOAD, GNU_STACK RW, six deps, no TEXTREL; 1242320 file bytes SHA256=d40a8a32b2276d1617a21be49a75a41e730dab071b8ebc2ffef0372ec529a40f
+Same exact dynamic export names and dependencies A/B.
+Linked file/section bytes (not memory PSS):
+file 1221152 1242320 21168
+.text 926552 918468 -8084
+.rodata 77664 94648 16984
+.data.rel.ro 24896 30152 5256
+.rela.dyn 27144 35064 7920
+.data 11576 11480 -96
+.bss 2288 2288 0
+.gcc_except_table 25772 25640 -132
+.eh_frame 92312 91780 -532
