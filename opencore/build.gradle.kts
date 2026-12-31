@@ -32,6 +32,13 @@ val targetAbis = when {
     else -> listOf("arm64-v8a")
 }
 
+// Build-time experiment only, never a JVM/runtime flag or default release change.
+val experimentalSurfaceReady = providers.gradleProperty("opencoreExperimentalSurfaceReady")
+    .orElse("false").get()
+require(experimentalSurfaceReady == "true" || experimentalSurfaceReady == "false") {
+    "opencoreExperimentalSurfaceReady must be true or false"
+}
+
 // Generate JNI inputs under build/. A stale manual copy in src/main/jniLibs
 // must never shadow a newer engine or enter a published AAR.
 abstract class BuildRustAndroid @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
@@ -130,6 +137,14 @@ android {
         consumerProguardFiles("proguard-rules.pro")
         ndk {
             abiFilters += targetAbis
+        }
+
+        // Pass OFF explicitly as well; CMake caches a previous ON configure.
+        externalNativeBuild {
+            cmake {
+                arguments += "-DOPENCORE_EXPERIMENTAL_SURFACE_READY=" +
+                    (if (experimentalSurfaceReady == "true") "ON" else "OFF")
+            }
         }
     }
 

@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(opencore_native C)
 
+
+# Experimental pre-VM size readiness only. Default OFF keeps the poll path.
+option(OPENCORE_EXPERIMENTAL_SURFACE_READY "Wake JVM startup on a valid Surface width" OFF)
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
@@ -21,6 +25,12 @@ opencore_bridge_object(opencore_jvm jvm_launcher.c)
 opencore_bridge_object(opencore_surface surface_bridge.c)
 opencore_bridge_object(opencore_egl egl_glfw_bridge.c)
 opencore_bridge_object(opencore_input input_bridge.c gamepads.c)
+
+# Only the launcher and its internal implementation need the definition.
+if(OPENCORE_EXPERIMENTAL_SURFACE_READY)
+    target_compile_definitions(opencore_jvm PRIVATE OPENCORE_EXPERIMENTAL_SURFACE_READY=1)
+    target_compile_definitions(opencore_surface PRIVATE OPENCORE_EXPERIMENTAL_SURFACE_READY=1)
+endif()
 
 add_library(opencore_bridge SHARED
     $<TARGET_OBJECTS:opencore_jni>

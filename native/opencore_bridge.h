@@ -36,6 +36,10 @@ void *opencore_surface_acquire(unsigned long long *gen_out, int *width_out, int 
 void opencore_surface_release(void *window);
 /* One coherent logical size; detached is (0, 0). Either output may be NULL. */
 void opencore_surface_size(int *width, int *height);
+#ifdef OPENCORE_EXPERIMENTAL_SURFACE_READY
+/* Same-bridge JVM startup width predicate; not exported ABI. */
+__attribute__((visibility("hidden"))) void opencore_surface_wait_size(int timeout_ms, int *width, int *height);
+#endif
 int opencore_surface_width(void);
 int opencore_surface_height(void);
 /* Millihertz preserves fractional Android modes for SDL. */

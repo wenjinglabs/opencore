@@ -599,11 +599,17 @@ static jint launch_game_jvm(
         options[opt_count].optionString = home_opt;
         opt_count++;
     }
+#ifdef OPENCORE_EXPERIMENTAL_SURFACE_READY
+    int surface_w, surface_h;
+    /* Same nominal 20 * 20ms upper wait, wake on valid width publication. */
+    opencore_surface_wait_size(400, &surface_w, &surface_h);
+#else
     for (int tries = 0; tries < 20 && opencore_surface_width() <= 0; tries++) {
         usleep(20000);
     }
     int surface_w, surface_h;
     opencore_surface_size(&surface_w, &surface_h);
+#endif
     if (!has_win_width) {
         char buf[64];
         snprintf(buf, sizeof(buf), "-Dglfwstub.windowWidth=%d", surface_w > 0 ? surface_w : 1280);

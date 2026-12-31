@@ -270,6 +270,42 @@ void opencore_surface_map_pointer(float x, float y, float *out_x, float *out_y) 
 
 /* Dimensions are one observation: a resize or detach cannot split them.
  * Keep window ownership and readiness independent of this size-only query. */
+#ifdef OPENCORE_EXPERIMENTAL_SURFACE_READY
+/* Internal JVM launch wait only. Uses the same mutex/monotonic condition
+ * as actual surface attach, but waits for the old launch width predicate,
+ * not merely a non-NULL window. Height may be zero, as before: launcher
+ * independently applies its height fallback. No window/ref leaves lock. */
+void opencore_surface_wait_size(int timeout_ms, int *width, int *height) {
+    pthread_mutex_lock(&g_surface_lock);
+    /* Preserve one-time OPENCORE_RENDER_SCALE evaluation at the launch
+     * sizing query, after launch environment setup (even if detached). */
+    float scale = render_scale_locked();
+    if (scale_dimension(g_phys_width, scale) <= 0 && timeout_ms > 0) {
+        struct timespec deadline;
+        if (clock_gettime(CLOCK_MONOTONIC, &deadline) == 0) {
+            deadline.tv_sec += timeout_ms / 1000;
+            deadline.tv_nsec += (timeout_ms % 1000) * 1000000L;
+            if (deadline.tv_nsec >= 1000000000L) {
+                deadline.tv_sec++;
+                deadline.tv_nsec -= 1000000000L;
+            }
+            /* Invalid-size attaches and spurious wakes do not restart
+             * the deadline or falsely satisfy the launch width predicate. */
+            while (scale_dimension(g_phys_width, scale) <= 0) {
+                if (pthread_cond_timedwait(&g_surface_ready, &g_surface_lock, &deadline) != 0)
+                    break;
+            }
+        }
+    }
+    /* Exactly one coherent locked pair at predicate/timeout. No generation
+     * or ANativeWindow ownership changes. Attachment may change afterwards
+     * just as any prior size observation. */
+    if (width != NULL) *width = scale_dimension(g_phys_width, scale);
+    if (height != NULL) *height = scale_dimension(g_phys_height, scale);
+    pthread_mutex_unlock(&g_surface_lock);
+}
+
+#endif
 void opencore_surface_size(int *width, int *height) {
     pthread_mutex_lock(&g_surface_lock);
     float scale = render_scale_locked();
