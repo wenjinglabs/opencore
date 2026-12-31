@@ -1,0 +1,36 @@
+// Actual staged Java and local Worker validation, synthetic/host reports only.
+import assert from 'node:assert/strict';import {readFileSync,readdirSync} from 'node:fs';import {resolve,join} from 'node:path';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import {DatabaseSync} from 'node:sqlite';
+const [stage,fixtures,ownedFile]=process.argv.slice(2).map(x=>resolve(x));
+const h=x=>createHash('sha256').update(x).digest('hex');
+const a=readFileSync(join(stage,'candidate/schema.mjs'),'utf8'),b=readFileSync(join(stage,'released/schema.mjs'),'utf8');
+assert.equal(h(a),'4734a5c30cef987cf57a198cfc25f5b41116ee04f70597cfb9780240e7faf1dd');assert.equal(h(b),'6745e999e62511ddfec046bf3f1deb8d35c270b85d19853f2624b9577fd48cb1');
+const literal="'0.23.0'].includes(";assert.equal(a.split(literal).length-1,4);assert.equal(b,a.replaceAll(literal,"'0.23.0','0.24.0'].includes("));
+const handler=readFileSync(join(stage,'candidate/worker.mjs'));assert.equal(h(handler),'c19f2c2fda18906c4a5d9ff08676f34f0a34f5c94eb90f67b3ace9af563d84dc');assert.deepEqual(handler,readFileSync(join(stage,'released/worker.mjs')));
+const migration=readFileSync(join(stage,'candidate/migration.sql'),'utf8');assert.equal(h(migration),'91980b1815290c4ac585e70fdecacd3d398b72f4fb1b3709bb6210cb9cad26f3');assert.equal(migration,readFileSync(join(stage,'released/migration.sql'),'utf8'));
+async function state(name){
+const workerRoot=join(stage,name);
+const s=await import(pathToFileURL(join(workerRoot,'schema.mjs')).href);const worker=(await import(pathToFileURL(join(workerRoot,'worker.mjs')).href)).default;
+const parse=s.strictJSON,read=f=>parse(readFileSync(join(fixtures,f),'utf8')),event=(kind,app_version,payload)=>({schema_version:1,event_id:crypto.randomUUID(),kind,app_version,payload});
+function rows(ver){const v=`0.${Number(ver)}.0`,a=[];let p=read(`snapshot-${ver}.json`);assert.equal(p.app_version,v);a.push(event(p.kind,v,p));const replays=readdirSync(fixtures).filter(f=>f.startsWith(`replay-${ver}-`)&&f.endsWith('.json'));assert.equal(replays.length,8);for(const f of replays){p=read(f);assert.equal(p.app_version,v);a.push(event(p.kind,v,p));}const files=readdirSync(join(fixtures,`corpus-${ver}`)).filter(x=>x.endsWith('.json'));assert.equal(files.length,6);for(const f of files){p=read(`corpus-${ver}/${f}`);assert.equal(p.app_version,v);assert.equal(p.report_valid,true);a.push(event(p.kind,v,p));}const coded=readFileSync(join(fixtures,'coded.jsonl'),'utf8').trim().split('\n').map(parse).filter(e=>e.app_version===v);assert.equal(coded.length,14);a.push(...coded);assert.equal(a.length,29);return a;}
+const db=new DatabaseSync(':memory:');db.exec(migration);let calls=0;
+const env={INGEST_ENABLED:'true',NATIVE_PREVIEW_DB:{prepare(sql){calls++;const t=db.prepare(sql);return{bind(...args){return{async run(){return{meta:{changes:Number(t.run(...args).changes)}}},async first(){return t.get(...args)??null}}}};}}};const count=()=>Number(db.prepare('SELECT COUNT(*) n FROM native_preview_events').get().n);
+const uri='https://native-preview.invalid/v1/native-preview/events';const post=async(e,opts=env)=>await worker.fetch(new Request(uri,{method:'POST',headers:{'content-type':'application/json'},body:s.canonical(e)}),opts);
+let accepted=0,duplicate=0,candidate=0,future=0,mismatch=0,owned=0,phone=0,payload=0;
+function direct(e){if(e.kind==='streaming_preview_snapshot')s.validateSnapshot(e.payload);else if(e.kind==='streaming_plan_replay')s.validateReplay(e.payload);}
+async function accept(e){direct(e);s.validate(e);let r=await post(e);assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'accepted',event_id:e.event_id});accepted++;r=await post(e);assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'duplicate',event_id:e.event_id});duplicate++;}
+async function reject(e,directToo=false){if(directToo&&['streaming_preview_snapshot','streaming_plan_replay'].includes(e.kind)){assert.throws(()=>direct(e));payload++;}assert.throws(()=>s.validate(e));let before=calls,n=count(),r=await post(e);assert.equal(r.status,400);assert.deepEqual(await r.json(),{status:'rejected'});assert.equal(calls,before);assert.equal(count(),n);}
+for(const e of rows('023'))await accept(e);
+for(const e of rows('024')){
+ if(name==='candidate'){await reject(e,true);candidate++;}else await accept(e);
+ await reject({...e,event_id:crypto.randomUUID(),app_version:'0.25.0',payload:Object.hasOwn(e.payload,'app_version')?{...e.payload,app_version:'0.25.0'}:e.payload},true);future++;
+ if(Object.hasOwn(e.payload,'app_version')){await reject({...e,event_id:crypto.randomUUID(),app_version:'0.23.0'});mismatch++;await reject({...e,event_id:crypto.randomUUID(),payload:{...e.payload,app_version:'0.23.0'}});mismatch++;}
+ for(const v of ['0.24','0.24.0-beta','0.24.0\n']){await reject({...e,event_id:crypto.randomUUID(),app_version:v,payload:Object.hasOwn(e.payload,'app_version')?{...e.payload,app_version:v}:e.payload},true);mismatch++;}
+}
+const reports=readFileSync(ownedFile,'utf8').trim().split('\n').map(parse).filter(x=>x.report?.kind==='owned_egl_operation_window').map(x=>x.report);assert(reports.some(q=>q.status==='ok')&&reports.some(q=>q.status==='invalid'));const processReport=read('phone-other-report.json');assert.equal(processReport.kind,'phone_process_boundaries');
+for(const q of reports){await reject(q);owned++;for(const v of ['0.23.0','0.24.0','0.25.0'])for(const kind of [q.kind,'feedback','crash','streaming_preview_snapshot','streaming_plan_replay']){await reject(event(kind,v,q));owned++;if(kind!==q.kind){await reject(event(kind,v,{...q,kind,app_version:v}));owned++;}}}
+await reject(processReport);phone++;for(const v of ['0.23.0','0.24.0','0.25.0'])for(const kind of [processReport.kind,'feedback','crash','streaming_preview_snapshot','streaming_plan_replay']){await reject(event(kind,v,processReport));phone++;if(kind!==processReport.kind){await reject(event(kind,v,{...processReport,kind,app_version:v}));phone++;}}
+const before=calls,n=count(),disabled=await post(rows('023')[0],{...env,INGEST_ENABLED:'false'});assert.equal(disabled.status,503);assert.equal(calls,before);assert.equal(count(),n);assert.equal(accepted,name==="candidate"?29:58);assert.equal(duplicate,accepted);assert.equal(count(),accepted);assert.equal(candidate,name==="candidate"?29:0);assert.equal(future,29);assert.equal(mismatch,117);assert.equal(owned,28*reports.length);assert.equal(phone,28);db.close();
+return {state:name,accepted,duplicate,denied:candidate+future+mismatch+owned+phone,actual024_denied:candidate,future025_denied:future,version_mismatch_or_malformed_denied:mismatch,owned_actual_report_envelopes_denied:owned,phone_process_synthetic_envelopes_denied:phone,direct_report_payload_denials:payload,denied_db_operations:0,disabled_status:503};
+}
+const states=[await state('candidate'),await state('released')];
+console.log(JSON.stringify({status:'ok',scope:'actual_signed_024_encoder_and_host_corpus_local_worker_dual_schema',exact_schema_literal_additions:4,worker_unchanged:true,fixture_counts_per_version:{snapshot:1,java_replay:8,host_replay:6,coded:14,total:29},states,host_profile:'actual_pbuffer_JNI_not_phone',network:false,deployed:false,physical_device:false},null,2));

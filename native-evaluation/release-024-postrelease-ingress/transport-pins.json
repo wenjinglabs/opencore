@@ -1,0 +1,21 @@
+{
+  "changed_paths": {
+    "native-evaluation/native-preview-report-transport/ManualReportTransport.java": [
+      "cf132697a1d186f50fd95cbad28fbb12416ff702334c2a6cc416ed2bec73effe",
+      "cde05dd7d379889b117dd85ed41da510acad4904d3291da28d9783b8685df12c"
+    ],
+    "native-evaluation/native-preview-report-transport/ManualReportTransportTest.java": [
+      "9d1e5eddaf6eeb83e96b4d55baa2b7c1ef6d7af568c755f7d12b96388a6e18b8",
+      "1852875a68f78416861132fd506d8d7dfbe5f2044c9515b2e3b3d2c57ed8b187"
+    ],
+    "native-evaluation/native-preview-report-transport/WorkerAckFixture.java": [
+      "54405facfb9f794993093f1562ed73e7842dca7138dec3a4ec7f0929fb2e04c2",
+      "89a7f66ff080a5c97205ae2123c2d0f2d950ab5f9b6335efca98dd84c711d087"
+    ],
+    "native-evaluation/native-preview-report-transport/worker-ack-local.mjs": [
+      "ccb6ea9f684dceb3af2634d079543ee3f076a71aab02f5e35a7445f29826a5df",
+      "9c15ab62a9fe1c12d619e0d7d514c33dce74a565e542f39e083151d416c29836"
+    ]
+  },
+  "scope": "standalone_offline_simulation_exact_one_version_literal_policy_only"
+}
