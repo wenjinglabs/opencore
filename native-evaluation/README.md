@@ -38,6 +38,7 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [OpenCore Bench 0.1.0 ARM64 无素材真机基准测试 APK 源码与验收](phone-bench/README.md)
 - [自适应 Top-K 精确选择候选与反例](experiments/adaptive-topk/README.md)
 - [OpenCore Adaptive Bench 0.2：三臂、热配置、冷更、Workers/D1 上报](phone-bench-v2/README.md)
+- [近地形网格边界、可见面和压缩内存独立实验](experiments/mesher/README.md)
 - [Android ARM64 构建条件与 A/B 真机验证计划](docs/android-ab-plan.md)
 - [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）

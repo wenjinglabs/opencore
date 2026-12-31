@@ -1,0 +1,16 @@
+family,mask,scene,n,median_a_us,median_b_us,median_paired_cpu_delta_pct,b_faster
+4,1ff,all_loaded,12,18.073,17.013,-8.36,8
+4,010,isolated,12,40.582,16.771,-57.13,12
+4,1f7,one_west_missing,12,68.681,32.045,-31.58,11
+4,038,north_south_missing,12,32.613,19.035,-41.19,11
+4,0ba,four_corners_missing,12,22.292,20.274,-12.08,11
+0,1ff,all_loaded,12,16.834,14.763,-13.64,8
+0,010,isolated,12,33.158,12.478,-64.79,12
+0,1f7,one_west_missing,12,17.650,9.746,-44.68,12
+0,038,north_south_missing,12,27.492,14.526,-53.60,12
+0,0ba,four_corners_missing,12,15.634,10.872,-21.70,11
+3,1ff,all_loaded,12,26.930,25.715,+0.92,5
+3,010,isolated,12,52.584,26.437,-51.70,12
+3,1f7,one_west_missing,12,28.937,23.569,-20.43,11
+3,038,north_south_missing,12,43.668,24.505,-41.95,12
+3,0ba,four_corners_missing,12,35.286,29.753,-19.06,8

@@ -1,0 +1,15 @@
+scene,lifecycle,pairs,median_baseline_cpu_ns,median_candidate_cpu_ns,paired_median_percent_time_change,candidate_wins
+grid,cold,16,1028940.5,685527.0,-34.26,11
+grid,warm,16,1159531.5,1056616.5,-9.18,11
+quarter_spill,cold,16,656202.5,567223.5,-18.30,10
+quarter_spill,warm,16,916792.5,933074.0,-4.85,8
+threshold_reject,cold,16,217023.5,202186.0,-8.04,10
+threshold_reject,warm,16,341604.5,283790.5,-10.49,11
+all_spill,cold,16,44491.0,24071.5,-46.11,13
+all_spill,warm,16,66037.5,23498.0,-52.25,16
+late_spill,cold,16,413930.0,549738.0,22.67,3
+late_spill,warm,16,698720.5,658142.5,-7.40,12
+early_spill,cold,16,649634.5,495721.0,-11.57,11
+early_spill,warm,16,595203.0,669020.5,7.26,7
+one_hit_then_reject,cold,16,45648.0,25881.0,-43.47,12
+one_hit_then_reject,warm,16,61097.5,25970.5,-53.62,14

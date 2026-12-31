@@ -1,0 +1,83 @@
+--- a/crates/horizon-client-render/src/mesher/packed.rs
++++ b/crates/horizon-client-render/src/mesher/packed.rs
+@@ -220,11 +220,6 @@
+     }
+ }
+ 
+-thread_local! {
+-    static RECORDS_SCRATCH: std::cell::RefCell<Vec<Option<[u32; 6]>>> =
+-        const { std::cell::RefCell::new(Vec::new()) };
+-}
+-
+ /// The compact layout of sorted solid quads with their tints (`SectionMesh::packed`), or
+ /// nothing when it would be no smaller than their vertices.
+ pub fn layout(solid: &[TerrainVertex], tints: &[u32]) -> Vec<[u32; 6]> {
+@@ -234,15 +229,61 @@
+ }
+ 
+ /// Writes the compact layout of sorted solid quads with their tints into `out`,
+-/// reusing `out`'s allocation and a thread-local record scratch buffer.
++/// reusing an already large enough output. No per-worker record array survives this call.
+ pub fn layout_into(solid: &[TerrainVertex], tints: &[u32], out: &mut Vec<[u32; 6]>) {
++    out.clear();
+     let quads = solid.as_chunks::<4>().0;
+-    RECORDS_SCRATCH.with(|cell| {
+-        let mut records = cell.borrow_mut();
+-        records.clear();
+-        records.extend(quads.iter().zip(tints).map(|(q, &t)| pack_quad(q, t)));
+-        place_into(&records, quads, out);
+-    });
++    let n = quads.len();
++    let head = n.next_multiple_of(4);
++    // All arithmetic is bounded by the input vertex slice (96 bytes per quad).
++    if head >= 4 * n {
++        return;
++    }
++    let max_full = (4 * n - head - 1) / 4;
++    let m = n.min(tints.len());
++    let mut full = n - m; // place_into counts missing tints in the no-benefit check.
++    if full > max_full {
++        return;
++    }
++    // If the caller's allocation cannot hold the header, do not displace it until we know
++    // that packing is worthwhile. An unsuccessful probe must not bloat the mesh pool.
++    let replace = out.capacity() < head;
++    let mut fresh = Vec::new();
++    let dst = if replace { &mut fresh } else { &mut *out };
++    const SPILL: [u32; 6] = [0, 0, 0, 0, 0, FULL];
++    for (i, (q, &tint)) in quads.iter().zip(tints).enumerate() {
++        if let Some(words) = pack_quad(q, tint) {
++            if dst.is_empty() {
++                dst.reserve_exact(head);
++                dst.resize(i, SPILL);
++            }
++            // pack_quad's word 5 never has the FULL bit; that tag belongs only to spills.
++            dst.push(words);
++        } else {
++            full += 1;
++            if full > max_full {
++                dst.clear();
++                return;
++            }
++            if !dst.is_empty() {
++                dst.push(SPILL);
++            }
++        }
++    }
++    // Only observed missing records have vertices in the tail. A short tint list has
++    // trailing zero header words, just as in place_into.
++    let spills = full - (n - m);
++    dst.reserve_exact(head + 4 * spills - dst.len());
++    dst.resize(head, [0; 6]);
++    for (i, q) in quads[..m].iter().enumerate() {
++        if dst[i][5] & FULL != 0 {
++            dst[i][0] = (dst.len() - i) as u32;
++            dst.extend(q.iter().map(|v| bytemuck::cast::<TerrainVertex, [u32; 6]>(*v)));
++        }
++    }
++    if replace {
++        *out = fresh;
++    }
+ }
+ 
+ /// A mesh's solid range from a record per quad, `None` where no record fits:

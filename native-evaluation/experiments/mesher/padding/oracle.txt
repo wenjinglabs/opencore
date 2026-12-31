@@ -1,0 +1,1 @@
+oracle cases=7680 cells/variant=61440000 fields=block+light; original/candidate exact
