@@ -1,0 +1,3 @@
+Linux x86_64 Rust1.97, pinned CPU6/CPU5, 12 balanced cycles per case, thread CPU CLOCK_THREAD_CPUTIME_ID and Instant wall. Separate allocator probe CPU7, requested backing only.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+ARM64 Android compile-only --target aarch64-linux-android --emit=obj. Prior pretrim timing retained with source reverse patch.

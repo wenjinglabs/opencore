@@ -1,0 +1,19 @@
+--- heap.rs
++++ heap.rs
+@@ -73,16 +73,6 @@
+         self.slots[id as usize]=Slot::Vacant{next:self.free};self.free=id;event
+     }
+     fn root(&self)->Option<Event<K>>{self.heap.first().map(|&id|self.node(id).event)}
+-    /// Explicit memory-pressure release ONLY after all events have been
+-    /// emitted or cancelled. No skipped tick, serial reuse or live
+-    /// cancellation. Never automatic: warm/churn workloads may retain
+-    /// an empty reusable slab to avoid backing allocation on next event.
+-    pub fn release_empty_capacity(&mut self)->bool{
+-        if !self.heap.is_empty(){return false}
+-        debug_assert!(self.by_key.is_empty());
+-        self.heap=Vec::new();self.slots=Vec::new();self.by_key=BTreeMap::new();self.free=NONE;
+-        true
+-    }
+     pub fn physical_events(&self)->usize{self.heap.len()}
+     pub fn index_entries(&self)->usize{self.by_key.len()}
+     pub fn backing(&self)->Backing{
