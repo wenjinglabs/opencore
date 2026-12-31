@@ -1,0 +1,22 @@
+name = "opencore-native-preview"
+main = "src/worker.mjs"
+compatibility_date = "2026-07-09"
+# Source template only. No deployment or DB provisioning. Owner must first
+# configure dedicated HTTPS route and access/abuse/rate controls.
+workers_dev = false
+preview_urls = false
+
+[vars]
+INGEST_ENABLED = "false"
+
+[observability]
+enabled = false
+
+[triggers]
+crons = ["15 3 * * *"]
+
+[[d1_databases]]
+binding = "NATIVE_PREVIEW_DB"
+database_name = "opencore-native-preview"
+database_id = "REPLACE_WITH_DEDICATED_NATIVE_PREVIEW_D1_UUID"
+migrations_dir = "migrations"
