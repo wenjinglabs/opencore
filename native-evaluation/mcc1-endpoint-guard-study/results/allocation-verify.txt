@@ -1,0 +1,1 @@
+PASS all108 allocator rows;36 C/D/E exact work, output, counts, cumulative/peak/begin/end requested
