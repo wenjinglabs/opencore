@@ -72,6 +72,12 @@ impl World {
     pub fn get(&self,x:i32,y:i32,z:i32)->u8{
         if in_bounds(x,y,z){self.blocks[index(x,y,z)]}else{0}
     }
+    /// Immutable, dense storage for chunk-mask construction only. Constructors
+    /// and checked load always establish the exact finite-world length.
+    #[inline]
+    pub(crate) fn mesh_blocks(&self)->&[u8;VOLUME]{
+        self.blocks.as_slice().try_into().expect("finite-world storage invariant")
+    }
     /// True only if a valid in-world block was changed. A failed/no-op change
     /// never increments revision. Unknown IDs are rejected, not clamped.
     #[inline]

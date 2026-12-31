@@ -1,0 +1,243 @@
+{
+  "terrain": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      322144.5,
+      219480.0
+    ],
+    "paired_sum_cpu_median_pct": -28.86,
+    "faster_pairs": 16,
+    "cpu_p95_ns": [
+      517403,
+      397332
+    ],
+    "cpu_p99_ns": [
+      719466,
+      597933
+    ],
+    "cpu_p99_pct": -16.89,
+    "wall_p99_ns": [
+      720061,
+      598628
+    ],
+    "wall_p99_pct": -16.86,
+    "final_vertices": 6240,
+    "final_capacity_bytes": 36864,
+    "digest": "b374af5687906527",
+    "rebuilds": [
+      4
+    ]
+  },
+  "empty": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      140773.0,
+      93354.5
+    ],
+    "paired_sum_cpu_median_pct": -34.7,
+    "faster_pairs": 16,
+    "cpu_p95_ns": [
+      298443,
+      209356
+    ],
+    "cpu_p99_ns": [
+      469482,
+      326070
+    ],
+    "cpu_p99_pct": -30.55,
+    "wall_p99_ns": [
+      470062,
+      326661
+    ],
+    "wall_p99_pct": -30.51,
+    "final_vertices": 0,
+    "final_capacity_bytes": 0,
+    "digest": "0c8210784d8af5a5",
+    "rebuilds": [
+      4
+    ]
+  },
+  "solid": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      155493.5,
+      100673.5
+    ],
+    "paired_sum_cpu_median_pct": -33.79,
+    "faster_pairs": 16,
+    "cpu_p95_ns": [
+      363178,
+      265062
+    ],
+    "cpu_p99_ns": [
+      676435,
+      505085
+    ],
+    "cpu_p99_pct": -25.33,
+    "wall_p99_ns": [
+      677016,
+      505816
+    ],
+    "wall_p99_pct": -25.29,
+    "final_vertices": 96,
+    "final_capacity_bytes": 384,
+    "digest": "70df2d0eb7d90b05",
+    "rebuilds": [
+      4
+    ]
+  },
+  "sparse": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      322840.0,
+      231001.5
+    ],
+    "paired_sum_cpu_median_pct": -25.96,
+    "faster_pairs": 16,
+    "cpu_p95_ns": [
+      586948,
+      457710
+    ],
+    "cpu_p99_ns": [
+      801635,
+      641614
+    ],
+    "cpu_p99_pct": -19.96,
+    "wall_p99_ns": [
+      811447,
+      642547
+    ],
+    "wall_p99_pct": -20.81,
+    "final_vertices": 23610,
+    "final_capacity_bytes": 98304,
+    "digest": "433aa6baa455aa19",
+    "rebuilds": [
+      4
+    ]
+  },
+  "noisy": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      820769.0,
+      691975.5
+    ],
+    "paired_sum_cpu_median_pct": -17.37,
+    "faster_pairs": 15,
+    "cpu_p95_ns": [
+      1335481,
+      1257347
+    ],
+    "cpu_p99_ns": [
+      1878749,
+      2323118
+    ],
+    "cpu_p99_pct": 23.65,
+    "wall_p99_ns": [
+      1879713,
+      2361093
+    ],
+    "wall_p99_pct": 25.61,
+    "final_vertices": 122286,
+    "final_capacity_bytes": 786432,
+    "digest": "b34c016fc9151dd2",
+    "rebuilds": [
+      4
+    ]
+  },
+  "checkerboard": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      754914.0,
+      718758.0
+    ],
+    "paired_sum_cpu_median_pct": -5.67,
+    "faster_pairs": 13,
+    "cpu_p95_ns": [
+      1286196,
+      1072163
+    ],
+    "cpu_p99_ns": [
+      2030564,
+      1332164
+    ],
+    "cpu_p99_pct": -34.39,
+    "wall_p99_ns": [
+      2032047,
+      1433380
+    ],
+    "wall_p99_pct": -29.46,
+    "final_vertices": 442368,
+    "final_capacity_bytes": 3145728,
+    "digest": "07fe2fa3b23f67a5",
+    "rebuilds": [
+      4
+    ]
+  },
+  "interior_edit": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      45946.5,
+      31142.0
+    ],
+    "paired_sum_cpu_median_pct": -30.43,
+    "faster_pairs": 14,
+    "cpu_p95_ns": [
+      119323,
+      92474
+    ],
+    "cpu_p99_ns": [
+      229070,
+      243996
+    ],
+    "cpu_p99_pct": 6.52,
+    "wall_p99_ns": [
+      229857,
+      244642
+    ],
+    "wall_p99_pct": 6.43,
+    "final_vertices": 7860,
+    "final_capacity_bytes": 43008,
+    "digest": "4d4e92166c39b6a9",
+    "rebuilds": [
+      1
+    ]
+  },
+  "seam_edit": {
+    "pairs": 16,
+    "calls_per_variant": 768,
+    "cpu_median_ns": [
+      91338.0,
+      60185.0
+    ],
+    "paired_sum_cpu_median_pct": -27.84,
+    "faster_pairs": 16,
+    "cpu_p95_ns": [
+      203942,
+      159269
+    ],
+    "cpu_p99_ns": [
+      331663,
+      265443
+    ],
+    "cpu_p99_pct": -19.97,
+    "wall_p99_ns": [
+      332273,
+      266173
+    ],
+    "wall_p99_pct": -19.89,
+    "final_vertices": 7578,
+    "final_capacity_bytes": 43008,
+    "digest": "85450ae819d3acb2",
+    "rebuilds": [
+      2,
+      3
+    ]
+  }
+}

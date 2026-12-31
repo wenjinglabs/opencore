@@ -1,0 +1,7 @@
+Official Rust 1.97.0 (2d8144b78 2026-07-07), LLVM22.1.6.
+Linux x86_64 / Intel Xeon Platinum 8573C; shared cloud host, not frequency locked.
+core4: taskset -c 4 paired 24 64
+core2: taskset -c 2 paired 16 48
+core6: taskset -c 6 paired 32 64
+Clock thread CPU and monotonic wall; 69632 raw records retained in local run, not committed.
+Native Android cross-link: official NDK r27c/Android29, ARM64, four PT_LOAD 16KiB.

@@ -1,0 +1,13 @@
+AArch64 generic target: rustc --edition=2024 --target aarch64-linux-android -Copt-level=3 -Ccodegen-units=1 -Cdebuginfo=0 --emit=obj paired.rs
+llvm-nm --demangle -S, inlined build functions:
+0000000000000000 0000000000002ddc t <paired::Run<paired::A>>::build
+0000000000000000 0000000000002e08 t <paired::Run<paired::B>>::build
+
+A: 0 static byte-vector predicate/arithmetic instructions in build symbol (not dynamic count).
+B: 83 static byte-vector predicate/arithmetic instructions in build symbol (not dynamic count).
+    111c: 4e209821     	cmeq	v1.16b, v1.16b, #0
+    1134: 4e209800     	cmeq	v0.16b, v0.16b, #0
+    114c: 4e209800     	cmeq	v0.16b, v0.16b, #0
+    1164: 4e209800     	cmeq	v0.16b, v0.16b, #0
+    117c: 4e209800     	cmeq	v0.16b, v0.16b, #0
+    1194: 4e209800     	cmeq	v0.16b, v0.16b, #0

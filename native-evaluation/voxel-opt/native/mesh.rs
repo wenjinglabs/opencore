@@ -38,33 +38,78 @@ pub fn build_chunk(world:&World,chunk:usize,out:&mut Vec<PackedVertex>){
     if chunk>=CHUNK_COUNT{return;}
     let min=[(chunk%2)as i32*EDGE,0,(chunk/2)as i32*EDGE];
     let mut mask=[0u8;MASK_MAX];
-    sweep::<0,1,2>(world,min,&mut mask,out);
-    sweep::<1,0,2>(world,min,&mut mask,out);
-    sweep::<2,0,1>(world,min,&mut mask,out);
+    let blocks=world.mesh_blocks();
+    sweep::<0,1,2>(blocks,min,&mut mask,out);
+    sweep::<1,0,2>(blocks,min,&mut mask,out);
+    sweep::<2,0,1>(blocks,min,&mut mask,out);
 }
 
+const WORLD_SIZE:[i32;3]=[WIDTH,HEIGHT,DEPTH];
+const WORLD_VOLUME:usize=(WIDTH*HEIGHT*DEPTH)as usize;
+const STRIDE:[usize;3]=[1,(WIDTH*DEPTH) as usize,WIDTH as usize];
+
+#[inline]fn face<const N:usize,const LOW:bool,const HIGH:bool>(lo:u8,hi:u8)->u8 {
+    if LOW&&lo!=0&&hi==0{lo*6+N as u8*2}
+    else if HIGH&&hi!=0&&lo==0{hi*6+N as u8*2+1}
+    else{0}
+}
+/// The two planes are known in-bounds before entering the inner loop:
+/// no per-voxel world bounds checks or coordinate multiplication. For the
+/// x-contiguous tangents, use safe zipped rows amenable to vectorization.
 #[inline]
-fn block(world:&World,p:[i32;3])->u8{world.get(p[0],p[1],p[2])}
+fn pair_mask<const N:usize,const U:usize,const V:usize,const LOW:bool,const HIGH:bool>(
+    blocks:&[u8;WORLD_VOLUME],lo:usize,hi:usize,mask:&mut [u8],w:usize,
+){
+    for (v,row) in mask.chunks_exact_mut(w).enumerate(){
+        let lo=lo+v*STRIDE[V];let hi=hi+v*STRIDE[V];
+        if STRIDE[U]==1 {
+            for ((dst,&a),&b) in row.iter_mut().zip(&blocks[lo..lo+w]).zip(&blocks[hi..hi+w]){
+                *dst=face::<N,LOW,HIGH>(a,b);
+            }
+        }else{
+            for (u,dst) in row.iter_mut().enumerate(){
+                let d=u*STRIDE[U];*dst=face::<N,LOW,HIGH>(blocks[lo+d],blocks[hi+d]);
+            }
+        }
+    }
+}
+#[inline]
+fn edge_mask<const N:usize,const U:usize,const V:usize,const POSITIVE:bool>(
+    blocks:&[u8;WORLD_VOLUME],base:usize,mask:&mut [u8],w:usize,
+){
+    for (v,row) in mask.chunks_exact_mut(w).enumerate(){
+        let row_base=base+v*STRIDE[V];
+        if STRIDE[U]==1 {
+            for (dst,&b) in row.iter_mut().zip(&blocks[row_base..row_base+w]){
+                *dst=if b==0{0}else{b*6+N as u8*2+u8::from(!POSITIVE)};
+            }
+        }else{
+            for (u,dst) in row.iter_mut().enumerate(){
+                let b=blocks[row_base+u*STRIDE[U]];
+                *dst=if b==0{0}else{b*6+N as u8*2+u8::from(!POSITIVE)};
+            }
+        }
+    }
+}
 
 fn sweep<const N:usize,const U:usize,const V:usize>(
-    world:&World,min:[i32;3],mask:&mut [u8;MASK_MAX],out:&mut Vec<PackedVertex>,
+    blocks:&[u8;WORLD_VOLUME],min:[i32;3],mask:&mut [u8;MASK_MAX],out:&mut Vec<PackedVertex>,
 ){
     let w=SIZE[U]as usize;let h=SIZE[V]as usize;
+    let start=min[0]as usize+min[1]as usize*STRIDE[1]+min[2]as usize*STRIDE[2];
     for s in 0..=SIZE[N] {
-        // At s==0 or s==SIZE[N], the opposite cell belongs to another
-        // chunk (or outside the world); read it for occlusion, not ownership.
-        let mut p=min;p[N]+=s;
-        for v in 0..h {
-            p[V]=min[V]+v as i32;
-            for u in 0..w {
-                p[U]=min[U]+u as i32;
-                let hi=block(world,p);
-                let mut q=p;q[N]-=1;
-                let lo=block(world,q);
-                mask[v*w+u]=if lo!=0&&hi==0&&s>0{lo*6+N as u8*2}
-                    else if hi!=0&&lo==0&&s<SIZE[N]{hi*6+N as u8*2+1}
-                    else{0};
-            }
+        let plane=start+s as usize*STRIDE[N];
+        let active=&mut mask[..w*h];
+        // A missing neighbor outside the world is air. A neighboring chunk
+        // contributes occupancy only; faces are owned by this chunk's cells.
+        if s==0 {
+            if min[N]==0{edge_mask::<N,U,V,false>(blocks,plane,active,w);}
+            else{pair_mask::<N,U,V,false,true>(blocks,plane-STRIDE[N],plane,active,w);}
+        }else if s==SIZE[N] {
+            if min[N]+s==WORLD_SIZE[N]{edge_mask::<N,U,V,true>(blocks,plane-STRIDE[N],active,w);}
+            else{pair_mask::<N,U,V,true,false>(blocks,plane-STRIDE[N],plane,active,w);}
+        }else{
+            pair_mask::<N,U,V,true,true>(blocks,plane-STRIDE[N],plane,active,w);
         }
         for v in 0..h {
             let mut u=0;
