@@ -1,0 +1,24 @@
+{
+  "added": {
+    "src/io/opencore/coldownerbench/AndroidColdOwner.java": "f583487f2de5f2909c12a0833727ae31470613dd2bd98622ee2ca207750e36fe",
+    "src/io/opencore/coldownerbench/NativeColdOwner.java": "81ed813e56e256c0b916e3d7b8ca03d2b20d928648446051a6138ae1899a5a9c",
+    "src/io/opencore/voxelpreview/ColdOwnerBenchmarkActivity.java": "7305fa50eab76ac2f6a47d9b169d9d1ef229421dfb8c3c979699dbd5bc84d3bb",
+    "src/io/opencore/voxelpreview/ColdOwnerBenchmarkFlow.java": "5f1a136d414890b5173b41173efc876c6bcc2e8ee5d96c9a6928433ce5473348",
+    "src/io/opencore/voxelpreview/ColdOwnerBenchmarkWorker.java": "5cf5bba2300334f19f6fc82bc5ceeb25d6013a3b31cc067d929c179bbaa0fcbe",
+    "src/io/opencore/voxelpreview/ColdOwnerIsolation.java": "7fc7776ce6d7a2d61d491adf7e46825a455635983388cb50d3c76b47c0be1608",
+    "src/io/opencore/voxelpreview/ColdOwnerReportCheck.java": "dfd9c716bf97d5c7b1d44af2aac73f9c8c416bb5aa75b0cddbe6c7fc594ec402"
+  },
+  "baseline_manifest_sha256": "6114c0c7247b639a8426bd9bad7163aca010b5ef66519fc0e69c38bc2c66af12",
+  "replaced": {
+    "AndroidManifest.xml": "5232a124b02e4c6694d1dadc9a53e3d55589b3489e3e07eebcfb8763f4508936",
+    "src/io/opencore/voxelpreview/BenchmarkPlanDocuments.java": "6ac3516e6458bee33300721d9d9455b8d71c864d1b2e5d1febc4e49e8f5b81fd",
+    "src/io/opencore/voxelpreview/LauncherActivity.java": "c5247b3fcf68e6a2c46d23be62b4f98e7b429427f05d922595ec91b5e36053da",
+    "src/io/opencore/voxelpreview/MainActivity.java": "d2aea37c6c45472c0bb859b8ca79c0794661ddb208734dca8b620466e3d4caa4",
+    "src/io/opencore/voxelpreview/StreamingEntryGate.java": "312e398059ff570a534e57104c77d12b2650b6ce4c12d32d6e8221fb7951010a",
+    "src/io/opencore/voxelpreview/TypedPreviewHandoff.java": "71088d8a18b7e7211f8b5207087ec30d0b034482509a5ad393cb8711a7be8bff",
+    "src/io/opencore/voxelpreview/TypedSectionViewerActivity.java": "0929dade3011d981f5b9749a6c77c05858191981f94c4152ef8e07376791bee4",
+    "src/io/opencore/voxelpreview/VoxelApplication.java": "5277eb316b703c241e2aa10a65383fa7a5010885dc467f3657c47355cf88027c"
+  },
+  "schema": 1,
+  "scope": "restored_cold_owner_exclusive_source_candidate"
+}

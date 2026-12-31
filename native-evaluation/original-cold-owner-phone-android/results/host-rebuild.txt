@@ -1,0 +1,2 @@
+Restored host x86_64 JNI DSO SHA256 2a18bc9ea450cdfda0056b4cfa1d6812c17f55de7b8f39375ec2cf22e9643dd6; regenerated from committed A/F source identity 36a288652ca1866efb06b58c100fa408de1c9ff683dd8af5f24664aa431a383e; sole export Java_io_opencore_coldownerbench_NativeColdOwner_nativeRun. Scratch only.
+Independent direct actual host rerun: 34 flow assertions, 3 explicit JNI calls; quick5/20 and full13/156 accepted by unchanged Python reference verifier. No actual Android/ARM timing, attestation or FPS.

@@ -5,7 +5,7 @@ import hashlib,json,shutil,subprocess,sys
 r=Path(__file__).resolve().parent;repo=r.parent.parent
 if len(sys.argv)!=3:raise SystemExit("prepare.py <exact .24 android source> <empty scratch outside repo>")
 base=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve();p=Path("src/io/opencore/voxelpreview");benchp=Path("src/io/opencore/coldownerbench")
-if out.is_relative_to(repo):raise SystemExit("scratch outside repo only")
+if out.is_relative_to(repo) or out.is_relative_to(base) or base.is_relative_to(out):raise SystemExit("scratch outside repo/base only")
 out.mkdir(parents=True,exist_ok=True)
 if any(out.iterdir()):raise SystemExit("empty scratch only")
 def digest(f):return hashlib.sha256(f.read_bytes()).hexdigest()
@@ -22,6 +22,21 @@ pins={
  "VoxelApplication.java":"ff64fd3bda81f004f915191cca7ca8ac91fcc3d09910b9aa6d9a7ed8c9ae4830",
  "BenchmarkPlanDocuments.java":"69864e5bd04b4605024bc78b91896afc014752d7fd0d7cb4a1b70a0660beea27"}
 for n,h in pins.items():pin(base/p/n,h)
+# Authenticate every reviewed .24 Java source and exact Java file set,
+# including classes outside the immediate diff; no hidden new native
+# entry point or unrelated unreviewed source during composition.
+reviewed=r.parent/"release-024-class-allowlist/reviewed-sources.sha256"
+pin(reviewed,"58aedcd2ff874e17eeb883a766ab1b6d57a6e31dd1bf2249572552625ad73bb7")
+entries={}
+for line in reviewed.read_text().splitlines():
+ h,n=line.split("  ",1)
+ if n in entries or not n.endswith(".java"):raise SystemExit("invalid reviewed Java manifest")
+ entries[n]=h
+java_root=base/"src";actual={str(f.relative_to(java_root)):f for f in java_root.rglob("*.java") if f.is_file()}
+if len(entries)!=74 or set(entries)!=set(actual):raise SystemExit("unreviewed Java source set")
+for n,h in entries.items():
+ if actual[n].is_symlink():raise SystemExit("unexpected Java symlink")
+ pin(actual[n],h)
 pin(base/"AndroidManifest.xml","6114c0c7247b639a8426bd9bad7163aca010b5ef66519fc0e69c38bc2c66af12")
 bench=r.parent/"original-cold-owner-phone-ab"
 for n,h in {"NativeColdOwner.java":"81ed813e56e256c0b916e3d7b8ca03d2b20d928648446051a6138ae1899a5a9c","AndroidColdOwner.java":"f583487f2de5f2909c12a0833727ae31470613dd2bd98622ee2ca207750e36fe","results/reference.json":"0f3b7aec9c6a6c9beef1a7111dbcddc6c5d6bed9af61e067f01812d3733281ee"}.items():pin(bench/n,h)
