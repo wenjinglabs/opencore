@@ -24,15 +24,15 @@ new UUID 429, disabled 503. Unknown route/method rejected, no public read
 route, no request details in rejected responses. Controller must never
 interpret ACK as verified gameplay, performance, crash rate or user consent.
 
-- **streaming_preview_snapshot**: released version 0.17.0 only,
-  exact schema-1 StreamingSnapshot.java and offline streaming_snapshot.py
-  shape, positive signed i64 revision and completed-native-draw counters
+- **streaming_preview_snapshot**: released versions 0.17.0 and 0.18.0 only,
+  exact same reviewed schema-1 StreamingSnapshot.java and offline streaming_snapshot.py
+  shape (0.18 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
   (not identity or frame rate), fixed 9 resident sections, last draw
   counters/cache consistency, bounded logical byte fields. Unknown or
   unreleased versions rejected by ingress even if offline tooling can
   describe them. This is a point-in-time snapshot, not FPS, time, scene
   matching, thermal, RSS or physical GPU bytes.
-- **streaming_plan_replay**: explicitly prospective version 0.18.0 only,
+- **streaming_plan_replay**: reviewed released version 0.18.0 only,
   exact schema-1 BenchmarkReport.java shape under
   original_generated_read_only_fixed_tick. SHA-256 refers to selected exact
   manifest bytes, not account/device/session; the server does not receive
@@ -124,9 +124,10 @@ Run from source directory with Java 21+ and Node 24 (node:sqlite):
 Uses actual existing Java encoder sources to create synthetic point snapshot,
 valid and invalid reports, pre-scope failure, maximally bounded 128-step/
 6000-tick/32-move report in private temporary directory. Python independent
-offline snapshot parser supplies 1,113 synthetic mutation verdicts (113
-accepted, including exact signed i64 cases), all identical to strict JS
-validator plus deliberate server version pin. Synthetic plan encoder still
+offline snapshot parser supplies directed/random synthetic mutation verdicts
+for both actual Java 0.17 and 0.18 encoder outputs (2,228 cases, 228
+accepted, including exact signed i64), identical to strict JS validator
+plus deliberate released version pin. 0.18 actual encoder version argument, no JSON rewriting. Synthetic plan encoder still
 declares 0.17; tests prove raw 0.17 replay refused, explicitly change only
 version in test objects to exercise prospective 0.18 schema. Additional
 fixtures now use the exact staged Android BenchmarkRunner/BenchmarkSession

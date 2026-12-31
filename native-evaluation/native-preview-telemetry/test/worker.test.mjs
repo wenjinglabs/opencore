@@ -46,7 +46,10 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
  assert(count>1000);assert(yes>0);
  console.log(`exact Python snapshot parity: ${count} synthetic cases, ${yes} accepted`);
  assert.equal((await post(env,wrap(a))).status,200);
- for(const version of ['unknown','0.18.0','9.9.9']){
+ const released=JSON.parse(fixture('snapshot018.json'));assert.equal(released.app_version,'0.18.0');
+ validateSnapshot(released);assert.equal((await post(env,wrap(released))).status,200);
+ assert.equal((await post(env,{...wrap(released),app_version:'0.17.0'})).status,400);
+ for(const version of ['unknown','0.19.0','9.9.9']){
   const bad={...a,app_version:version};assert.equal((await post(env,wrap(bad))).status,400);
  }
  const filenames=['plan-valid.json','plan-invalid.json','plan-max.json','plan-prescope.json'];
@@ -62,7 +65,7 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
    console.log(`actual Java max synthetic replay body ${Buffer.byteLength(fixture(name))} bytes (128/6000/32)`);
   }
  }
- assert.equal(rows(db),1+filenames.length);
+ assert.equal(rows(db),2+filenames.length);
  db.close();
 });
 test('exact staged prospective 0.18 encoder and independent Python replay parity',async()=>{

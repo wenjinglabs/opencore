@@ -9,14 +9,21 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT HUP INT TERM
 mkdir "$out/snap" "$out/plan"
 if command -v javac >/dev/null 2>&1; then compiler=javac; else compiler='java -m jdk.compiler/com.sun.tools.javac.Main'; fi
-$compiler -encoding UTF-8 -d "$out/snap" "$s/StreamingNativeContract.java" "$s/StreamingRoute.java" "$s/StreamingSnapshot.java" "$s/StreamingInput.java" "$s/StreamingEntryGate.java" "$snap/tests/StreamingRouteContractTest.java"
+prod="$source/android/src/io/opencore/voxelpreview"
+# Released 0.18 snapshot and native Info encoders must exactly match the
+# independently reviewed 0.17 schema source, not a transformed JSON string.
+cmp "$s/StreamingSnapshot.java" "$prod/StreamingSnapshot.java"
+cmp "$s/StreamingNativeContract.java" "$prod/StreamingNativeContract.java"
+$compiler -encoding UTF-8 -d "$out/snap" "$prod/StreamingNativeContract.java" "$s/StreamingRoute.java" "$prod/StreamingSnapshot.java" "$s/StreamingInput.java" "$s/StreamingEntryGate.java" "$snap/tests/StreamingRouteContractTest.java" "$here/Snapshot018Fixtures.java"
 java -cp "$out/snap" io.opencore.voxelpreview.StreamingRouteContractTest snapshot > "$out/snapshot.json"
+java -cp "$out/snap" io.opencore.voxelpreview.Snapshot018Fixtures > "$out/snapshot018.json"
 $compiler -encoding UTF-8 -d "$out/plan" "$plan/"*.java "$source/android/src/io/opencore/voxelpreview/StreamingNativeContract.java" "$here/EncoderFixtures.java"
 java -cp "$out/plan" io.opencore.voxelpreview.BenchmarkPlanTest valid > "$out/plan-valid.json"
 java -cp "$out/plan" io.opencore.voxelpreview.BenchmarkPlanTest invalid > "$out/plan-invalid.json"
 java -cp "$out/plan" io.opencore.voxelpreview.EncoderFixtures max > "$out/plan-max.json"
 java -cp "$out/plan" io.opencore.voxelpreview.EncoderFixtures prescope > "$out/plan-prescope.json"
 python3 -B "$here/snapshot_parity.py" "$out/snapshot.json" "$source/triage" > "$out/snapshot-cases.ndjson"
+python3 -B "$here/snapshot_parity.py" "$out/snapshot018.json" "$source/triage" >> "$out/snapshot-cases.ndjson"
 # Exact prospective staged Android 0.18 target, with existing synthetic
 # native API stand-in; no version transformation in these fixtures.
 stage="$source/streaming-benchmark-android"

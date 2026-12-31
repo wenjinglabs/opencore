@@ -95,7 +95,7 @@ function gpuCheck(cached,scratch,faces){
  check(cached%144===0&&scratch%24===0);
 }
 export function validateSnapshot(r){
- exact(r,SNAP);check(r.schema_version===1&&r.kind==='streaming_preview_snapshot'&&r.app_version==='0.17.0'&&r.scope==='original_generated_read_only'&&r.renderer===VARIANT&&r.metric_scope==='last_completed_native_draw_at_user_request'&&r.frame_valid===true);
+ exact(r,SNAP);check(r.schema_version===1&&r.kind==='streaming_preview_snapshot'&&['0.17.0','0.18.0'].includes(r.app_version)&&r.scope==='original_generated_read_only'&&r.renderer===VARIANT&&r.metric_scope==='last_completed_native_draw_at_user_request'&&r.frame_valid===true);
  target(r.callback_target_hz);check(r.radius===1&&r.layer===0&&r.resident_sections===SECTIONS);
  counter(r.window_revision);counter(r.session_completed_native_draws);
  const d=r.last_draw,m=r.logical_bytes;exact(d,DRAW);exact(m,MEM);drawCheck(d);

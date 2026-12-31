@@ -7,8 +7,8 @@ from triage import Invalid
 r=json.loads(Path(sys.argv[1]).read_text())
 cases=[]
 def add(x):
-    # Unknown is intentionally local-only; server pin is current release.
-    try:parse(x);ok=x["app_version"]=="0.17.0"
+    # Unknown is intentionally local-only; exact two released versions.
+    try:parse(x);ok=x["app_version"] in ("0.17.0","0.18.0")
     except (Invalid,ValueError,TypeError,KeyError,OverflowError):ok=False
     cases.append({"input":json.dumps(x,separators=(",",":")),"accepted":ok})
 add(r)
@@ -19,7 +19,7 @@ for section in [None,"last_draw","logical_bytes"]:
             x=copy.deepcopy(r);o=x if section is None else x[section];o[k]=v;add(x)
         x=copy.deepcopy(r);o=x if section is None else x[section];del o[k];add(x)
     x=copy.deepcopy(r);o=x if section is None else x[section];o["device"]="no";add(x)
-for version in ["unknown","0.18.0","0.17.0"]:
+for version in ["unknown","0.18.0","0.17.0","0.19.0"]:
     x=copy.deepcopy(r);x["app_version"]=version;add(x)
 rng=random.Random(20271231)
 for _ in range(512):
