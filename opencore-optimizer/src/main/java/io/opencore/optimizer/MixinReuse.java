@@ -6,6 +6,7 @@ import org.objectweb.asm.tree.ClassNode;
 import java.lang.reflect.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Never bypass MixinProcessor. It still selects targets and runs plugin,
@@ -35,10 +36,33 @@ public final class MixinReuse {
         reader.accept(visitor, flags);
     }
 
+    // Metadata only; keys are the fixed field names at our pinned call sites.
+    // ClassValue separates loaders and does not keep obsolete classes alive.
+    private static final ClassValue<ConcurrentHashMap<String, Field>> declared = new ClassValue<>() {
+        @Override protected ConcurrentHashMap<String, Field> computeValue(Class<?> type) {
+            return new ConcurrentHashMap<>();
+        }
+    };
+
+    private static Field accessibleField(Class<?> type, String name) throws ReflectiveOperationException {
+        Field field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+
+    @SuppressWarnings("removal")
     private static Object field(Object object, String name) throws ReflectiveOperationException {
-        Field f = object.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(object);
+        Class<?> type = object.getClass();
+        // On older runtimes preserve the original per-call permission check.
+        if (System.getSecurityManager() != null) return accessibleField(type, name).get(object);
+        var fields = declared.get(type);
+        Field found = fields.get(name);
+        if (found == null) {
+            found = accessibleField(type, name); // Do not cache lookup or access failures.
+            Field raced = fields.putIfAbsent(name, found);
+            if (raced != null) found = raced;
+        }
+        return found.get(object); // Always read the current object's current field.
     }
 
     // The four built-in coprocessors test class names before touching a node.

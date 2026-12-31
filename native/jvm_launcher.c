@@ -602,8 +602,8 @@ static jint launch_game_jvm(
     for (int tries = 0; tries < 20 && opencore_surface_width() <= 0; tries++) {
         usleep(20000);
     }
-    int surface_w = opencore_surface_width();
-    int surface_h = opencore_surface_height();
+    int surface_w, surface_h;
+    opencore_surface_size(&surface_w, &surface_h);
     if (!has_win_width) {
         char buf[64];
         snprintf(buf, sizeof(buf), "-Dglfwstub.windowWidth=%d", surface_w > 0 ? surface_w : 1280);

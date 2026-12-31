@@ -224,3 +224,8 @@ One launch per build, with the same save restored. The candidate reached local l
 [The Vanilla Experience 7.28 的 152 个真实模组 JAR、47 个嵌套 JAR、依赖提示与预热计时（不启动游戏）/ Real archive graph and host prewarm evidence](the-vanilla-experience-7.28-core-host.md)
 
 [Release 首次扫描、读路径与编译级别 A/B 实验（均未作为生产优化合入）/ Optimized cold-scan experiments](the-vanilla-experience-7.28-optimized-cold.md)
+
+
+## 跨层 ARM64 / HotSpot / renderer 性能分析
+
+[面向 Minecraft Java 手机版的逐项源码分析](../performance/README.md) · [同代 Surface 尺寸](surface-size-host.md) · [Mixin 启动反射热路径](mixin-field-lookup-host.md)

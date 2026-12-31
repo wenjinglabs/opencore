@@ -78,7 +78,7 @@ typedef struct {
     void *internal;
 } SdlDisplayMode;
 
-typedef struct {
+typedef struct SdlWindow {
     int width;
     int height;
     int x;
@@ -223,8 +223,8 @@ static void ensure_initial_events(void) {
     if (g_window.initial_events_queued) return;
     g_window.initial_events_queued = 1;
     {
-        int sw = opencore_surface_width();
-        int sh = opencore_surface_height();
+        int sw, sh;
+        opencore_surface_size(&sw, &sh);
         if (sw > 0 && sh > 0) {
             g_window.width = sw;
             g_window.height = sh;
@@ -479,8 +479,8 @@ EXPORT const char *SDL_GetDisplayName(int displayID) {
 EXPORT bool SDL_GetDisplayBounds(int displayID, int *rect) {
     (void)displayID;
     if (rect == NULL) return false;
-    int w = opencore_surface_width();
-    int h = opencore_surface_height();
+    int w, h;
+    opencore_surface_size(&w, &h);
     if (w <= 0) w = 1280;
     if (h <= 0) h = 720;
     rect[0] = 0; rect[1] = 0; rect[2] = w; rect[3] = h;
@@ -499,8 +499,8 @@ static void refresh_display_mode(void) {
 EXPORT SdlDisplayMode *SDL_GetCurrentDisplayMode(int displayID) {
     refresh_display_mode();
     (void)displayID;
-    int w = opencore_surface_width();
-    int h = opencore_surface_height();
+    int w, h;
+    opencore_surface_size(&w, &h);
     if (w > 0) g_display_mode.w = w;
     if (h > 0) g_display_mode.h = h;
     return &g_display_mode;
@@ -532,8 +532,10 @@ EXPORT SdlWindow *SDL_CreateWindow(const char *title, int w, int h, uint64_t fla
     g_window.flags = flags | SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MOUSE_FOCUS;
     refresh_display_mode();
     g_display_mode.format = 0;
-    g_display_mode.w = opencore_surface_width() > 0 ? opencore_surface_width() : g_window.width;
-    g_display_mode.h = opencore_surface_height() > 0 ? opencore_surface_height() : g_window.height;
+    int w_px, h_px;
+    opencore_surface_size(&w_px, &h_px);
+    g_display_mode.w = w_px > 0 ? w_px : g_window.width;
+    g_display_mode.h = h_px > 0 ? h_px : g_window.height;
     g_display_mode.internal = NULL;
     ensure_initial_events();
     return &g_window;
@@ -634,8 +636,8 @@ EXPORT uint64_t SDL_GetWindowFlags(SdlWindow *window) {
 }
 
 EXPORT bool SDL_GetWindowSizeInPixels(SdlWindow *window, int *w, int *h) {
-    int sw = opencore_surface_width();
-    int sh = opencore_surface_height();
+    int sw, sh;
+    opencore_surface_size(&sw, &sh);
     if (window != NULL) {
         if (sw > 0) window->width = sw;
         if (sh > 0) window->height = sh;
@@ -771,9 +773,9 @@ EXPORT bool SDL_GL_GetSwapInterval(int *interval) {
 }
 
 EXPORT bool SDL_GL_SwapWindow(SdlWindow *window) {
-    int sw = opencore_surface_width();
-    int sh = opencore_surface_height();
     if (window != NULL) {
+        int sw, sh;
+        opencore_surface_size(&sw, &sh);
         if (sw > 0) window->width = sw;
         if (sh > 0) window->height = sh;
     }

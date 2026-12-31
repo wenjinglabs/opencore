@@ -126,8 +126,8 @@ static GlfwMouseBtnCb g_mouse_btn_cb = NULL;
 static GlfwScrollCb g_scroll_cb = NULL;
 
 static void oc_get_main_fb_size(int *width, int *height) {
-    int w = opencore_surface_width();
-    int h = opencore_surface_height();
+    int w, h;
+    opencore_surface_size(&w, &h);
     if (width != NULL) *width = w > 0 ? w : 1280;
     if (height != NULL) *height = h > 0 ? h : 720;
 }

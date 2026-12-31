@@ -106,8 +106,8 @@ static double now_seconds(void) {
 }
 
 static void update_video_mode(void) {
-    int w = opencore_surface_width();
-    int h = opencore_surface_height();
+    int w, h;
+    opencore_surface_size(&w, &h);
     if (w > 0) g_monitor.width = w;
     if (h > 0) g_monitor.height = h;
     g_video_mode.width = g_monitor.width;
@@ -117,8 +117,8 @@ static void update_video_mode(void) {
 
 static void sync_window_size(OcGlfwWindow *win, int fire_callbacks) {
     if (win == NULL) return;
-    int w = opencore_surface_width();
-    int h = opencore_surface_height();
+    int w, h;
+    opencore_surface_size(&w, &h);
     if (w <= 0) w = win->width > 0 ? win->width : g_video_mode.width;
     if (h <= 0) h = win->height > 0 ? win->height : g_video_mode.height;
     /* Android chooses the actual surface size before LWJGL registers its

@@ -1,0 +1,49 @@
+Android (12027248, +pgo, +bolt, +lto, +mlgo, based on r522817) clang version 18.0.1 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+libopencore_bridge.so: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked, for Android 29, built by NDK r27 (12077973), not stripped
+    98: 000000000000cf78   304 FUNC    GLOBAL DEFAULT   12 opencore_surface_size
+LOAD 0x4000
+LOAD 0x4000
+LOAD 0x4000
+LOAD 0x4000
+libopencore_glfw.so: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked, for Android 29, built by NDK r27 (12077973), not stripped
+     5: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND opencore_surface_size
+LOAD 0x4000
+LOAD 0x4000
+LOAD 0x4000
+LOAD 0x4000
+ 0x0000000000000001 (NEEDED)             Shared library: [libopencore_bridge.so]
+libopencore_sdl.so: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked, for Android 29, built by NDK r27 (12077973), not stripped
+     6: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND opencore_surface_size
+LOAD 0x4000
+LOAD 0x4000
+LOAD 0x4000
+LOAD 0x4000
+ 0x0000000000000001 (NEEDED)             Shared library: [libopencore_bridge.so]
+glfw_size.arm64.s
+    8478: b4000720     	cbz	x0, 0x855c <sync_window_size+0xe4>
+    849c: 940004c5     	bl	0x97b0 <opencore_surface_size@plt>
+    850c: 34000234     	cbz	w20, 0x8550 <sync_window_size+0xd8>
+    8514: 340000c8     	cbz	w8, 0x852c <sync_window_size+0xb4>
+    851c: b4000088     	cbz	x8, 0x852c <sync_window_size+0xb4>
+    8530: 34000108     	cbz	w8, 0x8550 <sync_window_size+0xd8>
+    8538: b40000c8     	cbz	x8, 0x8550 <sync_window_size+0xd8>
+sdl_swap.arm64.s
+   1c74c: b40001a0     	cbz	x0, 0x1c780 <SDL_GL_SwapWindow+0x40>
+   1c75c: 940010e9     	bl	0x20b00 <opencore_surface_size@plt>
+   1c798: b4000040     	cbz	x0, 0x1c7a0 <SDL_GL_SwapWindow+0x60>
+surface_size.arm64.s
+    cf9c: 94000c55     	bl	0x100f0 <pthread_mutex_lock@plt>
+    cfc0: b40002c0     	cbz	x0, 0xd018 <opencore_surface_size+0xa0>
+    cfc8: 34000288     	cbz	w8, 0xd018 <opencore_surface_size+0xa0>
+    d01c: b40001d4     	cbz	x20, 0xd054 <opencore_surface_size+0xdc>
+    d054: b40001d3     	cbz	x19, 0xd08c <opencore_surface_size+0x114>
+    d0a4: 14000c17     	b	0x10100 <pthread_mutex_unlock@plt>
+surface_wait.arm64.s
+    ca94: c8dffd14     	ldar	x20, [x8]
+    ca98: b50006f4     	cbnz	x20, 0xcb74 <opencore_surface_wait+0xfc>
+    caa8: 94000d92     	bl	0x100f0 <pthread_mutex_lock@plt>
+    cabc: b50004e8     	cbnz	x8, 0xcb58 <opencore_surface_wait+0xe0>
+    cb28: b5000188     	cbnz	x8, 0xcb58 <opencore_surface_wait+0xe0>
+    cb50: 35000040     	cbnz	w0, 0xcb58 <opencore_surface_wait+0xe0>
+    cb54: b4ffff48     	cbz	x8, 0xcb3c <opencore_surface_wait+0xc4>
+    cb70: 94000d64     	bl	0x10100 <pthread_mutex_unlock@plt>

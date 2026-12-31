@@ -1,0 +1,70 @@
+Host-only mechanism checks; Linux x86_64 OpenJDK 21.0.13.1, G1, not Minecraft or Android. Original GC event logs.
+
+--- direct-concurrent-1.log ---
+[0.009s][info][gc] Using G1
+[0.108s][info][gc] GC(0) Pause Young (Concurrent Start) (System.gc()) 2M->1M(96M) 11.935ms
+[0.108s][info][gc] GC(1) Concurrent Mark Cycle
+[0.120s][info][gc] GC(1) Pause Remark 1M->1M(96M) 0.620ms
+[0.122s][info][gc] GC(1) Pause Cleanup 1M->1M(96M) 0.134ms
+[0.123s][info][gc] GC(1) Concurrent Mark Cycle 14.517ms
+[0.132s][info][gc] GC(2) Pause Young (Concurrent Start) (System.gc()) 1M->1M(96M) 7.218ms
+[0.132s][info][gc] GC(3) Concurrent Mark Cycle
+[0.141s][info][gc] GC(3) Pause Remark 1M->1M(96M) 1.772ms
+[0.142s][info][gc] GC(3) Pause Cleanup 1M->1M(96M) 0.189ms
+[0.143s][info][gc] GC(3) Concurrent Mark Cycle 10.531ms
+
+--- direct-concurrent-2.log ---
+[0.013s][info][gc] Using G1
+[0.203s][info][gc] GC(0) Pause Young (Concurrent Start) (System.gc()) 2M->1M(96M) 3.588ms
+[0.203s][info][gc] GC(1) Concurrent Mark Cycle
+[0.209s][info][gc] GC(1) Pause Remark 1M->1M(96M) 1.349ms
+[0.210s][info][gc] GC(1) Pause Cleanup 1M->1M(96M) 0.102ms
+[0.211s][info][gc] GC(1) Concurrent Mark Cycle 7.325ms
+[0.222s][info][gc] GC(2) Pause Young (Concurrent Start) (System.gc()) 1M->1M(96M) 6.454ms
+[0.222s][info][gc] GC(3) Concurrent Mark Cycle
+[0.230s][info][gc] GC(3) Pause Remark 1M->1M(96M) 2.575ms
+[0.231s][info][gc] GC(3) Pause Cleanup 1M->1M(96M) 0.153ms
+[0.231s][info][gc] GC(3) Concurrent Mark Cycle 9.515ms
+
+--- direct-concurrent-3.log ---
+[0.050s][info][gc] Using G1
+[0.273s][info][gc] GC(0) Pause Young (Concurrent Start) (System.gc()) 2M->1M(96M) 4.506ms
+[0.273s][info][gc] GC(1) Concurrent Mark Cycle
+[0.280s][info][gc] GC(1) Pause Remark 1M->1M(96M) 2.470ms
+[0.283s][info][gc] GC(1) Pause Cleanup 1M->1M(96M) 0.096ms
+[0.286s][info][gc] GC(1) Concurrent Mark Cycle 12.642ms
+[0.306s][info][gc] GC(2) Pause Young (Concurrent Start) (System.gc()) 1M->1M(96M) 1.995ms
+[0.307s][info][gc] GC(3) Concurrent Mark Cycle
+[0.310s][info][gc] GC(3) Pause Remark 1M->1M(96M) 0.594ms
+[0.312s][info][gc] GC(3) Pause Cleanup 1M->1M(96M) 0.102ms
+[0.312s][info][gc] GC(3) Concurrent Mark Cycle 5.638ms
+
+--- request-concurrent1.log ---
+[0.014s][info][gc] Using G1
+[0.128s][info][gc] GC(0) Pause Young (Concurrent Start) (System.gc()) 11M->10M(96M) 17.650ms
+[0.128s][info][gc] GC(1) Concurrent Mark Cycle
+[0.143s][info][gc] GC(1) Pause Remark 10M->10M(96M) 3.714ms
+[0.144s][info][gc] GC(1) Pause Cleanup 10M->10M(96M) 0.194ms
+[0.147s][info][gc] GC(1) Concurrent Mark Cycle 18.787ms
+
+--- request-concurrent2.log ---
+[0.013s][info][gc] Using G1
+[0.151s][info][gc] GC(0) Pause Young (Concurrent Start) (System.gc()) 11M->10M(96M) 49.538ms
+[0.151s][info][gc] GC(1) Concurrent Mark Cycle
+[0.162s][info][gc] GC(1) Pause Remark 10M->10M(96M) 0.624ms
+[0.169s][info][gc] GC(1) Pause Cleanup 10M->10M(96M) 0.145ms
+[0.173s][info][gc] GC(1) Concurrent Mark Cycle 22.148ms
+
+--- request-default1.log ---
+[0.012s][info][gc] Using G1
+[0.210s][info][gc] GC(0) Pause Full (System.gc()) 11M->9M(96M) 92.569ms
+
+--- request-default2.log ---
+[0.045s][info][gc] Using G1
+[0.216s][info][gc] GC(0) Pause Full (System.gc()) 11M->9M(96M) 40.281ms
+
+--- request-disable1.log ---
+[0.011s][info][gc] Using G1
+
+--- request-disable2.log ---
+[0.010s][info][gc] Using G1

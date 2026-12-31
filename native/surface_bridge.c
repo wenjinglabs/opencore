@@ -268,6 +268,16 @@ void opencore_surface_map_pointer(float x, float y, float *out_x, float *out_y) 
     if (out_y != NULL) *out_y = mapped_y;
 }
 
+/* Dimensions are one observation: a resize or detach cannot split them.
+ * Keep window ownership and readiness independent of this size-only query. */
+void opencore_surface_size(int *width, int *height) {
+    pthread_mutex_lock(&g_surface_lock);
+    float scale = render_scale_locked();
+    if (width != NULL) *width = scale_dimension(g_phys_width, scale);
+    if (height != NULL) *height = scale_dimension(g_phys_height, scale);
+    pthread_mutex_unlock(&g_surface_lock);
+}
+
 int opencore_surface_width(void) {
     pthread_mutex_lock(&g_surface_lock);
     int w = scale_dimension(g_phys_width, render_scale_locked());
