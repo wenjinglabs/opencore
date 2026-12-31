@@ -1,0 +1,15 @@
+file,case,radius,pairs,A_median_us,B_median_us,paired_cpu_pct,paired_wall_pct,cpu_wins,worst_cpu_pct,base_draws,cull_draws,omitted,upload_bytes
+results/host-cpu6.csv,stable,1,12,247.245,347.622,-4.537,-1.439,7,114.647,72,64,8,0
+results/host-cpu6.csv,stable,2,12,1137.811,878.981,-10.847,-4.210,8,69.463,200,176,24,0
+results/host-cpu6.csv,stable,3,12,2814.274,2463.791,-12.283,-14.051,10,39.607,392,328,64,0
+results/host-cpu6.csv,turn,2,12,1674.290,1590.439,-4.898,-9.558,7,44.472,200,195,5,0
+results/host-cpu6.csv,edit,2,12,1912.796,1673.131,-7.552,-5.562,8,48.889,200,176,24,1519488
+results/host-cpu6.csv,seam,2,12,1143.489,1364.613,1.761,-5.751,6,130.881,200,190,10,0
+results/host-cpu6.csv,shift,2,12,1586.556,1568.283,-0.480,-2.462,7,66.930,100,92,8,2277216
+results/host-cpu7.csv,stable,1,12,248.452,216.995,-16.804,-13.232,8,71.309,72,64,8,0
+results/host-cpu7.csv,stable,2,12,771.730,844.773,2.898,1.391,5,65.977,200,176,24,0
+results/host-cpu7.csv,stable,3,12,1668.225,1463.491,-14.226,-9.210,10,19.706,392,328,64,0
+results/host-cpu7.csv,turn,2,12,979.476,949.398,-12.142,7.795,9,63.611,200,195,5,0
+results/host-cpu7.csv,edit,2,12,973.536,1034.428,7.371,9.830,5,182.846,200,176,24,1519488
+results/host-cpu7.csv,seam,2,12,917.310,865.644,-8.636,-12.527,9,81.581,200,190,10,0
+results/host-cpu7.csv,shift,2,12,1583.444,1288.644,-12.842,-9.985,10,16.052,100,92,8,2277216

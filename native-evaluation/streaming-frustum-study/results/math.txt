@@ -1,0 +1,1 @@
+PASS 420009 support-box versus all8-corner cases, [8666, 8595, 5596, 5493, 6501, 385158] left/right/bottom/top/far/visible, all culled corners negative under f32 sequential+FMA, near/nonfinite/invalid conservative, table 288 B
