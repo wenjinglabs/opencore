@@ -24,15 +24,15 @@ new UUID 429, disabled 503. Unknown route/method rejected, no public read
 route, no request details in rejected responses. Controller must never
 interpret ACK as verified gameplay, performance, crash rate or user consent.
 
-- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 and 0.23.0 only,
+- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0 and 0.24.0 only,
   exact same reviewed schema-1 StreamingSnapshot.java and offline streaming_snapshot.py
-  shape (0.18 through 0.23 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
+  shape (0.18 through 0.24 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
   (not identity or frame rate), fixed 9 resident sections, last draw
   counters/cache consistency, bounded logical byte fields. Unknown or
   unreleased versions rejected by ingress even if offline tooling can
   describe them. This is a point-in-time snapshot, not FPS, time, scene
   matching, thermal, RSS or physical GPU bytes.
-- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 and 0.23.0 only,
+- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0 and 0.24.0 only,
   exact schema-1 BenchmarkReport.java shape under
   original_generated_read_only_fixed_tick. SHA-256 refers to selected exact
   manifest bytes, not account/device/session; the server does not receive
@@ -49,12 +49,12 @@ interpret ACK as verified gameplay, performance, crash rate or user consent.
   progress and one of clock/start_proof/interrupted/deadline/native_status
   (the staged Android adapter may abort before runner.start). Ingress cannot attest that
   submitted counts, timings, hash, scope or version came from a particular
-  app or device. The 0.19–0.23 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
-- **feedback**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 or 0.23.0, exact category and code, no free text.
+  app or device. The 0.19–0.24 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
+- **feedback**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0 or 0.24.0, exact category and code, no free text.
   bug: render_incorrect, controls_issue, window_move_failed;
   performance: slow_render, stutter, memory_pressure, startup_slow;
   other: other. No attachments or free-text contact.
-- **crash**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 or 0.23.0, exact component/error_code/fatal;
+- **crash**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0, 0.23.0 or 0.24.0, exact component/error_code/fatal;
   component launcher, diagnostics, streaming_preview; error_code
   java_uncaught (fatal true) or prior_run_unclean (fatal false).
   No stack trace, exception message, user content or device/installation
@@ -142,7 +142,7 @@ Optional exact verified combined 0.23 host JNI/EGL proof:
 Runs existing actual host replay fixture with isolated test-only report
 capture insertion (no production source edit), real Java -Xcheck:jni and
 Mesa software GLES3 pbuffer then exercises identical version-transform
-test contract. Also runs the exact production 0.22 and 0.23 read-only corpora twice each with actual combined JNI/EGL, with twelve terminal reports validated and inserted into local in-memory SQL only. Requires plans-022 and plans-023 corpus source. No raw report persists; private temp is removed. Host
+test contract. Also runs the exact production 0.22, 0.23 and 0.24 read-only corpora twice each with actual combined JNI/EGL, with eighteen terminal reports validated and inserted into local in-memory SQL only. Requires plans-022, plans-023 and plans-024 corpus source. No raw report persists; private temp is removed. Host
 protocol acceptance is not device performance evidence.
 
 Local Node Request/Response Worker with in-memory SQLite adapting the actual
@@ -222,10 +222,23 @@ Exact four release-version literal additions only for the four existing kinds.
 The definitive signed 0.23 source/UI/native release was separately approved;
 unchanged APK, handler, migration, route, permissions, storage, access controls
 and disabled config. No uploaded reports, endpoint, deployment, current
-owned EGL or process-boundary report type. Future0.24 still denied.
+owned EGL or process-boundary report type. At that historical gate future0.24 was still denied.
 See `../release-023-postrelease-ingress/` for actual signed source encoder/host
 corpus dual state (29 exact legacy reports each0.22/0.23; candidate old denies
 all29 .23; released accepts58 plus58 exact duplicate ACKs; future/owned/mismatch
 refusals with zero DB operations), maintained prior parity and optional
 separate offline simulation. All data authored synthetic/actual host pbuffer,
 not phone telemetry or performance evidence.
+
+## Verified 0.24 post-release local gates
+
+Once the definitive signed 0.24 APK and Core were independently verified,
+only four literal version additions to the unchanged four legacy report
+kinds were reviewed. No changes to the signed app, schema shape, handler,
+migration, route, storage, access restrictions, deployment or disabled
+config. Future0.25 and new owned EGL/phone process-boundary reports remain
+denied. No real sending or collection capability is introduced.
+See `../release-024-postrelease-ingress/` for exact source pins and offline
+tests, including prior-schema refusal of actual 0.24 encoder output and
+positive 0.23 controls. Local Java/host report fixtures are not phone
+performance evidence or origin/consent attestation.

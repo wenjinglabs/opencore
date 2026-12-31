@@ -1,4 +1,4 @@
-"""Exact Java 0.18/0.19/0.20/0.21/0.22/0.23 synthetic report/hostile mutation verdicts."""
+"""Exact Java 0.18/0.19/0.20/0.21/0.22/0.23/0.24 synthetic report/hostile mutation verdicts."""
 from pathlib import Path
 import copy,json,random,sys
 sys.path.insert(0,sys.argv[2])
@@ -7,17 +7,17 @@ root=Path(sys.argv[1])
 cases=[]
 def add(x):
     raw=x if type(x) is str else json.dumps(x,separators=(",",":"))
-    try:yes=parse(strict_json(raw.encode("utf-8"))).key[0] in ("0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0")
+    try:yes=parse(strict_json(raw.encode("utf-8"))).key[0] in ("0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0")
     except (Invalid,ValueError,TypeError,OverflowError,UnicodeError,RecursionError,KeyError):yes=False
     cases.append({"input":raw,"accepted":yes})
-files=sorted(root.glob("replay018-*.json"))+sorted(root.glob("replay019-*.json"))+sorted(root.glob("replay020-*.json"))+sorted(root.glob("replay021-local-*.json"))+sorted(root.glob("replay022-local-*.json"))+sorted(root.glob("replay023-local-*.json"))
-assert len(files)==48
+files=sorted(root.glob("replay018-*.json"))+sorted(root.glob("replay019-*.json"))+sorted(root.glob("replay020-*.json"))+sorted(root.glob("replay021-local-*.json"))+sorted(root.glob("replay022-local-*.json"))+sorted(root.glob("replay023-local-*.json"))+sorted(root.glob("replay024-local-*.json"))
+assert len(files)==56
 for f in files:add(f.read_text())
 v=json.loads((root/"replay018-valid.json").read_text())
 i=json.loads((root/"replay018-prescope-start_proof.json").read_text())
 partial=json.loads((root/"replay018-partial.json").read_text())
-values=[None,True,False,-5,-1,0,1,2,30,60,128,500,6000,120000000000,120000000001,2**63,"bad",[],{},"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0"]
-for template in (v,i,partial,json.loads((root/"replay019-valid.json").read_text()),json.loads((root/"replay019-prescope-start_proof.json").read_text()),json.loads((root/"replay019-partial.json").read_text()),json.loads((root/"replay020-valid.json").read_text()),json.loads((root/"replay020-prescope-start_proof.json").read_text()),json.loads((root/"replay020-partial.json").read_text()),json.loads((root/"replay021-local-valid.json").read_text()),json.loads((root/"replay021-local-prescope-start_proof.json").read_text()),json.loads((root/"replay021-local-partial.json").read_text()),json.loads((root/"replay022-local-valid.json").read_text()),json.loads((root/"replay022-local-prescope-start_proof.json").read_text()),json.loads((root/"replay022-local-partial.json").read_text()),json.loads((root/"replay023-local-valid.json").read_text()),json.loads((root/"replay023-local-prescope-start_proof.json").read_text()),json.loads((root/"replay023-local-partial.json").read_text())):
+values=[None,True,False,-5,-1,0,1,2,30,60,128,500,6000,120000000000,120000000001,2**63,"bad",[],{},"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0","0.25.0"]
+for template in (v,i,partial,json.loads((root/"replay019-valid.json").read_text()),json.loads((root/"replay019-prescope-start_proof.json").read_text()),json.loads((root/"replay019-partial.json").read_text()),json.loads((root/"replay020-valid.json").read_text()),json.loads((root/"replay020-prescope-start_proof.json").read_text()),json.loads((root/"replay020-partial.json").read_text()),json.loads((root/"replay021-local-valid.json").read_text()),json.loads((root/"replay021-local-prescope-start_proof.json").read_text()),json.loads((root/"replay021-local-partial.json").read_text()),json.loads((root/"replay022-local-valid.json").read_text()),json.loads((root/"replay022-local-prescope-start_proof.json").read_text()),json.loads((root/"replay022-local-partial.json").read_text()),json.loads((root/"replay023-local-valid.json").read_text()),json.loads((root/"replay023-local-prescope-start_proof.json").read_text()),json.loads((root/"replay023-local-partial.json").read_text()),json.loads((root/"replay024-local-valid.json").read_text()),json.loads((root/"replay024-local-prescope-start_proof.json").read_text()),json.loads((root/"replay024-local-partial.json").read_text())):
     for k in template:
         if k=="steps":continue
         for x in values:
