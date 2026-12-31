@@ -1,0 +1,1 @@
+PASS 1600 actual Frame binds, 9150 inserts, 9149 swap removals, 128482 exact lookup/refusal checks (14348 misses), invalid/stale/foreign/duplicate/rebind rollback; fixed 96 B index
