@@ -1,0 +1,19 @@
+{
+  "all_previous_artifacts_unchanged": true,
+  "candidate_java_count": 89,
+  "candidate_original_manifest_sha256": "670c0c1ba1a66228c45adaeed5c7527aa767911802df82fa2f07124aab65825f",
+  "jni_exports": 126,
+  "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "native_source_count": 331,
+  "network": false,
+  "next_version": "0.27.0",
+  "physical_install_tested": false,
+  "previous_package": "io.opencore.voxelpreview.next",
+  "previous_version": "0.26.0",
+  "prospective_review_approved": false,
+  "same_public_key_expected": true,
+  "same_signer_expected": true,
+  "scope": "actual_prior_026_and_unchanged_native_027_prospective_source_only",
+  "staged_next_manifest_sha256": "262be2e22e438ab9b56925176c1c350b4d3f15f5da1b38d05472e2aa776fb107",
+  "status": "ok"
+}

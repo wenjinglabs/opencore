@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.opencore.voxelpreview" android:versionCode="26" android:versionName="0.26.0">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <application android:name=".VoxelApplication" android:label="OpenCore Voxel Preview"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true">
+        <activity android:name=".LauncherActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".MainActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTask"/>
+        <activity android:name=".TypedSectionViewerActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".StreamingPreviewActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".StreamingBenchmarkActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".EditableStreamingActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".OriginalScene3DManualActivity" android:exported="false" android:launchMode="singleTop"/>
+        <activity android:name=".EditableScene3DManualActivity" android:exported="false" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".FiniteScene3DManualActivity" android:exported="false" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+    </application>
+</manifest>
