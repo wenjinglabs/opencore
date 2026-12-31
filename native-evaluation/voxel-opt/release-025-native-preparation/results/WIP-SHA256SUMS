@@ -6,9 +6,14 @@ f731d4e458f3c3376d9ead1955f0339d92eedccfe4809b23174bb1120d732cae  ./prepare.py
 4b8a7635b9827ccdbe35d901a6af06529953de8fec9c532a2c360a85dc5d8754  ./results/common-source-331.sha256
 5ce0482733ebdade87138e06a2cadc5814b3efe8ac39da990de0b16280f6ea0c  ./results/exports126.txt
 50b86e2b33d7f1aff0b0d308d64a89f29715e559e37583216f0f756f36009885  ./results/host-test-source.sha256
+07a36c367dd56c0600109af24cb97f23f39d368ec5bb73e0b23d9e10905f0221  ./results/old-host121-exports.txt
 4e1f900db7da9288d8c85f6126b6aae4989a0b907776a5032751fa38de539ddd  ./results/old-native-272.sha256
 6560aa8944d24553bee4de5c465dcd1a060dc6803e5c6d8bd020f599476e30a2  ./results/old-stage-artifacts.sha256
+899e48cdb0c158ad4178326107bcd5ccaf3bed3ae29290e441a1304439b9f7bd  ./results/restoration-proof.txt
+3b408c8c2693610ddbc2ca79a9a7e29556d19af116ead1a2a7ec41c4db7ed9fb  ./results/restored-old-host.sha256
 0539f2466a32dcaf4959265ba3ee3918cdcfffba08af08176f098ca9b0b1ec64  ./results/separate-builder-exports.patch
 5208ee2fb795f83f2ed3dda6697e5799af3219d0c06dded8a56a91f15ef5d61d  ./results/separate-source-331.sha256
 4c3e492e60fd2777ad5d4ea3ea84cfddc7cc45c5952dce5c2e8dddb2914f7da3  ./run-cpu-pairs.py
 75e0524044284a25b28095c9cb909f32d0a0a5ee88171d5de8deb3af59c0b8cf  ./tests/CombinedRouteCpu.java
+908b3d3f1c6f8b7b57cbb1e1d2d214a7a906edc89db366c2274b310e9d8cc0c6  ./tests/closure-negative.py
+f7f494996327292cfdf3cddbc05613345e6cca89479b027e93efa1014ccaebca  ./tests/verify-old-host.py
