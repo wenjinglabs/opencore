@@ -26,6 +26,7 @@ final class FiniteScene3DInteractiveTicker<S> {
     private Run active,last;
     private final class Run {
         final FiniteScene3DManualSession.Interactive token;
+        final FiniteContinuousMetrics metrics;
         FiniteScene3DInfo committed;
         long lastClock,nextPace,nextStep,lastPublish;
         float strafe,forward,lookX,lookY;boolean jump,first=true,submitting,inflight;
@@ -33,7 +34,7 @@ final class FiniteScene3DInteractiveTicker<S> {
         volatile boolean wrongThread;
         long chains,completed,accepted,draws,steps,looks,acquires,missed,dropped,coalesced,clamped,rejected,failed;
         int maxInFlight;Stop stopped;
-        Run(FiniteScene3DManualSession.Interactive t,FiniteScene3DInfo s,long now){token=t;committed=s;lastClock=nextPace=lastPublish=now;nextStep=now+STEP_NS;}
+        Run(FiniteScene3DManualSession.Interactive t,FiniteScene3DInfo s,long now,FiniteContinuousMetrics metrics){token=t;committed=s;this.metrics=metrics;lastClock=nextPace=lastPublish=now;nextStep=now+STEP_NS;}
     }
     private final class Tick {
         final Run run;final Runnable callback;boolean posting=true;
@@ -58,13 +59,25 @@ final class FiniteScene3DInteractiveTicker<S> {
     boolean running(){ui();Run r=active;if(r!=null){if(r.wrongThread)end(r,Stop.FAULT,true);else if(!manual.interactiveCurrent(r.token))end(r,Stop.AUTHORITY,true);}return active!=null;}
     boolean busy(){ui();return last!=null&&(last.inflight||last.chain!=null)||manual.pending(visit);}
     Stats stats(){ui();return last==null?null:new Stats(last);}
-    boolean start(){
+    boolean start(){return start(null);}
+    boolean startMeasured(String actualVersion){
+        ui();return FiniteContinuousMetrics.supported(actualVersion)&&start(actualVersion);
+    }
+    FiniteContinuousMetrics.Report measurementReport(){ui();return last==null||last.metrics==null?null:last.metrics.report();}
+    boolean measurementRunning(){ui();return active!=null&&active.metrics!=null;}
+    boolean measurementInvalid(){ui();return active!=null&&active.metrics!=null&&active.metrics.invalid()!=null;}
+    private boolean start(String measuredVersion){
         ui();if(active!=null||busy())return false;
         long now=readClock();if(now<0||now>Long.MAX_VALUE-STEP_NS)return false;
+        FiniteScene3DInfo measuredBase=measuredVersion==null?null:manual.snapshot(visit);
+        if(measuredVersion!=null&&(!usable(measuredBase)||!FiniteContinuousMetrics.dimensions(measuredBase.profile(),measuredBase.width(),measuredBase.height())))return false;
+        // Allocate the optional fixed observer before taking the exact
+        // interactive token. Normal Start never allocates it.
+        FiniteContinuousMetrics metrics=measuredVersion==null?null:new FiniteContinuousMetrics(measuredVersion,measuredBase.profile(),measuredBase.width(),measuredBase.height(),now);
         FiniteScene3DManualSession.Interactive token=manual.beginInteractive(visit);if(token==null)return false;
         FiniteScene3DInfo s=manual.interactiveSnapshot(token);
-        if(!usable(s)){manual.endInteractive(token,false);return false;}
-        Run r=new Run(token,s,now);active=last=r;
+        if(!usable(s)||metrics!=null&&!s.exact(measuredBase)){manual.endInteractive(token,false);return false;}
+        Run r=new Run(token,s,now,metrics);active=last=r;
         boolean ok=schedule(r,now);if(ok)listener.changed();return ok&&active==r;
     }
     boolean move(float s,float f){ui();if(!running()||!axis(s)||!axis(f)){if(last!=null)last.rejected=inc(last.rejected);return false;}active.strafe=s;active.forward=f;return true;}
@@ -81,7 +94,18 @@ final class FiniteScene3DInteractiveTicker<S> {
         if(fault)r.failed=inc(r.failed);Tick t=r.ticket;r.ticket=null;
         r.chain=null;r.strafe=r.forward=r.lookX=r.lookY=0;r.jump=false;
         if(t!=null)try{scheduler.remove(t.callback);}catch(RuntimeException ignored){} // exact ticket now stale
+        boolean measuredCurrent=r.metrics!=null&&reason==Stop.USER&&!fault&&quiescent&&r.accepted>0&&
+            manual.interactiveSnapshot(r.token)==r.committed;
         manual.endInteractive(r.token,reason==Stop.USER&&!fault&&quiescent&&r.accepted>0);
+        if(r.metrics!=null){
+            FiniteContinuousMetrics.Invalid why=null;
+            if(reason!=Stop.USER)why=FiniteContinuousMetrics.Invalid.valueOf(reason.name());
+            else if(fault)why=FiniteContinuousMetrics.Invalid.FAULT;
+            else if(!quiescent)why=FiniteContinuousMetrics.Invalid.IN_FLIGHT;
+            else if(r.accepted==0)why=FiniteContinuousMetrics.Invalid.NO_FRAME;
+            else if(!measuredCurrent||!manual.canEdit(visit))why=FiniteContinuousMetrics.Invalid.AUTHORITY;
+            r.metrics.finish(readClock(),why,r.chains,r.completed,r.accepted,r.draws,r.steps,r.looks,r.acquires,r.missed,r.dropped);
+        }
         listener.changed();
     }
     private boolean schedule(Run r,long now){
@@ -104,6 +128,7 @@ final class FiniteScene3DInteractiveTicker<S> {
         if(r.wrongThread){end(r,Stop.FAULT,true);return;}
         if(!manual.interactiveCurrent(r.token)){end(r,Stop.AUTHORITY,true);return;}
         long now=readClock();if(now<0||now<r.lastClock){end(r,Stop.CLOCK,true);return;}r.lastClock=now;
+        if(r.metrics!=null)r.metrics.observe(now);
         if(now>=r.nextPace){
             long slots=1+(now-r.nextPace)/STEP_NS;
             r.nextPace=advancePeriods(r.nextPace,slots);
@@ -141,6 +166,7 @@ final class FiniteScene3DInteractiveTicker<S> {
     }
     private void dispatch(Run r,Chain c,Action a){
         FiniteScene3DInfo before=r.committed;Object op=r.operation=new Object();r.inflight=r.submitting=true;r.maxInFlight=1;
+        if(r.metrics!=null&&r.metrics.invalid()==null&&a.kind==Kind.DRAW)r.metrics.beginDraw(readClock());
         boolean ok;
         try{ok=manual.interactiveCommand(r.token,a,result->{
             ui();if(r.operation!=op){if(active==r)end(r,Stop.FAULT,true);return;}
@@ -154,7 +180,7 @@ final class FiniteScene3DInteractiveTicker<S> {
                 case ACQUIRE:r.acquires=inc(r.acquires);break;
                 case CONTROL:if(a.x==1)r.looks=inc(r.looks);else r.steps=inc(r.steps);break;
                 case DRAW:r.draws=inc(r.draws);break;
-                case PRESENT:r.accepted=inc(r.accepted);break;
+                case PRESENT:r.accepted=inc(r.accepted);if(r.metrics!=null&&r.metrics.invalid()==null)r.metrics.accepted(readClock(),r.accepted);break;
                 default:throw new AssertionError();
             }
             advance(r,c);

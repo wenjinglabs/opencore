@@ -2,6 +2,8 @@
 package io.opencore.voxelpreview;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -114,6 +116,9 @@ public final class FiniteScene3DManualActivity extends Activity {
     private boolean stoppingLifecycle;
     private LinearLayout overlayPad,overlayRight;private Button startInteractive,stopInteractive,jumpInteractive,stopOverlay;
     private final ArrayList<Button> held=new ArrayList<>();private TextView interactiveStatus;
+    private Button startMeasured,previewMeasured,copyMeasured;private TextView measurementText;
+    private FiniteContinuousMetrics.Report shownMeasurement;
+    private String actualVersion;
     private int pollBudget,profile=-1;
     private Object frameScope;
     private FiniteScene3DManualIntent intent;
@@ -210,6 +215,12 @@ public final class FiniteScene3DManualActivity extends Activity {
         interactiveStatus=text("未开始连续交互。",12);root.addView(interactiveStatus);
         r=row();startInteractive=button("开始交互 · 30Hz 仿真",this::startPlaying);stopInteractive=button("停止交互",()->stopPlaying(FiniteScene3DInteractiveTicker.Stop.USER));
         add(r,startInteractive);add(r,stopInteractive);root.addView(r);
+        try{actualVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException unavailable){actualVersion=null;}
+        note(root,"可选本地测试：记录本次连续交互从绘制请求到对应 EGL 接受收据的主线程端到端耗时（含排队、JNI 和收据处理）。不测 GPU、CPU、实际屏幕 FPS 或功耗；最多 120 秒，需停止在一帧完成后。普通开始不收集。",12);
+        r=row();startMeasured=button("开始交互＋本地测量",()->startPlaying(true));add(r,startMeasured);root.addView(r);
+        r=row();previewMeasured=button("预览本次测量 JSON",this::previewMeasurement);copyMeasured=button("复制已预览 JSON",this::copyMeasurement);add(r,previewMeasured);add(r,copyMeasured);root.addView(r);
+        measurementText=text("",12);root.addView(measurementText);
+        note(root,"仅本页面内存，下一次开始替换；主动复制才进入系统剪贴板（系统可能同步）。不记录种子、坐标、存档标识或设备信息，无自动上传。接收端不接受此本地格式。",12);
         note(root,"停止后才能单独点击合成、移除或放置；若停止时仍在执行，先等待，再明确刷新新画面。库存操作消耗收据，不自动刷新、编辑、存档或提交转换。EGL 接受次数不是屏幕 FPS。",12);
         section(root,"4 · 操作一次并刷新（停止后）");
         note(root,"停止连续交互后，每次单步按键固定 100ms 或一次转向，只执行一个明确动作和至多一次私有绘制＋EGL 提交。",12);
@@ -326,13 +337,34 @@ public final class FiniteScene3DManualActivity extends Activity {
         finally{try{clearTouch();}finally{stoppingLifecycle=previous;}}
         if(!lifecycle)refresh();
     }
-    private void startPlaying(){
+    private void startPlaying(){startPlaying(false);}
+    private void startPlaying(boolean measure){
         if(!live||intent!=null||interactiveBusy()||ticker==null||scene.modal(visit)!=null)return;
-        if(ticker.start()){
+        if(measure?ticker.startMeasured(actualVersion):ticker.start()){
+            clearMeasurementPreview();
             cancelIntent();ui.removeCallbacks(poll);pollPosted=false;pollBudget=100; // dormant while playing; bounded retirement observation after Stop
             touch.active(true);localNotice.setText("");
         }else localNotice.setText("无法开始当前有限演示；请先连接健康 EGL。没有自动重试或回退。");
         refresh();
+    }
+    private void clearMeasurementPreview(){
+        shownMeasurement=null;
+        if(measurementText!=null)measurementText.setText("");
+    }
+    private void previewMeasurement(){
+        if(!live||interactiveBusy()||ticker==null)return;
+        shownMeasurement=ticker.measurementReport();
+        if(shownMeasurement!=null)measurementText.setText(shownMeasurement.json());
+        refresh();
+    }
+    private void copyMeasurement(){
+        if(!live||interactiveBusy()||ticker==null||shownMeasurement==null||shownMeasurement!=ticker.measurementReport())return;
+        try{
+            ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+            if(cm==null)throw new IllegalStateException("clipboard unavailable");
+            cm.setPrimaryClip(ClipData.newPlainText("OpenCore 本地有限交互测量",shownMeasurement.json()));
+            localNotice.setText("已明确复制本地测量 JSON；应用未上传。");
+        }catch(RuntimeException failure){localNotice.setText("剪贴板不可用；未确认复制。");}
     }
     private void interactiveChanged(){
         if(!destroyed&&!stoppingLifecycle)refresh();
@@ -342,7 +374,8 @@ public final class FiniteScene3DManualActivity extends Activity {
         if(stats!=null){
             String state=play?"运行中":"已停止（"+stats.stopped+"）";
             interactiveStatus.setText(state+" · EGL 接受 "+stats.accepted+" · 固定仿真步 "+stats.steps+
-                " · 错过节拍 "+stats.missedSlots+" · 丢旧步 "+stats.droppedSteps+"（逻辑计数，不是 FPS）");
+                " · 错过节拍 "+stats.missedSlots+" · 丢旧步 "+stats.droppedSteps+"（逻辑计数，不是 FPS）"+
+                (ticker.measurementRunning()?(ticker.measurementInvalid()?" · 测量已失效，交互不变":" · 本地测量中"):(ticker.measurementReport()!=null?" · 可主动预览本地测量":"")));
         }
     }
     private void movementButton(LinearLayout r,String name,FiniteScene3DManualSession.Action a){Button b=button(name,()->action(a,true,false));movement.add(b);add(r,b);}
@@ -418,7 +451,7 @@ public final class FiniteScene3DManualActivity extends Activity {
         if(scene==null||visit==null||destroyed)return;boolean next=resumed&&focused;if(live==next)return;live=next;
         if(live){frameScope=null;scene.foreground(visit,true);bridge.resumeAvailability();pollBudget=100;}
         else{
-            cancelIntent();visibleModal=null;
+            cancelIntent();visibleModal=null;shownMeasurement=null; // nonallocating, before mandatory drain
             try{stopPlaying(FiniteScene3DInteractiveTicker.Stop.LIFECYCLE);}
             finally{
                 try{scene.foreground(visit,false);}
@@ -431,7 +464,7 @@ public final class FiniteScene3DManualActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean value){super.onWindowFocusChanged(value);focused=value;updateFocus();}
     @Override protected void onPause(){resumed=false;try{updateFocus();}finally{super.onPause();}}
     @Override protected void onDestroy(){
-        destroyed=true;live=false;cancelIntent();visibleModal=null;
+        destroyed=true;live=false;cancelIntent();visibleModal=null;shownMeasurement=null;
         try{
             if(scene!=null&&visit!=null){
                 try{
@@ -491,7 +524,14 @@ public final class FiniteScene3DManualActivity extends Activity {
             enabled(disconnect,live&&scene.hasPort(visit));for(Button s:sizes)enabled(s,ordinary&&!scene.hasPort(visit)&&scene.loop.canSelectSize());
             enabled(acquire,ordinary&&scene.can(visit,Kind.ACQUIRE));enabled(refreshFrame,ordinary&&b!=null&&b.route()&&scene.can(visit,Kind.DRAW));
             enabled(reset,ordinary&&scene.can(visit,Kind.RESET));
-            enabled(startInteractive,ordinary&&gl&&b!=null&&!b.pending()&&b.fault()==0&&b.blocked()==0);
+            boolean canStart=ordinary&&gl&&b!=null&&!b.pending()&&b.fault()==0&&b.blocked()==0;
+            enabled(startInteractive,canStart);
+            enabled(startMeasured,canStart&&FiniteContinuousMetrics.supported(actualVersion)&&FiniteContinuousMetrics.dimensions(b.profile(),b.width(),b.height()));
+            FiniteContinuousMetrics.Report measured=ticker==null?null:ticker.measurementReport();
+            if(shownMeasurement!=null&&shownMeasurement!=measured)clearMeasurementPreview();
+            if(shownMeasurement==null&&measurementText.getText().length()!=0)measurementText.setText("");
+            enabled(previewMeasured,live&&!busy&&measured!=null);
+            enabled(copyMeasured,live&&!busy&&shownMeasurement!=null&&shownMeasurement==measured);
             enabled(stopInteractive,live&&play);
             enabled(stopOverlay,live&&play);enabled(jumpInteractive,live&&play);
             for(Button x:held)enabled(x,live&&play);
