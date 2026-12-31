@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Isolated future original inventory/world transaction. No game/AAB hooks,
 //! no separate durable files, no legacy slot0 mutation or automatic recovery.
-use crate::{slots::{self,Catalog,PlayableTypedWorld,TYPED_BYTES},manifest::{Pack,BoundItem},crafting::{self,Inventory}};
+use crate::{slots::{self,Catalog,BoundMaterial,PlayableTypedWorld,TYPED_BYTES},manifest::{Pack,BoundItem},crafting::{self,Inventory}};
 pub const HEADER:usize=112;
 pub const RECORD_HEADER:usize=16;
 pub const MIN_INVENTORY:usize=44;
@@ -64,6 +64,10 @@ fn add_record(b:&mut Vec<u8>,kind:&[u8;4],seq:u64,p:&[u8]){
 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct Placement{pub generation:u64,pub remaining:u16}
+/// Immutable exact item→approved material selection. Private fields prevent
+/// mixing raw IDs or retargeting another item without canonical rebinding.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct PlacementToken{item:BoundItem,material:BoundMaterial}
 /// One current world and its finite inventory. Private ownership prevents
 /// mutable escapement/independent publication while under this transaction.
 /// A single persistent generation binds both, unlike process local revisions.
@@ -96,18 +100,64 @@ impl Session{
     /// After it succeeds, only infallible local inventory move + generation
     /// assignment occur. No external effects or panicking callback in commit.
     pub fn place(&mut self,pack:&Pack,item:BoundItem,x:i32,y:i32,z:i32)->R<Placement>{
+        let next=self.target(pack,x,y,z)?;
+        let token=self.bind_checked(pack,item)?;
+        self.commit_place(pack,token,x,y,z,next)
+    }
+    /// Explicit canonical validation once on item selection; not a reservation
+    /// or inventory permission. Token can remain selected after stock expires.
+    pub fn bind_placement(&self,pack:&Pack,item:BoundItem)->R<PlacementToken>{
+        exact_pack(pack,self.world.catalog())?;
+        self.bind_checked(pack,item)
+    }
+    fn bind_checked(&self,pack:&Pack,item:BoundItem)->R<PlacementToken>{
+        let material=self.world.catalog().bind_item(pack,item)?;
+        if !self.world.catalog().material(material)?.solid{return Err(Error::NotSolid)}
+        Ok(PlacementToken{item,material})
+    }
+    /// Fast selected route. Revalidate live target/generation, exact pack and
+    /// current catalog policy. Inventory remove checks the BoundItem's pack
+    /// and live count. Existing world edit checks current policy/revision.
+    pub fn place_bound(&mut self,pack:&Pack,token:PlacementToken,x:i32,y:i32,z:i32)->R<Placement>{
+        let next=self.target(pack,x,y,z)?;
+        if !self.world.catalog().material(token.material)?.solid{return Err(Error::NotSolid)}
+        self.commit_place(pack,token,x,y,z,next)
+    }
+    fn target(&self,pack:&Pack,x:i32,y:i32,z:i32)->R<u64>{
         exact_pack(pack,self.world.catalog())?;
         let next=self.seq.checked_add(1).ok_or(Error::GenerationLimit)?;
         let before=self.world.get_raw(x,y,z).ok_or(Error::Bounds)?;
         if before!=self.world.air_raw(){return Err(Error::Occupied)}
-        let material=self.world.catalog().bind_item(pack,item)?;
-        if !self.world.catalog().material(material)?.solid{return Err(Error::NotSolid)}
+        Ok(next)
+    }
+    fn commit_place(&mut self,pack:&Pack,token:PlacementToken,x:i32,y:i32,z:i32,next:u64)->R<Placement>{
         let mut inv=self.inventory.clone();
-        inv.remove(pack,item,1)?;
-        let remaining=inv.total(pack,item)?;
-        if !self.world.edit(x,y,z,material)?{return Err(Error::NoChange)}
+        inv.remove(pack,token.item,1)?;
+        let remaining=inv.total(pack,token.item)?;
+        if !self.world.edit(x,y,z,token.material)?{return Err(Error::NoChange)}
         self.inventory=inv;self.seq=next;
         Ok(Placement{generation:next,remaining})
+    }
+    /// Actual declared recipe, inventory-only transaction, one paired
+    /// generation. Existing manifest/Inventory validate all inputs/output.
+    pub fn craft_named(&mut self,pack:&Pack,name:&str)->R<crafting::CraftResult>{
+        exact_pack(pack,self.world.catalog())?;
+        let next=self.seq.checked_add(1).ok_or(Error::GenerationLimit)?;
+        let mut inventory=self.inventory.clone();
+        let result=inventory.craft_named(pack,name)?;
+        self.inventory=inventory;self.seq=next;Ok(result)
+    }
+    /// Explicit destructive prototype removal: NO item drop/refund/grant.
+    /// This is not survival mining. Existing controller must validate reach.
+    /// Empty/noop and failure leave inventory/world/generation untouched.
+    pub fn remove_no_drop(&mut self,pack:&Pack,x:i32,y:i32,z:i32)->R<bool>{
+        exact_pack(pack,self.world.catalog())?;
+        let old=self.world.get_raw(x,y,z).ok_or(Error::Bounds)?;
+        if old==self.world.air_raw(){return Ok(false)}
+        let next=self.seq.checked_add(1).ok_or(Error::GenerationLimit)?;
+        let air=self.world.catalog().bind_legacy(0)?;
+        if !self.world.edit(x,y,z,air)?{return Err(Error::NoChange)}
+        self.seq=next;Ok(true)
     }
     /// One complete deterministic wire buffer. No user paths, file writes,
     /// individual component persistence or serialization of changing state.

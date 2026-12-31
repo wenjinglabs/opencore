@@ -139,3 +139,12 @@ pair reopens/sequences across all three typed slots/max64 stack ordering,
 1,134 repaired-CRC invalid record/header/inner ID/count rejects; every
 cell and inventory slot checked. Reviewer found no source blocker, retains
 the explicit non-authentication/non-disk-durability scope.
+
+## Subsequent finite-playable adapter
+
+The isolated [native-finite-game](../native-finite-game/README.md) prototype
+adds immutable exact-mapping PlacementToken selection and inventory-only
+named recipe / deliberate destroy-no-drop transactions over this Session.
+No NWP1 envelope/schema/lasting save format change. Token revalidates
+live target, policy, inventory and generation/revision on use; it cannot
+reserve/duplicate stock or grant an item. Prior pair tests still pass.
