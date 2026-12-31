@@ -6,6 +6,7 @@ mod mesh;
 mod render_packed;
 mod render;
 mod typed_inspector;
+mod native_mod_inspector;
 #[path="../../typed-section-preview/preview.rs"] mod typed_preview;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::cell::RefCell;

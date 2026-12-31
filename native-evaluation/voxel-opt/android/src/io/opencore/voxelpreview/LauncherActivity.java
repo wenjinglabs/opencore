@@ -10,11 +10,15 @@ import android.view.View;
 
 /** Local lightweight entry screen; no game code, native loading, account or network. */
 public final class LauncherActivity extends Activity {
-    private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188, INSPECT_TYPED=191;
+    private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188, INSPECT_TYPED=191,
+        INSPECT_NMOD=192, EXPORT_NMOD_SAMPLE=193;
     private static String pendingExit="";
     private static byte[] pendingWorld;
     private static boolean pendingWorldValid;
-    private String pendingInspection;
+    private String pendingInspection,pendingModInspection;
+    // Only a matched user-requested picker result may read/export; process death clears it.
+    private static int nativeModPicker;
+    private boolean nativeModReading;
     private TypedSectionInspector.Result pendingTypedInspection;
     private static boolean typedPickerPending;
     private boolean worldReading,typedReading;
@@ -50,6 +54,14 @@ public final class LauncherActivity extends Activity {
         label("检查 MCSR v1 固定 4120 字节的区块侧车：真实 Rust 类型化存储、受支持的 UNIT 网格及未知邻区暂缓信息。不是 VXL1 世界、不是原生 Minecraft .mca 存档；不导入当前原创世界。",14);
         Button typed=button("检查类型化区块（MCSR v1）");
         typed.setOnClickListener(v->chooseTypedInspection());
+        title("原创模组声明（实验、只读）",19);
+        label("NMOD1 是原创声明格式（单个 .nmod 文件最多 64 KiB）。使用 Rust 严格检查包、状态、物品、无序配方及内容指纹。依赖缺失则拒绝；不会加载 Java/JAR、脚本、Forge/Fabric 模组或执行玩法。",14);
+        Button inspectMod=button("检查 NMOD1 声明（只读）");
+        inspectMod.setOnClickListener(v->chooseNativeMod(false));
+        Button sampleMod=button("导出原创 NMOD1 示例（手动）");
+        sampleMod.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("导出原创声明示例？")
+            .setMessage("native-demo.nmod 仅包含两个原创声明状态、两种物品及一个无序配方，没有脚本或游戏资源。可重新在本机选择该文件检查。文件不会加入世界或安装模组；所选文档提供方可能同步。")
+            .setNegativeButton("取消",null).setPositiveButton("选择保存位置",(d,w)->chooseNativeMod(true)).show());
         title("回调节奏（手动）",19);
         label("保持连续回调是原默认。选择 30/60 后，依据系统垂直同步节奏请求渲染，可能降低设备负载；手机功耗和呈现 FPS 尚未实测，不是画面帧率保证，也不会自动降画质。快速重复点击同一动作可能在同一次回调中合并；低回调目标下建议有节奏地操作。",14);
         choices=new RadioGroup(this);choices.setOrientation(LinearLayout.VERTICAL);
@@ -78,10 +90,10 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);TypedPreviewHandoff.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();}
+    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);TypedPreviewHandoff.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
     @Override protected void onPause(){resumed=false;super.onPause();}
     @Override protected void onDestroy(){
-        if(isFinishing())typedPickerPending=false;
+        if(isFinishing()){typedPickerPending=false;nativeModPicker=0;}
         if(pendingTypedInspection!=null){pendingTypedInspection.discardPreview();pendingTypedInspection=null;}
         super.onDestroy();
     }
@@ -178,6 +190,31 @@ public final class LauncherActivity extends Activity {
         try{startActivity(new Intent(this,TypedSectionViewerActivity.class));}
         catch(RuntimeException error){TypedPreviewHandoff.cancelPending(payload);toast("无法打开独立区块查看器");}
     }
+    private void chooseNativeMod(boolean exportSample){
+        if(!resumed||isFinishing()||nativeModReading||nativeModPicker!=0)return;
+        if(((VoxelApplication)getApplication()).nativeModDocumentBusy()){
+            toast("已有声明文档操作，请完成后再试。");return;
+        }
+        int request=exportSample?EXPORT_NMOD_SAMPLE:INSPECT_NMOD;
+        try{
+            nativeModPicker=request;
+            Intent choose=new Intent(exportSample?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(exportSample?"application/octet-stream":"*/*");
+            if(exportSample)choose.putExtra(Intent.EXTRA_TITLE,"native-demo.nmod");
+            startActivityForResult(choose,request);
+        }catch(RuntimeException unavailable){nativeModPicker=0;toast("无法打开文件选择器");}
+    }
+    private void showPendingModInspection(){
+        if(!resumed||isDestroyed()||isFinishing()||pendingModInspection==null)return;
+        String detail=pendingModInspection;pendingModInspection=null;
+        ScrollView scroll=new ScrollView(this);
+        TextView text=new TextView(this);
+        text.setText(detail+"\n\n仅检查用户选中的本地声明，不运行或安装，不自动上传。所选文档提供方可能自行同步。");
+        text.setTextIsSelectable(true);text.setPadding(dp(16),dp(8),dp(16),dp(8));scroll.addView(text);
+        new AlertDialog.Builder(this).setTitle("NMOD1 原创模组声明检查").setView(scroll).setPositiveButton("关闭",null).show();
+    }
+
     private void showExitReport(){
         if(!resumed||isFinishing())return;
         VoxelApplication app=(VoxelApplication)getApplication();
@@ -203,6 +240,27 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==INSPECT_NMOD||request==EXPORT_NMOD_SAMPLE){
+            final boolean matched=nativeModPicker==request;
+            if(matched)nativeModPicker=0;
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(!matched){toast("文件选择已失效，请重试");return;}
+            nativeModReading=true;
+            VoxelApplication app=(VoxelApplication)getApplication();
+            boolean started;
+            if(request==INSPECT_NMOD){
+                started=app.inspectNativeModDocument(data.getData(),text->{
+                    nativeModReading=false;
+                    if(isDestroyed()||isFinishing())return;
+                    pendingModInspection=text;showPendingModInspection();
+                });
+            }else started=app.exportNativeModSample(data.getData(),okay->{
+                nativeModReading=false;
+                if(!isDestroyed()&&!isFinishing())toast(okay?"原创示例已写入所选文档；未安装":"示例写入未确认");
+            });
+            if(!started){nativeModReading=false;toast("已有声明文档操作，请完成后重试。");}
+            return;
+        }
         if(request==INSPECT_TYPED){
             boolean matched=typedPickerPending;typedPickerPending=false;
             if(result!=RESULT_OK||data==null||data.getData()==null)return;

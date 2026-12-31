@@ -24,3 +24,4 @@ link=(--extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$ou
 # Host-only test EGL helper, never packaged or linked into Android DSO.
 "$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$qa/host-egl.c" -l:libEGL.so.1 -l:libGLESv2.so.2 -Wl,--no-undefined -o "$out/libhostegl.so"
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionViewerActivity
+"$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.NativeModInspector "$root/../native-mod-manifest/samples/native-demo.nmod"

@@ -106,3 +106,32 @@ JNIEXPORT void JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_
     (JNIEnv *e,jclass c){
     (void)e;(void)c;voxel_typed_viewer_release();
 }
+
+// Read one bounded NMOD1 document as local declarative metadata only.
+// No external code, file paths, plugin loader or gameplay state.
+#define NMOD_LIMIT 65536
+#define NMOD_REPORT_LIMIT 863
+#define NMOD_REPORT_MIN 94
+extern size_t voxel_inspect_native_mod(const uint8_t *src,size_t len,uint8_t *dst,size_t cap);
+JNIEXPORT jbyteArray JNICALL Java_io_opencore_voxelpreview_NativeModInspector_nativeInspectNativeMod
+    (JNIEnv *e,jclass c,jbyteArray data){
+    (void)c;
+    uint8_t report[NMOD_REPORT_LIMIT];
+    uint8_t *input=NULL;
+    jsize n=data?(*e)->GetArrayLength(e,data):0;
+    if((*e)->ExceptionCheck(e))return NULL;
+    if(n>0&&n<=NMOD_LIMIT){
+        input=malloc((size_t)n);
+        // If allocation fails, Rust returns an internal diagnostic without reading.
+        if(input){
+            (*e)->GetByteArrayRegion(e,data,0,n,(jbyte*)input);
+            if((*e)->ExceptionCheck(e)){free(input);return NULL;}
+        }
+    }
+    size_t size=voxel_inspect_native_mod(input,(size_t)n,report,sizeof(report));
+    free(input);
+    if(size<NMOD_REPORT_MIN||size>NMOD_REPORT_LIMIT)return NULL;
+    jbyteArray result=(*e)->NewByteArray(e,(jsize)size);
+    if(result)(*e)->SetByteArrayRegion(e,result,0,(jsize)size,(const jbyte*)report);
+    return (*e)->ExceptionCheck(e)?NULL:result;
+}
