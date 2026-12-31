@@ -1,0 +1,1 @@
+PASS independent actual cross-thread EGL and durable JNI: 88 checks, old generation refuses, known loss only after actual teardown, exact pixel+saved bytes

@@ -1,0 +1,1 @@
+PASS canonical production-patch A/B, exact closed198 source files, bytes identical 976784 SHA256=fdf8e4ea24e53686f26aa1eccbb7289096c1f0f36a3e1e0806c58ba60c98d81a, 52 exact JNI old37+new15, AArch64 API29 4x16KiB LOAD, no duplicate external Rust API or other DSO.

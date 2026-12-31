@@ -1,0 +1,104 @@
+--- a/native-evaluation/voxel-opt/native/build.sh
++++ b/native-evaluation/voxel-opt/native/build.sh
+@@ -16,8 +16,13 @@
+ # archive isolates the signed original world controller and avoids namespace
+ # collisions with the existing packed/typed renderer source.
+ "$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name streaming_preview --crate-type staticlib "$streaming/lib.rs" -o "$out/libstreaming_preview.a"
++editable="$root/../../streaming-editable-android/native"
++# Exact durable original controller + store joined to existing single DSO.
++# Mechanical source child attachment is checked against frozen hashes.
++python3 "$editable/generate.py"
++"$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_streaming --crate-type staticlib "$editable/lib.rs" -o "$out/libeditable_streaming.a"
+ llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
++"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+ "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
+ "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
+ sha256sum "$out/libvoxelpreview.so"
+--- a/native-evaluation/voxel-opt/native/exports.map
++++ b/native-evaluation/voxel-opt/native/exports.map
+@@ -37,5 +37,20 @@
+   Java_io_opencore_voxelpreview_StreamingPreviewActivity_nativeStreamingRelease;
+   Java_io_opencore_voxelpreview_StreamingPreviewActivity_nativeStreamingAbandon;
+   Java_io_opencore_voxelpreview_StreamingPreviewActivity_nativeStreamingClose;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableOpen;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableRendererCreate;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableFrame;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableSelect;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableEdit;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableMove;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableSave;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableReconcile;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableDiscardReopen;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableRelease;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableContextLost;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableClose;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditablePrepareAbandon;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableAbandon;
++  Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableInfo;
+  local: *;
+ };
+--- a/native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
++++ b/native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
+@@ -3,7 +3,7 @@
+ set -euo pipefail
+ if [[ $# != 1 ]]; then echo 'usage: run-host.sh OUTDIR' >&2; exit 2; fi
+ root="$(cd "$(dirname "$0")/.." && pwd)"; native="$root/native"
+-qa="$root/typed-inspector-qa"; streaming="$root/../streaming-android-preview"; mkdir -p "$1"; out="$(realpath "$1")"
++qa="$root/typed-inspector-qa"; streaming="$root/../streaming-android-preview"; editable="$root/../streaming-editable-android"; mkdir -p "$1"; out="$(realpath "$1")"
+ : "${RUSTC:?verified rustc}" "${NDK:?verified Android NDK root}"
+ JAVAC="${JAVAC:-javac}"; JAVA="${JAVA:-java}"; CC="${CC:-cc}"
+ mkdir -p "$out/include" "$out/classes"
+@@ -20,7 +20,9 @@
+ "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --test "$streaming/native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -Clink-arg=-l:libEGL.so.1 -o "$out/streaming-tests"
+ "$out/streaming-tests" --test-threads=1
+ "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name streaming_preview --crate-type staticlib "$streaming/native/lib.rs" -o "$out/libstreaming_preview.a"
+-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" \
++python3 "$editable/native/generate.py"
++"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name editable_streaming --crate-type staticlib "$editable/native/lib.rs" -o "$out/libeditable_streaming.a"
++"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" \
+  -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
+ "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
+ "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
+@@ -40,3 +42,11 @@
+ cp "$streaming/tests/io/opencore/voxelpreview/StreamingHostTest.java" "$out/streaming-java/"
+ "$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$out/streaming-java/"*.java
+ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.StreamingHostTest
++
++# New explicit original editable route: actual trusted-context JNI and
++# cross-process durable save tests, host-only EGL and Context fixtures.
++"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$editable/tests/host-egl.c" -l:libEGL.so.1 -l:libGLESv2.so.2 -Wl,--no-undefined -o "$out/libeditableegl.so"
++"$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$editable/tests/android/content/Context.java" "$editable/tests/io/opencore/voxelpreview/"*.java "$editable/tests/combined/CombinedEditableIsolationTest.java"
++EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.EditableHostTest phase1 "$(mktemp -d "$out/editable-fixture.XXXXXXXX")" 0
++EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedEditableIsolationTest "$(mktemp -d "$out/editable-isolation.XXXXXXXX")"
++EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.Independent "$(mktemp -d "$out/editable-independent.XXXXXXXX")"
+--- a/native-evaluation/voxel-opt/release-audit/bundle.py
++++ b/native-evaluation/voxel-opt/release-audit/bundle.py
+@@ -29,7 +29,26 @@
+        "section-payload-owner/owner.rs", "section-payload-owner/lookup_tests.rs",
+        "cold-section-codec/codec.rs", "cold-section-codec/crc.rs",
+        "streaming-playable-host/mesh.rs", "streaming-playable-host/renderer.rs",
+-       "streaming-playable-host/gl_common.rs"}
++       "streaming-playable-host/gl_common.rs",
++       # Exact original editable durable JNI source/build closure only.
++       "streaming-editable-android/native/lib.rs",
++       "streaming-editable-android/native/jni.c",
++       "streaming-editable-android/native/android.rs",
++       "streaming-editable-android/native/generate.py",
++       "streaming-editable-android/native/modules.rs",
++       "streaming-editable-android/native/section_play.rs",
++       "streaming-editable-android/native/durable.rs",
++       "streaming-edit-durable/modules.rs",
++       "streaming-edit-durable/section_play.rs",
++       "streaming-edit-durable/durable.rs",
++       "streaming-edit-durable/recovery.rs",
++       "streaming-edit-bridge/controller.rs",
++       "streaming-edit-bridge/generator.rs",
++       "streaming-edit-bridge/generator_exact.rs",
++       "streaming-world-delta/delta.rs",
++       "streaming-world-delta/prepared.rs",
++       "streaming-world-delta-store/src/store.rs",
++       "streaming-world-delta-filesdir/src/lib.rs"}
+ # Standalone C .so was built from these exact library sources; the previous
+ # audited bundle is used to confirm they are byte-identical before reuse.
+ TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")

@@ -1,0 +1,1 @@
+PASS same JVM one DSO: editable actual durable edit/save, prior read-only signed same pixels/pose, original legacy VXL/material/slot exact unchanged
