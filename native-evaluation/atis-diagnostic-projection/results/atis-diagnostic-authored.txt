@@ -1,0 +1,1 @@
+PASS authored diagnostic 96 projections / 393216 cells / 984222 exact ordered vertices, known 164037 hidden 678159 deferred missing 28392 unsupported 40464, max vertices 69498 cap 131072, max class bytes 112

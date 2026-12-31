@@ -1,0 +1,28 @@
+[package]
+name = "atis-diagnostic-projection"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+anvil-container = { path = "../anvil-container" }
+anvil-inflate = { path = "../anvil-inflate" }
+anvil-nbt = { path = "../anvil-nbt" }
+anvil-typed-import = { path = "../anvil-typed-import" }
+
+[lib]
+name = "atis_diagnostic_projection"
+path = "src/lib.rs"
+
+[[bin]]
+name = "atis-diagnostic-probe"
+path = "src/bin/probe.rs"
+
+[[bin]]
+name = "atis-diagnostic-link"
+path = "src/bin/link.rs"
+
+[[bin]]
+name = "atis-diagnostic-review"
+path = "src/bin/review.rs"

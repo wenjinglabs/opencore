@@ -1,0 +1,1 @@
+PASS independent ATIS diagnostic projection 90 synthetic 7-neighbor cases, 1244580 exact ordered vertices, classification/stats RGB and CCW, 45 no partial geometry cap, 90 wrong origin refusals

@@ -1,0 +1,25 @@
+
+running 5 tests
+test tests::exact_policy_and_empty_properties ... ok
+test tests::full_extent_boundary_missing ... ok
+test tests::all_faces_known_missing_unsupported ... ok
+test tests::cap_clears_no_partial ... ok
+test tests::exact_signed_all_axes_and_immutable ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

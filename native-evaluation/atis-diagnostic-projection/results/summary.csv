@@ -1,0 +1,15 @@
+file,case,cpu_A_median_us_build,cpu_B_median_us_build,paired_cpu_change_pct,B_wins_of_16,wall_A_median_us_build,wall_B_median_us_build,wall_paired_change_pct,cpu_batch_p90_A_us,cpu_batch_p90_B_us,vertices,capacity,class_bytes
+atis-diagnostic-bench6.csv,sparse,275.82,34.02,-87.4,16,275.82,34.03,-87.4,327.29,44.93,1620,2048,112
+atis-diagnostic-bench6.csv,full_known,1831.06,237.43,-87.8,16,1831.08,237.44,-87.8,2144.34,272.98,9216,16384,112
+atis-diagnostic-bench6.csv,full_unknown,2146.57,304.06,-87.7,16,2156.31,304.06,-87.7,3894.19,534.62,0,0,112
+atis-diagnostic-bench6.csv,full_missing,1707.41,226.09,-87.2,16,1720.31,226.10,-87.3,2333.98,387.29,0,0,16
+atis-diagnostic-bench6.csv,checker,1232.25,288.87,-76.5,16,1232.79,288.88,-76.5,1390.22,345.55,69396,131072,112
+atis-diagnostic-bench6.csv,mixed,426.97,61.87,-86.3,16,426.98,62.56,-86.3,531.34,77.23,3024,4096,112
+atis-diagnostic-bench6.csv,empty,262.49,27.91,-89.8,16,279.56,27.92,-89.8,322.90,43.15,0,0,112
+atis-diagnostic-bench7.csv,sparse,437.35,47.46,-89.3,16,437.36,47.47,-89.3,541.99,58.60,1620,2048,112
+atis-diagnostic-bench7.csv,full_known,2593.42,357.95,-87.3,16,2601.61,357.96,-87.3,4473.73,709.91,9216,16384,112
+atis-diagnostic-bench7.csv,full_unknown,1846.48,243.45,-87.5,16,1854.45,251.86,-87.6,2212.73,293.48,0,0,112
+atis-diagnostic-bench7.csv,full_missing,1990.71,230.95,-86.8,16,2058.25,231.10,-87.3,3515.52,616.69,0,0,16
+atis-diagnostic-bench7.csv,checker,1535.22,384.83,-74.9,16,1535.32,384.85,-75.6,2904.10,904.06,69396,131072,112
+atis-diagnostic-bench7.csv,mixed,436.18,61.58,-86.1,16,436.27,61.59,-86.1,476.33,68.43,3024,4096,112
+atis-diagnostic-bench7.csv,empty,349.56,23.96,-92.8,16,349.62,23.96,-92.8,491.54,70.23,0,0,112
