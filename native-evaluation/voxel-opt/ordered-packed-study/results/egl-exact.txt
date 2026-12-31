@@ -1,0 +1,67 @@
+GL_RENDERER: llvmpipe (LLVM 19.1.7, 256 bits)
+GL_VERSION: OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+first-person: exact=76800 / 76800, differ=0
+overhead: exact=76800 / 76800, differ=0
+camera 0: exact=76800 / 76800, differ=0
+camera 1: exact=76800 / 76800, differ=0
+camera 2: exact=76800 / 76800, differ=0
+camera 3: exact=76800 / 76800, differ=0
+camera 4: exact=76800 / 76800, differ=0
+camera 5: exact=76800 / 76800, differ=0
+camera 6: exact=76800 / 76800, differ=0
+camera 7: exact=76800 / 76800, differ=0
+camera 8: exact=76800 / 76800, differ=0
+camera 9: exact=76800 / 76800, differ=0
+camera 10: exact=76800 / 76800, differ=0
+camera 11: exact=76800 / 76800, differ=0
+camera 12: exact=76800 / 76800, differ=0
+camera 13: exact=76800 / 76800, differ=0
+camera 14: exact=76800 / 76800, differ=0
+camera 15: exact=76800 / 76800, differ=0
+camera 16: exact=76800 / 76800, differ=0
+camera 17: exact=76800 / 76800, differ=0
+camera 18: exact=76800 / 76800, differ=0
+camera 19: exact=76800 / 76800, differ=0
+camera 20: exact=76800 / 76800, differ=0
+camera 21: exact=76800 / 76800, differ=0
+camera 22: exact=76800 / 76800, differ=0
+camera 23: exact=76800 / 76800, differ=0
+camera 24: exact=76800 / 76800, differ=0
+camera 25: exact=76800 / 76800, differ=0
+camera 26: exact=76800 / 76800, differ=0
+camera 27: exact=76800 / 76800, differ=0
+camera 28: exact=76800 / 76800, differ=0
+camera 29: exact=76800 / 76800, differ=0
+camera 30: exact=76800 / 76800, differ=0
+camera 31: exact=76800 / 76800, differ=0
+camera 32: exact=76800 / 76800, differ=0
+camera 33: exact=76800 / 76800, differ=0
+camera 34: exact=76800 / 76800, differ=0
+camera 35: exact=76800 / 76800, differ=0
+camera 36: exact=76800 / 76800, differ=0
+camera 37: exact=76800 / 76800, differ=0
+camera 38: exact=76800 / 76800, differ=0
+camera 39: exact=76800 / 76800, differ=0
+camera 40: exact=76800 / 76800, differ=0
+camera 41: exact=76800 / 76800, differ=0
+camera 42: exact=76800 / 76800, differ=0
+camera 43: exact=76800 / 76800, differ=0
+camera 44: exact=76800 / 76800, differ=0
+camera 45: exact=76800 / 76800, differ=0
+camera 46: exact=76800 / 76800, differ=0
+camera 47: exact=76800 / 76800, differ=0
+edit: exact=76800 / 76800, differ=0
+edit: exact=76800 / 76800, differ=0
+edit: exact=76800 / 76800, differ=0
+edit: exact=76800 / 76800, differ=0
+edit: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+scene: exact=76800 / 76800, differ=0
+frames=63 pixels=4838400 mismatches=0
+PASS ordered packed actual GLES3 RGBA exact
