@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "status": "triaged",
+  "received_records": 35,
+  "accepted_unique_events": 7,
+  "rejected_records": {
+    "event_fields": 1,
+    "event_id_format": 1,
+    "event_schema_version": 1,
+    "event_kind": 1,
+    "unsupported_build": 1,
+    "feedback_category": 1,
+    "feedback_message_length": 2,
+    "feedback_fields": 1,
+    "crash_type_or_fatality": 3,
+    "crash_component": 1,
+    "crash_fields": 1,
+    "performance_thermal": 2,
+    "performance_profile": 1,
+    "benchmark_fixture_or_timing": 10,
+    "performance_fields": 1
+  },
+  "duplicate_repeated_records": 0,
+  "conflicting_event_ids_excluded": 0,
+  "conflicted_records_excluded": 0,
+  "builds": [
+    {
+      "app_version": "0.1.0",
+      "valid_unique_events": 7,
+      "feedback_counts": {
+        "other": 1
+      },
+      "java_uncaught_report_counts": {
+        "launcher": 1
+      },
+      "prior_run_unclean_observation_counts": {
+        "diagnostics": 1
+      },
+      "phase_counts": {
+        "feedback": 1,
+        "crash_or_exit_observation": 2,
+        "padding/quick": 1,
+        "padding/full": 1,
+        "sides/quick": 1,
+        "sides/full": 1
+      },
+      "crash_rate": null,
+      "crash_rate_denominator": null
+    }
+  ],
+  "performance": [],
+  "thermal_exclusions": [
+    {
+      "app_version": "0.1.0",
+      "phase": "padding",
+      "profile": "full",
+      "device_category": "android/aarch64",
+      "thermal": "unknown_endpoint",
+      "reports": 1
+    },
+    {
+      "app_version": "0.1.0",
+      "phase": "padding",
+      "profile": "quick",
+      "device_category": "android/aarch64",
+      "thermal": "unknown_endpoint",
+      "reports": 1
+    },
+    {
+      "app_version": "0.1.0",
+      "phase": "sides",
+      "profile": "full",
+      "device_category": "android/aarch64",
+      "thermal": "unknown_endpoint",
+      "reports": 1
+    },
+    {
+      "app_version": "0.1.0",
+      "phase": "sides",
+      "profile": "quick",
+      "device_category": "android/aarch64",
+      "thermal": "unknown_endpoint",
+      "reports": 1
+    }
+  ],
+  "constraints": {
+    "provenance": "self-reported, not attested",
+    "device_category": "native OS/architecture only; no phone model, install or session identifier",
+    "performance": "within-report paired synthetic CPU only; no cross-device causal claims, whole-game FPS, energy, RSS or rollout conclusion",
+    "crashes": "fatal Java reports and previous unclean-run observations counted separately; session/time/consent denominator unknown",
+    "interruption": "client enqueues only fully valid foreground runs; protocol omits outer interruption flags, so no independent re-attestation of foreground status",
+    "feedback": "counts only; no excerpts, event IDs or user identities; no automatic changes or deployment"
+  }
+}

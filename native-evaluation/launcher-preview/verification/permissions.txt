@@ -1,0 +1,2 @@
+package: io.opencore.launcher.preview
+uses-permission: name='android.permission.INTERNET'

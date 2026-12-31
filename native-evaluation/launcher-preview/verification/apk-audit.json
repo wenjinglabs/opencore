@@ -1,0 +1,51 @@
+{
+  "apk_sha256": "5c0598d98753d78e219cdcda2aaa98e6b3e5334aa95c8480c4f456a60f2476a3",
+  "bytes": 504588,
+  "signer_sha256": "f006961e79a0518c4f02eab0926a92b4bcafb70b8ff9473108a184f62e5c410b",
+  "package": "io.opencore.launcher.preview",
+  "min_sdk": 29,
+  "target_sdk": 35,
+  "permissions": [
+    "android.permission.INTERNET"
+  ],
+  "activities": [
+    [
+      "io.opencore.launcher.preview.MainActivity",
+      true
+    ],
+    [
+      "io.opencore.rendererbench.MainActivity",
+      false
+    ]
+  ],
+  "native": [
+    {
+      "name": "lib/arm64-v8a/librendererbench.so",
+      "load_alignments": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "data_offset": 49152,
+      "exports": [
+        "Java_io_opencore_rendererbench_MainActivity_nativeRun"
+      ],
+      "needed": [
+        "liblog.so",
+        "libdl.so",
+        "libm.so",
+        "libc.so"
+      ]
+    }
+  ],
+  "notice_sha256": {
+    "assets/license/LICENSE-Starling-MIT": "b4b374ae9d0f2d8f7be35c6783e41327431da3b5662605da9ba31493630621df",
+    "assets/license/THIRD_PARTY_NOTICES.md": "7bf1ee8b70db0c00f78cd152e653da8edab9a304a623870a5fb97ba57e07319a",
+    "assets/license/LICENSE-OpenCore-Apache-2.0": "f269c53001b6cb9df8811fdc5633267e8d6c2b86dd65965e71f06427dfdc2f5d",
+    "assets/license/Rust-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+    "assets/license/Rust-LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+    "assets/license/Rust-COPYRIGHT-library.html": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed"
+  },
+  "modern_signature_verified": true
+}

@@ -43,6 +43,7 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [网格热点第三轮：容量精确申请、生命周期和 ARM CLI](experiments/mesher-followup/README.md)
 - [ARM64 实际链接、结构化分流和稀疏成功缓存](experiments/mesher-device/README.md)
 - [一键离线 Renderer Bench 0.1 ARM64 测试应用](renderer-bench/README.md)
+- [启动器 0.1 预览、反馈及性能/崩溃上报闭环](launcher-preview/README.md)
 - [Android ARM64 构建条件与 A/B 真机验证计划](docs/android-ab-plan.md)
 - [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）

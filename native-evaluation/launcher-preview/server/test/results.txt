@@ -1,0 +1,12 @@
+✔ accepts, dedupes canonical field order, rejects id conflict and leaves body unchanged (192.441528ms)
+✔ rejects malformed/private data, unknown keys, duplicate keys, invalid schema, and wrong methods/routes (67.58104ms)
+✔ enforces exact pinned renderer shapes; all fixture tests are synthetic protocol objects, not phone measurements (124.098415ms)
+✔ atomic cap bounds D1; duplicate remains idempotent at cap; scheduled retention removes expired rows only (32.135036ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1892.12929

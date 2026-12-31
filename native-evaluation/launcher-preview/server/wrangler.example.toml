@@ -1,0 +1,22 @@
+name = "opencore-launcher-preview"
+main = "src/worker.mjs"
+compatibility_date = "2026-07-09"
+# Source template only, disabled by default. Add a dedicated HTTPS route and
+# request-limiting/abuse controls before opting in; no shared benchmark DB.
+workers_dev = false
+preview_urls = false
+
+[vars]
+INGEST_ENABLED = "false"
+
+[observability]
+enabled = false
+
+[triggers]
+crons = ["15 3 * * *"]
+
+[[d1_databases]]
+binding = "PREVIEW_DB"
+database_name = "opencore-launcher-preview"
+database_id = "REPLACE_WITH_DEDICATED_PREVIEW_D1_UUID"
+migrations_dir = "migrations"

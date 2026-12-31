@@ -1,0 +1,11 @@
+test_cli_json_ndjson_and_bad_document (__main__.Contract.test_cli_json_ndjson_and_bad_document) ... ok
+test_d1_body_only_export (__main__.Contract.test_d1_body_only_export) ... ok
+test_dedupe_and_conflict_exclude_all (__main__.Contract.test_dedupe_and_conflict_exclude_all) ... ok
+test_fixture_profiles_and_no_identity (__main__.Contract.test_fixture_profiles_and_no_identity) ... ok
+test_invalid_events (__main__.Contract.test_invalid_events) ... ok
+test_thermal_filtered_not_relabelled (__main__.Contract.test_thermal_filtered_not_relabelled) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.043s
+
+OK
