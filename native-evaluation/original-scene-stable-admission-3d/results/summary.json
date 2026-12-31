@@ -1,0 +1,1626 @@
+{
+  "orders": [
+    {
+      "end": {
+        "admission_contract_attempts": 39,
+        "admission_contract_complete": 33,
+        "admission_contract_failed": 6,
+        "frame_pose_parity": 289,
+        "pose_parity_ticks": 3600,
+        "retirement_and_cap_checks": 7,
+        "status": "ok",
+        "type": "end"
+      },
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "runs": [
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 124836806,
+              "p50_nearest_rank_ns": 2138967,
+              "p95_nearest_rank_ns": 45255107,
+              "sum_ns": 2702178094
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 124586591,
+              "p50_nearest_rank_ns": 2221915,
+              "p95_nearest_rank_ns": 45760067,
+              "sum_ns": 2766146738
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 47482072,
+                "p50_nearest_rank_ns": 1866314,
+                "p95_nearest_rank_ns": 42332228,
+                "sum_ns": 511160459
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 47203555,
+                "p50_nearest_rank_ns": 1873973,
+                "p95_nearest_rank_ns": 42083776,
+                "sum_ns": 509512367
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 47482072,
+                "p50_nearest_rank_ns": 2032412,
+                "p95_nearest_rank_ns": 40270561,
+                "sum_ns": 1200871342
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 47203555,
+                "p50_nearest_rank_ns": 2048394,
+                "p95_nearest_rank_ns": 40944860,
+                "sum_ns": 1206968087
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 124836806,
+                "p50_nearest_rank_ns": 2138967,
+                "p95_nearest_rank_ns": 45255107,
+                "sum_ns": 2702178094
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 124586591,
+                "p50_nearest_rank_ns": 2221915,
+                "p95_nearest_rank_ns": 45760067,
+                "sum_ns": 2766146738
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 124836806,
+              "p50_nearest_rank_ns": 38989242,
+              "p95_nearest_rank_ns": 73379818,
+              "sum_ns": 2210667854
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 124586591,
+              "p50_nearest_rank_ns": 40380308,
+              "p95_nearest_rank_ns": 74599019,
+              "sum_ns": 2248233410
+            }
+          },
+          "full_cache_hit_draws": {
+            "cpu": {
+              "max_ns": 5272437,
+              "p50_nearest_rank_ns": 1386405,
+              "p95_nearest_rank_ns": 3325924,
+              "sum_ns": 185562423
+            },
+            "frames": 130,
+            "wall": {
+              "max_ns": 5037416,
+              "p50_nearest_rank_ns": 1359818,
+              "p95_nearest_rank_ns": 3706360,
+              "sum_ns": 194989213
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 124836806,
+              "p50_nearest_rank_ns": 40270561,
+              "p95_nearest_rank_ns": 73379818,
+              "sum_ns": 2192775069
+            },
+            "frames": 49,
+            "wall": {
+              "max_ns": 124586591,
+              "p50_nearest_rank_ns": 41002006,
+              "p95_nearest_rank_ns": 74599019,
+              "sum_ns": 2230031853
+            }
+          },
+          "mode_transitions": {
+            "cache->diagnostic": 24,
+            "diagnostic->cache": 24
+          },
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 74720961,
+              "p50_nearest_rank_ns": 34216673,
+              "p95_nearest_rank_ns": 55538360,
+              "sum_ns": 1612104582
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 74599019,
+              "p50_nearest_rank_ns": 34207265,
+              "p95_nearest_rank_ns": 58480021,
+              "sum_ns": 1635347314
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 7994295,
+              "p50_nearest_rank_ns": 1866314,
+              "p95_nearest_rank_ns": 4405230,
+              "sum_ns": 491510240
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 15994736,
+              "p50_nearest_rank_ns": 1919381,
+              "p95_nearest_rank_ns": 4893611,
+              "sum_ns": 517913328
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 7994295,
+              "p50_nearest_rank_ns": 1909767,
+              "p95_nearest_rank_ns": 4424906,
+              "sum_ns": 405192113
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 15994736,
+              "p50_nearest_rank_ns": 1981740,
+              "p95_nearest_rank_ns": 4965515,
+              "sum_ns": 426683834
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 402112,
+            "cache_gpu_peak": 917424,
+            "cap": 1048576,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 2702178094,
+            "draw_wall_ns": 2766146738,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 155,
+            "frames_diagnostic": 134,
+            "hits": 2340,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 49,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "immediate",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 2862,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 944016,
+            "rust_draw_peak": 1478130,
+            "rust_ready_delta_peak": 550800,
+            "rust_ready_peak": 1084914,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3564292,
+            "step_wall_ns": 4708360,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 31325470,
+            "transition_wall_ns": 30623007,
+            "turn_cpu_ns": 64089,
+            "turn_wall_ns": 129046,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 145221984
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 58406258,
+              "p50_nearest_rank_ns": 1717913,
+              "p95_nearest_rank_ns": 35596143,
+              "sum_ns": 1479895193
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 58173231,
+              "p50_nearest_rank_ns": 1740847,
+              "p95_nearest_rank_ns": 36585227,
+              "sum_ns": 1486077009
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 46753800,
+                "p50_nearest_rank_ns": 1654844,
+                "p95_nearest_rank_ns": 39372603,
+                "sum_ns": 375319406
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 46753452,
+                "p50_nearest_rank_ns": 1560189,
+                "p95_nearest_rank_ns": 39274938,
+                "sum_ns": 374838279
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 46753800,
+                "p50_nearest_rank_ns": 1736824,
+                "p95_nearest_rank_ns": 35107284,
+                "sum_ns": 740716938
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 46753452,
+                "p50_nearest_rank_ns": 1748321,
+                "p95_nearest_rank_ns": 36585227,
+                "sum_ns": 742928580
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 58406258,
+                "p50_nearest_rank_ns": 1717913,
+                "p95_nearest_rank_ns": 35596143,
+                "sum_ns": 1479895193
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 58173231,
+                "p50_nearest_rank_ns": 1740847,
+                "p95_nearest_rank_ns": 36585227,
+                "sum_ns": 1486077009
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 48828015,
+              "p50_nearest_rank_ns": 4022564,
+              "p95_nearest_rank_ns": 45781603,
+              "sum_ns": 663749805
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 48871179,
+              "p50_nearest_rank_ns": 3944783,
+              "p95_nearest_rank_ns": 45966763,
+              "sum_ns": 663662791
+            }
+          },
+          "full_cache_hit_draws": {
+            "cpu": {
+              "max_ns": 10843220,
+              "p50_nearest_rank_ns": 1143213,
+              "p95_nearest_rank_ns": 2291535,
+              "sum_ns": 221498387
+            },
+            "frames": 175,
+            "wall": {
+              "max_ns": 10570148,
+              "p50_nearest_rank_ns": 1177576,
+              "p95_nearest_rank_ns": 2499499,
+              "sum_ns": 226091211
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 58406258,
+              "p50_nearest_rank_ns": 37833855,
+              "p95_nearest_rank_ns": 48828015,
+              "sum_ns": 938406987
+            },
+            "frames": 24,
+            "wall": {
+              "max_ns": 58173231,
+              "p50_nearest_rank_ns": 37882559,
+              "p95_nearest_rank_ns": 48871179,
+              "sum_ns": 940320499
+            }
+          },
+          "mode_transitions": {
+            "cache->diagnostic": 11,
+            "diagnostic->cache": 12
+          },
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 48828015,
+              "p50_nearest_rank_ns": 3400172,
+              "p95_nearest_rank_ns": 42523219,
+              "sum_ns": 486515797
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 48871179,
+              "p50_nearest_rank_ns": 3365379,
+              "p95_nearest_rank_ns": 43609649,
+              "sum_ns": 485411854
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 23207774,
+              "p50_nearest_rank_ns": 1410189,
+              "p95_nearest_rank_ns": 3487701,
+              "sum_ns": 370632130
+            },
+            "frames": 223,
+            "wall": {
+              "max_ns": 22015958,
+              "p50_nearest_rank_ns": 1436662,
+              "p95_nearest_rank_ns": 3347872,
+              "sum_ns": 376234439
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 58406258,
+              "p50_nearest_rank_ns": 1210705,
+              "p95_nearest_rank_ns": 32661279,
+              "sum_ns": 667011645
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 58173231,
+              "p50_nearest_rank_ns": 1277505,
+              "p95_nearest_rank_ns": 32844921,
+              "sum_ns": 672270990
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 402112,
+            "cache_gpu_peak": 917424,
+            "cap": 1048576,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 1479895193,
+            "draw_wall_ns": 1486077009,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 187,
+            "frames_diagnostic": 102,
+            "hits": 3150,
+            "hot_memory_checks": 223,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 24,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "stable3",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 2052,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 944016,
+            "rust_draw_peak": 1478130,
+            "rust_ready_delta_peak": 550800,
+            "rust_ready_peak": 1084914,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3638669,
+            "step_wall_ns": 5793948,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 29993340,
+            "transition_wall_ns": 30294014,
+            "turn_cpu_ns": 61671,
+            "turn_wall_ns": 98121,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 105558336
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 42505154,
+              "p50_nearest_rank_ns": 2940602,
+              "p95_nearest_rank_ns": 6428300,
+              "sum_ns": 988914043
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 42706572,
+              "p50_nearest_rank_ns": 2990524,
+              "p95_nearest_rank_ns": 6812836,
+              "sum_ns": 1073125451
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 42505154,
+                "p50_nearest_rank_ns": 2962480,
+                "p95_nearest_rank_ns": 7030970,
+                "sum_ns": 271953107
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 42706572,
+                "p50_nearest_rank_ns": 2981714,
+                "p95_nearest_rank_ns": 6934107,
+                "sum_ns": 277386017
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 42505154,
+                "p50_nearest_rank_ns": 3007341,
+                "p95_nearest_rank_ns": 6786942,
+                "sum_ns": 527079828
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 42706572,
+                "p50_nearest_rank_ns": 2940005,
+                "p95_nearest_rank_ns": 7005884,
+                "sum_ns": 567667510
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 42505154,
+                "p50_nearest_rank_ns": 2940602,
+                "p95_nearest_rank_ns": 6428300,
+                "sum_ns": 988914043
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 42706572,
+                "p50_nearest_rank_ns": 2990524,
+                "p95_nearest_rank_ns": 6812836,
+                "sum_ns": 1073125451
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 42505154,
+              "p50_nearest_rank_ns": 4075597,
+              "p95_nearest_rank_ns": 6942154,
+              "sum_ns": 280752929
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 42706572,
+              "p50_nearest_rank_ns": 4405496,
+              "p95_nearest_rank_ns": 18164072,
+              "sum_ns": 324402361
+            }
+          },
+          "full_cache_hit_draws": {
+            "frames": 0
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 42505154,
+              "p50_nearest_rank_ns": 42505154,
+              "p95_nearest_rank_ns": 42505154,
+              "sum_ns": 42505154
+            },
+            "frames": 1,
+            "wall": {
+              "max_ns": 42706572,
+              "p50_nearest_rank_ns": 42706572,
+              "p95_nearest_rank_ns": 42706572,
+              "sum_ns": 42706572
+            }
+          },
+          "mode_transitions": {},
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 7317753,
+              "p50_nearest_rank_ns": 3780107,
+              "p95_nearest_rank_ns": 6759596,
+              "sum_ns": 262256158
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 20793538,
+              "p50_nearest_rank_ns": 3933957,
+              "p95_nearest_rank_ns": 7005884,
+              "sum_ns": 301039315
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 11585955,
+              "p50_nearest_rank_ns": 2660081,
+              "p95_nearest_rank_ns": 5547983,
+              "sum_ns": 708161114
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 21189905,
+              "p50_nearest_rank_ns": 2767391,
+              "p95_nearest_rank_ns": 5702300,
+              "sum_ns": 748723090
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 11585955,
+              "p50_nearest_rank_ns": 2612099,
+              "p95_nearest_rank_ns": 5676582,
+              "sum_ns": 567738419
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 21189905,
+              "p50_nearest_rank_ns": 2747477,
+              "p95_nearest_rank_ns": 6163439,
+              "sum_ns": 600977033
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 0,
+            "cache_gpu_peak": 0,
+            "cap": 524288,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 988914043,
+            "draw_wall_ns": 1073125451,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 0,
+            "frames_diagnostic": 289,
+            "hits": 0,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 1,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "immediate",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 5202,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 739200,
+            "rust_draw_peak": 1273314,
+            "rust_ready_delta_peak": 345984,
+            "rust_ready_peak": 880098,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3827401,
+            "step_wall_ns": 5001492,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 31089129,
+            "transition_wall_ns": 31297337,
+            "turn_cpu_ns": 251315,
+            "turn_wall_ns": 150931,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 261835488
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 48608198,
+              "p50_nearest_rank_ns": 2711012,
+              "p95_nearest_rank_ns": 4298685,
+              "sum_ns": 846159656
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 48271425,
+              "p50_nearest_rank_ns": 2835017,
+              "p95_nearest_rank_ns": 4980623,
+              "sum_ns": 912679666
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 48608198,
+                "p50_nearest_rank_ns": 2899703,
+                "p95_nearest_rank_ns": 4616179,
+                "sum_ns": 259805700
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 48271425,
+                "p50_nearest_rank_ns": 2981034,
+                "p95_nearest_rank_ns": 7076343,
+                "sum_ns": 280291881
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 48608198,
+                "p50_nearest_rank_ns": 2823344,
+                "p95_nearest_rank_ns": 4450910,
+                "sum_ns": 472137198
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 48271425,
+                "p50_nearest_rank_ns": 3040307,
+                "p95_nearest_rank_ns": 5654022,
+                "sum_ns": 519046198
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 48608198,
+                "p50_nearest_rank_ns": 2711012,
+                "p95_nearest_rank_ns": 4298685,
+                "sum_ns": 846159656
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 48271425,
+                "p50_nearest_rank_ns": 2835017,
+                "p95_nearest_rank_ns": 4980623,
+                "sum_ns": 912679666
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 48608198,
+              "p50_nearest_rank_ns": 3303513,
+              "p95_nearest_rank_ns": 4616179,
+              "sum_ns": 233442391
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 48271425,
+              "p50_nearest_rank_ns": 3512835,
+              "p95_nearest_rank_ns": 4980623,
+              "sum_ns": 242640571
+            }
+          },
+          "full_cache_hit_draws": {
+            "frames": 0
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 48608198,
+              "p50_nearest_rank_ns": 48608198,
+              "p95_nearest_rank_ns": 48608198,
+              "sum_ns": 48608198
+            },
+            "frames": 1,
+            "wall": {
+              "max_ns": 48271425,
+              "p50_nearest_rank_ns": 48271425,
+              "p95_nearest_rank_ns": 48271425,
+              "sum_ns": 48271425
+            }
+          },
+          "mode_transitions": {},
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 4616179,
+              "p50_nearest_rank_ns": 3103649,
+              "p95_nearest_rank_ns": 4259467,
+              "sum_ns": 204271387
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 5089442,
+              "p50_nearest_rank_ns": 3143348,
+              "p95_nearest_rank_ns": 4789119,
+              "sum_ns": 214900987
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 14067604,
+              "p50_nearest_rank_ns": 2421466,
+              "p95_nearest_rank_ns": 4067849,
+              "sum_ns": 612717265
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 13625665,
+              "p50_nearest_rank_ns": 2554849,
+              "p95_nearest_rank_ns": 5203001,
+              "sum_ns": 670039095
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 14067604,
+              "p50_nearest_rank_ns": 2353535,
+              "p95_nearest_rank_ns": 4204304,
+              "sum_ns": 490864332
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 13625665,
+              "p50_nearest_rank_ns": 2487701,
+              "p95_nearest_rank_ns": 5394777,
+              "sum_ns": 535899150
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 0,
+            "cache_gpu_peak": 0,
+            "cap": 524288,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 846159656,
+            "draw_wall_ns": 912679666,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 0,
+            "frames_diagnostic": 289,
+            "hits": 0,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 1,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "stable3",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 5202,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 739200,
+            "rust_draw_peak": 1273314,
+            "rust_ready_delta_peak": 345984,
+            "rust_ready_peak": 880098,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3403912,
+            "step_wall_ns": 4626103,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 29975709,
+            "transition_wall_ns": 30115936,
+            "turn_cpu_ns": 160778,
+            "turn_wall_ns": 199546,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 261835488
+          }
+        }
+      ]
+    },
+    {
+      "end": {
+        "admission_contract_attempts": 39,
+        "admission_contract_complete": 33,
+        "admission_contract_failed": 6,
+        "frame_pose_parity": 289,
+        "pose_parity_ticks": 3600,
+        "retirement_and_cap_checks": 7,
+        "status": "ok",
+        "type": "end"
+      },
+      "order": [
+        3,
+        2,
+        1,
+        0
+      ],
+      "runs": [
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 115461160,
+              "p50_nearest_rank_ns": 2090620,
+              "p95_nearest_rank_ns": 44626650,
+              "sum_ns": 2671152842
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 136341584,
+              "p50_nearest_rank_ns": 2387933,
+              "p95_nearest_rank_ns": 44379075,
+              "sum_ns": 2758013939
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 50321021,
+                "p50_nearest_rank_ns": 2042285,
+                "p95_nearest_rank_ns": 40260435,
+                "sum_ns": 518739352
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 50424144,
+                "p50_nearest_rank_ns": 2183945,
+                "p95_nearest_rank_ns": 40261528,
+                "sum_ns": 524509315
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 58617215,
+                "p50_nearest_rank_ns": 2162275,
+                "p95_nearest_rank_ns": 41676578,
+                "sum_ns": 1282812580
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 58602777,
+                "p50_nearest_rank_ns": 2248974,
+                "p95_nearest_rank_ns": 42441658,
+                "sum_ns": 1291710228
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 115461160,
+                "p50_nearest_rank_ns": 2090620,
+                "p95_nearest_rank_ns": 44626650,
+                "sum_ns": 2671152842
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 136341584,
+                "p50_nearest_rank_ns": 2387933,
+                "p95_nearest_rank_ns": 44379075,
+                "sum_ns": 2758013939
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 115461160,
+              "p50_nearest_rank_ns": 39787880,
+              "p95_nearest_rank_ns": 76719721,
+              "sum_ns": 2197169446
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 136341584,
+              "p50_nearest_rank_ns": 39639064,
+              "p95_nearest_rank_ns": 77142041,
+              "sum_ns": 2243604917
+            }
+          },
+          "full_cache_hit_draws": {
+            "cpu": {
+              "max_ns": 5211536,
+              "p50_nearest_rank_ns": 1289874,
+              "p95_nearest_rank_ns": 3756503,
+              "sum_ns": 195173070
+            },
+            "frames": 130,
+            "wall": {
+              "max_ns": 6149841,
+              "p50_nearest_rank_ns": 1334503,
+              "p95_nearest_rank_ns": 3703632,
+              "sum_ns": 213613939
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 115461160,
+              "p50_nearest_rank_ns": 40685625,
+              "p95_nearest_rank_ns": 76719721,
+              "sum_ns": 2177041800
+            },
+            "frames": 49,
+            "wall": {
+              "max_ns": 136341584,
+              "p50_nearest_rank_ns": 40948859,
+              "p95_nearest_rank_ns": 77142041,
+              "sum_ns": 2220733539
+            }
+          },
+          "mode_transitions": {
+            "cache->diagnostic": 24,
+            "diagnostic->cache": 24
+          },
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 77032839,
+              "p50_nearest_rank_ns": 35140988,
+              "p95_nearest_rank_ns": 53955767,
+              "sum_ns": 1629796374
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 77142041,
+              "p50_nearest_rank_ns": 34898828,
+              "p95_nearest_rank_ns": 53626192,
+              "sum_ns": 1642512932
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 8192006,
+              "p50_nearest_rank_ns": 1886545,
+              "p95_nearest_rank_ns": 3937234,
+              "sum_ns": 473983396
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 8529042,
+              "p50_nearest_rank_ns": 1975873,
+              "p95_nearest_rank_ns": 4532476,
+              "sum_ns": 514409022
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 8192006,
+              "p50_nearest_rank_ns": 1914015,
+              "p95_nearest_rank_ns": 3896504,
+              "sum_ns": 385827292
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 8529042,
+              "p50_nearest_rank_ns": 1998566,
+              "p95_nearest_rank_ns": 4513213,
+              "sum_ns": 417912899
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 402112,
+            "cache_gpu_peak": 917424,
+            "cap": 1048576,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 2671152842,
+            "draw_wall_ns": 2758013939,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 155,
+            "frames_diagnostic": 134,
+            "hits": 2340,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 49,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "immediate",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 2862,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 944016,
+            "rust_draw_peak": 1478130,
+            "rust_ready_delta_peak": 550800,
+            "rust_ready_peak": 1084914,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3441369,
+            "step_wall_ns": 4543177,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 34802190,
+            "transition_wall_ns": 35043840,
+            "turn_cpu_ns": 63448,
+            "turn_wall_ns": 99526,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 145221984
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 77251291,
+              "p50_nearest_rank_ns": 2256376,
+              "p95_nearest_rank_ns": 39636127,
+              "sum_ns": 1746827619
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 77319157,
+              "p50_nearest_rank_ns": 2114335,
+              "p95_nearest_rank_ns": 39635246,
+              "sum_ns": 1720553488
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 77251291,
+                "p50_nearest_rank_ns": 3116422,
+                "p95_nearest_rank_ns": 43743350,
+                "sum_ns": 494788019
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 77319157,
+                "p50_nearest_rank_ns": 2968240,
+                "p95_nearest_rank_ns": 43808259,
+                "sum_ns": 481089190
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 77251291,
+                "p50_nearest_rank_ns": 2898183,
+                "p95_nearest_rank_ns": 40506652,
+                "sum_ns": 976585509
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 77319157,
+                "p50_nearest_rank_ns": 2762101,
+                "p95_nearest_rank_ns": 41084889,
+                "sum_ns": 947611262
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 77251291,
+                "p50_nearest_rank_ns": 2256376,
+                "p95_nearest_rank_ns": 39636127,
+                "sum_ns": 1746827619
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 77319157,
+                "p50_nearest_rank_ns": 2114335,
+                "p95_nearest_rank_ns": 39635246,
+                "sum_ns": 1720553488
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 77251291,
+              "p50_nearest_rank_ns": 4254377,
+              "p95_nearest_rank_ns": 54783376,
+              "sum_ns": 756310883
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 77319157,
+              "p50_nearest_rank_ns": 4324819,
+              "p95_nearest_rank_ns": 54511476,
+              "sum_ns": 754076096
+            }
+          },
+          "full_cache_hit_draws": {
+            "cpu": {
+              "max_ns": 7553761,
+              "p50_nearest_rank_ns": 1428453,
+              "p95_nearest_rank_ns": 5042998,
+              "sum_ns": 318167679
+            },
+            "frames": 175,
+            "wall": {
+              "max_ns": 8713748,
+              "p50_nearest_rank_ns": 1467766,
+              "p95_nearest_rank_ns": 4405779,
+              "sum_ns": 306015546
+            }
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 77251291,
+              "p50_nearest_rank_ns": 41124155,
+              "p95_nearest_rank_ns": 68068799,
+              "sum_ns": 1088619361
+            },
+            "frames": 24,
+            "wall": {
+              "max_ns": 77319157,
+              "p50_nearest_rank_ns": 41084889,
+              "p95_nearest_rank_ns": 68088371,
+              "sum_ns": 1089466639
+            }
+          },
+          "mode_transitions": {
+            "cache->diagnostic": 11,
+            "diagnostic->cache": 12
+          },
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 68068799,
+              "p50_nearest_rank_ns": 3549989,
+              "p95_nearest_rank_ns": 39636127,
+              "sum_ns": 505755280
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 68088371,
+              "p50_nearest_rank_ns": 3639790,
+              "p95_nearest_rank_ns": 39635246,
+              "sum_ns": 500262093
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 7553761,
+              "p50_nearest_rank_ns": 1790538,
+              "p95_nearest_rank_ns": 5205804,
+              "sum_ns": 473740274
+            },
+            "frames": 223,
+            "wall": {
+              "max_ns": 8713748,
+              "p50_nearest_rank_ns": 1694563,
+              "p95_nearest_rank_ns": 4450554,
+              "sum_ns": 450161542
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 65845552,
+              "p50_nearest_rank_ns": 1614463,
+              "p95_nearest_rank_ns": 37185109,
+              "sum_ns": 834944141
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 65892068,
+              "p50_nearest_rank_ns": 1507726,
+              "p95_nearest_rank_ns": 37030842,
+              "sum_ns": 822331396
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 402112,
+            "cache_gpu_peak": 917424,
+            "cap": 1048576,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 1746827619,
+            "draw_wall_ns": 1720553488,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 187,
+            "frames_diagnostic": 102,
+            "hits": 3150,
+            "hot_memory_checks": 223,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 24,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "stable3",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 2052,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 944016,
+            "rust_draw_peak": 1478130,
+            "rust_ready_delta_peak": 550800,
+            "rust_ready_peak": 1084914,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 4842815,
+            "step_wall_ns": 6218362,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 28864197,
+            "transition_wall_ns": 29071326,
+            "turn_cpu_ns": 75146,
+            "turn_wall_ns": 111252,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 105558336
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 67744759,
+              "p50_nearest_rank_ns": 2903882,
+              "p95_nearest_rank_ns": 6418819,
+              "sum_ns": 992686576
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 67383312,
+              "p50_nearest_rank_ns": 2835143,
+              "p95_nearest_rank_ns": 6244909,
+              "sum_ns": 1000191785
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 67744759,
+                "p50_nearest_rank_ns": 3225280,
+                "p95_nearest_rank_ns": 10733320,
+                "sum_ns": 333502296
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 67383312,
+                "p50_nearest_rank_ns": 3416541,
+                "p95_nearest_rank_ns": 12278763,
+                "sum_ns": 348591591
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 67744759,
+                "p50_nearest_rank_ns": 3136877,
+                "p95_nearest_rank_ns": 7277039,
+                "sum_ns": 569942765
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 67383312,
+                "p50_nearest_rank_ns": 3098740,
+                "p95_nearest_rank_ns": 6372143,
+                "sum_ns": 577269053
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 67744759,
+                "p50_nearest_rank_ns": 2903882,
+                "p95_nearest_rank_ns": 6418819,
+                "sum_ns": 992686576
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 67383312,
+                "p50_nearest_rank_ns": 2835143,
+                "p95_nearest_rank_ns": 6244909,
+                "sum_ns": 1000191785
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 67744759,
+              "p50_nearest_rank_ns": 3825410,
+              "p95_nearest_rank_ns": 6510091,
+              "sum_ns": 280437725
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 67383312,
+              "p50_nearest_rank_ns": 3714245,
+              "p95_nearest_rank_ns": 6312327,
+              "sum_ns": 281532719
+            }
+          },
+          "full_cache_hit_draws": {
+            "frames": 0
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 67744759,
+              "p50_nearest_rank_ns": 67744759,
+              "p95_nearest_rank_ns": 67744759,
+              "sum_ns": 67744759
+            },
+            "frames": 1,
+            "wall": {
+              "max_ns": 67383312,
+              "p50_nearest_rank_ns": 67383312,
+              "p95_nearest_rank_ns": 67383312,
+              "sum_ns": 67383312
+            }
+          },
+          "mode_transitions": {},
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 12644452,
+              "p50_nearest_rank_ns": 3478040,
+              "p95_nearest_rank_ns": 6510091,
+              "sum_ns": 248158611
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 12546276,
+              "p50_nearest_rank_ns": 3351838,
+              "p95_nearest_rank_ns": 6312327,
+              "sum_ns": 244762129
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 12644452,
+              "p50_nearest_rank_ns": 2664236,
+              "p95_nearest_rank_ns": 6418819,
+              "sum_ns": 712248851
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 12546276,
+              "p50_nearest_rank_ns": 2618034,
+              "p95_nearest_rank_ns": 6244909,
+              "sum_ns": 718659066
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 10918175,
+              "p50_nearest_rank_ns": 2628691,
+              "p95_nearest_rank_ns": 6140847,
+              "sum_ns": 563593376
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 12360297,
+              "p50_nearest_rank_ns": 2618034,
+              "p95_nearest_rank_ns": 6059712,
+              "sum_ns": 572292432
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 0,
+            "cache_gpu_peak": 0,
+            "cap": 524288,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 992686576,
+            "draw_wall_ns": 1000191785,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 0,
+            "frames_diagnostic": 289,
+            "hits": 0,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 1,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "immediate",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 5202,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 739200,
+            "rust_draw_peak": 1273314,
+            "rust_ready_delta_peak": 345984,
+            "rust_ready_peak": 880098,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 3860597,
+            "step_wall_ns": 4959736,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 29128832,
+            "transition_wall_ns": 29313711,
+            "turn_cpu_ns": 61718,
+            "turn_wall_ns": 174693,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 261835488
+          }
+        },
+        {
+          "all": {
+            "cpu": {
+              "max_ns": 61017924,
+              "p50_nearest_rank_ns": 3696286,
+              "p95_nearest_rank_ns": 9443050,
+              "sum_ns": 1341525160
+            },
+            "frames": 289,
+            "wall": {
+              "max_ns": 60728893,
+              "p50_nearest_rank_ns": 4095288,
+              "p95_nearest_rank_ns": 10220063,
+              "sum_ns": 1454080224
+            }
+          },
+          "checkpoints": {
+            "15": {
+              "cpu": {
+                "max_ns": 61017924,
+                "p50_nearest_rank_ns": 4228382,
+                "p95_nearest_rank_ns": 10675493,
+                "sum_ns": 418951927
+              },
+              "frames": 69,
+              "wall": {
+                "max_ns": 60728893,
+                "p50_nearest_rank_ns": 5367358,
+                "p95_nearest_rank_ns": 12150630,
+                "sum_ns": 460582068
+              }
+            },
+            "30": {
+              "cpu": {
+                "max_ns": 61017924,
+                "p50_nearest_rank_ns": 3708253,
+                "p95_nearest_rank_ns": 9171749,
+                "sum_ns": 704888378
+              },
+              "frames": 145,
+              "wall": {
+                "max_ns": 60728893,
+                "p50_nearest_rank_ns": 4083730,
+                "p95_nearest_rank_ns": 10220063,
+                "sum_ns": 751610731
+              }
+            },
+            "60": {
+              "cpu": {
+                "max_ns": 61017924,
+                "p50_nearest_rank_ns": 3696286,
+                "p95_nearest_rank_ns": 9443050,
+                "sum_ns": 1341525160
+              },
+              "frames": 289,
+              "wall": {
+                "max_ns": 60728893,
+                "p50_nearest_rank_ns": 4095288,
+                "p95_nearest_rank_ns": 10220063,
+                "sum_ns": 1454080224
+              }
+            }
+          },
+          "epoch_cold": {
+            "cpu": {
+              "max_ns": 61017924,
+              "p50_nearest_rank_ns": 6343101,
+              "p95_nearest_rank_ns": 10821583,
+              "sum_ns": 404138536
+            },
+            "frames": 54,
+            "wall": {
+              "max_ns": 60728893,
+              "p50_nearest_rank_ns": 6776770,
+              "p95_nearest_rank_ns": 14210453,
+              "sum_ns": 440686010
+            }
+          },
+          "full_cache_hit_draws": {
+            "frames": 0
+          },
+          "initial_or_changed_mode_draw": {
+            "cpu": {
+              "max_ns": 61017924,
+              "p50_nearest_rank_ns": 61017924,
+              "p95_nearest_rank_ns": 61017924,
+              "sum_ns": 61017924
+            },
+            "frames": 1,
+            "wall": {
+              "max_ns": 60728893,
+              "p50_nearest_rank_ns": 60728893,
+              "p95_nearest_rank_ns": 60728893,
+              "sum_ns": 60728893
+            }
+          },
+          "mode_transitions": {},
+          "rapid_epochs_le_3_completed_draws": {
+            "cpu": {
+              "max_ns": 14598377,
+              "p50_nearest_rank_ns": 4898278,
+              "p95_nearest_rank_ns": 9443050,
+              "sum_ns": 345266668
+            },
+            "frames": 66,
+            "wall": {
+              "max_ns": 15430199,
+              "p50_nearest_rank_ns": 4977740,
+              "p95_nearest_rank_ns": 11160191,
+              "sum_ns": 385214584
+            }
+          },
+          "same_epoch_same_mode_draw": {
+            "cpu": {
+              "max_ns": 34936944,
+              "p50_nearest_rank_ns": 3118689,
+              "p95_nearest_rank_ns": 7952321,
+              "sum_ns": 937386624
+            },
+            "frames": 235,
+            "wall": {
+              "max_ns": 34943862,
+              "p50_nearest_rank_ns": 3500463,
+              "p95_nearest_rank_ns": 8809726,
+              "sum_ns": 1013394214
+            }
+          },
+          "steady_after_3_prior_completed_draws": {
+            "cpu": {
+              "max_ns": 34936944,
+              "p50_nearest_rank_ns": 3368294,
+              "p95_nearest_rank_ns": 6946277,
+              "sum_ns": 764674887
+            },
+            "frames": 187,
+            "wall": {
+              "max_ns": 34943862,
+              "p50_nearest_rank_ns": 3685813,
+              "p95_nearest_rank_ns": 8277335,
+              "sum_ns": 829003886
+            }
+          },
+          "summary": {
+            "attachment_bytes": 307200,
+            "cache_cpu_peak": 0,
+            "cache_gpu_peak": 0,
+            "cap": 524288,
+            "climbs": 6,
+            "diagnostic_cpu_peak": 196608,
+            "diagnostic_gpu_peak": 267264,
+            "draw_cpu_ns": 1341525160,
+            "draw_wall_ns": 1454080224,
+            "draws": 5202,
+            "exact_cells": 3981312,
+            "exact_pixels": 5548800,
+            "frames_cache": 0,
+            "frames_diagnostic": 289,
+            "hits": 0,
+            "hot_memory_checks": 235,
+            "invalid": 78,
+            "jumps": 66,
+            "mode_selections": 1,
+            "owner_metadata_peak": 2232,
+            "owner_peak": 311416,
+            "pending_checks": 30,
+            "policy": "stable3",
+            "proof_metadata": 8104,
+            "proof_peak": 393216,
+            "rebuilds": 5202,
+            "rust_baseline": 534114,
+            "rust_draw_delta_peak": 739200,
+            "rust_draw_peak": 1273314,
+            "rust_ready_delta_peak": 345984,
+            "rust_ready_peak": 880098,
+            "service_rust_close_exact": true,
+            "shifts": 48,
+            "stale_checks": 53,
+            "step_cpu_ns": 4072885,
+            "step_wall_ns": 5198327,
+            "teleports": 5,
+            "ticks": 3600,
+            "transition_cpu_ns": 32390238,
+            "transition_wall_ns": 32642862,
+            "turn_cpu_ns": 102517,
+            "turn_wall_ns": 139136,
+            "turns": 36,
+            "type": "summary",
+            "upload_bytes": 261835488
+          }
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "scope": "authored_host_mesa_optional_stable_admission"
+}
