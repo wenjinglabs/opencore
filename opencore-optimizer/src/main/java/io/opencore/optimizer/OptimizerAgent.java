@@ -29,7 +29,16 @@ public final class OptimizerAgent {
         OptimizerConfig config = OptimizerConfig.parse(args);
         String summary = apply(config);
         try {
-            if (Boolean.getBoolean("opencore.optimizer.memory")) HeapReporter.start();
+            if (Boolean.getBoolean("opencore.optimizer.memory")) {
+                boolean directMemory = false;
+                try {
+                    directMemory = Boolean.getBoolean("opencore.optimizer.directMemory");
+                } catch (RuntimeException | LinkageError ignored) {
+                    // Secondary diagnostic is optional; preserve heap-only.
+                }
+                if (directMemory) HeapReporter.start(true);
+                else HeapReporter.start();
+            }
         } catch (RuntimeException | LinkageError ignored) {
             // Optional diagnostics must never prevent a game from starting.
         }
