@@ -587,7 +587,10 @@ static jint launch_game_jvm(
         }
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowWidth=", 23) == 0) has_win_width = 1;
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowHeight=", 24) == 0) has_win_height = 1;
-        owned_opts[opt_count] = strdup(raw_jvm[i]);
+        /* Transfer the JNI-converted string; it is already independently
+         * owned. Keep it through the JVM thread join like the original copy. */
+        owned_opts[opt_count] = raw_jvm[i];
+        raw_jvm[i] = NULL;
         options[opt_count].optionString = owned_opts[opt_count];
         opt_count++;
     }
