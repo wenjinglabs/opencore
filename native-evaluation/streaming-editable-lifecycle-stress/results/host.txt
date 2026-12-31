@@ -1,0 +1,2 @@
+child actual dirty mutation; intentional host JVM abrupt exit without native close/save
+PASS independent actual host JNI/EGL lifecycle stress checks=292179 cycles=48 exactOwnerRelease=24 knownLoss=20 cleanupFailure=4 queueTimeout=4 coherentPolls=20000 exact dirty pixels=1188172040196057883 explicit save and abrupt JVM dirty exit preserve authoritative bytes, stale recovery tokens refuse
