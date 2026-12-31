@@ -1,0 +1,2 @@
+PASS 154 manual draft/consent retry/enum guards
+PASS 28 actual Java manual event envelopes and 112 hostile mutants checked by exact offline Worker schema; no network
