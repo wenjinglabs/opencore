@@ -1,0 +1,1 @@
+PASS 64 actual RGBA8 + quantized D24 exact frames 1228800 pixels (both formats and independent flat), 10115856 exact ordered decoded vertices, actual durable max checker/low budget/seam ray edits/save/reopen/far/owner context guards

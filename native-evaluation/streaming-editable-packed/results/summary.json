@@ -1,0 +1,1878 @@
+{
+  "host23": {
+    "sparse_stable/equal_vertices": {
+      "pairs": 8,
+      "frames": 128,
+      "cpu_pair_pct": 0.037,
+      "wall_pair_pct": 23.158,
+      "cpu_wins": 4,
+      "wall_wins": 3,
+      "cpu_median_p95_ns": [
+        627392.0,
+        609094.0,
+        3949480,
+        4446519
+      ],
+      "wall_median_p95_ns": [
+        1548260.5,
+        2828912.0,
+        10558605,
+        25210062
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        1152,
+        1152
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_walk/equal_vertices": {
+      "pairs": 8,
+      "frames": 96,
+      "cpu_pair_pct": 16.209,
+      "wall_pair_pct": 29.455,
+      "cpu_wins": 2,
+      "wall_wins": 2,
+      "cpu_median_p95_ns": [
+        451645.0,
+        500108.0,
+        816526,
+        1084202
+      ],
+      "wall_median_p95_ns": [
+        790553.0,
+        946359.0,
+        1389761,
+        1979113
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        864,
+        864
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_edit/equal_vertices": {
+      "pairs": 8,
+      "frames": 64,
+      "cpu_pair_pct": 13.523,
+      "wall_pair_pct": -24.862,
+      "cpu_wins": 4,
+      "wall_wins": 5,
+      "cpu_median_p95_ns": [
+        427098.0,
+        410035.0,
+        3029049,
+        3400133
+      ],
+      "wall_median_p95_ns": [
+        862596.0,
+        771822.0,
+        6869959,
+        4870920
+      ],
+      "upload": [
+        12552192,
+        2092032
+      ],
+      "rebuild": [
+        256,
+        256
+      ],
+      "hits": [
+        320,
+        320
+      ],
+      "max_cache": [
+        438912,
+        73152
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438912,
+        73152
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "dense_cold/equal_vertices": {
+      "pairs": 8,
+      "frames": 8,
+      "cpu_pair_pct": -23.6,
+      "wall_pair_pct": -19.132,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        89275379.5,
+        59882588.0,
+        129418862,
+        80011674
+      ],
+      "wall_median_p95_ns": [
+        92571595.5,
+        62911032.0,
+        133241147,
+        84443927
+      ],
+      "upload": [
+        102302208,
+        17050368
+      ],
+      "rebuild": [
+        72,
+        72
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_stable/equal_vertices": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -18.751,
+      "wall_pair_pct": -15.6,
+      "cpu_wins": 5,
+      "wall_wins": 5,
+      "cpu_median_p95_ns": [
+        17693014.0,
+        21773051.5,
+        91648715,
+        49638790
+      ],
+      "wall_median_p95_ns": [
+        29340806.5,
+        27562207.5,
+        133453443,
+        52577655
+      ],
+      "upload": [
+        353267712,
+        58877952
+      ],
+      "rebuild": [
+        224,
+        224
+      ],
+      "hits": [
+        64,
+        64
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_edit/equal_vertices": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -24.713,
+      "wall_pair_pct": -22.389,
+      "cpu_wins": 6,
+      "wall_wins": 5,
+      "cpu_median_p95_ns": [
+        7039737.5,
+        5371225.0,
+        11409712,
+        17548160
+      ],
+      "wall_median_p95_ns": [
+        7596275.5,
+        5963616.5,
+        11828073,
+        18020820
+      ],
+      "upload": [
+        354898944,
+        59149824
+      ],
+      "rebuild": [
+        256,
+        256
+      ],
+      "hits": [
+        32,
+        32
+      ],
+      "max_cache": [
+        1748736,
+        291456
+      ],
+      "max_transient": [
+        794304,
+        132384
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174784,
+        862464
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift/equal_vertices": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -15.904,
+      "wall_pair_pct": -13.158,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        10954154.0,
+        7274620.5,
+        59969237,
+        55340425
+      ],
+      "wall_median_p95_ns": [
+        12771125.0,
+        11793931.5,
+        73256471,
+        66177575
+      ],
+      "upload": [
+        211544064,
+        35257344
+      ],
+      "rebuild": [
+        288,
+        288
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_far/equal_vertices": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -17.047,
+      "wall_pair_pct": 2.836,
+      "cpu_wins": 7,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        956360.5,
+        975680.5,
+        9818542,
+        5074354
+      ],
+      "wall_median_p95_ns": [
+        1366107.5,
+        1563243.0,
+        11023833,
+        12280288
+      ],
+      "upload": [
+        6939648,
+        1156608
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        433728,
+        72288
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_return/equal_vertices": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -15.498,
+      "wall_pair_pct": -13.336,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        14536371.0,
+        13611275.5,
+        73512952,
+        60403310
+      ],
+      "wall_median_p95_ns": [
+        20269938.0,
+        17172438.5,
+        82067955,
+        80411716
+      ],
+      "upload": [
+        204604416,
+        34100736
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "sparse_stable/equal_bytes": {
+      "pairs": 8,
+      "frames": 128,
+      "cpu_pair_pct": 32.911,
+      "wall_pair_pct": 42.788,
+      "cpu_wins": 2,
+      "wall_wins": 0,
+      "cpu_median_p95_ns": [
+        538999.0,
+        610510.0,
+        878891,
+        4892636
+      ],
+      "wall_median_p95_ns": [
+        947936.0,
+        1108633.0,
+        1626763,
+        8323025
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        1152,
+        1152
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_walk/equal_bytes": {
+      "pairs": 8,
+      "frames": 96,
+      "cpu_pair_pct": -13.013,
+      "wall_pair_pct": -8.807,
+      "cpu_wins": 6,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        436490.5,
+        400394.5,
+        2201893,
+        1291240
+      ],
+      "wall_median_p95_ns": [
+        856557.0,
+        785761.0,
+        3151868,
+        2467983
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        864,
+        864
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_edit/equal_bytes": {
+      "pairs": 8,
+      "frames": 64,
+      "cpu_pair_pct": 13.381,
+      "wall_pair_pct": 21.851,
+      "cpu_wins": 4,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        324207.5,
+        329825.5,
+        531275,
+        659123
+      ],
+      "wall_median_p95_ns": [
+        602986.0,
+        636809.0,
+        1026490,
+        2212335
+      ],
+      "upload": [
+        12552192,
+        2092032
+      ],
+      "rebuild": [
+        256,
+        256
+      ],
+      "hits": [
+        320,
+        320
+      ],
+      "max_cache": [
+        438912,
+        73152
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438912,
+        73152
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "dense_cold/equal_bytes": {
+      "pairs": 8,
+      "frames": 8,
+      "cpu_pair_pct": -8.292,
+      "wall_pair_pct": -10.206,
+      "cpu_wins": 6,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        62920863.0,
+        53576164.5,
+        92233382,
+        72921064
+      ],
+      "wall_median_p95_ns": [
+        67199535.5,
+        56042590.5,
+        96671890,
+        76137673
+      ],
+      "upload": [
+        102302208,
+        17050368
+      ],
+      "rebuild": [
+        72,
+        72
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_stable/equal_bytes": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -17.578,
+      "wall_pair_pct": -18.726,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        12959310.5,
+        10973182.5,
+        21028511,
+        15784780
+      ],
+      "wall_median_p95_ns": [
+        17671953.0,
+        14731669.0,
+        26020204,
+        21612099
+      ],
+      "upload": [
+        353267712,
+        4245504
+      ],
+      "rebuild": [
+        224,
+        32
+      ],
+      "hits": [
+        64,
+        256
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2263968
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_edit/equal_bytes": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -35.114,
+      "wall_pair_pct": -31.429,
+      "cpu_wins": 8,
+      "wall_wins": 8,
+      "cpu_median_p95_ns": [
+        6867985.0,
+        4224251.0,
+        8652761,
+        6167595
+      ],
+      "wall_median_p95_ns": [
+        7446289.5,
+        4643355.5,
+        9610096,
+        7410312
+      ],
+      "upload": [
+        354898944,
+        41061888
+      ],
+      "rebuild": [
+        256,
+        192
+      ],
+      "hits": [
+        32,
+        96
+      ],
+      "max_cache": [
+        1748736,
+        1998720
+      ],
+      "max_transient": [
+        794304,
+        132384
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174784,
+        2263488
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift/equal_bytes": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -19.494,
+      "wall_pair_pct": -8.173,
+      "cpu_wins": 6,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        6190647.5,
+        5368261.5,
+        20306766,
+        17899541
+      ],
+      "wall_median_p95_ns": [
+        12870320.0,
+        11224017.5,
+        28964669,
+        24158894
+      ],
+      "upload": [
+        211544064,
+        35257344
+      ],
+      "rebuild": [
+        288,
+        288
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_far/equal_bytes": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -19.645,
+      "wall_pair_pct": -16.132,
+      "cpu_wins": 6,
+      "wall_wins": 5,
+      "cpu_median_p95_ns": [
+        995882.0,
+        718144.0,
+        2557583,
+        2487933
+      ],
+      "wall_median_p95_ns": [
+        1338769.0,
+        1295864.5,
+        25606241,
+        10688422
+      ],
+      "upload": [
+        6939648,
+        1156608
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        433728,
+        72288
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_return/equal_bytes": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -20.478,
+      "wall_pair_pct": -8.157,
+      "cpu_wins": 6,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        16020859.5,
+        11111072.0,
+        20939602,
+        18759858
+      ],
+      "wall_median_p95_ns": [
+        21202809.5,
+        15628726.0,
+        43249251,
+        28891679
+      ],
+      "upload": [
+        204604416,
+        34100736
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    }
+  },
+  "host56": {
+    "sparse_stable/equal_vertices": {
+      "pairs": 8,
+      "frames": 128,
+      "cpu_pair_pct": 2.319,
+      "wall_pair_pct": 44.169,
+      "cpu_wins": 4,
+      "wall_wins": 3,
+      "cpu_median_p95_ns": [
+        469019.0,
+        536198.0,
+        1811727,
+        1841291
+      ],
+      "wall_median_p95_ns": [
+        1248310.5,
+        1520079.0,
+        4047910,
+        7469183
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        1152,
+        1152
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_walk/equal_vertices": {
+      "pairs": 8,
+      "frames": 96,
+      "cpu_pair_pct": -12.541,
+      "wall_pair_pct": 3.418,
+      "cpu_wins": 6,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        494114.0,
+        579889.5,
+        2104446,
+        1734275
+      ],
+      "wall_median_p95_ns": [
+        1954957.5,
+        2107500.0,
+        5702398,
+        4921850
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        864,
+        864
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_edit/equal_vertices": {
+      "pairs": 8,
+      "frames": 64,
+      "cpu_pair_pct": 40.61,
+      "wall_pair_pct": 15.509,
+      "cpu_wins": 3,
+      "wall_wins": 3,
+      "cpu_median_p95_ns": [
+        586893.0,
+        574804.5,
+        4723007,
+        5298614
+      ],
+      "wall_median_p95_ns": [
+        2408206.0,
+        2520328.0,
+        12929006,
+        15431261
+      ],
+      "upload": [
+        12552192,
+        2092032
+      ],
+      "rebuild": [
+        256,
+        256
+      ],
+      "hits": [
+        320,
+        320
+      ],
+      "max_cache": [
+        438912,
+        73152
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438912,
+        73152
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "dense_cold/equal_vertices": {
+      "pairs": 8,
+      "frames": 8,
+      "cpu_pair_pct": -19.216,
+      "wall_pair_pct": -17.098,
+      "cpu_wins": 8,
+      "wall_wins": 8,
+      "cpu_median_p95_ns": [
+        88171957.0,
+        68602167.0,
+        163152297,
+        79720851
+      ],
+      "wall_median_p95_ns": [
+        91440446.0,
+        73027537.5,
+        167047609,
+        87300836
+      ],
+      "upload": [
+        102302208,
+        17050368
+      ],
+      "rebuild": [
+        72,
+        72
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_stable/equal_vertices": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -15.3,
+      "wall_pair_pct": -9.496,
+      "cpu_wins": 6,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        14543034.0,
+        11769521.5,
+        23059726,
+        24927884
+      ],
+      "wall_median_p95_ns": [
+        18115880.5,
+        15307845.5,
+        28453309,
+        33159391
+      ],
+      "upload": [
+        353267712,
+        58877952
+      ],
+      "rebuild": [
+        224,
+        224
+      ],
+      "hits": [
+        64,
+        64
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_edit/equal_vertices": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -25.84,
+      "wall_pair_pct": -19.571,
+      "cpu_wins": 8,
+      "wall_wins": 8,
+      "cpu_median_p95_ns": [
+        9278135.5,
+        6928105.0,
+        14066783,
+        11265681
+      ],
+      "wall_median_p95_ns": [
+        10108587.0,
+        7790856.5,
+        15055230,
+        15281122
+      ],
+      "upload": [
+        354898944,
+        59149824
+      ],
+      "rebuild": [
+        256,
+        256
+      ],
+      "hits": [
+        32,
+        32
+      ],
+      "max_cache": [
+        1748736,
+        291456
+      ],
+      "max_transient": [
+        794304,
+        132384
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174784,
+        862464
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift/equal_vertices": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -27.019,
+      "wall_pair_pct": -25.031,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        9570067.5,
+        6522586.5,
+        27806466,
+        25763706
+      ],
+      "wall_median_p95_ns": [
+        12516383.0,
+        11676705.0,
+        35068684,
+        31543053
+      ],
+      "upload": [
+        211544064,
+        35257344
+      ],
+      "rebuild": [
+        288,
+        288
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_far/equal_vertices": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -30.07,
+      "wall_pair_pct": -6.606,
+      "cpu_wins": 6,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        1677783.0,
+        1045857.0,
+        4750958,
+        3488783
+      ],
+      "wall_median_p95_ns": [
+        2474457.0,
+        2542937.5,
+        8087117,
+        9182947
+      ],
+      "upload": [
+        6939648,
+        1156608
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        433728,
+        72288
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_return/equal_vertices": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -27.097,
+      "wall_pair_pct": -24.846,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        20939677.0,
+        14994686.0,
+        30782015,
+        35342097
+      ],
+      "wall_median_p95_ns": [
+        26754692.5,
+        19927802.5,
+        39955956,
+        42834014
+      ],
+      "upload": [
+        204604416,
+        34100736
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        291360
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        862368
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "sparse_stable/equal_bytes": {
+      "pairs": 8,
+      "frames": 128,
+      "cpu_pair_pct": 10.572,
+      "wall_pair_pct": 9.138,
+      "cpu_wins": 2,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        719138.5,
+        513954.0,
+        3509655,
+        3155488
+      ],
+      "wall_median_p95_ns": [
+        1659205.5,
+        1650644.5,
+        6898308,
+        5257938
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        1152,
+        1152
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_walk/equal_bytes": {
+      "pairs": 8,
+      "frames": 96,
+      "cpu_pair_pct": 6.303,
+      "wall_pair_pct": 9.287,
+      "cpu_wins": 2,
+      "wall_wins": 3,
+      "cpu_median_p95_ns": [
+        457329.5,
+        470849.5,
+        1348896,
+        1786615
+      ],
+      "wall_median_p95_ns": [
+        874636.5,
+        943783.0,
+        2011325,
+        2588893
+      ],
+      "upload": [
+        0,
+        0
+      ],
+      "rebuild": [
+        0,
+        0
+      ],
+      "hits": [
+        864,
+        864
+      ],
+      "max_cache": [
+        438336,
+        73056
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438336,
+        73056
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "sparse_edit/equal_bytes": {
+      "pairs": 8,
+      "frames": 64,
+      "cpu_pair_pct": -16.666,
+      "wall_pair_pct": -13.187,
+      "cpu_wins": 5,
+      "wall_wins": 5,
+      "cpu_median_p95_ns": [
+        487003.0,
+        441770.5,
+        1691389,
+        1860169
+      ],
+      "wall_median_p95_ns": [
+        1218386.5,
+        849494.0,
+        2938453,
+        2509095
+      ],
+      "upload": [
+        12552192,
+        2092032
+      ],
+      "rebuild": [
+        256,
+        256
+      ],
+      "hits": [
+        320,
+        320
+      ],
+      "max_cache": [
+        438912,
+        73152
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        98304,
+        16384
+      ],
+      "max_gpu_old_new": [
+        438912,
+        73152
+      ],
+      "max_scratch_peak": [
+        98304,
+        16384
+      ]
+    },
+    "dense_cold/equal_bytes": {
+      "pairs": 8,
+      "frames": 8,
+      "cpu_pair_pct": -29.773,
+      "wall_pair_pct": -27.825,
+      "cpu_wins": 7,
+      "wall_wins": 7,
+      "cpu_median_p95_ns": [
+        96385247.5,
+        71547795.0,
+        223540666,
+        106959194
+      ],
+      "wall_median_p95_ns": [
+        102312680.5,
+        77508630.0,
+        260569327,
+        119051692
+      ],
+      "upload": [
+        102302208,
+        17050368
+      ],
+      "rebuild": [
+        72,
+        72
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_stable/equal_bytes": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -2.299,
+      "wall_pair_pct": -3.442,
+      "cpu_wins": 4,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        28522661.0,
+        29860105.0,
+        72653238,
+        52917377
+      ],
+      "wall_median_p95_ns": [
+        35539713.0,
+        36570117.5,
+        97823421,
+        67140647
+      ],
+      "upload": [
+        353267712,
+        4245504
+      ],
+      "rebuild": [
+        224,
+        32
+      ],
+      "hits": [
+        64,
+        256
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2263968
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_edit/equal_bytes": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -38.079,
+      "wall_pair_pct": -35.388,
+      "cpu_wins": 7,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        25704650.5,
+        15645716.5,
+        47702294,
+        24498713
+      ],
+      "wall_median_p95_ns": [
+        27188596.5,
+        18612627.0,
+        48228373,
+        26578432
+      ],
+      "upload": [
+        354898944,
+        41061888
+      ],
+      "rebuild": [
+        256,
+        192
+      ],
+      "hits": [
+        32,
+        96
+      ],
+      "max_cache": [
+        1748736,
+        1998720
+      ],
+      "max_transient": [
+        794304,
+        132384
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174784,
+        2263488
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift/equal_bytes": {
+      "pairs": 8,
+      "frames": 32,
+      "cpu_pair_pct": -23.393,
+      "wall_pair_pct": -20.851,
+      "cpu_wins": 6,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        9687722.5,
+        11372121.0,
+        60030570,
+        44709381
+      ],
+      "wall_median_p95_ns": [
+        12791034.0,
+        14220196.0,
+        71363876,
+        55494117
+      ],
+      "upload": [
+        211544064,
+        35257344
+      ],
+      "rebuild": [
+        288,
+        288
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_far/equal_bytes": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": 10.687,
+      "wall_pair_pct": -4.895,
+      "cpu_wins": 4,
+      "wall_wins": 4,
+      "cpu_median_p95_ns": [
+        1916206.0,
+        1924872.0,
+        5453772,
+        11019774
+      ],
+      "wall_median_p95_ns": [
+        3338299.5,
+        2765695.0,
+        8181693,
+        14761512
+      ],
+      "upload": [
+        6939648,
+        1156608
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        433728,
+        72288
+      ],
+      "max_transient": [
+        0,
+        0
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    },
+    "dense_shift_return/equal_bytes": {
+      "pairs": 8,
+      "frames": 16,
+      "cpu_pair_pct": -26.586,
+      "wall_pair_pct": -22.291,
+      "cpu_wins": 6,
+      "wall_wins": 6,
+      "cpu_median_p95_ns": [
+        22556758.0,
+        20439019.5,
+        64971926,
+        100612339
+      ],
+      "wall_median_p95_ns": [
+        26161394.5,
+        26316010.0,
+        79002432,
+        120298772
+      ],
+      "upload": [
+        204604416,
+        34100736
+      ],
+      "rebuild": [
+        144,
+        144
+      ],
+      "hits": [
+        0,
+        0
+      ],
+      "max_cache": [
+        1748160,
+        1998624
+      ],
+      "max_transient": [
+        796032,
+        132672
+      ],
+      "max_scratch": [
+        3145728,
+        524288
+      ],
+      "max_gpu_old_new": [
+        5174208,
+        2131296
+      ],
+      "max_scratch_peak": [
+        3145728,
+        524288
+      ]
+    }
+  }
+}

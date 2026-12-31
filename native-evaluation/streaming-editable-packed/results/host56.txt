@@ -1,0 +1,1 @@
+PASS 8 AB/BA pairs each 14 workload/budget choices, all actual final RGBA8 + quantized D24/state/store byte equality
