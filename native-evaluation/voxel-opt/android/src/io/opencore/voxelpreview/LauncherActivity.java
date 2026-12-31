@@ -22,7 +22,7 @@ public final class LauncherActivity extends Activity {
     private final TextView[] slotLabels=new TextView[5];
     private final Button[] slotOpen=new Button[5],slotNew=new Button[5],slotCopy=new Button[5];
     private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188, INSPECT_TYPED=191,
-        INSPECT_NMOD=192, EXPORT_NMOD_SAMPLE=193;
+        INSPECT_NMOD=192, EXPORT_NMOD_SAMPLE=193, IMPORT_BENCHMARK=194;
     private static String pendingExit="";
     private static byte[] pendingWorld;
     private static boolean pendingWorldValid;
@@ -36,7 +36,12 @@ public final class LauncherActivity extends Activity {
     private LinearLayout content;
     private RadioGroup choices;
     private TextView pacingStatus;
-    private Button play,streamingPreview;
+    private Button play,streamingPreview,benchmarkStart,benchmarkImport;
+    private TextView benchmarkStatus;
+    private final BenchmarkImportGate benchmarkGate=new BenchmarkImportGate();
+    private BenchmarkImportGate.Ticket benchmarkPicker;
+    private BenchmarkPlanDocuments.Callback benchmarkReadCallback;
+    private String benchmarkNotice="尚未导入测试方案";
     private boolean resumed;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -75,6 +80,13 @@ public final class LauncherActivity extends Activity {
         label("独立原生生成的有界 3×3 区块 / 一层，可步行、转向、明确尝试移动窗口或传送当前窗中心。不会打开、编辑、导入或保存任何已有世界；未知边界暂缓，不支持状态为阻挡。不是 Minecraft 客户端。",14);
         streamingPreview=button("打开原创区块漫游（只读）");
         streamingPreview.setOnClickListener(v->openStreamingPreview());renderSlots();
+        title("原创区块测试方案（本地数据）",19);
+        label("手动选择不超过16 KiB、适配本版本的 JSON 数据。仅允许已定义移动/转向/空闲/显式区块移动或传送，最多120秒；不执行代码、不覆盖存档、不自动更新 APK。所选文档提供方可能自行同步。",14);
+        benchmarkStatus=label(benchmarkNotice,13);
+        benchmarkImport=button("导入测试方案（JSON）");benchmarkImport.setOnClickListener(v->chooseBenchmarkPlan());
+        benchmarkStart=button("开始已校验测试方案");benchmarkStart.setOnClickListener(v->startBenchmarkPlan());
+        Button benchmarkExample=button("复制本版本示例 JSON");benchmarkExample.setOnClickListener(v->copyBenchmarkExample());
+        refreshBenchmark();
         title("世界备份（手动）",19);
         label("只读已提交的原始 VXL1 存档，可导出 VXL1 文件；在原始世界可直接导出当前场景，不覆盖原存档。类型化 VXS2 备份导出尚未开放。外部备份目前仅检查，暂不恢复或改写存档。",14);
         Button exportSaved=button("导出已保存世界");
@@ -121,9 +133,14 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
-    @Override protected void onPause(){resumed=false;slotGate.endVisit();slotList=null;super.onPause();}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshBenchmark();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
+    @Override protected void onPause(){
+        resumed=false;slotGate.endVisit();slotList=null;
+        if(benchmarkPicker==null&&(benchmarkGate.busy()||benchmarkGate.ready()!=null))benchmarkNotice="离开启动器，未启动方案已取消";
+        benchmarkGate.pause();if(benchmarkPicker==null)benchmarkReadCallback=null;super.onPause();
+    }
     @Override protected void onDestroy(){
+        benchmarkGate.destroy();benchmarkPicker=null;benchmarkReadCallback=null;
         if(isFinishing()){typedPickerPending=false;nativeModPicker=0;}
         if(pendingTypedInspection!=null){pendingTypedInspection.discardPreview();pendingTypedInspection=null;}
         super.onDestroy();
@@ -138,6 +155,7 @@ public final class LauncherActivity extends Activity {
     }
     private void openSlot(int slot){
         if(!resumed||isFinishing()||isDestroyed())return;
+        if(StreamingPreviewLaunch.GATE.busy()){toast("漫游或测试原生会话尚在使用/清理，请稍后重试。");return;}
         WorldSlotGate.Token token=slotGate.beginOpen(slot);
         // No async launch preflight: real activation is verified in MainActivity before any frames or input.
         if(token==null||!slotGate.authorizeOpen(token))return;
@@ -146,6 +164,7 @@ public final class LauncherActivity extends Activity {
         catch(RuntimeException error){slotGate.launchFailed(token);renderSlots();toast("无法打开所选世界");}
     }
     private void renderSlots(){
+        refreshBenchmark();
         if(play!=null)play.setEnabled(slotGate.canOpen(0));
         if(streamingPreview!=null)streamingPreview.setEnabled(slotGate.canOpenPreview());
         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());
@@ -157,6 +176,54 @@ public final class LauncherActivity extends Activity {
             slotNew[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.CREATE,id));
             if(slotCopy[id]!=null)slotCopy[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.DUPLICATE,id));
         }
+    }
+    private void refreshBenchmark(){
+        if(benchmarkStatus==null||benchmarkStart==null)return;
+        BenchmarkPlan plan=benchmarkGate.ready();
+        if(plan==null)benchmarkStatus.setText(benchmarkNotice);
+        else {
+            StringBuilder summary=new StringBuilder("已校验（尚未运行） · "+plan.appVersion+" · "+plan.size()+" 步 / "+plan.totalTicks+" 模拟步，固定20ms；窗口操作 "+plan.moveCount+"。\n");
+            for(int i=0;i<plan.size();i++){
+                BenchmarkPlan.Step s=plan.step(i);summary.append(i+1).append(". ").append(s.action.name()).append(" ×").append(s.ticks);
+                if(s.action==BenchmarkPlan.Action.WALK)summary.append(" 左右/前后% ").append(s.a).append(",").append(s.b);
+                else if(s.action==BenchmarkPlan.Action.LOOK)summary.append(" 转向/俯仰mrad每步 ").append(s.a).append(",").append(s.b);
+                else if(s.windowAction())summary.append(" 区块 ").append(s.a).append(",").append(s.b);
+                if(s.windowAction())summary.append(" / ").append(s.expected.name());summary.append('\n');
+            }
+            summary.append("仅此方案，不读取任何旧世界。须主动点击开始；失焦或超时结果无效。");
+            benchmarkStatus.setText(summary.toString());
+        }
+        benchmarkStart.setEnabled(plan!=null&&slotGate.canOpenPreview());
+        if(benchmarkImport!=null)benchmarkImport.setEnabled(!benchmarkGate.busy());
+    }
+    private void chooseBenchmarkPlan(){
+        if(!liveLauncher()||benchmarkGate.busy()||BenchmarkPlanDocuments.busy()){toast("已有方案读取，稍后重试");return;}
+        BenchmarkImportGate.Ticket ticket=benchmarkGate.choose();if(ticket==null)return;
+        benchmarkPicker=ticket;benchmarkNotice="选择测试方案 JSON";refreshBenchmark();
+        try{
+            Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            startActivityForResult(choose,IMPORT_BENCHMARK);
+        }catch(RuntimeException unavailable){benchmarkPicker=null;benchmarkGate.cancelPicker(ticket);benchmarkNotice="文件选择未打开";refreshBenchmark();}
+    }
+    private void startBenchmarkPlan(){
+        if(!liveLauncher())return;
+        BenchmarkPlan plan=benchmarkGate.ready();if(plan==null)return;
+        if(StreamingPreviewLaunch.GATE.busy()){toast("原生会话尚未清理，请稍后重试");return;}
+        WorldSlotGate.Token token=slotGate.beginOpenPreview();
+        if(token==null||!slotGate.authorizeOpen(token))return;
+        renderSlots();
+        if(BenchmarkLaunch.open(this,plan)){benchmarkGate.consume(plan);benchmarkNotice="方案已启动；再次测试需重新导入";}
+        else {slotGate.launchFailed(token);renderSlots();}
+    }
+    private void copyBenchmarkExample(){
+        if(!liveLauncher())return;
+        String sample=BenchmarkPlanDocuments.example(BenchmarkPlanDocuments.installed(this));
+        if(sample==null){toast("无法确认本版本测试示例");return;}
+        try{
+            android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+            if(clipboard==null){toast("剪贴板不可用");return;}
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("OpenCore 测试方案",sample));toast("示例已复制；可保存为本地 JSON 后手动导入");
+        }catch(RuntimeException unavailable){toast("复制未确认");}
     }
     private boolean liveLauncher(){return resumed&&!isFinishing()&&!isDestroyed();}
     private void refreshSlotList(){
@@ -176,6 +243,7 @@ public final class LauncherActivity extends Activity {
     }
     private void proposeSlot(WorldSlotGate.Action action,int slot){
         if(!liveLauncher())return;
+        if(StreamingPreviewLaunch.GATE.busy()){toast("等待原生漫游或测试清理");return;}
         WorldSlotGate.Proposal proposal=slotGate.propose(action,slot);if(proposal==null)return;
         final boolean copy=action==WorldSlotGate.Action.DUPLICATE;
         final boolean finite=slot==FiniteDemoContract.SLOT;
@@ -186,6 +254,7 @@ public final class LauncherActivity extends Activity {
     }
     private void createSlot(WorldSlotGate.Proposal proposal){
         if(!liveLauncher())return;
+        if(StreamingPreviewLaunch.GATE.busy()){toast("等待原生漫游或测试清理");return;}
         WorldSlotGate.Token token=slotGate.confirm(proposal);
         if(token==null){toast("槽位信息已变化，请重新检查");return;}
         slotList=null;slotNotice.setText("正在创建独立槽位 "+token.slot+"…");renderSlots();
@@ -281,6 +350,7 @@ public final class LauncherActivity extends Activity {
     }
     private void openTypedViewer(TypedSectionInspector.Result result){
         if(!resumed||isFinishing()||isDestroyed())return;
+        if(StreamingPreviewLaunch.GATE.busy()){toast("等待原生漫游或测试清理");return;}
         TypedPreviewHandoff.Payload payload=result.takePreview();
         if(!TypedPreviewHandoff.offer(payload)){toast("预览已失效或已有查看器，请重新选择区块。");return;}
         try{startActivity(new Intent(this,TypedSectionViewerActivity.class));}
@@ -336,6 +406,21 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==IMPORT_BENCHMARK){
+            BenchmarkImportGate.Ticket t=benchmarkPicker;benchmarkPicker=null;
+            if(result!=RESULT_OK||data==null||data.getData()==null){benchmarkGate.cancelPicker(t);benchmarkNotice="测试方案未选择";refreshBenchmark();return;}
+            if(!benchmarkGate.beginRead(t)){toast("测试方案选择已失效");return;}
+            benchmarkNotice="正在有界读取并校验本地方案…";refreshBenchmark();
+            benchmarkReadCallback=plan->{
+                if(isFinishing()||isDestroyed()||!benchmarkGate.finishRead(t,plan))return;
+                benchmarkReadCallback=null;
+                benchmarkNotice=plan==null?"方案读取或校验未通过；仅接受本版本有界 JSON 数据":"已校验方案";
+                if(resumed)refreshBenchmark();
+            };
+            boolean started=BenchmarkPlanDocuments.read(this,data.getData(),BenchmarkPlanDocuments.installed(this),benchmarkReadCallback);
+            if(!started){benchmarkReadCallback=null;benchmarkGate.finishRead(t,null);benchmarkNotice="无法开始方案读取";refreshBenchmark();}
+            return;
+        }
         if(request==INSPECT_NMOD||request==EXPORT_NMOD_SAMPLE){
             final boolean matched=nativeModPicker==request;
             if(matched)nativeModPicker=0;

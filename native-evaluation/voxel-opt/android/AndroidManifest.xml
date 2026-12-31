@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.opencore.voxelpreview" android:versionCode="17" android:versionName="0.17.0">
+    package="io.opencore.voxelpreview" android:versionCode="18" android:versionName="0.18.0">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
     <application android:name=".VoxelApplication" android:label="OpenCore Voxel Preview"
@@ -18,6 +18,9 @@
             android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
         <activity android:name=".StreamingPreviewActivity" android:exported="false"
+            android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".StreamingBenchmarkActivity" android:exported="false"
             android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
     </application>

@@ -42,6 +42,7 @@ public final class StreamingPreviewActivity extends Activity {
         public int abandon(long s,long g){return nativeStreamingAbandon(s,g);}
         public int close(long s){return nativeStreamingClose(s);}
     };
+    static StreamingNativeContract.Api benchmarkApi(){return NATIVE;}
     private final StreamingInput input=new StreamingInput();
     private final CallbackPacer pacer=new CallbackPacer();
     private final Choreographer.FrameCallback pacingFrame=this::pace;

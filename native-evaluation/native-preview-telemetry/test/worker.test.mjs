@@ -65,6 +65,28 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
  assert.equal(rows(db),1+filenames.length);
  db.close();
 });
+test('exact staged prospective 0.18 encoder and independent Python replay parity',async()=>{
+ const {db,env}=dbEnv();
+ const modes=['valid','partial','max','prescope-start_proof','prescope-clock','prescope-interrupted','prescope-deadline','prescope-native_status'];
+ for(const mode of modes){
+  const r=JSON.parse(fixture('replay018-'+mode+'.json'));
+  assert.equal(r.app_version,'0.18.0');
+  if(mode.startsWith('prescope-')){
+   assert.equal(r.reason,mode.slice(9));assert.equal(r.observed_ok_frame_calls,0);assert.equal(r.verified_steps,0);
+   for(const k of ['callback_target_hz','clock','elapsed_wall_ns','steps'])assert(!Object.hasOwn(r,k));
+  }
+  if(mode==='max')assert.equal(r.planned_steps,128);
+  validateReplay(r);assert.equal((await post(env,wrap(r))).status,200,mode);
+ }
+ let n=0,yes=0;
+ for(const line of fixture('replay-cases.ndjson').trim().split('\n')){
+  const {input,accepted}=JSON.parse(line);let got;
+  try{validateReplay(strictJSON(input));got=true;}catch{got=false;}
+  assert.equal(got,accepted,'Python replay case '+n);n++;yes+=got?1:0;
+ }
+ assert(n>1500&&yes>0);console.log('exact Python replay parity: '+n+' synthetic cases, '+yes+' accepted');
+ assert.equal(rows(db),modes.length);db.close();
+});
 test('exact canonical idempotency, high-i64 distinct values, no raw transport metadata',async()=>{
  const {db,env}=dbEnv();const e=wrap(snapshot());
  let raw=JSON.stringify(e).replace('"window_revision":1','"window_revision":9223372036854775807').replace('"session_completed_native_draws":1','"session_completed_native_draws":9007199254740993');

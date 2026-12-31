@@ -16,6 +16,7 @@ class StreamingSnapshot(unittest.TestCase):
     def test_exact_actual_java(self):
         key,d,m=s.parse(self.fixture);self.assertEqual(key,("0.17.0",30,"all_rebuilt"))
         self.assertEqual(d[:4],(200,80,0,9));self.assertEqual(m[0],73728)
+        key18,_,_=s.parse(dict(self.fixture,app_version="0.18.0"));self.assertEqual(key18,("0.18.0",30,"all_rebuilt"))
     def test_bad_scope_privacy_and_bounds(self):
         for k,v in [("device",{}),("window_revision",-1),("frame_valid",False),("app_version","0.16.0"),("callback_target_hz",90),("scope","finite_nwp1"),("resident_sections",8),("radius",True),("session_completed_native_draws",0)]:
             a=copy.deepcopy(self.fixture);a[k]=v

@@ -3,7 +3,7 @@ Not a timing/presentation/memory RSS/device performance report."""
 import argparse,json,sys
 from pathlib import Path
 from triage import exact,need,integer,equal_int,Invalid,read_report_with_identity,MAX_FILES,MIN_GROUP_REPORTS
-VERSIONS=frozenset(("0.17.0","unknown"))
+VERSIONS=frozenset(("0.17.0","0.18.0","unknown"))
 TOP="schema_version kind app_version scope renderer metric_scope frame_valid callback_target_hz radius layer resident_sections window_revision session_completed_native_draws last_draw logical_bytes".split()
 DRAW="known_faces deferred_faces unsupported_cells draw_calls rebuilt_sections cache_hits upload_bytes cache_entries".split()
 MEM="resident_section_payload peak_reserved_owner_payload peak_retained_owner_payload peak_encoded_input preflight_peak owner_metadata_backing cached_gpu_payload transient_gpu_payload scratch_vertex_backing cache_metadata_backing".split()

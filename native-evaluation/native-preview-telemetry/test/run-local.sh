@@ -17,6 +17,18 @@ java -cp "$out/plan" io.opencore.voxelpreview.BenchmarkPlanTest invalid > "$out/
 java -cp "$out/plan" io.opencore.voxelpreview.EncoderFixtures max > "$out/plan-max.json"
 java -cp "$out/plan" io.opencore.voxelpreview.EncoderFixtures prescope > "$out/plan-prescope.json"
 python3 -B "$here/snapshot_parity.py" "$out/snapshot.json" "$source/triage" > "$out/snapshot-cases.ndjson"
+# Exact prospective staged Android 0.18 target, with existing synthetic
+# native API stand-in; no version transformation in these fixtures.
+stage="$source/streaming-benchmark-android"
+ss="$stage/src/io/opencore/voxelpreview"
+mkdir "$out/staged"
+$compiler -encoding UTF-8 -d "$out/staged" "$ss/BenchmarkPlan.java" "$ss/BenchmarkRunner.java" "$ss/BenchmarkReport.java" "$ss/BenchmarkSession.java" "$ss/BenchmarkImportGate.java" "$ss/BenchmarkPlanBytes.java" "$ss/StreamingEntryGate.java" "$source/android/src/io/opencore/voxelpreview/StreamingNativeContract.java" "$stage/tests/BenchmarkAndroidContractTest.java" "$here/Replay018Fixtures.java"
+for mode in valid partial max prescope-start_proof prescope-clock prescope-interrupted prescope-deadline prescope-native_status; do
+  java -cp "$out/staged" io.opencore.voxelpreview.Replay018Fixtures "$mode" > "$out/replay018-$mode.json"
+done
+python3 -B "$here/replay_parity.py" "$out" "$source/triage" > "$out/replay-cases.ndjson"
+NATIVE_PREVIEW_SYNTHETIC_FIXTURES="$out" python3 -B "$source/triage/test_streaming_plan_replay.py"
+
 # Optional existing canonical actual host JNI/EGL test-only report capture.
 # Isolated source copy only; original host harness not modified. No device.
 if [ -n "${HOST_JNI_DIR:-}" ]; then

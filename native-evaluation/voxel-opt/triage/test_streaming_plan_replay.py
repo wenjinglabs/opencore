@@ -1,0 +1,112 @@
+"""Local-only synthetic Java encoder fixtures and privacy/aggregation gates."""
+import copy,json,os,shutil,subprocess,tempfile,unittest
+from pathlib import Path
+from streaming_plan_replay import *
+
+FIXTURE_DIR=None
+MODES=("valid","max","partial","prescope-start_proof","prescope-clock","prescope-interrupted","prescope-deadline","prescope-native_status")
+def source(mode):
+    p=FIXTURE_DIR/f"replay018-{mode}.json"
+    return json.loads(p.read_text())
+def write(p,r):
+    p.write_text(json.dumps(r,separators=(",",":")))
+def scale(r,m):
+    r=copy.deepcopy(r)
+    r["elapsed_wall_ns"]*=m
+    for step in r["steps"]:
+        for k in WALL:step[k]*=m
+    return r
+class ReplayTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        global FIXTURE_DIR
+        external=os.environ.get("NATIVE_PREVIEW_SYNTHETIC_FIXTURES")
+        if external:
+            FIXTURE_DIR=Path(external)
+            return
+        # Self-contained trusted repository source compilation. No staged
+        # /tmp checkout, device, credentials, network or retained raw output.
+        temp=tempfile.TemporaryDirectory(prefix="replay018-local-tests-")
+        cls.addClassCleanup(temp.cleanup);FIXTURE_DIR=Path(temp.name)
+        classes=FIXTURE_DIR/"classes";classes.mkdir()
+        voxel=Path(__file__).resolve().parent.parent
+        stage=voxel/"streaming-benchmark-android"
+        prod=voxel/"android"/"src"/"io"/"opencore"/"voxelpreview"
+        staged=stage/"src"/"io"/"opencore"/"voxelpreview"
+        files=["BenchmarkPlan.java","BenchmarkRunner.java","BenchmarkReport.java","BenchmarkSession.java",
+               "BenchmarkImportGate.java","BenchmarkPlanBytes.java","StreamingEntryGate.java"]
+        # Prefer committed reviewed source recipe; if it is not retained,
+        # use exact production equivalents only when all are present.
+        src=staged if all((staged/f).is_file() for f in files) else prod
+        assert all((src/f).is_file() for f in files)
+        tests=stage/"tests"/"BenchmarkAndroidContractTest.java"
+        fixture=voxel.parent/"native-preview-telemetry"/"test"/"Replay018Fixtures.java"
+        javac=shutil.which("javac")
+        compiler=[javac] if javac else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
+        subprocess.run([*compiler,"-encoding","UTF-8","-d",str(classes),
+                        *(str(src/f) for f in files),str(prod/"StreamingNativeContract.java"),
+                        str(tests),str(fixture)],check=True,timeout=90)
+        for mode in MODES:
+            run=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay018Fixtures",mode],
+                               check=True,timeout=30,stdout=subprocess.PIPE)
+            assert 0<len(run.stdout)<=MAX_FILE_BYTES
+            (FIXTURE_DIR/f"replay018-{mode}.json").write_bytes(run.stdout)
+    def test_exact_018_java_encoder_and_prescope(self):
+        for mode in MODES:
+            r=source(mode);x=parse(strict_json(json.dumps(r).encode()))
+            self.assertEqual(x.key[0],VERSION)
+            if mode=="max":self.assertEqual((len(x.steps),x.frames,sum(s.signature[1] for s in x.steps)),(128,6000,6000))
+            if mode.startswith("prescope"):
+                self.assertEqual((x.reason,x.frames,x.verified,x.key[4],x.elapsed,x.steps),(mode[9:],0,0,-1,None,()))
+    def test_exact_shape_group_and_invalid_never_timing(self):
+        r=source("valid")
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);paths=[]
+            for m in (1,2,4):
+                f=p/f"valid-{m}.json";write(f,scale(r,m));paths.append(f)
+            intr=[source("prescope-"+mode) for mode in PRE_SCOPE]
+            for k,x in enumerate(intr):
+                f=p/f"invalid-{k}.json";write(f,x);paths.append(f)
+            # A different step shape with same claimed plan hash cannot pool.
+            y=scale(r,3);y["steps"][0]["action"]="look";f=p/"different.json";write(f,y);paths.append(f)
+            # Whitespace/key-order changes cannot inflate exact-content counts.
+            f=p/"copy.json";f.write_text(json.dumps(r,indent=4,sort_keys=True));paths.append(f)
+            paths.append(paths[0])
+            # Static symbolic/hard links: symlink refused, hardlink exact fd duplicate.
+            alias=p/"hard.json";os.link(paths[0],alias);paths.append(alias)
+            link=p/"fake-private-user.json";link.symlink_to(paths[0]);paths.append(link)
+            fifo=p/"fifo-private";os.mkfifo(fifo);paths.append(fifo)
+            bad=p/"broken";bad.write_text('{"path":"/synthetic/private/name"}');paths.append(bad)
+            out=aggregate(paths)
+            self.assertEqual(out["files_rejected"],3);self.assertEqual(out["duplicate_files_or_exact_contents"],3)
+            self.assertEqual(out["distinct_valid_report_contents"],4);self.assertEqual(out["distinct_invalid_report_contents"],5)
+            self.assertEqual(out["valid_contents_suppressed_small_groups"],1)
+            self.assertEqual(len(out["valid_groups"]),1);self.assertEqual(len(out["invalid_groups"]),1)
+            g=out["valid_groups"][0]
+            self.assertEqual(g["elapsed_wall_ns"],{"min":r["elapsed_wall_ns"],"p50":2*r["elapsed_wall_ns"],"p95":4*r["elapsed_wall_ns"],"max":4*r["elapsed_wall_ns"]})
+            for j,s in enumerate(r["steps"]):
+                self.assertEqual(g["steps"][j]["wall_ns"]["step_wall_ns"]["p50"],2*s["step_wall_ns"])
+            ig=out["invalid_groups"][0]
+            self.assertEqual(ig["distinct_report_contents"],5)
+            self.assertEqual(sum(ig["reason_counts"].values()),5)
+            self.assertEqual(ig["observed_ok_frame_calls"],{"min":0,"max":0})
+            self.assertFalse(any(k in ig for k in ("elapsed_wall_ns","steps","clock","wall_ns","dispatch_wall_sum_ns")))
+            serial=json.dumps(out)
+            self.assertNotIn("private/name",serial);self.assertNotIn("fake-private-user",serial);self.assertNotIn(str(p),serial)
+            self.assertEqual(out["files_submitted"],out["distinct_valid_report_contents"]+out["distinct_invalid_report_contents"]+out["duplicate_files_or_exact_contents"]+out["files_rejected"])
+    def test_bad_reports_and_small_suppression(self):
+        r=source("prescope-native_status")
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);f=p/"source";write(f,r)
+            too_big=p/"big";too_big.write_bytes(b' '* (MAX_FILE_BYTES+1))
+            leak=copy.deepcopy(r);leak["elapsed_wall_ns"]=1
+            z=p/"wrong";write(z,leak)
+            wrong=copy.deepcopy(r);wrong["app_version"]="0.17.0"
+            w=p/"wrong_version";write(w,wrong)
+            out=aggregate([f,z,w,too_big])
+            self.assertEqual(out["files_rejected"],3)
+            self.assertEqual(out["invalid_contents_suppressed_small_groups"],1)
+            self.assertEqual(out["invalid_groups"],[])
+            self.assertNotIn(r["plan_sha256"],json.dumps(out))
+            with self.assertRaises(Invalid):aggregate([f]*(MAX_FILES+1))
+if __name__=="__main__":unittest.main()

@@ -127,9 +127,10 @@ export function validateReplay(r){
  if(hasTarget)target(r.callback_target_hz);
  if(!valid){
   check(r.report_valid===false&&r.status==='invalid'&&FAIL.includes(r.reason)&&verified<steps);
-  // Scope never started => no native frames or verified steps. Clock/start
-  // proof are the only possible pre-scope failure reasons.
-  if(!hasTarget)check(frames===0&&verified===0&&['clock','start_proof'].includes(r.reason));
+  // Scope never started => no native frames or verified steps. The
+  // prospective Android adapter abortSetup may also interrupt, time out
+  // or fail native status before runner.start; preserve exact reasons.
+  if(!hasTarget)check(frames===0&&verified===0&&['clock','start_proof','interrupted','deadline','native_status'].includes(r.reason));
   if(r.reason==='start_proof')check(!hasTarget);
   return r;
  }

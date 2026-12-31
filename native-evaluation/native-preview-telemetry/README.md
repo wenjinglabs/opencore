@@ -46,7 +46,8 @@ interpret ACK as verified gameplay, performance, crash rate or user consent.
   Invalid report accepts only known failure enum and plausible progress
   counts, plus callback target only if scope started. No partial steps,
   timing, clock or draw/memory measurements. Unstarted reports have zero
-  progress and only clock/start_proof reason. Ingress cannot attest that
+  progress and one of clock/start_proof/interrupted/deadline/native_status
+  (the staged Android adapter may abort before runner.start). Ingress cannot attest that
   submitted counts, timings, hash, scope or version came from a particular
   app or device. Future production 0.18 contract must be retested if it changes.
 - **feedback**: 0.17.0 or 0.18.0, exact category and code, no free text.
@@ -127,8 +128,11 @@ offline snapshot parser supplies 1,113 synthetic mutation verdicts (113
 accepted, including exact signed i64 cases), all identical to strict JS
 validator plus deliberate server version pin. Synthetic plan encoder still
 declares 0.17; tests prove raw 0.17 replay refused, explicitly change only
-version in test objects to exercise prospective 0.18 schema. Not genuine
-0.18 data, plan provenance or device telemetry.
+version in test objects to exercise prospective 0.18 schema. Additional
+fixtures now use the exact staged Android BenchmarkRunner/BenchmarkSession
+with actual declared target 0.18.0, synthetic native API: valid, partial,
+max, all five prescope reasons (8 reports). This is original staged Java
+encoder contract evidence, not an installed 0.18 device run or attestation.
 
 Optional existing canonical combined 0.17 host JNI/EGL proof:
 
@@ -141,12 +145,14 @@ test contract. No raw report persists; private temp is removed. Host
 protocol acceptance is not device performance evidence.
 
 Local Node Request/Response Worker with in-memory SQLite adapting the actual
-D1 prepared SQL migration: six suites passed, including exact JSON/long
+D1 prepared SQL migration: seven suites passed, including exact JSON/long
 counter idempotency, same UUID changed body (even mock digest coincidence)
 reject, 49 invalid replay mutations, hostile duplicate/escaped keys,
 UTF-8/BOM/UUID/version/metadata/depth/count/size and chunked-body checks,
 all reports coded/no arbitrary text, exact 160 KiB cap, atomic SQL ceiling,
 duplicate at cap and expiration. Optional actual host replay local test
-passed too. SQLite adapter tests SQL semantics; not Cloudflare runtime,
+passed too. Independent Python replay validator matched 2,479 generated
+replay mutation verdicts (209 accept) and three grouping/privacy tests.
+See ../voxel-opt/triage/STREAMING-PLAN-REPLAY.md. SQLite adapter tests SQL semantics; not Cloudflare runtime,
 network, D1 remote isolation/concurrency, production telemetry or device
 performance verification.
