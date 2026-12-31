@@ -96,7 +96,7 @@ def rolling(s):
  return s[:b]+"\n"+s[a:b].replace("finite26","finite27").replace("0.26.0","0.27.0")+s[b:]
 mod("voxel-opt/triage/test_triage.py",rolling)
 def sustained(s):
- s=s.replace('"0.27.0"','"0.28.0');s=once(s,"cls.candidate26_rows=None","cls.candidate26_rows=None;cls.candidate27_rows=None")
+ s=s.replace('"0.27.0"','"0.28.0"');s=once(s,"cls.candidate26_rows=None","cls.candidate26_rows=None;cls.candidate27_rows=None")
  a=s.index("            cls.candidate26_rows=encode");b=s.index("    def test_candidate_local_021",a)
  s=s[:b]+s[a:b].replace("candidate26","candidate27").replace("0.26.0","0.27.0")+s[b:]
  a=s.index("    def test_candidate_local_026");b=s.index("    def test_actual_encoder",a)

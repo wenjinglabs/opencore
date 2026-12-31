@@ -1,0 +1,12 @@
+{
+  "added": 7,
+  "classes": 756,
+  "dex_bytes": 828628,
+  "dex_sha256": "27ad3a5adef68a2552f58675fd9cc8701de95270dc9d3bc9af973c39058a72f8",
+  "java_count": 89,
+  "jni_exports": 126,
+  "native_map_exact_previous": true,
+  "removed": 0,
+  "scope": "exact source/DEX proof regenerated from separately reviewed identical actual SDK/D8 bytes, no APK",
+  "status": "ok"
+}

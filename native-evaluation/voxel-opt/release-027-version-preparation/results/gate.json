@@ -1,0 +1,164 @@
+{
+  "android_replaced": {
+    "AndroidManifest.xml": {
+      "new": "670c0c1ba1a66228c45adaeed5c7527aa767911802df82fa2f07124aab65825f",
+      "old": "4511f80cb83d542029d9b86e18423dac51be11ea1519822bb52e849a04c3101a"
+    },
+    "src/io/opencore/voxelpreview/FeedbackPanel.java": {
+      "new": "b837d6c2e612222d1b23bd4c1e24d3c44f6f77a5efc1e856e68397ef3aba4bdc",
+      "old": "b71b7698ed06f3cce6ee70fc4b7d8c4bd52c3d0b1c5ade374ac9c2cf585776db"
+    },
+    "src/io/opencore/voxelpreview/FiniteContinuousMetrics.java": {
+      "new": "11e20bfefde98c5b4dd953126cebe456534f615412b3aeed772b2ea4e5d9a61c",
+      "old": "7a41a71a735c26917d8ae250b426a545e5c6ca49b7d8c235c666f1035041ac37"
+    },
+    "src/io/opencore/voxelpreview/ManualFeedback.java": {
+      "new": "96cdcb7f6b1821acc9be3c0e23584f9bd3747629ae625a93cf57cde05b82f8ba",
+      "old": "5033f71a42365ecd59f5c6437d515509e0173e5233946e382cf7738eb059260f"
+    }
+  },
+  "metrics_gate": "7d99a9c89b53e733cb9f9f409ef9c53d277dc4623211158c08eabbe1288219e0",
+  "metrics_tests": {
+    "FiniteContinuousMetricsHostTest.java": "4a1fa94d63169a7c7ac196123da002a9fc799f9b50f49bb92025f602e0d8c0db",
+    "FiniteContinuousMetricsTest.java": "efa73890e04cf955c1e57af9937d68ff7aa27a3b820386d99e96ef9335c22788",
+    "FiniteContinuousMetricsTickerTest.java": "9237eb895f1d866a648ffc80b21ed730699a0f8a346731b6bdc0561a89a70f89",
+    "validate_reports.py": "1b921ab4d5156915256adc5b61233fe2f60e5c566fc9bae4759b1edfe651cd82",
+    "verify_wiring.py": "17b921af8ffc5e48d74b5b19998b9db1a945d9c05224dd63b35bf31076e168ba",
+    "worker_denial.mjs": "70d145e607c2f90a15d639326a21d678b2890ab00ab087e6c2e5a7266ba079d2"
+  },
+  "overlay": {
+    "native-evaluation/native-preview-feedback-client/ManualFeedback.java": {
+      "new": "96cdcb7f6b1821acc9be3c0e23584f9bd3747629ae625a93cf57cde05b82f8ba",
+      "old": "f230b193edd1fed8eee1f7a39c66db5813a6725b325adc7ce04ea2c61886a294",
+      "prior026": "5033f71a42365ecd59f5c6437d515509e0173e5233946e382cf7738eb059260f"
+    },
+    "native-evaluation/native-preview-feedback-client/ManualFeedbackTest.java": {
+      "new": "67482545552ee21a5518124f763340ae4a0574de364f185c56ef05ff9aba4b35",
+      "old": "80a7477c59fecb2c3c588a73ac84dc087e303ab5a23d0def74851fda6921ee67",
+      "prior026": "6d0aaafb5da398dba7ba4910898ee5c823aa9f199f8dd1fa791be5cfeddf4afc"
+    },
+    "native-evaluation/native-preview-feedback-client/run.sh": {
+      "new": "4882b00caa3ab3528fe8dc599d61f5f125cc94de467227f95578d4127d5c79ea",
+      "old": "9969bb0faac75a436b7221fa56fe6762ad660e79935ab5639cdbdbb7efa5fdd9",
+      "prior026": "ed2610e1f422c9a743af8b3462577d5755d3e8069b43d38764737b0e244c9c88"
+    },
+    "native-evaluation/native-preview-telemetry/test/worker.test.mjs": {
+      "new": "6a51112824c7f80ff76056eb03a366599b362ec1284aea178851abeabae60607",
+      "old": "9857922b91f409af03ba99ea1565bad818a58debc8ca0f7be27200498c5a486f",
+      "prior026": "a2d2ee8fdd21eb1b127633f8739331feabc511ad86f48a5903429141e43c055c"
+    },
+    "native-evaluation/voxel-opt/manual-feedback-android/src/io/opencore/voxelpreview/FeedbackPanel.java": {
+      "new": "b837d6c2e612222d1b23bd4c1e24d3c44f6f77a5efc1e856e68397ef3aba4bdc",
+      "old": "caf310fb54acd2f86620f6dab123de962aa3af69400452287b72f47ec3013bb4",
+      "prior026": "b71b7698ed06f3cce6ee70fc4b7d8c4bd52c3d0b1c5ade374ac9c2cf585776db"
+    },
+    "native-evaluation/voxel-opt/manual-feedback-android/src/io/opencore/voxelpreview/ManualFeedback.java": {
+      "new": "96cdcb7f6b1821acc9be3c0e23584f9bd3747629ae625a93cf57cde05b82f8ba",
+      "old": "f230b193edd1fed8eee1f7a39c66db5813a6725b325adc7ce04ea2c61886a294",
+      "prior026": "5033f71a42365ecd59f5c6437d515509e0173e5233946e382cf7738eb059260f"
+    },
+    "native-evaluation/voxel-opt/manual-feedback-android/tests/FeedbackGateTest.java": {
+      "new": "672965e44a54dbc2889cf1cd2b7b9e91fb5f141cacdc7220ba33bbbae5619779",
+      "old": "2244824ec789266b53936d240a70671ceb85f51bdd146ec3934f11c9c3cb5cb6",
+      "prior026": "8388fce992f7b9cd225716ac004a20b22b97dbcf7f639b7a4cbd7b112401beda"
+    },
+    "native-evaluation/voxel-opt/manual-feedback-android/tests/run-stage-tests.sh": {
+      "new": "d7914c776cbc3cb536159707cd17b9f0cc3d2be16f778c0127492ebedd3129a8",
+      "old": "0f2a048442180b7e2bb82b7979630c4efba9268226934fad6001213b0125b476",
+      "prior026": "5455f79d712eb34b3428edb20578c020a1283239b10480e3138f454a2c0a5dcb"
+    },
+    "native-evaluation/voxel-opt/streaming-benchmark-android/tests/run-stage-tests.sh": {
+      "new": "15ce96b4becd98858c476cabbd7f5a83a49feceef3f0b64939cf2403ddac3bec",
+      "old": "721d42fe96e5a830f9b7621ef2dbcf08d2b3148fc08e32c4534adc7268847eae",
+      "prior026": "8fad03bedaf5315f013934ade4f4ea292f8e9e187f59d5f2ba8306abdb01ded8"
+    },
+    "native-evaluation/voxel-opt/streaming-benchmark-corpus/validate-corpus-reports.py": {
+      "new": "5af38f7798cc5a6148df6cfffcb0bf2dbb62547d5d547e70542ca886a812ba32",
+      "old": "5d3e984ae0648f681979eea1142b1990c83747c8776ddbf587f56b667c1cbcb5",
+      "prior026": "b03a8bb8d59f4b5e1cb44b3890f8c5512b7e9a9c17a913851a09e742a556b22b"
+    },
+    "native-evaluation/voxel-opt/streaming-editable-ui-android/tests/run-stage-tests.sh": {
+      "new": "eefac6d7536a401babf2d8e52bb41a785ba019f7ad02c498cf6dbde63017c798",
+      "old": "83363415d33a183617dcf02293c23eb5d62ea678ed99534932dda6508c995429",
+      "prior026": "4d1875c378d2134e1d5d57154d3ad6b8315e8bb874d3daa0d6c665e74e6a900a"
+    },
+    "native-evaluation/voxel-opt/triage/Replay025LocalFixtures.java": {
+      "new": "38f8df6f9bec7a490fc6d86720b42df598ce568328cd782fc9ed39a154da080b",
+      "old": null,
+      "prior026": "38f8df6f9bec7a490fc6d86720b42df598ce568328cd782fc9ed39a154da080b"
+    },
+    "native-evaluation/voxel-opt/triage/Replay026LocalFixtures.java": {
+      "new": "9e5b6b06897252e330984362f0c0e66bb2bfad6fad0891c042e42799c3b28a0a",
+      "old": null,
+      "prior026": "9e5b6b06897252e330984362f0c0e66bb2bfad6fad0891c042e42799c3b28a0a"
+    },
+    "native-evaluation/voxel-opt/triage/Replay027LocalFixtures.java": {
+      "new": "f3b358cf204d5e1f1b8fc4d4f1c876e1d22e9f7ea57d77012eeaf778088f07de",
+      "old": null,
+      "prior026": null
+    },
+    "native-evaluation/voxel-opt/triage/Snapshot025LocalFixtures.java": {
+      "new": "a8861e103885868c3766ae2bbb13097f06fb8a1e60f8f973b6c58ac76a4e3e1b",
+      "old": null,
+      "prior026": "a8861e103885868c3766ae2bbb13097f06fb8a1e60f8f973b6c58ac76a4e3e1b"
+    },
+    "native-evaluation/voxel-opt/triage/Snapshot026LocalFixtures.java": {
+      "new": "130b708321894b6169f084cc5bd999d8a293a2eb546844f48d4676d800efe7f0",
+      "old": null,
+      "prior026": "130b708321894b6169f084cc5bd999d8a293a2eb546844f48d4676d800efe7f0"
+    },
+    "native-evaluation/voxel-opt/triage/Snapshot027LocalFixtures.java": {
+      "new": "499d15f16f1500117930b00ea2a5635ced57e9ca0010695ff248b8e73ba04da4",
+      "old": null,
+      "prior026": null
+    },
+    "native-evaluation/voxel-opt/triage/streaming_plan_replay.py": {
+      "new": "f6508aa81b773125883181de52dcaaf1025417c70e570fe822cb054091c636a6",
+      "old": "e7142ddea9be3d459982b49bb1e14e500b8be07517554e6dc5dba29d031549a6",
+      "prior026": "5f34c56b54839f71e6749d349b42c9f7bf8067b055f05135e172930e70ee7eb9"
+    },
+    "native-evaluation/voxel-opt/triage/streaming_snapshot.py": {
+      "new": "1b6c9117473300deb5b919d99ac921b40b3a25fa05165d2f840738f229e68b32",
+      "old": "4c712434bb95d4b0aabf2c94fb71274f642c05402a5b2047ef075d160184f991",
+      "prior026": "136243e44450fd855ccec90d84af3927e26b8f7488ad61fb84f8d47ed658ec92"
+    },
+    "native-evaluation/voxel-opt/triage/sustained_triage.py": {
+      "new": "06e0a597cb6599aac3e053b2aba198d99993e678c85a827e748cd5d966387335",
+      "old": "ac5ce0ff06f96205e87826014d144d4b7b90a0445b1d96521ccaefde05ef0175",
+      "prior026": "9a3866b260f043bfa0b345d362197fe3b18716875c18695168d80838e505dc4f"
+    },
+    "native-evaluation/voxel-opt/triage/test_streaming_plan_replay.py": {
+      "new": "33ee51f9d83fc4f5ee44dad8774efbd8225098a26e720ff87cd003ea45f910c3",
+      "old": "37503d028356b002e8dfa57b262949ae9a1b865d21083c445be2b68c9f0d40bc",
+      "prior026": "21fa67c8e57dc2d82dc6dfde8bfa4f8ff59fce16998d0b0acffe32c7dd9f38af"
+    },
+    "native-evaluation/voxel-opt/triage/test_streaming_snapshot.py": {
+      "new": "2dc619e46fa4ebffdb30d018ae9eb73b4e79a49a2e11d71e1ebc2a6e76d5448a",
+      "old": "12ee034153596e3fda931ab9f2ccf5880f06f2b18decbdce5070331264659dd4",
+      "prior026": "c61211208cd9374cea81b1d1b953cb68f6c982852f66c1a4bf4ac7df19cba553"
+    },
+    "native-evaluation/voxel-opt/triage/test_sustained_triage.py": {
+      "new": "a59287863ace9abd0a6fb718c4a21914894142ba20d47e644ed384c28e62650d",
+      "old": "dd984b369c67bd47f8d229883b4dfd2af840e021f45a6c8ff75e90de20374a64",
+      "prior026": "ffc79d4b31df858bf08e69b5460858ab0b0ed8abb3c23768c590647ca24d43d9"
+    },
+    "native-evaluation/voxel-opt/triage/test_triage.py": {
+      "new": "5cbcc6d5e0488d3f53d72bc4524897beee5b5e3ca4a57416071d74369bcb82a5",
+      "old": "5f39d240b8b34f74962173af7779885be457a6da0b5d083deb26ff39d6aa85af",
+      "prior026": "5d8c8c646a2eebcc68072d446062fbb308a220e3ca26b5e507b67dfe55750d36"
+    },
+    "native-evaluation/voxel-opt/triage/triage.py": {
+      "new": "5f229f453869ddc57c79983d70eec243f36c9fd932f16d1ba98294c561a6c654",
+      "old": "ae019e85a3b7023f411c52a21cc87dfa2fdc395aa188ba2f285321387fdb8703",
+      "prior026": "ddfeb97879929b4aff8bfbe5aea0781cde31a0e044c5020d6c6adf719d1443cf"
+    }
+  },
+  "prior_version_gate": "4dd125fb0db44b4106b6d8b382d8a6f74447b3de3c9e08b55fcbf454ad4719af",
+  "schema": 1,
+  "scope": "prospective_local_027_original_id_worker_still_024",
+  "worker": {
+    "native-evaluation/native-preview-telemetry/migrations/0001_native_preview.sql": "91980b1815290c4ac585e70fdecacd3d398b72f4fb1b3709bb6210cb9cad26f3",
+    "native-evaluation/native-preview-telemetry/src/schema.mjs": "6745e999e62511ddfec046bf3f1deb8d35c270b85d19853f2624b9577fd48cb1",
+    "native-evaluation/native-preview-telemetry/src/worker.mjs": "c19f2c2fda18906c4a5d9ff08676f34f0a34f5c94eb90f67b3ace9af563d84dc"
+  }
+}

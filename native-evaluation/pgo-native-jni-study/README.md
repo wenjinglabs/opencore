@@ -52,8 +52,10 @@ explicit save, shift, reopen measured separately. EGL/setup, RGBA/depth
 readback, file inspection/hash and non-timed Java checks excluded. Route
 `summarized sum_measured` is sum of these measured intervals, **not**
 continuous startup-to-play latency or a physical frame rate. No training
-profile written or merged while A/B timing. Both versions actual full
-old/new regression and held-out A/B exact identity (incl cross-affinity).
+profile written or merged while A/B timing. Fresh instrumented P training and B regression each ran all 13 actual
+old/new correctness suites; A is the exact same-source uninstrumented
+baseline and executed the complete new held-out route (not a separate
+fresh A13 regression run). Held-out A/B identity exact incl cross-affinity.
 
 ## Actual results (paired median, negative faster)
 

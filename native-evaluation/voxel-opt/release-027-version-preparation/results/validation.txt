@@ -1,0 +1,121 @@
+PASS exact .27 version-only 3 Java + manifest; 25 separate overlay files and six versioned metrics tests; released .24 Worker unchanged
+PASS 24 exact source lifecycle, opt-in measurement/read-only/clipboard/native route boundaries
+PASS exact .27 version-only producer/manifest; 86 other Java unchanged
+PASS four hostile .27 rebase denials
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+4 warnings
+PASS prospective original-ID .27 89 Java SDK35/D8 release compile-only 828628B (not signed APK)
+27ad3a5adef68a2552f58675fd9cc8701de95270dc9d3bc9af973c39058a72f8  classes.dex
+PASS 722 manual draft/consent retry/enum guards
+PASS candidate ingress: 112 accepted Java envelopes; 14 exact local 0.25 (14 denied), 14 exact local 0.26 (14 denied), 14 exact candidate 0.27 (14 denied), 1078 hostile mutants refused incl future0.28; no network
+PASS 1275 manual feedback consent/preview/retry/retained-marker/lifecycle/version assertions; 120 actual generated synthetic envelopes
+PASS candidate ingress: 93 accepted synthetic draft envelopes including 29 nonfatal marker codes; 9 exact 0.21 incl1 marker, 9 exact unchanged 0.22 incl1 marker, 9 exact unchanged 0.23 incl1 marker, 9 exact unchanged 0.24 incl1 marker, 9 exact local 0.25 incl1 marker (9 denied), 9 exact local 0.26 incl1 marker (9 denied), 9 exact candidate 0.27 incl1 marker (9 denied); rejected 840 hostile mutants incl future0.28; no network
+PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact frozen emitting version source gates
+PASS 41702 offline endpoint/consent/same-UUID/ACK/deadline/worker/lifecycle/hostile assertions, 424 synthetic exchanges, 322 permitted fake POSTs; no network
+PASS 66 actual in-memory local Worker ACK/error bodies: 16 accepted, 16 duplicate, 16 conflict, 16 disabled/retryable, 2 unreviewed version/kind rejects; no network
+PASS 58 exact .25/.26/.27 genuine local drafts cannot select unchanged .24 offline transport; no network
+.......................................................
+----------------------------------------------------------------------
+Ran 55 tests in 76.037s
+
+OK
+libvoxelpreview.so: OK
+classes/io/opencore/voxelpreview/FiniteScene3DHostEgl.class: OK
+classes/io/opencore/voxelpreview/StreamingHostEgl.class: OK
+classes/io/opencore/voxelpreview/StreamingPreviewActivity.class: OK
+classes/io/opencore/voxelpreview/EditableStreamingActivity.class: OK
+classes/android/content/Context.class: OK
+libhostegl.so: OK
+libeditableegl.so: OK
+PASS 79 bounded SAF bytes/one-use import/typed entry/exact benchmark session/dt/cancel/close assertions
+PASS 37 actual canonical JNI/EGL Android-shaped BenchmarkSession assertions, two fresh exact pixel traces [6399504653565385499, 1417574780700256083, 764389476880229059, 2583960558311086534, 2583960558311086534, 2101436851133338012, 2101436851133338012]; focus/resize/known-retired loss cleanup verified. No Android device or timing claim.
+PASS staged exact manifest/SAF/launch/JNI/no persistence/network source gates
+PASS 44 typed [ROAM, BENCHMARK, EDITABLE, SCENE3D, EDITABLE3D, FINITE3D] exact shared handoff checks
+PASS 66 actual editable Android-route checks; explicit create/open, actual ray receipt, dirty park/strict close, CAS save, identical reopen pixels, exact chosen discard. No Android install or timing claim.
+PASS exact frozen 15 JNI signatures, nonexported manifest, explicit shared lease/Context/no import/network source gates
+PASS 722 manual draft/consent retry/enum guards
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 104 actual corpus session checks; host only
+PASS 36 genuine Java legacy snapshot/replay local fixtures +6 actual .27 host reports; strict candidate parse, .28/other scope refused
+PASS 32 genuine emitted .24 payloads accepted/duplicate ACK; 32 actual .25 + 32 actual .26 + 32 actual .27 Java local coded/snapshot/replay + 6 actual host .27 corpus denied with zero extra SQLite rows. No relabel/no network.
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python replay expected verdicts: 12430, accepted 674
+............
+----------------------------------------------------------------------
+Ran 12 tests in 18.328s
+
+OK
+PASS 722 manual draft/consent retry/enum guards
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.28 refused; no phone or network
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.28 refused; no phone or network
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.28 refused; no phone or network
+exact Python snapshot parity: 8960 synthetic cases, 960 accepted
+actual Java max synthetic replay body 94153 bytes (128/6000/32)
+✔ Java snapshot and replay encoders exact; Python verdict oracle; only explicit versions (498.62753ms)
+exact Python replay parity: 12430 synthetic cases, 674 accepted
+exact actual combined prior .22/.23 + released .24 host corpus terminal reports accepted: 18
+✔ exact 0.18/0.19/0.20/0.21/0.22/0.23/0.24 encoder and independent Python replay parity (950.061622ms)
+✔ exact canonical idempotency, high-i64 distinct values, no raw transport metadata (5.040479ms)
+invalid replay mutations: 49 refused
+✔ invalid replay has no timing/partial metrics; valid exact step, tick, move and timing sums (24.40096ms)
+✔ hostile bodies, UTF8, UUID, fields, route and method, coded reports (27.928388ms)
+✔ body bound on chunked requests, exact cap whitespace and stable error shape (6.589608ms)
+✔ atomic row ceiling, exact repeated retries, expiry and invalid input not stored (7.333282ms)
+112 actual canonical Java released coded envelopes incl14 exact 0.24, 14 actual .25 +14 actual .26 +14 actual .27 denied, exact duplicate ACKs; 81 owned EGL report envelope refusals; no network
+✔ actual eight released versions accepted, actual candidates .25/.26/.27 and owned EGL refused (507.773454ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2244.379787
+PASS 23144 pure explicit signed form, one-shot frame/receipt/stale-scope and bounded stage-intent checks
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+PASS 396 isolated finite paced interactive assertions; synthetic F256/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt
+PASS 28855 exact metrics bounds, randomized ranks, immutable terminal and lifecycle/counter adversarial checks
+PASS 42 measured finite ticker consent/cap/drop/late/lifecycle actual route-model assertions
+PASS 71 actual restored finite form/one-shot flow, 4 bounded refreshes, 3 explicit craft/edit clicks, 18 explicit stages, 5 private draws / 4 accepted pbuffer swaps; no Android runtime
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=502805752 process_cpu_ns=670000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 23 actual measured route assertions; 40 JNI calls, 1/1 EGL lifetimes, 11 draws, 11 accepted pbuffer swaps; actual measured wall samples only, no phone claims
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=267160545 process_cpu_ns=370000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 23 actual measured route assertions; 40 JNI calls, 1/1 EGL lifetimes, 11 draws, 11 accepted pbuffer swaps; actual measured wall samples only, no phone claims
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=949663477 process_cpu_ns=940000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 23 actual measured route assertions; 40 JNI calls, 1/1 EGL lifetimes, 11 draws, 11 accepted pbuffer swaps; actual measured wall samples only, no phone claims
+PASS exact local-only schema 9 valid, 19 invalid no partial metrics, 3 real selected126 host sample(s), 1396 hostile shape/privacy/version rejects
+PASS 588 actual emitted local reports + wrapper/relabel hostile tests denied HTTP400 / zero SQLite rows by unchanged current Worker (in-process only)
+PASS six exact prior optional .26 actual host examples retained old local validator; .27 validator refuses (no relabel)
+PASS 66 actual emitted local reports + wrapper/relabel hostile tests denied HTTP400 / zero SQLite rows by unchanged current Worker (in-process only)
+PASS final prospective exact source-only .27 version/local ingress/actual combined host gates (not Android runtime)

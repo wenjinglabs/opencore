@@ -1,0 +1,7 @@
+Lio/opencore/voxelpreview/FiniteContinuousMetrics$1;
+Lio/opencore/voxelpreview/FiniteContinuousMetrics$Invalid;
+Lio/opencore/voxelpreview/FiniteContinuousMetrics$Report;
+Lio/opencore/voxelpreview/FiniteContinuousMetrics;
+Lio/opencore/voxelpreview/FiniteScene3DManualActivity$$ExternalSyntheticLambda45;
+Lio/opencore/voxelpreview/FiniteScene3DManualActivity$$ExternalSyntheticLambda46;
+Lio/opencore/voxelpreview/FiniteScene3DManualActivity$$ExternalSyntheticLambda47;
