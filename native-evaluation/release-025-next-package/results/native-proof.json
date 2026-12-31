@@ -1,0 +1,12 @@
+{
+  "all_native_source_modes_verified": true,
+  "jni_exports": 126,
+  "native_bytes": 1873544,
+  "native_closure_sha256": "5208ee2fb795f83f2ed3dda6697e5799af3219d0c06dded8a56a91f15ef5d61d",
+  "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "native_source_count": 331,
+  "old_fallback_verified": true,
+  "permissions_or_UI_claim": false,
+  "scope": "preliminary_existing_separate_ARM_native_only_no_UI_or_APK",
+  "status": "ok"
+}

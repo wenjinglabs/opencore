@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "actual_024_java_positive": 17,
+  "synthetic_025_or_new_kind_and_mismatch_denials": 67,
+  "denied_db_operations": 0,
+  "disabled_status": 503,
+  "scope": "local_worker_no_actual_025_device_or_app",
+  "network": false,
+  "deployed": false
+}

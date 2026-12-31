@@ -1,0 +1,19 @@
+// Local Worker only. Exact reviewed .24 schema; current .25 installed app
+// does not exist yet. Positive actual .24 Java fixture controls and negative
+// synthetic .25 versions/types only. No actual endpoint or transmission.
+import assert from'node:assert/strict';import{readFileSync}from'node:fs';import{resolve,join}from'node:path';import{pathToFileURL}from'node:url';import{createHash}from'node:crypto';import{DatabaseSync}from'node:sqlite';
+const [workerRoot,fixtures]=process.argv.slice(2).map(x=>resolve(x));assert(workerRoot&&fixtures)
+const h=x=>createHash('sha256').update(x).digest('hex');
+assert.equal(h(readFileSync(join(workerRoot,'src/schema.mjs'))),'6745e999e62511ddfec046bf3f1deb8d35c270b85d19853f2624b9577fd48cb1');
+assert.equal(h(readFileSync(join(workerRoot,'src/worker.mjs'))),'c19f2c2fda18906c4a5d9ff08676f34f0a34f5c94eb90f67b3ace9af563d84dc');
+const migration=readFileSync(join(workerRoot,'migrations/0001_native_preview.sql'),'utf8');assert.equal(h(migration),'91980b1815290c4ac585e70fdecacd3d398b72f4fb1b3709bb6210cb9cad26f3');
+const s=await import(pathToFileURL(join(workerRoot,'src/schema.mjs')).href);const w=(await import(pathToFileURL(join(workerRoot,'src/worker.mjs')).href)).default;
+const read=f=>s.strictJSON(readFileSync(join(fixtures,f),'utf8'));const event=(kind,app_version,payload)=>({schema_version:1,event_id:crypto.randomUUID(),kind,app_version,payload});
+const positives=['snapshot-024.json','replay-024-valid.json','replay-024-prescope-native_status.json'].map(f=>{const p=read(f);assert.equal(p.app_version,'0.24.0');return event(p.kind,'0.24.0',p);});
+const coded=readFileSync(join(fixtures,'coded.jsonl'),'utf8').trim().split('\n').map(x=>s.strictJSON(x)).filter(x=>x.app_version==='0.24.0');assert.equal(coded.length,14);positives.push(...coded);
+const db=new DatabaseSync(':memory:');db.exec(migration);let calls=0;const env={INGEST_ENABLED:'true',NATIVE_PREVIEW_DB:{prepare(sql){calls++;const q=db.prepare(sql);return{bind(...args){return{async run(){return{meta:{changes:Number(q.run(...args).changes)}}},async first(){return q.get(...args)??null}}}};}}};const count=()=>Number(db.prepare('SELECT COUNT(*) n FROM native_preview_events').get().n);const post=(e,settings=env)=>w.fetch(new Request('https://native-preview.invalid/v1/native-preview/events',{method:'POST',headers:{'content-type':'application/json'},body:s.canonical(e)}),settings);
+let rejects=0;async function deny(e){const n=count(),c=calls,r=await post(e);assert.equal(r.status,400);assert.deepEqual(await r.json(),{status:'rejected'});assert.equal(calls,c);assert.equal(count(),n);rejects++;}
+for(const e of positives){assert.equal((await post(e)).status,200);const f={...e,event_id:crypto.randomUUID(),app_version:'0.25.0',payload:Object.hasOwn(e.payload,'app_version')?{...e.payload,app_version:'0.25.0'}:e.payload};await deny(f);await deny({...f,event_id:crypto.randomUUID(),app_version:'0.25.0-next'});await deny({...e,event_id:crypto.randomUUID(),package_id:'io.opencore.voxelpreview.next'});if(Object.hasOwn(e.payload,'app_version')){await deny({...e,event_id:crypto.randomUUID(),payload:{...e.payload,app_version:'0.25.0'}});await deny({...f,event_id:crypto.randomUUID(),payload:e.payload});}}
+for(const kind of ['owned_egl_operation_window','phone_process_boundaries','cold_owner_benchmark','finite_world_report','native_preview_update'])for(const version of ['0.24.0','0.25.0']){await deny(event(kind,version,{}));}
+const n=count(),c=calls;assert.equal((await post(positives[0],{...env,INGEST_ENABLED:'false'})).status,503);assert.equal(calls,c);assert.equal(count(),n);db.close();
+assert.equal(positives.length,17);assert.equal(rejects,67);console.log(JSON.stringify({status:'ok',actual_024_java_positive:17,synthetic_025_or_new_kind_and_mismatch_denials:rejects,denied_db_operations:0,disabled_status:503,scope:'local_worker_no_actual_025_device_or_app',network:false,deployed:false},null,2));
