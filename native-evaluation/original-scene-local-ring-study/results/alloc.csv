@@ -1,0 +1,13 @@
+width,height,mode,profile,path,frames,allocs,reallocs,frees,new_requested,realloc_requested,freed,net_requested_delta,peak_requested_delta,owner_payload_bytes,owner_metadata_bytes,renderer_cpu_named,renderer_gpu_live,attachment_bytes,map_inline,service_extra,digest
+160,120,diagnostic,static,direct,6,0,0,0,0,0,0,0,0,147456,1440,196608,3744,307200,0,0,6991d0d2d0a561e8
+160,120,diagnostic,static,ring,6,0,0,0,0,0,0,0,0,147456,1440,196608,3744,307200,96,96,6991d0d2d0a561e8
+160,120,diagnostic,mixed,direct,6,0,0,0,0,0,0,0,0,147456,1440,196608,3744,307200,0,0,fb923fb31cbbfabe
+160,120,diagnostic,mixed,ring,6,0,0,0,0,0,0,0,0,147456,1440,196608,3744,307200,96,96,fb923fb31cbbfabe
+160,120,diagnostic,contact,direct,6,0,0,0,0,0,0,0,0,147456,1440,196608,3744,307200,0,0,6ae891de8047442e
+160,120,diagnostic,contact,ring,6,0,0,0,0,0,0,0,0,147456,1440,196608,3744,307200,96,96,6ae891de8047442e
+160,120,float_cache,static,direct,6,0,0,0,0,0,0,0,0,147456,1440,402112,920592,307200,0,0,6991d0d2d0a561e8
+160,120,float_cache,static,ring,6,0,0,0,0,0,0,0,0,147456,1440,402112,920592,307200,96,96,6991d0d2d0a561e8
+160,120,float_cache,mixed,direct,6,0,0,0,0,0,0,0,0,147456,1440,402112,920592,307200,0,0,fb923fb31cbbfabe
+160,120,float_cache,mixed,ring,6,0,0,0,0,0,0,0,0,147456,1440,402112,920592,307200,96,96,fb923fb31cbbfabe
+160,120,float_cache,contact,direct,6,0,0,0,0,0,0,0,0,147456,1440,402112,920592,307200,0,0,6ae891de8047442e
+160,120,float_cache,contact,ring,6,0,0,0,0,0,0,0,0,147456,1440,402112,920592,307200,96,96,6ae891de8047442e

@@ -1,0 +1,1 @@
+PASS paired full frames=27 accepted actual swaps=54 RGBA8_D24_preswap_equal_pixels=2978505 rays=360 committed_signed_transitions=9 stale_or_pending_refusals=36 map_inline=96 session_extra=96 service_extra=96; actual software pbuffer only
