@@ -166,3 +166,37 @@ malformed input and privacy tests. Independent Java generator 90 synthetic
 records varied phase, early stop, scopes and optional resources; exact
 aggregate oracle and 14 hostile cases passed. No actual device export
 or upload tested.
+
+### Controlled paired sustained comparison
+
+`compare_sustained.py` accepts five to 32 explicit pairs of distinct local
+regular files (opened FD identity checked, no duplicate inode or symlink/
+FIFO). All reports must be valid target-completed with identical duration,
+and all exact group fields except one deliberately chosen axis must match:
+app version (known audited versions only), renderer path, or requested
+callback target. Thermal observation classification and resource opt-in
+must match too. This cannot establish same phone, route, visual quality,
+pair order/randomization or independent repeats; control those manually.
+No automatic release or optimization selection.
+
+    python3 -B compare_sustained.py --axis renderer \
+      --pair baseline1.json candidate1.json \
+      --pair baseline2.json candidate2.json \
+      --pair baseline3.json candidate3.json \
+      --pair baseline4.json candidate4.json \
+      --pair baseline5.json candidate5.json
+
+For each ready P50/P95/P99 report bracket, paired relative change lies
+between `candidate_low / baseline_high - 1` and
+`candidate_high / baseline_low - 1`. Compute exact rational medians
+of the lower and upper endpoints separately, outward-rounded to
+**millipercent** (1000 = 1 percentage point). Counts strictly below or
+above zero and 5% diagnostic thresholds describe interval evidence,
+not guaranteed performance acceptance. Suppress ready metrics with
+<3 paired values. Never pool frames or infer presentation FPS, power,
+crash rate or actual device validation. No raw filenames or feedback
+in output; hostile/unmatched batch generic failure.
+
+Independent actual encoder synthetic 64 reports, 56 balanced/reversed
+designs (5..32 pairs), 504 exact rational bracket/threshold recomputations,
+18 hostile mismatch/identity/JSON cases, all passed. No real devices.

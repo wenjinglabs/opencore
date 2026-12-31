@@ -57,7 +57,7 @@ def no_dups(pairs):
         need(k not in out);out[k]=v
     return out
 def reject_number(_):raise Invalid("not_integer")
-def read_report(path:Path):
+def read_report_with_identity(path:Path):
     # Explicit regular files only; don't walk directories/follow symlinks
     # on platforms providing O_NOFOLLOW. O_NONBLOCK prevents FIFO hang on
     # Linux even if a path is replaced prior to open.
@@ -66,9 +66,14 @@ def read_report(path:Path):
     try:
         st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and 0<st.st_size<=MAX_FILE_BYTES)
         with os.fdopen(fd,"rb",closefd=False) as f:raw=f.read(MAX_FILE_BYTES+1)
-        need(0<len(raw)<=MAX_FILE_BYTES)
-        return json.loads(raw.decode("utf-8"),object_pairs_hook=no_dups,parse_float=reject_number,parse_constant=reject_number)
+        after=os.fstat(fd)
+        need(len(raw)==st.st_size and 0<len(raw)<=MAX_FILE_BYTES and
+             (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns)==
+             (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns))
+        return (json.loads(raw.decode("utf-8"),object_pairs_hook=no_dups,parse_float=reject_number,parse_constant=reject_number),(st.st_dev,st.st_ino))
     finally:os.close(fd)
+def read_report(path:Path):
+    return read_report_with_identity(path)[0]
 
 @dataclass(frozen=True)
 class Perf:
