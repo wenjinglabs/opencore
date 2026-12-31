@@ -14,9 +14,9 @@ retention/edge restrictions, separately reviewed Android adapter and manifest,
 and release verification. Never expose an unauthenticated public report
 endpoint. This source cannot authorize real sending.
 
-After verified signed 0.20 release and the exact local Worker schema commit
-cc18c66, the offline simulated server policy explicitly knows 0.17.0, 0.18.0,
-0.19.0, 0.20.0, not 0.21 or unknown labels; separate from future local-draft
+After verified signed 0.21 release and its separate exact local Worker
+schema review, the offline simulated policy explicitly knows 0.17.0, 0.18.0,
+0.19.0, 0.20.0, 0.21.0, not 0.22 or unknown labels; separate from future local-draft
 allowlists. The caller provides actual installed version and exact existing
 typed ManualFeedback.Event from a user-confirmed draft. No arbitrary string,
 clipboard import, custom free text or attachments. Gate accepts only eight
@@ -91,17 +91,18 @@ preview and confirmation prerequisites.
 
 ## Reproducible offline verification
 
-Run `./run.sh` (JDK21, Node24 with node:sqlite). 41,534 pure Java assertions,
-413 fake transport exchanges and 311 permitted fake POST representations;
+Run `./run.sh` (JDK21, Node24 with node:sqlite). 41,574 pure Java assertions,
+415 fake transport exchanges and 313 permitted fake POST representations;
 directed malformed/extra/duplicate/escaped/wrong UUID ACKs, byte mutation
 sweep, 20,000 fuzz ACK byte arrays, canceled/lifecycle-stale queue/authorized
 worker, deadline, clock-backwards/wrap, cross-thread permit and duplicate
 start, retry body identity and late-ACK tests. All data synthetic.
 Separate actual existing Worker function invoked locally against ephemeral
-SQLite D1 stub, direct function call not network `fetch`: eight exact
-canonical Java coded envelopes for four release versions. 33 actual local
-Worker response bodies checked by Java ACK/classification: 8 accepted, 8
-duplicate, 8 same-UUID changed-body conflicts, 8 disabled/retryable, 1
-unreviewed 0.21 reject. Temporary random IDs/report bodies discarded after
+SQLite D1 stub, direct function call not network `fetch`: ten exact
+canonical Java coded envelopes for five release versions. 42 actual local
+Worker response bodies checked by Java ACK/classification: 10 accepted, 10
+duplicate, 10 same-UUID changed-body conflicts, 10 disabled/retryable, 2
+unreviewed refusals (0.22 and separate owned EGL report kind). The old
+0.20 simulated gate results remain historical; no runtime enabling. Temporary random IDs/report bodies discarded after
 test, none retained in repository. No real endpoint, deployment/remote
 storage, Android install or user report involved.

@@ -56,7 +56,8 @@ final class ManualReportTransportTest {
         check(!Policy.offlineFixture(false,DEST,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://other.invalid"+PATH,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://www.example.com"+PATH,"0.19.0").configured());
-        check(policy("0.20.0").configured()&&!policy("0.21.0").configured()&&policy("0.17.0").configured());
+        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0"})check(policy(version).configured());
+        for(String version:new String[]{null,"","0.22.0","0.21","0.21.0-beta","0.21.0\n","0.17.0 "})check(!policy(version).configured());
         TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");
         for(Policy p:new Policy[]{Policy.disabled(),null,policy("0.18.0")}){
             ManualReportTransport g=new ManualReportTransport(p,"0.19.0",t);g.foreground(true);
@@ -75,6 +76,21 @@ final class ManualReportTransportTest {
         check(g20.enabled()&&!g20.select(e)&&g20.select(latest));
         outcome(g20,exchange(g20,queue(g20,latest),latest,ackResponse(latest,"accepted")),Outcome.ACCEPTED);
         check(!g20.select(latest));
+        // New exact simulated version only; same reserved destination, explicit
+        // preview/consent and no arbitrary payload or real transport.
+        ManualReportTransport g21=new ManualReportTransport(policy("0.21.0"),"0.21.0",t);
+        g21.foreground(true);check(g21.enabled()&&!g21.select(e)&&!g21.select(latest));
+        check(!g21.select(ManualFeedback.crash("0.21.0",ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.JAVA_UNCAUGHT).confirm()));
+        check(!g21.select(ManualFeedback.crash("0.21.0",ManualFeedback.Component.LAUNCHER,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm()));
+        for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values())check(g21.select(ManualFeedback.feedback("0.21.0",f).confirm()));
+        ManualFeedback.Event current=marker("0.21.0");check(g21.select(current));
+        Attempt first=queue(g21,current);
+        outcome(g21,exchange(g21,first,current,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
+        check(g21.hasRetryDraft());
+        outcome(g21,exchange(g21,queue(g21,current),current,ackResponse(current,"duplicate")),Outcome.DUPLICATE);
+        check(!g21.select(current));
+        ManualReportTransport denied21=new ManualReportTransport(policy("0.21.0"),"0.22.0",t);denied21.foreground(true);
+        check(!denied21.enabled()&&!denied21.select(current)&&denied21.preview()==null);
     }
     static void receipts(){
         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";
