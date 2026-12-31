@@ -1,0 +1,7 @@
+PASS ro proof-far exact 10 operations/0 rendered pixel positions, 5913680 bytes SHA256=7fda9927f182ccabcfb2093bbf6258f6f9a0055e72bd802dd9dba6cad3f5fbff actual exact independent proof/CPU only and pose/stamps/cells
+PASS ro draw-far-diag exact 10 operations/192000 rendered pixel positions, 7450480 bytes SHA256=039e40a2f1affea560ad12176c6035f47482e279b1ce61cb3e7e5826cd42204c actual exact independent proof/RGBA8+D24 and pose/stamps/cells
+PASS ro draw-warm-cache exact 12 operations/230400 rendered pixel positions, 8940576 bytes SHA256=580fcb2991f9c6ac26c09cbdfd845c5e36cd5c94abc5328afbea87098e04a08b actual exact independent proof/RGBA8+D24 and pose/stamps/cells
+PASS ed proof-edit exact 10 operations/0 rendered pixel positions, 5923840 bytes SHA256=ca4ff39f15882f7b1d3e892e0be399668f7b97c505e9b96de00e24b244c28acc actual exact independent proof/CPU only and pose/stamps/cells
+PASS ed draw-edit-cache exact 10 operations/192000 rendered pixel positions, 7460640 bytes SHA256=2b0b7d78d8ffdb35abb4246b943a5638a50ba96daad32fae350623b7cb152307 actual exact independent proof/RGBA8+D24 and pose/stamps/cells
+PASS ed draw-edit-diag exact 10 operations/192000 rendered pixel positions, 7460640 bytes SHA256=0ce861c433566eb25ae5d0c7414ee1de826632b718e907796409ab6eeac7ebf4 actual exact independent proof/RGBA8+D24 and pose/stamps/cells
+PASS ed draw-warm-cache exact 12 operations/230400 rendered pixel positions, 8951232 bytes SHA256=2b6ea1c2c59f80f7c096388ba5e1be2b510a6aebfb2feb333b137f3e122eeeac actual exact independent proof/RGBA8+D24 and pose/stamps/cells
