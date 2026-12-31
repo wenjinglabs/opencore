@@ -1,0 +1,19 @@
+[package]
+name = "native-mod-recipes"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+build = "build.rs"
+
+[lib]
+name = "native_mod_recipes"
+path = "src/lib.rs"
+
+[[bin]]
+name = "native-recipes-probe"
+path = "src/bin/probe.rs"
+
+[[bin]]
+name = "native-recipes-link-probe"
+path = "src/bin/link_probe.rs"
