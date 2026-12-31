@@ -1,0 +1,1 @@
+PASS actual owner border edits: 2798 reusable, 3358 invalidated, 1572864 independently compared boundary classes; 2738784 exact ordered vertices+stats on refreshed subsets; missing/arrival/reenter, owner/center/policy exact

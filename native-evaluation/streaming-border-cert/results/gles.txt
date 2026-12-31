@@ -1,0 +1,39 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+frame,initial,25,25,0,0,0,0,0,0,80,25,949968,949968,8400,14800
+frame,stable,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,amber_place,5,2,3,20,23,5,2,4,8,25,190224,76752,8400,14800
+frame,remove_target_and_amber,5,2,3,20,23,5,2,4,8,25,188784,75312,8400,14800
+frame,walk0,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,walk1,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,walk2,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,walk3,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,walk4,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,walk5,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,overlap_rebase,15,15,0,10,10,15,15,0,44,25,569952,569952,8400,14800
+frame,far_teleport,25,25,0,0,0,25,25,0,80,25,1152000,1152000,8400,14800
+frame,far_stable,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,low_budget,25,25,0,0,0,0,0,0,5,25,1152000,1152000,672,1184
+frame,low_budget_stable,23,23,0,2,2,0,0,0,0,25,1059840,1059840,672,1184
+frame,zero_cache,25,25,0,0,0,0,0,0,0,25,1152000,1152000,0,0
+frame,owner_restored,0,0,0,25,25,0,0,0,0,25,0,0,8400,14800
+frame,controlled_initial,25,25,0,0,0,0,0,0,80,25,922464,922464,8400,14800
+frame,controlled_interior_0,5,1,4,20,24,5,1,4,4,25,185760,38304,8400,14800
+frame,controlled_interior_1,5,1,4,20,24,5,1,4,4,25,185184,37728,8400,14800
+frame,controlled_interior_2,5,1,4,20,24,5,1,4,4,25,185760,38304,8400,14800
+frame,controlled_interior_3,5,1,4,20,24,5,1,4,4,25,185184,37728,8400,14800
+frame,controlled_interior_4,5,1,4,20,24,5,1,4,4,25,185760,38304,8400,14800
+frame,controlled_interior_5,5,1,4,20,24,5,1,4,4,25,185184,37728,8400,14800
+frame,controlled_interior_6,5,1,4,20,24,5,1,4,4,25,185760,38304,8400,14800
+frame,controlled_interior_7,5,1,4,20,24,5,1,4,4,25,185184,37728,8400,14800
+frame,controlled_initial,25,25,0,0,0,0,0,0,80,25,922464,922464,8400,14800
+frame,controlled_seam_0,5,2,3,20,23,5,2,4,8,25,185760,75168,8400,14800
+frame,controlled_seam_1,5,2,3,20,23,5,2,4,8,25,185184,74592,8400,14800
+frame,controlled_seam_2,5,2,3,20,23,5,2,4,8,25,185760,75168,8400,14800
+frame,controlled_seam_3,5,2,3,20,23,5,2,4,8,25,185184,74592,8400,14800
+frame,controlled_seam_4,5,2,3,20,23,5,2,4,8,25,185760,75168,8400,14800
+frame,controlled_seam_5,5,2,3,20,23,5,2,4,8,25,185184,74592,8400,14800
+frame,controlled_seam_6,5,2,3,20,23,5,2,4,8,25,185760,75168,8400,14800
+frame,controlled_seam_7,5,2,3,20,23,5,2,4,8,25,185184,74592,8400,14800
+ORDERED_REFRESHES,62,EXACT_VERTICES,95472
+memory rich Memory { entries: 25, entry_backing_bytes: 8400, cached_gpu_payload: 1152000, transient_gpu_payload: 0, scratch_backing_bytes: 49152 } low Memory { entries: 2, entry_backing_bytes: 672, cached_gpu_payload: 92160, transient_gpu_payload: 46080, scratch_backing_bytes: 49152 } zero Memory { entries: 0, entry_backing_bytes: 0, cached_gpu_payload: 0, transient_gpu_payload: 46080, scratch_backing_bytes: 49152 }
+PASS exact neighbor cert vs full-stamp baseline and independent flat 35 actual frames / 672000 exact RGBA8 and quantized depth pixels; 205188 ordered local vertices exact; bounded low/zero cache streams all, fail-closed limits/context
