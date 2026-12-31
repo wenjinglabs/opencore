@@ -1,0 +1,2138 @@
+{
+  "schema_version": 1,
+  "scope": "optional exact live queue compaction host only",
+  "timing": "paired CPU/wall in phase alone and including explicit compaction; p95 of12 = worst ratio; no-phase absolute only",
+  "backing": "exact Vec capacity + unchanged existing key map; separate actual System requested heap accounting, not physical RSS",
+  "final_rows": 288,
+  "prior_trial_rows": 288,
+  "timings": {
+    "cpu6": [
+      {
+        "case": "due_drain1024",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1024,
+          "phase_ops": 1348,
+          "phase_emitted": 1058,
+          "phase_digest": "3c8e2faae3ef5353",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 45056,
+            "phase_end_vector_bytes": 45056,
+            "before_slots": 16384,
+            "after_slots": 1024,
+            "phase_end_slots": 1024,
+            "compact_peak_vector_bytes": 765952
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 117224.5,
+            "p95_nearest_rank_ns": 141141
+          },
+          "wall_ns": {
+            "median_ns": 116243.5,
+            "p95_nearest_rank_ns": 139089
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -1.5236,
+            "paired_p95_nearest_rank_delta_percent": 100.4123,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 173939.5,
+            "b_median_ns": 172776.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -0.2065,
+            "paired_p95_nearest_rank_delta_percent": 101.5102,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 172488.5,
+            "b_median_ns": 172492.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 62.313,
+            "paired_p95_nearest_rank_delta_percent": 150.3435,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 173939.5,
+            "b_median_ns": 298882.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 66.296,
+            "paired_p95_nearest_rank_delta_percent": 150.9757,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 172488.5,
+            "b_median_ns": 296819.0
+          }
+        }
+      },
+      {
+        "case": "half_live_churn8192",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 8192,
+          "phase_ops": 24704,
+          "phase_emitted": 0,
+          "phase_digest": "aec865fa982b4325",
+          "phase_clock": 64,
+          "phase_live": 8192,
+          "tail_ops": 20464,
+          "tail_emitted": 8192,
+          "tail_digest": "ae96ded2ba60dff8"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 360448,
+            "phase_end_vector_bytes": 360448,
+            "before_slots": 16384,
+            "after_slots": 8192,
+            "phase_end_slots": 8192,
+            "compact_peak_vector_bytes": 1081344
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 621436.5,
+            "p95_nearest_rank_ns": 1473509
+          },
+          "wall_ns": {
+            "median_ns": 618314.5,
+            "p95_nearest_rank_ns": 1470792
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 5.1675,
+            "paired_p95_nearest_rank_delta_percent": 52.9006,
+            "wins": 5,
+            "pairs": 12,
+            "a_median_ns": 3664672.5,
+            "b_median_ns": 3781989.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 5.5093,
+            "paired_p95_nearest_rank_delta_percent": 52.9974,
+            "wins": 5,
+            "pairs": 12,
+            "a_median_ns": 3661054.5,
+            "b_median_ns": 3779764.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 23.5315,
+            "paired_p95_nearest_rank_delta_percent": 69.8805,
+            "wins": 2,
+            "pairs": 12,
+            "a_median_ns": 3664672.5,
+            "b_median_ns": 4628754.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 23.8786,
+            "paired_p95_nearest_rank_delta_percent": 70.0035,
+            "wins": 2,
+            "pairs": 12,
+            "a_median_ns": 3661054.5,
+            "b_median_ns": 4624245.0
+          }
+        }
+      },
+      {
+        "case": "next_burst64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 38829,
+          "phase_emitted": 15222,
+          "phase_digest": "2c21ec0a86f6c0be",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 89759.5,
+            "p95_nearest_rank_ns": 558992
+          },
+          "wall_ns": {
+            "median_ns": 88393.5,
+            "p95_nearest_rank_ns": 556266
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -7.1327,
+            "paired_p95_nearest_rank_delta_percent": 53.7439,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 10040660.0,
+            "b_median_ns": 9164968.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -7.124,
+            "paired_p95_nearest_rank_delta_percent": 53.7729,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 10042517.5,
+            "b_median_ns": 9162780.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -6.3344,
+            "paired_p95_nearest_rank_delta_percent": 54.6135,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 10040660.0,
+            "b_median_ns": 9254663.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -6.3346,
+            "paired_p95_nearest_rank_delta_percent": 54.6315,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 10042517.5,
+            "b_median_ns": 9250819.5
+          }
+        }
+      },
+      {
+        "case": "one_live_compact_only",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1,
+          "phase_ops": 0,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 0,
+          "phase_live": 1,
+          "tail_ops": 12401,
+          "tail_emitted": 1,
+          "tail_digest": "3113a636ba38ea87"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 44,
+            "phase_end_vector_bytes": 44,
+            "before_slots": 16384,
+            "after_slots": 1,
+            "phase_end_slots": 1,
+            "compact_peak_vector_bytes": 720940
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 82097.5,
+            "p95_nearest_rank_ns": 121370
+          },
+          "wall_ns": {
+            "median_ns": 80188.5,
+            "p95_nearest_rank_ns": 119422
+          }
+        }
+      },
+      {
+        "case": "sparse_churn64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 98816,
+          "phase_emitted": 0,
+          "phase_digest": "9892650da578a325",
+          "phase_clock": 256,
+          "phase_live": 64,
+          "tail_ops": 11952,
+          "tail_emitted": 64,
+          "tail_digest": "e8a20567c2d24a1d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 88647.0,
+            "p95_nearest_rank_ns": 586327
+          },
+          "wall_ns": {
+            "median_ns": 87566.0,
+            "p95_nearest_rank_ns": 583335
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -3.0841,
+            "paired_p95_nearest_rank_delta_percent": 55.4055,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 8156641.5,
+            "b_median_ns": 8025104.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -3.0803,
+            "paired_p95_nearest_rank_delta_percent": 55.4643,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 8153073.5,
+            "b_median_ns": 8022872.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -2.1046,
+            "paired_p95_nearest_rank_delta_percent": 56.3362,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 8156641.5,
+            "b_median_ns": 8119290.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -2.1165,
+            "paired_p95_nearest_rank_delta_percent": 56.3847,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 8153073.5,
+            "b_median_ns": 8115528.0
+          }
+        }
+      },
+      {
+        "case": "sparse_idle64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 8192,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 4096,
+          "phase_live": 64,
+          "tail_ops": 4272,
+          "tail_emitted": 64,
+          "tail_digest": "ad5f6766e9b0c85d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 84064.5,
+            "p95_nearest_rank_ns": 180684
+          },
+          "wall_ns": {
+            "median_ns": 82797.5,
+            "p95_nearest_rank_ns": 178654
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -12.3385,
+            "paired_p95_nearest_rank_delta_percent": 7.2414,
+            "wins": 11,
+            "pairs": 12,
+            "a_median_ns": 10097.0,
+            "b_median_ns": 8703.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -1.4075,
+            "paired_p95_nearest_rank_delta_percent": 12.5341,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 9034.0,
+            "b_median_ns": 8438.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 867.5585,
+            "paired_p95_nearest_rank_delta_percent": 1073.9303,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 10097.0,
+            "b_median_ns": 92769.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 959.5328,
+            "paired_p95_nearest_rank_delta_percent": 1165.3051,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 9034.0,
+            "b_median_ns": 91211.0
+          }
+        }
+      }
+    ],
+    "cpu5": [
+      {
+        "case": "due_drain1024",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1024,
+          "phase_ops": 1348,
+          "phase_emitted": 1058,
+          "phase_digest": "3c8e2faae3ef5353",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 45056,
+            "phase_end_vector_bytes": 45056,
+            "before_slots": 16384,
+            "after_slots": 1024,
+            "phase_end_slots": 1024,
+            "compact_peak_vector_bytes": 765952
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 127796.5,
+            "p95_nearest_rank_ns": 1345923
+          },
+          "wall_ns": {
+            "median_ns": 126791.0,
+            "p95_nearest_rank_ns": 1344078
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 0.8216,
+            "paired_p95_nearest_rank_delta_percent": 406.1513,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 183233.5,
+            "b_median_ns": 177031.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 0.9909,
+            "paired_p95_nearest_rank_delta_percent": 407.799,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 182033.0,
+            "b_median_ns": 176701.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 75.4797,
+            "paired_p95_nearest_rank_delta_percent": 661.1066,
+            "wins": 1,
+            "pairs": 12,
+            "a_median_ns": 183233.5,
+            "b_median_ns": 316533.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 75.828,
+            "paired_p95_nearest_rank_delta_percent": 662.7797,
+            "wins": 1,
+            "pairs": 12,
+            "a_median_ns": 182033.0,
+            "b_median_ns": 315271.0
+          }
+        }
+      },
+      {
+        "case": "half_live_churn8192",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 8192,
+          "phase_ops": 24704,
+          "phase_emitted": 0,
+          "phase_digest": "aec865fa982b4325",
+          "phase_clock": 64,
+          "phase_live": 8192,
+          "tail_ops": 20464,
+          "tail_emitted": 8192,
+          "tail_digest": "ae96ded2ba60dff8"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 360448,
+            "phase_end_vector_bytes": 360448,
+            "before_slots": 16384,
+            "after_slots": 8192,
+            "phase_end_slots": 8192,
+            "compact_peak_vector_bytes": 1081344
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 517283.5,
+            "p95_nearest_rank_ns": 2518151
+          },
+          "wall_ns": {
+            "median_ns": 514712.0,
+            "p95_nearest_rank_ns": 2514808
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 0.3999,
+            "paired_p95_nearest_rank_delta_percent": 48.3433,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 4126671.5,
+            "b_median_ns": 4036111.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 0.4367,
+            "paired_p95_nearest_rank_delta_percent": 48.3814,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 4123539.5,
+            "b_median_ns": 4033890.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 19.5603,
+            "paired_p95_nearest_rank_delta_percent": 65.8069,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 4126671.5,
+            "b_median_ns": 4600604.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 19.5513,
+            "paired_p95_nearest_rank_delta_percent": 65.7618,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 4123539.5,
+            "b_median_ns": 4596304.0
+          }
+        }
+      },
+      {
+        "case": "next_burst64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 38829,
+          "phase_emitted": 15222,
+          "phase_digest": "2c21ec0a86f6c0be",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 86414.0,
+            "p95_nearest_rank_ns": 1405718
+          },
+          "wall_ns": {
+            "median_ns": 84995.5,
+            "p95_nearest_rank_ns": 1403264
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -7.1396,
+            "paired_p95_nearest_rank_delta_percent": 12.5812,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 9383342.5,
+            "b_median_ns": 8620488.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -7.1361,
+            "paired_p95_nearest_rank_delta_percent": 12.605,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 9381237.5,
+            "b_median_ns": 8618421.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -3.7649,
+            "paired_p95_nearest_rank_delta_percent": 13.6568,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 9383342.5,
+            "b_median_ns": 8758779.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -3.7693,
+            "paired_p95_nearest_rank_delta_percent": 13.667,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 9381237.5,
+            "b_median_ns": 8755824.0
+          }
+        }
+      },
+      {
+        "case": "one_live_compact_only",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1,
+          "phase_ops": 0,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 0,
+          "phase_live": 1,
+          "tail_ops": 12401,
+          "tail_emitted": 1,
+          "tail_digest": "3113a636ba38ea87"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 44,
+            "phase_end_vector_bytes": 44,
+            "before_slots": 16384,
+            "after_slots": 1,
+            "phase_end_slots": 1,
+            "compact_peak_vector_bytes": 720940
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 76113.0,
+            "p95_nearest_rank_ns": 209917
+          },
+          "wall_ns": {
+            "median_ns": 75146.5,
+            "p95_nearest_rank_ns": 207888
+          }
+        }
+      },
+      {
+        "case": "sparse_churn64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 98816,
+          "phase_emitted": 0,
+          "phase_digest": "9892650da578a325",
+          "phase_clock": 256,
+          "phase_live": 64,
+          "tail_ops": 11952,
+          "tail_emitted": 64,
+          "tail_digest": "e8a20567c2d24a1d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 107486.5,
+            "p95_nearest_rank_ns": 1555043
+          },
+          "wall_ns": {
+            "median_ns": 104859.0,
+            "p95_nearest_rank_ns": 1551747
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 6.4125,
+            "paired_p95_nearest_rank_delta_percent": 45.2697,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9055154.5,
+            "b_median_ns": 9574539.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 6.4233,
+            "paired_p95_nearest_rank_delta_percent": 45.2782,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9052623.5,
+            "b_median_ns": 9571949.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 8.7125,
+            "paired_p95_nearest_rank_delta_percent": 46.9098,
+            "wins": 3,
+            "pairs": 12,
+            "a_median_ns": 9055154.5,
+            "b_median_ns": 9682026.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 8.701,
+            "paired_p95_nearest_rank_delta_percent": 46.6724,
+            "wins": 3,
+            "pairs": 12,
+            "a_median_ns": 9052623.5,
+            "b_median_ns": 9677969.0
+          }
+        }
+      },
+      {
+        "case": "sparse_idle64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 8192,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 4096,
+          "phase_live": 64,
+          "tail_ops": 4272,
+          "tail_emitted": 64,
+          "tail_digest": "ad5f6766e9b0c85d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 104834.0,
+            "p95_nearest_rank_ns": 2908063
+          },
+          "wall_ns": {
+            "median_ns": 103594.5,
+            "p95_nearest_rank_ns": 2905613
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -14.5019,
+            "paired_p95_nearest_rank_delta_percent": 216.8217,
+            "wins": 11,
+            "pairs": 12,
+            "a_median_ns": 10038.0,
+            "b_median_ns": 8655.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -2.7871,
+            "paired_p95_nearest_rank_delta_percent": 266.3939,
+            "wins": 10,
+            "pairs": 12,
+            "a_median_ns": 8594.0,
+            "b_median_ns": 8425.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 876.8948,
+            "paired_p95_nearest_rank_delta_percent": 31321.5124,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 10038.0,
+            "b_median_ns": 117015.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 1017.0461,
+            "paired_p95_nearest_rank_delta_percent": 34337.3671,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 8594.0,
+            "b_median_ns": 115705.0
+          }
+        }
+      }
+    ],
+    "cpu6_map_lookup_trial": [
+      {
+        "case": "due_drain1024",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1024,
+          "phase_ops": 1348,
+          "phase_emitted": 1058,
+          "phase_digest": "3c8e2faae3ef5353",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 45056,
+            "phase_end_vector_bytes": 45056,
+            "before_slots": 16384,
+            "after_slots": 1024,
+            "phase_end_slots": 1024,
+            "compact_peak_vector_bytes": 765952
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 225288.0,
+            "p95_nearest_rank_ns": 332831
+          },
+          "wall_ns": {
+            "median_ns": 223542.5,
+            "p95_nearest_rank_ns": 330609
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -8.091,
+            "paired_p95_nearest_rank_delta_percent": 49.631,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 180473.5,
+            "b_median_ns": 167890.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -7.7725,
+            "paired_p95_nearest_rank_delta_percent": 49.9774,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 179343.0,
+            "b_median_ns": 167645.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 117.7122,
+            "paired_p95_nearest_rank_delta_percent": 197.3838,
+            "wins": 1,
+            "pairs": 12,
+            "a_median_ns": 180473.5,
+            "b_median_ns": 397050.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 117.6706,
+            "paired_p95_nearest_rank_delta_percent": 197.6223,
+            "wins": 1,
+            "pairs": 12,
+            "a_median_ns": 179343.0,
+            "b_median_ns": 395271.0
+          }
+        }
+      },
+      {
+        "case": "half_live_churn8192",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 8192,
+          "phase_ops": 24704,
+          "phase_emitted": 0,
+          "phase_digest": "aec865fa982b4325",
+          "phase_clock": 64,
+          "phase_live": 8192,
+          "tail_ops": 20464,
+          "tail_emitted": 8192,
+          "tail_digest": "ae96ded2ba60dff8"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 360448,
+            "phase_end_vector_bytes": 360448,
+            "before_slots": 16384,
+            "after_slots": 8192,
+            "phase_end_slots": 8192,
+            "compact_peak_vector_bytes": 1081344
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 2588758.0,
+            "p95_nearest_rank_ns": 3271313
+          },
+          "wall_ns": {
+            "median_ns": 2586227.0,
+            "p95_nearest_rank_ns": 3253321
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -5.9849,
+            "paired_p95_nearest_rank_delta_percent": 46.2684,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 5154638.5,
+            "b_median_ns": 4806146.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -5.9645,
+            "paired_p95_nearest_rank_delta_percent": 46.3565,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 5151951.0,
+            "b_median_ns": 4804198.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 46.4302,
+            "paired_p95_nearest_rank_delta_percent": 135.2145,
+            "wins": 1,
+            "pairs": 12,
+            "a_median_ns": 5154638.5,
+            "b_median_ns": 7214606.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 46.4317,
+            "paired_p95_nearest_rank_delta_percent": 135.3003,
+            "wins": 1,
+            "pairs": 12,
+            "a_median_ns": 5151951.0,
+            "b_median_ns": 7210062.0
+          }
+        }
+      },
+      {
+        "case": "next_burst64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 38829,
+          "phase_emitted": 15222,
+          "phase_digest": "2c21ec0a86f6c0be",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 111458.0,
+            "p95_nearest_rank_ns": 1452303
+          },
+          "wall_ns": {
+            "median_ns": 109789.0,
+            "p95_nearest_rank_ns": 1449789
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 5.4745,
+            "paired_p95_nearest_rank_delta_percent": 47.5838,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9826565.5,
+            "b_median_ns": 11153330.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 5.4806,
+            "paired_p95_nearest_rank_delta_percent": 47.5964,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9824035.0,
+            "b_median_ns": 11151449.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 6.4585,
+            "paired_p95_nearest_rank_delta_percent": 48.665,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9826565.5,
+            "b_median_ns": 11269239.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 6.4511,
+            "paired_p95_nearest_rank_delta_percent": 48.6587,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9824035.0,
+            "b_median_ns": 11265929.0
+          }
+        }
+      },
+      {
+        "case": "one_live_compact_only",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1,
+          "phase_ops": 0,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 0,
+          "phase_live": 1,
+          "tail_ops": 12401,
+          "tail_emitted": 1,
+          "tail_digest": "3113a636ba38ea87"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 44,
+            "phase_end_vector_bytes": 44,
+            "before_slots": 16384,
+            "after_slots": 1,
+            "phase_end_slots": 1,
+            "compact_peak_vector_bytes": 720940
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 81720.0,
+            "p95_nearest_rank_ns": 153943
+          },
+          "wall_ns": {
+            "median_ns": 80199.0,
+            "p95_nearest_rank_ns": 151950
+          }
+        }
+      },
+      {
+        "case": "sparse_churn64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 98816,
+          "phase_emitted": 0,
+          "phase_digest": "9892650da578a325",
+          "phase_clock": 256,
+          "phase_live": 64,
+          "tail_ops": 11952,
+          "tail_emitted": 64,
+          "tail_digest": "e8a20567c2d24a1d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 98502.0,
+            "p95_nearest_rank_ns": 626165
+          },
+          "wall_ns": {
+            "median_ns": 97014.0,
+            "p95_nearest_rank_ns": 623063
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 2.8854,
+            "paired_p95_nearest_rank_delta_percent": 26.7686,
+            "wins": 5,
+            "pairs": 12,
+            "a_median_ns": 9000271.0,
+            "b_median_ns": 9670378.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 2.9068,
+            "paired_p95_nearest_rank_delta_percent": 26.7865,
+            "wins": 5,
+            "pairs": 12,
+            "a_median_ns": 8997302.0,
+            "b_median_ns": 9667964.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 3.963,
+            "paired_p95_nearest_rank_delta_percent": 27.8217,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 9000271.0,
+            "b_median_ns": 9770226.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 3.9739,
+            "paired_p95_nearest_rank_delta_percent": 27.8228,
+            "wins": 4,
+            "pairs": 12,
+            "a_median_ns": 8997302.0,
+            "b_median_ns": 9766043.5
+          }
+        }
+      },
+      {
+        "case": "sparse_idle64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 8192,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 4096,
+          "phase_live": 64,
+          "tail_ops": 4272,
+          "tail_emitted": 64,
+          "tail_digest": "ad5f6766e9b0c85d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 117289.0,
+            "p95_nearest_rank_ns": 580244
+          },
+          "wall_ns": {
+            "median_ns": 115585.5,
+            "p95_nearest_rank_ns": 577652
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -8.4778,
+            "paired_p95_nearest_rank_delta_percent": -2.1342,
+            "wins": 12,
+            "pairs": 12,
+            "a_median_ns": 9430.5,
+            "b_median_ns": 8726.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -0.3927,
+            "paired_p95_nearest_rank_delta_percent": 2.7838,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 8557.5,
+            "b_median_ns": 8489.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 1258.0241,
+            "paired_p95_nearest_rank_delta_percent": 6268.6608,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 9430.5,
+            "b_median_ns": 126012.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 1361.1751,
+            "paired_p95_nearest_rank_delta_percent": 6730.1585,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 8557.5,
+            "b_median_ns": 124068.5
+          }
+        }
+      }
+    ],
+    "cpu5_map_lookup_trial": [
+      {
+        "case": "due_drain1024",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1024,
+          "phase_ops": 1348,
+          "phase_emitted": 1058,
+          "phase_digest": "3c8e2faae3ef5353",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 45056,
+            "phase_end_vector_bytes": 45056,
+            "before_slots": 16384,
+            "after_slots": 1024,
+            "phase_end_slots": 1024,
+            "compact_peak_vector_bytes": 765952
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 235565.5,
+            "p95_nearest_rank_ns": 579011
+          },
+          "wall_ns": {
+            "median_ns": 233965.5,
+            "p95_nearest_rank_ns": 575574
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 1.8911,
+            "paired_p95_nearest_rank_delta_percent": 932.5403,
+            "wins": 5,
+            "pairs": 12,
+            "a_median_ns": 170797.0,
+            "b_median_ns": 194391.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 2.4384,
+            "paired_p95_nearest_rank_delta_percent": 939.1298,
+            "wins": 5,
+            "pairs": 12,
+            "a_median_ns": 169479.0,
+            "b_median_ns": 193996.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 156.9821,
+            "paired_p95_nearest_rank_delta_percent": 1051.6022,
+            "wins": 3,
+            "pairs": 12,
+            "a_median_ns": 170797.0,
+            "b_median_ns": 459932.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 157.2401,
+            "paired_p95_nearest_rank_delta_percent": 1058.493,
+            "wins": 3,
+            "pairs": 12,
+            "a_median_ns": 169479.0,
+            "b_median_ns": 457150.0
+          }
+        }
+      },
+      {
+        "case": "half_live_churn8192",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 8192,
+          "phase_ops": 24704,
+          "phase_emitted": 0,
+          "phase_digest": "aec865fa982b4325",
+          "phase_clock": 64,
+          "phase_live": 8192,
+          "tail_ops": 20464,
+          "tail_emitted": 8192,
+          "tail_digest": "ae96ded2ba60dff8"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 360448,
+            "phase_end_vector_bytes": 360448,
+            "before_slots": 16384,
+            "after_slots": 8192,
+            "phase_end_slots": 8192,
+            "compact_peak_vector_bytes": 1081344
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 1775981.0,
+            "p95_nearest_rank_ns": 5645676
+          },
+          "wall_ns": {
+            "median_ns": 1772511.0,
+            "p95_nearest_rank_ns": 5643621
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 0.8456,
+            "paired_p95_nearest_rank_delta_percent": 55.2078,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 5827350.5,
+            "b_median_ns": 5437894.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 0.8722,
+            "paired_p95_nearest_rank_delta_percent": 55.2717,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 5824707.5,
+            "b_median_ns": 5439279.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 38.6803,
+            "paired_p95_nearest_rank_delta_percent": 118.7046,
+            "wins": 3,
+            "pairs": 12,
+            "a_median_ns": 5827350.5,
+            "b_median_ns": 6992351.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 38.6788,
+            "paired_p95_nearest_rank_delta_percent": 118.7074,
+            "wins": 3,
+            "pairs": 12,
+            "a_median_ns": 5824707.5,
+            "b_median_ns": 6988866.0
+          }
+        }
+      },
+      {
+        "case": "next_burst64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 38829,
+          "phase_emitted": 15222,
+          "phase_digest": "2c21ec0a86f6c0be",
+          "phase_clock": 128,
+          "phase_live": 0,
+          "tail_ops": 12144,
+          "tail_emitted": 0,
+          "tail_digest": "cbf29ce484222325"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 93202.0,
+            "p95_nearest_rank_ns": 1727353
+          },
+          "wall_ns": {
+            "median_ns": 91880.0,
+            "p95_nearest_rank_ns": 1724430
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -5.2775,
+            "paired_p95_nearest_rank_delta_percent": 24.0975,
+            "wins": 9,
+            "pairs": 12,
+            "a_median_ns": 11720699.5,
+            "b_median_ns": 10726167.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -5.2709,
+            "paired_p95_nearest_rank_delta_percent": 24.1194,
+            "wins": 9,
+            "pairs": 12,
+            "a_median_ns": 11717644.5,
+            "b_median_ns": 10723447.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -4.5133,
+            "paired_p95_nearest_rank_delta_percent": 24.9324,
+            "wins": 9,
+            "pairs": 12,
+            "a_median_ns": 11720699.5,
+            "b_median_ns": 10883016.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -4.5129,
+            "paired_p95_nearest_rank_delta_percent": 24.9391,
+            "wins": 9,
+            "pairs": 12,
+            "a_median_ns": 11717644.5,
+            "b_median_ns": 10879149.5
+          }
+        }
+      },
+      {
+        "case": "one_live_compact_only",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 1,
+          "phase_ops": 0,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 0,
+          "phase_live": 1,
+          "tail_ops": 12401,
+          "tail_emitted": 1,
+          "tail_digest": "3113a636ba38ea87"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 44,
+            "phase_end_vector_bytes": 44,
+            "before_slots": 16384,
+            "after_slots": 1,
+            "phase_end_slots": 1,
+            "compact_peak_vector_bytes": 720940
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 79643.5,
+            "p95_nearest_rank_ns": 229971
+          },
+          "wall_ns": {
+            "median_ns": 78089.0,
+            "p95_nearest_rank_ns": 227636
+          }
+        }
+      },
+      {
+        "case": "sparse_churn64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 98816,
+          "phase_emitted": 0,
+          "phase_digest": "9892650da578a325",
+          "phase_clock": 256,
+          "phase_live": 64,
+          "tail_ops": 11952,
+          "tail_emitted": 64,
+          "tail_digest": "e8a20567c2d24a1d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 91543.5,
+            "p95_nearest_rank_ns": 106350
+          },
+          "wall_ns": {
+            "median_ns": 90058.5,
+            "p95_nearest_rank_ns": 104228
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -3.7076,
+            "paired_p95_nearest_rank_delta_percent": 19.0677,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 9299070.0,
+            "b_median_ns": 8871372.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -3.7002,
+            "paired_p95_nearest_rank_delta_percent": 19.0569,
+            "wins": 8,
+            "pairs": 12,
+            "a_median_ns": 9296303.0,
+            "b_median_ns": 8869858.5
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -2.7664,
+            "paired_p95_nearest_rank_delta_percent": 20.2993,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 9299070.0,
+            "b_median_ns": 8968695.0
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -2.7769,
+            "paired_p95_nearest_rank_delta_percent": 20.2664,
+            "wins": 7,
+            "pairs": 12,
+            "a_median_ns": 9296303.0,
+            "b_median_ns": 8965827.5
+          }
+        }
+      },
+      {
+        "case": "sparse_idle64",
+        "pairs": 12,
+        "matched": {
+          "peak": 16384,
+          "initial_live": 64,
+          "phase_ops": 8192,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_clock": 4096,
+          "phase_live": 64,
+          "tail_ops": 4272,
+          "tail_emitted": 64,
+          "tail_digest": "ad5f6766e9b0c85d"
+        },
+        "backing": {
+          "retain": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 720896,
+            "phase_end_vector_bytes": 720896,
+            "before_slots": 16384,
+            "after_slots": 16384,
+            "phase_end_slots": 16384,
+            "compact_peak_vector_bytes": 720896
+          },
+          "compact": {
+            "before_vector_bytes": 720896,
+            "after_vector_bytes": 2816,
+            "phase_end_vector_bytes": 2816,
+            "before_slots": 16384,
+            "after_slots": 64,
+            "phase_end_slots": 64,
+            "compact_peak_vector_bytes": 723712
+          }
+        },
+        "compaction_absolute": {
+          "cpu_ns": {
+            "median_ns": 93779.0,
+            "p95_nearest_rank_ns": 505656
+          },
+          "wall_ns": {
+            "median_ns": 92608.5,
+            "p95_nearest_rank_ns": 503282
+          }
+        },
+        "phase_only": {
+          "cpu_ns": {
+            "paired_median_delta_percent": -7.9631,
+            "paired_p95_nearest_rank_delta_percent": 365.1734,
+            "wins": 11,
+            "pairs": 12,
+            "a_median_ns": 9912.0,
+            "b_median_ns": 8916.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": -0.1205,
+            "paired_p95_nearest_rank_delta_percent": 399.3646,
+            "wins": 6,
+            "pairs": 12,
+            "a_median_ns": 8679.0,
+            "b_median_ns": 8672.0
+          }
+        },
+        "including_compaction": {
+          "cpu_ns": {
+            "paired_median_delta_percent": 943.8475,
+            "paired_p95_nearest_rank_delta_percent": 4943.4412,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 9912.0,
+            "b_median_ns": 102690.5
+          },
+          "wall_ns": {
+            "paired_median_delta_percent": 1060.5929,
+            "paired_p95_nearest_rank_delta_percent": 5805.4806,
+            "wins": 0,
+            "pairs": 12,
+            "a_median_ns": 8679.0,
+            "b_median_ns": 101281.0
+          }
+        }
+      }
+    ]
+  },
+  "allocation": [
+    {
+      "case": "due_drain1024",
+      "requested_backing": {
+        "retain": {
+          "initial_live": 1024,
+          "phase_ops": 1348,
+          "phase_emitted": 1058,
+          "phase_digest": "3c8e2faae3ef5353",
+          "phase_live": 0,
+          "setup_peak_requested": 1041856,
+          "before_requested": 741080,
+          "compaction_peak_requested": 741080,
+          "after_requested": 741080,
+          "phase_peak_requested": 741080,
+          "phase_end_requested": 721000,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 720896,
+          "compaction_peak_vector_bytes": 720896,
+          "compaction_allocations": 0,
+          "compaction_reallocations": 0,
+          "phase_allocations": 0,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        },
+        "compact": {
+          "initial_live": 1024,
+          "phase_ops": 1348,
+          "phase_emitted": 1058,
+          "phase_digest": "3c8e2faae3ef5353",
+          "phase_live": 0,
+          "setup_peak_requested": 1041856,
+          "before_requested": 741080,
+          "compaction_peak_requested": 786136,
+          "after_requested": 65240,
+          "phase_peak_requested": 65240,
+          "phase_end_requested": 45160,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 45056,
+          "compaction_peak_vector_bytes": 765952,
+          "compaction_allocations": 2,
+          "compaction_reallocations": 0,
+          "phase_allocations": 0,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        }
+      },
+      "requested_bytes_reclaimed": 675840,
+      "requested_reduction_percent": 91.1966
+    },
+    {
+      "case": "half_live_churn8192",
+      "requested_backing": {
+        "retain": {
+          "initial_live": 8192,
+          "phase_ops": 24704,
+          "phase_emitted": 0,
+          "phase_digest": "aec865fa982b4325",
+          "phase_live": 8192,
+          "setup_peak_requested": 1041856,
+          "before_requested": 881576,
+          "compaction_peak_requested": 881576,
+          "after_requested": 881576,
+          "phase_peak_requested": 881576,
+          "phase_end_requested": 863008,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 720896,
+          "compaction_peak_vector_bytes": 720896,
+          "compaction_allocations": 0,
+          "compaction_reallocations": 0,
+          "phase_allocations": 730,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        },
+        "compact": {
+          "initial_live": 8192,
+          "phase_ops": 24704,
+          "phase_emitted": 0,
+          "phase_digest": "aec865fa982b4325",
+          "phase_live": 8192,
+          "setup_peak_requested": 1041856,
+          "before_requested": 881576,
+          "compaction_peak_requested": 1242024,
+          "after_requested": 521128,
+          "phase_peak_requested": 521128,
+          "phase_end_requested": 502560,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 360448,
+          "compaction_peak_vector_bytes": 1081344,
+          "compaction_allocations": 2,
+          "compaction_reallocations": 0,
+          "phase_allocations": 730,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        }
+      },
+      "requested_bytes_reclaimed": 360448,
+      "requested_reduction_percent": 40.8868
+    },
+    {
+      "case": "next_burst64",
+      "requested_backing": {
+        "retain": {
+          "initial_live": 64,
+          "phase_ops": 38829,
+          "phase_emitted": 15222,
+          "phase_digest": "2c21ec0a86f6c0be",
+          "phase_live": 0,
+          "setup_peak_requested": 1041856,
+          "before_requested": 722032,
+          "compaction_peak_requested": 722032,
+          "after_requested": 722032,
+          "phase_peak_requested": 1041856,
+          "phase_end_requested": 721000,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 720896,
+          "compaction_peak_vector_bytes": 720896,
+          "compaction_allocations": 0,
+          "compaction_reallocations": 0,
+          "phase_allocations": 3104,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        },
+        "compact": {
+          "initial_live": 64,
+          "phase_ops": 38829,
+          "phase_emitted": 15222,
+          "phase_digest": "2c21ec0a86f6c0be",
+          "phase_live": 0,
+          "setup_peak_requested": 1041856,
+          "before_requested": 722032,
+          "compaction_peak_requested": 724848,
+          "after_requested": 3952,
+          "phase_peak_requested": 1041856,
+          "phase_end_requested": 721000,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 2816,
+          "compaction_peak_vector_bytes": 723712,
+          "compaction_allocations": 2,
+          "compaction_reallocations": 0,
+          "phase_allocations": 3104,
+          "phase_reallocations": 16,
+          "net_after_drop_requested": 0
+        }
+      },
+      "requested_bytes_reclaimed": 718080,
+      "requested_reduction_percent": 99.4527
+    },
+    {
+      "case": "one_live_compact_only",
+      "requested_backing": {
+        "retain": {
+          "initial_live": 1,
+          "phase_ops": 0,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_live": 1,
+          "setup_peak_requested": 1041856,
+          "before_requested": 721000,
+          "compaction_peak_requested": 721000,
+          "after_requested": 721000,
+          "phase_peak_requested": 721000,
+          "phase_end_requested": 721000,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 720896,
+          "compaction_peak_vector_bytes": 720896,
+          "compaction_allocations": 0,
+          "compaction_reallocations": 0,
+          "phase_allocations": 0,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        },
+        "compact": {
+          "initial_live": 1,
+          "phase_ops": 0,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_live": 1,
+          "setup_peak_requested": 1041856,
+          "before_requested": 721000,
+          "compaction_peak_requested": 721044,
+          "after_requested": 148,
+          "phase_peak_requested": 148,
+          "phase_end_requested": 148,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 44,
+          "compaction_peak_vector_bytes": 720940,
+          "compaction_allocations": 2,
+          "compaction_reallocations": 0,
+          "phase_allocations": 0,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        }
+      },
+      "requested_bytes_reclaimed": 720852,
+      "requested_reduction_percent": 99.9795
+    },
+    {
+      "case": "sparse_churn64",
+      "requested_backing": {
+        "retain": {
+          "initial_live": 64,
+          "phase_ops": 98816,
+          "phase_emitted": 0,
+          "phase_digest": "9892650da578a325",
+          "phase_live": 64,
+          "setup_peak_requested": 1041856,
+          "before_requested": 722032,
+          "compaction_peak_requested": 722032,
+          "after_requested": 722032,
+          "phase_peak_requested": 722136,
+          "phase_end_requested": 721928,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 720896,
+          "compaction_peak_vector_bytes": 720896,
+          "compaction_allocations": 0,
+          "compaction_reallocations": 0,
+          "phase_allocations": 1099,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        },
+        "compact": {
+          "initial_live": 64,
+          "phase_ops": 98816,
+          "phase_emitted": 0,
+          "phase_digest": "9892650da578a325",
+          "phase_live": 64,
+          "setup_peak_requested": 1041856,
+          "before_requested": 722032,
+          "compaction_peak_requested": 724848,
+          "after_requested": 3952,
+          "phase_peak_requested": 4056,
+          "phase_end_requested": 3848,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 2816,
+          "compaction_peak_vector_bytes": 723712,
+          "compaction_allocations": 2,
+          "compaction_reallocations": 0,
+          "phase_allocations": 1099,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        }
+      },
+      "requested_bytes_reclaimed": 718080,
+      "requested_reduction_percent": 99.4527
+    },
+    {
+      "case": "sparse_idle64",
+      "requested_backing": {
+        "retain": {
+          "initial_live": 64,
+          "phase_ops": 8192,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_live": 64,
+          "setup_peak_requested": 1041856,
+          "before_requested": 722032,
+          "compaction_peak_requested": 722032,
+          "after_requested": 722032,
+          "phase_peak_requested": 722032,
+          "phase_end_requested": 722032,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 720896,
+          "compaction_peak_vector_bytes": 720896,
+          "compaction_allocations": 0,
+          "compaction_reallocations": 0,
+          "phase_allocations": 0,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        },
+        "compact": {
+          "initial_live": 64,
+          "phase_ops": 8192,
+          "phase_emitted": 0,
+          "phase_digest": "cbf29ce484222325",
+          "phase_live": 64,
+          "setup_peak_requested": 1041856,
+          "before_requested": 722032,
+          "compaction_peak_requested": 724848,
+          "after_requested": 3952,
+          "phase_peak_requested": 3952,
+          "phase_end_requested": 3952,
+          "before_vector_bytes": 720896,
+          "after_vector_bytes": 2816,
+          "compaction_peak_vector_bytes": 723712,
+          "compaction_allocations": 2,
+          "compaction_reallocations": 0,
+          "phase_allocations": 0,
+          "phase_reallocations": 0,
+          "net_after_drop_requested": 0
+        }
+      },
+      "requested_bytes_reclaimed": 718080,
+      "requested_reduction_percent": 99.4527
+    }
+  ]
+}

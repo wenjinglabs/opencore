@@ -1,0 +1,45 @@
+--- extension.rs
++++ extension.rs
+@@ -35,7 +35,7 @@
+         }
+         for (i,&id)in self.heap.iter().enumerate(){
+             let Some(Slot::Occupied(node))=self.slots.get(id as usize)else{return Err(CompactError::Corrupt)};
+-            if node.position as usize!=i||node.event.due<self.now||
++            if node.position as usize!=i||node.event.due<self.now||self.by_key.get(&node.event.key)!=Some(&id)||
+                 self.next.is_some_and(|next|node.event.serial>=next){
+                 return Err(CompactError::Corrupt)
+             }
+@@ -53,14 +53,6 @@
+             }
+         }
+         if occupied!=n{return Err(CompactError::Corrupt)}
+-        // Exact bijection with one ordered map traversal, not N searches.
+-        // Each distinct map key must match its exact occupied node key
+-        // and location. Map.len == live, heap position checks guarantee
+-        // unique live IDs, so this is a one-to-one complete map of nodes.
+-        for (key,&id)in &self.by_key{
+-            let Some(Slot::Occupied(node))=self.slots.get(id as usize)else{return Err(CompactError::Corrupt)};
+-            if node.event.key!=*key||self.heap.get(node.position as usize)!=Some(&id){return Err(CompactError::Corrupt)}
+-        }
+         // Exact free chain: all vacancies and only vacancies, no cycles.
+         let expected=self.slots.len()-n;let mut count=0;let mut p=self.free;
+         while p!=NONE{
+@@ -118,12 +110,12 @@
+             prior_heap_capacity:old_heap,prior_slot_capacity:old_slots,compact_heap_capacity:heap.capacity(),compact_slot_capacity:slots.capacity(),
+             old_vector_bytes:old,new_vector_bytes:new,peak_vector_bytes:peak,key_index_entries:self.by_key.len()};
+         // No new allocation or fallible state validation after this point.
+-        // One in-place map value traversal: old slot position IS the new
+-        // compact ID. All old ids/positions were validated exactly above;
+-        // no key searches or key/serial mutation. Map backing is identical.
+-        for id in self.by_key.values_mut(){
+-            let Slot::Occupied(node)=&self.slots[*id as usize]else{unreachable!("prevalidated map slot")};
+-            *id=node.position;
++        // BTreeMap values are changed in place; exact entry existence was
++        // checked for every old live node and K obeys its Ord contract.
++        // Map tree backing is identical before/during/after compaction.
++        for (p,s)in slots.iter().enumerate(){
++            let Slot::Occupied(node)=s else{unreachable!("prevalidated compact slot")};
++            *self.by_key.get_mut(&node.event.key).expect("prevalidated key index")=p as u32;
+         }
+         self.heap=heap;self.slots=slots;self.free=NONE;
+         Ok(report)

@@ -1,0 +1,3 @@
+Linux x86_64 Rust1.97 -O overflow-checks=yes; CPU6/CPU5 paired thread CPU clock_gettime(CLOCK_THREAD_CPUTIME_ID) and wall; CPU7 separate requested allocator.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+ARM64 Android object compile-only, no link/run. Exact approved403d5868 base generated in fresh temp directory.
