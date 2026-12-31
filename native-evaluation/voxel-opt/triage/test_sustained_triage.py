@@ -63,6 +63,8 @@ class Sustained(unittest.TestCase):
             a=copy.deepcopy(self.rows[0]);a.update(app_version="0.15.0",report_schema_version=2)
             a["scope"].update(world_storage="finite_nwp1",renderer_path="finite_baseline")
         self.assertEqual(s.parse(a).key[:3],("0.15.0","finite_nwp1","finite_baseline"))
+        a16=dict(a,app_version="0.16.0");self.assertEqual(s.parse(a16).key[:3],("0.16.0","finite_nwp1","finite_baseline"))
+        with self.assertRaises(Invalid): s.parse(dict(a16,report_schema_version=1))
         for b in [dict(a,report_schema_version=1),dict(a,app_version="0.14.0")]:
             with self.assertRaises(Invalid):s.parse(b)
         b=copy.deepcopy(a);b["scope"]["renderer_path"]="typed_baseline"

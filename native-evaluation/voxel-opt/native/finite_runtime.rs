@@ -4,6 +4,7 @@
 //! trusted Context.filesDir only, separate fixed 0700 parent.
 use crate::{finite::{self,FiniteGame,Step,AMBER,SLATE},pair_store::{self,PairStore,Status},world::Vertex,typed_runtime};
 use std::{ffi::{c_char,c_int,CStr},fs::{File,OpenOptions},io,os::{fd::{AsRawFd,FromRawFd},unix::{fs::{OpenOptionsExt,MetadataExt},ffi::OsStrExt}},path::{Path,PathBuf,Component}};
+#[allow(dead_code)]#[path="../../finite-mesh-study/candidate.rs"]mod finite_mesh_fast;
 pub const SLOT:i32=4;
 const PAIR_SLOT:u8=1;
 const PARENT:&CStr=c"finite-demo-private-v1";
@@ -71,11 +72,16 @@ pub fn create(path:&Path,seed:u32)->R<()>{
     let store=open_store(path)?;
     FiniteGame::create_demo(store,PAIR_SLOT,seed).map(drop).map_err(error)
 }
-pub struct Active{game:FiniteGame,path:PathBuf,last:i32}
+pub struct Active{
+    game:FiniteGame,path:PathBuf,last:i32,
+    // Only one table per explicitly active fixed finite policy. No extra mesh.
+    face_table:Option<finite_mesh_fast::FaceTable<9>>,
+}
 impl Active{
     pub fn load(path:&Path)->R<Self>{
         let store=open_store(path)?;let game=FiniteGame::reopen_demo(store,PAIR_SLOT).map_err(error)?;
-        Ok(Self{game,path:path.to_owned(),last:0})
+        let face_table=finite_mesh_fast::FaceTable::<9>::new(game.session().world()).map_err(|e|error(finite::Error::World(e)))?;
+        Ok(Self{game,path:path.to_owned(),last:0,face_table})
     }
     pub fn same_path(&self,path:&Path)->bool{self.path==path}
     pub fn dirty(&self)->bool{self.game.dirty()}
@@ -102,10 +108,19 @@ impl Active{
         match self.game.craft_amber(){Ok(_)=>{self.last=1;Ok(())},Err(e)=>{let r=error(e);self.last=if r==INSUFFICIENT{2}else{3};Err(r)}}
     }
     pub fn save(&mut self)->R<()>{self.game.save().map(drop).map_err(error)}
-    pub fn reload(&mut self,confirmed:bool)->R<()>{self.game.reload(confirmed).map_err(error)?;self.last=0;Ok(())}
+    pub fn reload(&mut self,confirmed:bool)->R<()>{
+        // FiniteGame::reload validates the same immutable demo pack/catalog;
+        // the existing table remains exact. Actual next mesh checks policy
+        // identity again, and the caller invalidates the prior mesh revision.
+        self.game.reload(confirmed).map_err(error)?;self.last=0;Ok(())
+    }
     pub fn revision(&self)->u64{self.game.session().world().revision()}
     pub fn view_projection(&self,aspect:f32)->[f32;16]{self.game.view_projection(aspect)}
     pub fn mesh(&self,out:&mut Vec<Vertex>)->R<()>{
-        typed_runtime::mesh_world_reference(self.game.session().world(),out)
+        let world=self.game.session().world();
+        if let Some(table)=self.face_table.as_ref(){
+            if table.build(world,out).map_err(|e|error(finite::Error::World(e)))?{return Ok(())}
+        }
+        typed_runtime::mesh_world_reference(world,out)
     }
 }

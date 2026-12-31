@@ -20,7 +20,8 @@ ROOTS=("voxel-opt/native/", "typed-core-api/", "section-world/", "section-view/"
        "mixed-comparator-reference/", "native-mod-crafting/",
        "native-inventory-world-pair/", "native-finite-game/")
 SUFFIXES={".rs",".c",".h",".sh",".py",".md",".toml",".lock",".map",".nmod"}
-EXACT={"mc-headless/rust-adapter/state_registry.rs","voxel-opt/native/LICENSE-OpenCore-Apache-2.0"}
+EXACT={"mc-headless/rust-adapter/state_registry.rs","voxel-opt/native/LICENSE-OpenCore-Apache-2.0",
+       "finite-mesh-study/candidate.rs"}
 # Standalone C .so was built from these exact library sources; the previous
 # audited bundle is used to confirm they are byte-identical before reuse.
 TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")
