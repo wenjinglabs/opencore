@@ -1,0 +1,1 @@
+PASS proof 2304 rows/768 balanced groups/128 exact CPU+wall summaries; fixed selector decision 14 of32 gates passed; REJECT NO INTEGRATION

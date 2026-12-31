@@ -1,0 +1,1 @@
+PASS 288 independent exact selector choices, 576 exact A/C/H ordered builds, 6102012 exact vertices, 1408 stale/policy/limit refusals; sample ceiling bounded, no mismatch

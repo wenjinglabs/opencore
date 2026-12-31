@@ -1,0 +1,34 @@
+Counted host x86_64 diagnostic build A
+000000000006e9b0 <material_main::generator::materialized>:
+   6e9b0:	55                   	push   %rbp
+   6e9b1:	41 57                	push   %r15
+   6e9b3:	41 56                	push   %r14
+   6e9b5:	41 55                	push   %r13
+   6e9b7:	41 54                	push   %r12
+   6e9b9:	53                   	push   %rbx
+   6e9ba:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+   6e9c1:	48 c7 04 24 00 00 00 	movq   $0x0,(%rsp)
+   6e9c8:	00 
+   6e9c9:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+   6e9d0:	48 c7 04 24 00 00 00 	movq   $0x0,(%rsp)
+   6e9d7:	00 
+   6e9d8:	48 83 ec 48          	sub    $0x48,%rsp
+   6e9dc:	48 89 cb             	mov    %rcx,%rbx
+   6e9df:	49 89 d6             	mov    %rdx,%r14
+Counted host x86_64 diagnostic build C
+000000000006ebe0 <material_main::generator::materialized>:
+   6ebe0:	55                   	push   %rbp
+   6ebe1:	41 57                	push   %r15
+   6ebe3:	41 56                	push   %r14
+   6ebe5:	41 55                	push   %r13
+   6ebe7:	41 54                	push   %r12
+   6ebe9:	53                   	push   %rbx
+   6ebea:	48 81 ec a8 08 00 00 	sub    $0x8a8,%rsp
+   6ebf1:	48 89 4c 24 18       	mov    %rcx,0x18(%rsp)
+   6ebf6:	49 89 d6             	mov    %rdx,%r14
+   6ebf9:	49 89 ff             	mov    %rdi,%r15
+   6ebfc:	44 8b 2e             	mov    (%rsi),%r13d
+   6ebff:	44 8b 66 04          	mov    0x4(%rsi),%r12d
+   6ec03:	8b 5e 08             	mov    0x8(%rsi),%ebx
+   6ec06:	0f b6 05 c3 fc 04 00 	movzbl 0x4fcc3(%rip),%eax        # be8d0 <material_main::material_probe::ON>
+   6ec0d:	84 c0                	test   %al,%al

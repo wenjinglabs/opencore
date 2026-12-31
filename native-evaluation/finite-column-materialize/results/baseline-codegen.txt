@@ -1,16 +1,11 @@
 Actual selected plain A x86_64 generic materializer loop, no trace/counted allocator:
 
-../../../finite-materialize-proof/plain-A:     file format elf64-x86-64
+plain-A:     file format elf64-x86-64
 
 
 Disassembly of section .text:
 
-0000000000024480 <<material_main::delta::Delta>::materialize::<material_main::generator::base>+0xf0>:
-   24480:	24 80                	and    $0x80,%al
-   24482:	00 00                	add    %al,(%rax)
-   24484:	00 48 89             	add    %cl,-0x77(%rax)
-   24487:	df 48 89             	fisttps -0x77(%rax)
-   2448a:	ee                   	out    %al,(%dx)
+000000000002448b <<material_main::delta::Delta>::materialize::<material_main::generator::base>+0xfb>:
    2448b:	e8 00 83 04 00       	call   6c790 <material_main::generator::base>
    24490:	3c 08                	cmp    $0x8,%al
    24492:	0f 83 f7 00 00 00    	jae    2458f <<material_main::delta::Delta>::materialize::<material_main::generator::base>+0x1ff>
@@ -19,13 +14,9 @@ Disassembly of section .text:
    244a0:	49 ff c5             	inc    %r13
    244a3:	49 81 fd 00 10 00 00 	cmp    $0x1000,%r13
    244aa:	75 84                	jne    24430 <<material_main::delta::Delta>::materialize::<material_main::generator::base>+0xa0>
-   244ac:	48                   	rex.W
-   244ad:	8b                   	.byte 0x8b
-   244ae:	4c                   	rex.WR
-   244af:	24                   	.byte 0x24
 Actual selected plain A noncorridor base path:
 
-../../../finite-materialize-proof/plain-A:     file format elf64-x86-64
+plain-A:     file format elf64-x86-64
 
 
 Disassembly of section .text:

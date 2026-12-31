@@ -10,7 +10,7 @@ fn registry()->Registry{let mut a=crate::adapter::ORIGINAL.to_vec();a.push(crate
  let mut s=0x4cb62a81;let mut n=0;
  // All residues, ly and sample seeds at negative/zero/positive extremes.
  for seed in [0,1,2,41,u32::MAX,0x80000000]{
-  for anchor in [-30_000_000,-32,0,30_000_000]{
+  for anchor in [-30_000_000i32,-32,0,30_000_000]{
    for bx in 0..16{for bz in 0..32{for ly in 0..32{
     let(x,y,z)=(anchor+bx,anchor.rem_euclid(128)+ly-64,anchor+bz);
     assert_eq!(crate::original::terrain_material(seed,x,y,z),old::terrain_material(seed,x,y,z));n+=1;

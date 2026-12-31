@@ -1,0 +1,17 @@
+case,h_selected_sections,h_centers_examined,h_opaque,h_same,h_raw_read_ceiling,h_vetoed_sections
+terrain-near,9,576,252,159,2088,0
+terrain-far,9,576,251,158,2082,0
+terrain-shift,9,576,242,158,2028,0
+terrain-edit,9,576,250,156,2076,0
+homogeneous,18,576,576,576,4032,0
+diverse-opaque,0,576,576,0,4032,0
+dense,0,259,222,0,1591,13
+checker,0,576,576,0,4032,0
+sparse,0,446,7,0,488,7
+empty,0,576,0,0,576,0
+unknown,0,18,0,0,18,18
+vertical,0,576,0,0,576,0
+probe-air,18,576,576,576,4032,0
+probe-unknown,18,576,576,576,4032,0
+probe-checker,18,576,576,576,4032,0
+probe-veto,0,18,0,0,18,18

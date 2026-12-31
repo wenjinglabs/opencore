@@ -1,0 +1,33 @@
+affinity,case,target,median_paired_pct,p90_paired_pct,passes,gate
+0,terrain-near,True,-51.65680421494726,-39.35427146810234,True,median<=-15%
+0,terrain-far,True,-51.31644020057115,-37.8585755929272,True,median<=-15%
+0,terrain-shift,True,-51.03038305148032,-38.84727503101087,True,median<=-15%
+0,terrain-edit,True,-47.686385372586635,-32.24808568069491,True,median<=-15%
+0,homogeneous,False,-71.93127458177676,-63.848632920407354,True,median<=3% AND paired P90<=5%
+0,diverse-opaque,False,-8.869888294421736,12.112744415749972,False,median<=3% AND paired P90<=5%
+0,dense,False,-3.0172108236530035,12.27010463189106,False,median<=3% AND paired P90<=5%
+0,checker,False,1.0292874553459688,23.261163395361,False,median<=3% AND paired P90<=5%
+0,sparse,False,-1.2628375263114522,13.682897317006883,False,median<=3% AND paired P90<=5%
+0,empty,False,-1.7143529239903827,26.34048090961124,False,median<=3% AND paired P90<=5%
+0,unknown,False,2.60101383069324,41.53282492616603,False,median<=3% AND paired P90<=5%
+0,vertical,False,0.24117595432693326,16.994124766084475,False,median<=3% AND paired P90<=5%
+0,probe-air,False,-12.419344423933524,0.7395692643362141,True,median<=3% AND paired P90<=5%
+0,probe-unknown,False,-3.95939877996623,19.04438199941276,False,median<=3% AND paired P90<=5%
+0,probe-checker,False,-8.028515239083509,18.939383762158663,False,median<=3% AND paired P90<=5%
+0,probe-veto,False,-5.604885104494649,3.4854624481161895,True,median<=3% AND paired P90<=5%
+1,terrain-near,True,-49.314951754408135,-36.30711880584258,True,median<=-15%
+1,terrain-far,True,-49.85588758528906,-37.149739112678944,True,median<=-15%
+1,terrain-shift,True,-50.027506220002394,-30.563421507737193,True,median<=-15%
+1,terrain-edit,True,-50.37057351832159,-38.296125920671365,True,median<=-15%
+1,homogeneous,False,-70.54736400523022,-61.81101992705785,True,median<=3% AND paired P90<=5%
+1,diverse-opaque,False,-5.316747288976042,4.412424134767481,True,median<=3% AND paired P90<=5%
+1,dense,False,-4.569529095071015,11.600587162296728,False,median<=3% AND paired P90<=5%
+1,checker,False,-2.43231844367614,33.36430861337855,False,median<=3% AND paired P90<=5%
+1,sparse,False,3.028546823169755,26.383242164506225,False,median<=3% AND paired P90<=5%
+1,empty,False,-9.210682139453569,9.059360195264315,False,median<=3% AND paired P90<=5%
+1,unknown,False,3.120739519562055,21.541320055354465,False,median<=3% AND paired P90<=5%
+1,vertical,False,1.1267518636249914,9.813237847275703,False,median<=3% AND paired P90<=5%
+1,probe-air,False,-5.664994566679592,11.336432935447913,False,median<=3% AND paired P90<=5%
+1,probe-unknown,False,-10.66727523599636,15.700704709739131,False,median<=3% AND paired P90<=5%
+1,probe-checker,False,-7.459920041341313,1.740162645545688,True,median<=3% AND paired P90<=5%
+1,probe-veto,False,-7.700037356690888,11.386624165219194,False,median<=3% AND paired P90<=5%

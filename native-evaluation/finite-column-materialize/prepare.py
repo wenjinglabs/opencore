@@ -47,3 +47,8 @@ if mode=='core':
  (out/'literal_terrain.rs').write_text(raw)
  shutil.copyfile(h/'verify_columns.rs',out/'verify_columns.rs')
  p=out/'material_main.rs';p.write_text(p.read_text()+'\n#[cfg(test)]mod verify_columns;\n')
+if mode=='core':
+ shutil.copyfile(h/'controls.rs',out/'controls.rs')
+ s=(out/'material_main.rs').read_text();anchor='fn main(){material_probe::run();}'
+ assert s.count(anchor)==1
+ (out/'control_main.rs').write_text(s.replace(anchor,'mod controls;fn main(){controls::run();}'))
