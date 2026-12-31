@@ -1,0 +1,1 @@
+PASS staged interactive Activity static wiring checks=20; not Android runtime

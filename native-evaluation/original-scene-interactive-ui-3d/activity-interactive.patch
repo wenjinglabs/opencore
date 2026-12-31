@@ -1,0 +1,173 @@
+--- OriginalScene3DManualActivity.java
++++ OriginalScene3DManualActivity.java
+@@ -7,12 +7,15 @@
+ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.Looper;
++import android.os.SystemClock;
++import android.view.MotionEvent;
+ import android.graphics.Color;
+ import android.view.Gravity;
+ import android.view.Surface;
+ import android.view.SurfaceView;
+ import android.view.View;
+ import android.widget.Button;
++import android.widget.FrameLayout;
+ import android.widget.LinearLayout;
+ import android.widget.ScrollView;
+ import android.widget.TextView;
+@@ -58,7 +61,10 @@
+     private SurfaceHolderEglBridge bridge;private Size selected;
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private boolean resumed,focused,live,refreshing,destroyed,pollPosted;private int pollBudget;
+-    private TextView status,report,buffer;
++    private TextView status,report,buffer,interactiveStatus;
++    private Scene3DInteractiveTicker ticker;private Scene3DTouchInput touch;private SurfaceView lookSurface;
++    private boolean manualPresentPending,manualCurrent;private long manualAcceptedBefore,manualGeneration,manualRoute;
++    private Button start30,start60,stopInteractive,jumpInteractive,stopOverlay;private LinearLayout overlayPad,overlayRight;private final ArrayList<Button> held=new ArrayList<>();
+     private Button open,attach,revoke,availability,close,cancelRetired,acquire,draw,present,stage,commit,cancel,reset;
+     private final ArrayList<Button> sizes=new ArrayList<>(),motion=new ArrayList<>(),shift=new ArrayList<>();
+     private final Runnable poll=()->{pollPosted=false;if(live&&!destroyed&&pollBudget>0){pollBudget--;refresh();}};
+@@ -78,7 +84,7 @@
+     private static final class RatioSurface extends SurfaceView {
+         RatioSurface(Activity a){super(a);}
+         @Override protected void onMeasure(int wSpec,int hSpec){
+-            int w=View.MeasureSpec.getSize(wSpec);int h=Math.max(1,(int)((long)w*3/4));
++            int maxW=View.MeasureSpec.getSize(wSpec);int h=Math.max(1,Math.min((int)((long)maxW*3/4),getResources().getDisplayMetrics().heightPixels*2/3));int w=Math.max(1,Math.min(maxW,h*4/3));
+             setMeasuredDimension(w,h); // view 4:3 only; actual logical buffer separately fixed and verified
+         }
+     }
+@@ -92,10 +98,18 @@
+         }l.addView(r);
+         RatioSurface surface=new RatioSurface(this);
+         bridge=new SurfaceHolderEglBridge(surface.getHolder(),scene.loop,3000,new SurfaceHolderEglBridge.LifecycleListener(){
+-            public void onRevoking(SurfaceLease<Surface> lease){if(visit!=null)scene.onRevoking(lease);}
++            public void onRevoking(SurfaceLease<Surface> lease){clearManualReceipt();stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);if(visit!=null)scene.onRevoking(lease);}
+             public void onRetired(SurfaceLease<Surface> lease,Retirement result){if(visit!=null)scene.onRetired(lease,result);}
+         }); // callback duration is diagnostic constructor field, never destruction timeout
+-        l.addView(surface,new LinearLayout.LayoutParams(-1,-2));
++        FrameLayout frame=new FrameLayout(this);frame.setMotionEventSplittingEnabled(true);frame.addView(surface,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));l.addView(frame,new LinearLayout.LayoutParams(-1,-2));
++        setupInteractive(surface);
++        overlayPad=new LinearLayout(this);overlayPad.setOrientation(LinearLayout.VERTICAL);overlayPad.setGravity(Gravity.CENTER);
++        overlayPad.setPadding(dp(2),dp(2),dp(2),dp(2));overlayPad.addView(holdButton("↑",Scene3DTouchInput.FORWARD));
++        LinearLayout padRow=row();padRow.setMotionEventSplittingEnabled(true);overlayPad.setMotionEventSplittingEnabled(true);for(int i:new int[]{Scene3DTouchInput.LEFT,Scene3DTouchInput.BACK,Scene3DTouchInput.RIGHT})padRow.addView(holdButton(i==Scene3DTouchInput.LEFT?"←":i==Scene3DTouchInput.BACK?"↓":"→",i));overlayPad.addView(padRow);
++        frame.addView(overlayPad,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT));
++        overlayRight=new LinearLayout(this);overlayRight.setOrientation(LinearLayout.VERTICAL);
++        stopOverlay=button("停止",()->stopPlaying(Scene3DInteractive.Stop.USER));jumpInteractive=button("跳",()->{if(live&&touch!=null)touch.jump();});overlayRight.addView(stopOverlay);overlayRight.addView(jumpInteractive);
++        frame.addView(overlayRight,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT));overlayPad.setVisibility(View.GONE);overlayRight.setVisibility(View.GONE);
+         status=text("待明确操作",14);report=text("尚无已核验状态。",12);l.addView(status);l.addView(report);
+         r=row();open=button("打开样例 CPU",()->{if(live)scene.open(visit);});attach=button("连接 EGL",this::attach);
+         add(r,open);add(r,attach);l.addView(r);
+@@ -103,6 +117,11 @@
+         add(r,availability);add(r,revoke);l.addView(r);
+         r=row();acquire=actionButton("获取提交路径",Action.simple(DEFAULT_ACQUIRE));draw=actionButton("绘制私有前帧",Action.simple(DRAW));present=actionButton("明确 EGL 提交",Action.simple(PRESENT_DEFAULT));
+         add(r,acquire);add(r,draw);add(r,present);l.addView(r);
++        l.addView(text("连续漫游（明确开始，固定30Hz仿真；30/60档为逻辑提交上限，不是屏幕FPS）",14));
++        interactiveStatus=text("未开始连续漫游。",12);l.addView(interactiveStatus);
++        r=row();start30=button("开始漫游·30档",()->startPlaying(Scene3DInteractive.Target.HZ30));start60=button("开始漫游·60档",()->startPlaying(Scene3DInteractive.Target.HZ60));stopInteractive=button("停止漫游",()->stopPlaying(Scene3DInteractive.Stop.USER));
++        add(r,start30);add(r,start60);add(r,stopInteractive);l.addView(r);
++        l.addView(text("画面内按住方向移动，可组合两键；拖动画面调整视角。右侧跳跃/停止。逻辑缓冲不变，4:3画面区域按屏幕空间显示。停止后可精确手动切换区块。",12));
+         l.addView(text("手动运动：每次固定 100 ms，不自动绘制或提交。",12));
+         r=row();for(Action a:new Action[]{Action.step(.10f,0,1,false),Action.step(.10f,-1,0,false),Action.step(.10f,1,0,false),Action.step(.10f,0,-1,false),Action.step(.10f,0,0,true)}){
+             String name=motion.size()==0?"前":motion.size()==1?"左":motion.size()==2?"右":motion.size()==3?"后":"跳";Button b=actionButton(name,a);motion.add(b);add(r,b);
+@@ -121,22 +140,70 @@
+         l.addView(text("EGL 接受收据仅证明一次原生提交调用获接受，不证明可见屏幕、刷新率、耗电或 FPS。退出 EGL 会等待实际旧所有者停止；驱动若挂起可能 ANR，不假报清理。",12));
+         setContentView(scroll);
+     }
+-    private Button actionButton(String label,Action a){return button(label,()->{if(live){scene.command(visit,a);refresh();}});}
++    private void setupInteractive(SurfaceView surface){
++        lookSurface=surface;ticker=new Scene3DInteractiveTicker(SystemClock::elapsedRealtimeNanos,new Scene3DInteractiveTicker.Scheduler(){
++            public boolean post(Runnable r,long delay){return ui.postDelayed(r,delay);}public void remove(Runnable r){ui.removeCallbacks(r);}
++        },target->{if(!live||visit==null)return null;Scene3DManualSession.Interactive token=scene.beginInteractive(visit);return token==null?null:new Scene3DInteractive.ManualDriver<>(scene,token);},this::interactiveChanged);
++        touch=new Scene3DTouchInput(new Scene3DTouchInput.Sink(){
++            public void move(float s,float f){ticker.move(s,f);}public void look(float x,float y){ticker.look(x,y);}public void jump(){ticker.jump();}
++        });
++        surface.setOnTouchListener((v,e)->{
++            if(!live||!ticker.running()){touch.cancelLook();return false;}
++            int action=e.getActionMasked();if(action==MotionEvent.ACTION_CANCEL){touch.cancelLook();intercept(v,touch.engaged());return true;}if(e.getPointerCount()==0)return false;int i=e.getActionIndex(),id=e.getPointerId(i);
++            if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
++                if(touch.beginLook(id,e.getX(i),e.getY(i)))intercept(v,true);
++                return true;
++            }
++            if(action==MotionEvent.ACTION_MOVE){int heldId=touch.viewPointer(),at=heldId<0?-1:e.findPointerIndex(heldId);if(at>=0)touch.drag(heldId,e.getX(at),e.getY(at),v.getWidth(),v.getHeight());else{touch.cancelLook();intercept(v,touch.engaged());}return true;}
++            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){if(touch.endLook(id))intercept(v,touch.engaged());if(action==MotionEvent.ACTION_UP)v.performClick();return true;}
++            return true;
++        });
++    }
++    private void intercept(View v,boolean disallow){if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(disallow);}
++    private Button holdButton(String label,int direction){
++        Button b=button(label,()->{});b.setMinWidth(dp(44));b.setMinimumWidth(dp(44));b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setTextSize(15);held.add(b);
++        b.setOnTouchListener((v,e)->{
++            if(!live||!ticker.running()){touch.cancel(direction);return false;}
++            int action=e.getActionMasked();if(action==MotionEvent.ACTION_CANCEL){touch.cancel(direction);intercept(v,touch.engaged());return true;}if(e.getPointerCount()==0)return false;int i=e.getActionIndex(),id=e.getPointerId(i);
++            if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){if(touch.down(direction,id))intercept(v,true);return true;}
++            if(action==MotionEvent.ACTION_MOVE){int heldId=touch.heldPointer(direction);if(heldId>=0&&e.findPointerIndex(heldId)<0){touch.cancel(direction);intercept(v,touch.engaged());}return true;}
++            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){touch.up(direction,id);if(action==MotionEvent.ACTION_UP){intercept(v,touch.engaged());v.performClick();}return true;}
++            return true;
++        });return b;
++    }
++    private void startPlaying(Scene3DInteractive.Target target){
++        if(!live||ticker==null)return;if(ticker.start(target)){clearManualReceipt();touch.active(true);}else if(interactiveStatus!=null)interactiveStatus.setText("无法开始当前确切 EGL 会话；不会重试/切换渲染路径。");refresh();
++    }
++    private void clearTouch(){if(touch!=null)touch.active(false);if(lookSurface!=null)intercept(lookSurface,false);for(Button b:held)intercept(b,false);}
++    private void stopPlaying(Scene3DInteractive.Stop reason){clearTouch();if(ticker!=null)ticker.stop(reason);}
++    private void interactiveChanged(){
++        if(destroyed||ticker==null||interactiveStatus==null)return;Scene3DInteractive.Stats s=ticker.stats();
++        if(s!=null)interactiveStatus.setText((ticker.running()?"运行中 ":"已停止 "+s.stopped+"，历史 ")+" · "+ticker.target()+" · EGL 接受 "+s.accepted+" · 固定步 "+s.simulationSteps+" · 相同画面省略 "+s.idleSameVisual+" · 错过节拍 "+s.missedPaceSlots+" · 丢仿真步 "+s.droppedSteps+"（不是FPS）");
++        refresh();
++    }
++    private void clearManualReceipt(){manualPresentPending=false;manualCurrent=false;}
++    private Button actionButton(String label,Action a){return button(label,()->{if(live){
++        Scene3DPresentInfo before=scene.snapshot(visit);
++        if(scene.command(visit,a)){
++            clearManualReceipt();
++            if(a.kind==PRESENT_DEFAULT&&before!=null){manualPresentPending=true;manualAcceptedBefore=before.swapsAccepted();manualGeneration=before.generation();manualRoute=before.routeSerial();}
++        }refresh();
++    }});}
+     private void select(Size s){if(!live||scene.hasPort(visit)||scene.pending(visit))return;if(bridge.selectSize(s)){selected=s;pollBudget=100;buffer.setText("已明确选择逻辑测试缓冲 "+s.width+"×"+s.height+"；只接受实际尺寸与 RGBA8 条件一致的 Surface。");}refresh();}
+     private void attach(){if(!live||selected==null)return;SurfaceLease<Surface> exact=bridge.available();if(exact!=null&&selected.equals(exact.size))scene.attach(visit,exact);refresh();}
+-    private void retire(){if(!live)return;bridge.pauseAndRevoke();pollBudget=100;refresh();}
++    private void retire(){if(!live)return;stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);bridge.pauseAndRevoke();pollBudget=100;refresh();}
+     private void updateFocus(){
+         if(scene==null||visit==null||destroyed)return;boolean next=resumed&&focused;
+         if(live==next)return;live=next;
+         if(live){scene.foreground(visit,true);bridge.resumeAvailability();pollBudget=100;}
+-        else{scene.foreground(visit,false);bridge.pauseAndRevoke();ui.removeCallbacks(poll);pollPosted=false;}
++        else{clearManualReceipt();stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);scene.foreground(visit,false);bridge.pauseAndRevoke();ui.removeCallbacks(poll);pollPosted=false;}
+         refresh();
+     }
+     @Override protected void onResume(){super.onResume();resumed=true;focused=hasWindowFocus();updateFocus();}
+     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);focused=hasFocus;updateFocus();}
+     @Override protected void onPause(){resumed=false;updateFocus();super.onPause();} // early async revoke before possible surface destruction
+     @Override protected void onDestroy(){
+-        destroyed=true;live=false;ui.removeCallbacks(poll);pollPosted=false;
++        destroyed=true;live=false;stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);ui.removeCallbacks(poll);pollPosted=false;
+         if(visit!=null&&scene!=null){scene.foreground(visit,false);try{if(bridge!=null)bridge.detachCallbacks();}finally{boolean releasedView=scene.detach(visit);visit=null;if(releasedView&&entry!=null)ENTRY.detach(entry,scene.cleanNoLease());}}
+         else if(entry!=null){/* No Activity visit was claimed; no native work issued here. Preserve existing process if not exact clear. */ENTRY.detach(entry,process==null||process.cleanNoLease());}
+         entry=null;releaseParkedIfProof();
+@@ -147,18 +214,23 @@
+         try{
+             if(scene.wantsSurfaceRevoke(visit))bridge.pauseAndRevoke(); // cleanup only, never attach
+             bridge.lastLifecycleRetirement(); // exact UI retirement delivery; no native work
+-            Scene3DPresentInfo b=scene.snapshot(visit);boolean wait=scene.pending(visit),gl=scene.currentGl(visit),idle=live&&!wait;
++            Scene3DPresentInfo b=scene.snapshot(visit);boolean wait=scene.pending(visit),gl=scene.currentGl(visit),playing=ticker!=null&&ticker.running(),interactiveBusy=ticker!=null&&(playing||ticker.busy()),idle=live&&!wait&&!interactiveBusy;
++            if(touch!=null&&!playing)clearTouch();
++            if(manualPresentPending&&!wait){manualPresentPending=false;manualCurrent=live&&b!=null&&b.generation()==manualGeneration&&b.routeSerial()==manualRoute&&manualAcceptedBefore<Long.MAX_VALUE&&b.swapsAccepted()==manualAcceptedBefore+1&&scene.currentAccepted(visit);}
++            if(manualCurrent&&(!live||!scene.currentAccepted(visit)))manualCurrent=false;
+             boolean pending=b!=null&&b.pending(),healthy=b!=null&&b.fault()==0;
+             status.setText(scene.notice(visit)+(scene.blocked(visit)?" · 保持隔离/未核验":""));
+             if(b==null)report.setText("上次已核验状态：无。");
+             else report.setText(String.format(Locale.ROOT,"上次已核验快照 r%d/e%d · 中心 (%d,%d,%d) · 局部脚 %.2f %.2f %.2f\n%s · 原生代次 %d；本提交路径已接受 %d；%s",b.revision(),b.epoch(),b.x(),b.layer(),b.z(),b.local(0),b.local(1),b.local(2),
+-                pending?("待转换 "+b.staged()+"/"+b.total()):"无待转换",b.generation(),b.swapsAccepted(),scene.currentAccepted(visit)?"当前收据：EGL 已接受":"当前新提交收据未核验"));
++                pending?("待转换 "+b.staged()+"/"+b.total()):"无待转换",b.generation(),b.swapsAccepted(),manualCurrent?"当前明确手动收据：EGL 已接受":ticker!=null&&ticker.stats()!=null?"连续模式记录为历史；只认明确新收据":scene.currentAccepted(visit)?"当前收据：EGL 已接受":"当前新提交收据未核验"));
+             SurfaceLease<Surface> available=live?bridge.available():null;
+             open.setEnabled(idle&&selected!=null&&scene.canOpen(visit));attach.setEnabled(idle&&selected!=null&&available!=null&&selected.equals(available.size)&&scene.canAttach(visit,available));
+             availability.setEnabled(live&&!scene.hasPort(visit)&&!wait&&scene.loop.canSelectSize());revoke.setEnabled(live&&scene.hasPort(visit));
+             for(Button x:sizes)x.setEnabled(idle&&!scene.hasPort(visit)&&scene.loop.canSelectSize());
+             acquire.setEnabled(idle&&gl&&healthy&&!b.routePresent());draw.setEnabled(idle&&gl&&healthy);
+             present.setEnabled(idle&&gl&&healthy&&b.routePresent()&&scene.drawReady(visit));
++            start30.setEnabled(idle&&gl&&healthy&&!pending);start60.setEnabled(idle&&gl&&healthy&&!pending);stopInteractive.setEnabled(live&&playing);
++            for(Button x:held)x.setEnabled(live&&playing);jumpInteractive.setEnabled(live&&playing);stopOverlay.setEnabled(live&&playing);overlayPad.setVisibility(playing?View.VISIBLE:View.GONE);overlayRight.setVisibility(playing?View.VISIBLE:View.GONE);
+             for(Button x:motion)x.setEnabled(idle&&gl&&healthy&&!pending);for(Button x:shift)x.setEnabled(idle&&gl&&healthy&&!pending);
+             stage.setEnabled(idle&&gl&&healthy&&pending&&b.staged()<b.total());commit.setEnabled(idle&&gl&&healthy&&pending&&b.staged()==b.total());
+             cancel.setEnabled(idle&&gl&&pending&&b.fault()!=2);reset.setEnabled(idle&&gl&&b!=null&&b.fault()==1);

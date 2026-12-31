@@ -1,0 +1,1 @@
+PASS interactive ticker/touch checks=41; one posted runnable, monotonic timing, cancellation, no backlog or stopped render, multi-pointer input; no Android window

@@ -1,0 +1,1 @@
+PASS actual JDK/Mesa ticker checks=15 accepted initial mode=6 controlled second mode=1, exact pixel swaps=7 pixels=134400; bounded touch/pacing/pause, not Android display/timing
