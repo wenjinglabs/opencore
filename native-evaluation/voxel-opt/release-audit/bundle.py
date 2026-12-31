@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Create a source-pinned private Core ZIP from verified local ARM64 artifacts."""
+import argparse
+import hashlib
+import json
+import pathlib
+import os
+import tempfile
+import re
+import subprocess
+import zipfile
+
+PREF="native-evaluation/"
+# Only direct library source, audited source dependencies and selected
+# original sample data. Never recurse over project/private inputs.
+ROOTS=("voxel-opt/native/", "typed-core-api/", "section-world/", "section-view/",
+       "typed-section-mesh/", "typed-section-preview/", "state-registry-v2/",
+       "native-mod-manifest/", "native-world-slots/", "unified-slot-game/",
+       "water-grid-reference/", "section-residency/", "comparator-reference/",
+       "mixed-comparator-reference/")
+SUFFIXES={".rs",".c",".h",".sh",".py",".md",".toml",".lock",".map",".nmod"}
+EXACT={"mc-headless/rust-adapter/state_registry.rs","voxel-opt/native/LICENSE-OpenCore-Apache-2.0"}
+# Standalone C .so was built from these exact library sources; the previous
+# audited bundle is used to confirm they are byte-identical before reuse.
+TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")
+TYPED_EXACT={"mc-headless/rust-adapter/state_registry.rs"}
+LICENSES=("Rust-LICENSE-APACHE","Rust-LICENSE-MIT","Rust-COPYRIGHT-library.html")
+NATIVE="lib/arm64-v8a/libvoxelpreview.so"
+TYPED="lib/arm64-v8a/libtyped_core.so"
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def git(repo,*args):
+    return subprocess.check_output(["git","-C",str(repo),*args],timeout=30)
+
+def source_paths(repo,commit):
+    require(re.fullmatch(r"[0-9a-f]{40}",commit),"full source commit required")
+    records=git(repo,"ls-tree","-r","-z",commit,"--","native-evaluation").split(b"\0")
+    result={}
+    for record in records:
+        if not record:continue
+        entry,path=record.split(b"\t",1)
+        mode,kind,_=entry.split()
+        path=path.decode("utf-8")
+        require(path.startswith(PREF),"tree path")
+        rel=path[len(PREF):]
+        allowed=(rel in EXACT or (rel.startswith(ROOTS) and
+                 pathlib.PurePosixPath(rel).suffix in SUFFIXES))
+        if not allowed:continue
+        # Reject symlinks, binaries and traversal. A .nmod is the one
+        # explicitly approved original sample only.
+        require(mode in (b"100644",b"100755") and kind==b"blob","source entry type")
+        require(all(x not in ("",".","..") for x in rel.split("/")),"source path traversal")
+        if rel.endswith(".nmod"):
+            require(rel=="native-mod-manifest/samples/native-demo.nmod","unapproved sample")
+        data=git(repo,"show",commit+":"+path)
+        require(len(data)<=1024*1024 and b"\0" not in data,"source not bounded text")
+        require(data.decode("utf-8") is not None,"source text encoding")
+        result[path]=(data,mode==b"100755")
+    require(len(result)>=30 and sum(len(v[0]) for v in result.values())<=16*1024*1024,"source limits")
+    return result
+
+def zipwrite(z,name,data,executable=False):
+    # Fixed times prevent file mtimes or local user data leaking into archive.
+    i=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+    i.compress_type=zipfile.ZIP_DEFLATED
+    i.create_system=3;i.external_attr=(0o100755 if executable else 0o100644)<<16
+    z.writestr(i,data)
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ["repo","apk","native","audit","previous-core","out"]:
+        p.add_argument("--"+name,type=pathlib.Path,required=True)
+    for name in ["source-commit","remote-commit","tree","previous-core-sha256"]:
+        p.add_argument("--"+name,required=True)
+    a=p.parse_args()
+    require(re.fullmatch(r"[0-9a-f]{40}",a.remote_commit) and re.fullmatch(r"[0-9a-f]{40}",a.tree),"verified remote commit/tree format")
+    require(git(a.repo,"rev-parse",a.source_commit+"^{tree}").decode().strip()==a.tree,
+            "local source tree mismatch")
+    require(a.apk.stat().st_size<=16*1024*1024 and a.native.stat().st_size<=8*1024*1024 and
+            a.previous_core.stat().st_size<=32*1024*1024 and a.audit.stat().st_size<=65536,"input cap")
+    report=json.loads(a.audit.read_text())
+    apk=a.apk.read_bytes();native=a.native.read_bytes()
+    require(report.get("status")=="ok" and report.get("apk_sha256")==digest(apk) and
+            report.get("native_sha256")==digest(native) and report.get("physical_install_tested") is False,
+            "release audit mismatch")
+    version=report.get("version")
+    require(isinstance(version,str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version),"version")
+    with zipfile.ZipFile(a.apk) as z:
+        require(z.read(NATIVE)==native,"preview library not from exact APK")
+    sources=source_paths(a.repo,a.source_commit)
+    require(re.fullmatch(r"[0-9a-f]{64}",a.previous_core_sha256) and
+            digest(a.previous_core.read_bytes())==a.previous_core_sha256,"previous core pin mismatch")
+    with zipfile.ZipFile(a.previous_core) as prev:
+        infos=prev.infolist()
+        require(len(infos)<=512 and sum(i.file_size for i in infos)<=32*1024*1024 and
+                len(prev.namelist())==len(set(prev.namelist())) and prev.testzip() is None,"previous core invalid")
+        m=json.loads(prev.read("manifest.json"));typed=prev.read(TYPED)
+        require(m.get("typed_core_lib_sha256")==digest(typed) and
+                re.fullmatch(r"[0-9a-f]{40}",m.get("typed_core_remote_commit","")),"typed library provenance")
+        for path,(data,_) in sources.items():
+            rel=path[len(PREF):]
+            if (rel.startswith(TYPED_ROOTS) and pathlib.PurePosixPath(rel).suffix in {".rs",".c",".h",".toml",".lock",".sh"}) or rel in TYPED_EXACT:
+                require(prev.read("source/"+path)==data,"standalone typed-control source changed; rebuild required")
+        licenses={n:prev.read("licenses/"+n) for n in LICENSES}
+    manifest={"version":version,"abi":"arm64-v8a","android_min_api":29,
+      "apk_sha256":digest(apk),"preview_lib_sha256":digest(native),"typed_core_lib_sha256":digest(typed),
+      "source_remote_commit":a.remote_commit,"source_tree":a.tree,"typed_core_remote_commit":m["typed_core_remote_commit"],
+      "repository":"https://github.com/wenjinglabs/opencore/tree/feature/rust-native-evaluation",
+      "physical_install_tested":False,
+      "scope":"Single original Rust game engine; preview JNI plus separate reusable typed control ABI; other isolated source experiments not APK-integrated unless explicitly documented; no full Minecraft/Java modpack or on-device performance claim."}
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    require(a.out.name=="OpenCoreNativeCore-"+version+"-arm64.zip","output name version")
+    require(not a.out.exists(),"refusing to overwrite existing artifact")
+    fd,temp_name=tempfile.mkstemp(prefix=a.out.name+".",suffix=".tmp",dir=a.out.parent)
+    os.close(fd);tmp=pathlib.Path(temp_name)
+    try:
+        with zipfile.ZipFile(tmp,"w") as z:
+            zipwrite(z,"README.txt",("OpenCore native core "+version+"; Android ARM64 API29+.\n"
+                     "Preview JNI library and separate typed-control C ABI from the same project, not a second gameplay engine.\n"
+                     "Source-pinned dependencies and original synthetic sample only. Additional source experiments not necessarily shipped as gameplay.\n"
+                     "No Minecraft binaries/assets/worlds, private data, signing keys. See manifest.json for exact hashes and commits.\n"
+                     "No physical Android performance or installation test.\n").encode())
+            zipwrite(z,"manifest.json",(json.dumps(manifest,indent=2,sort_keys=True)+"\n").encode())
+            zipwrite(z,NATIVE,native);zipwrite(z,TYPED,typed)
+            for path,(data,executable) in sorted(sources.items()):
+                zipwrite(z,"source/"+path,data,executable)
+            zipwrite(z,"include/typed_core.h",sources[PREF+"typed-core-api/typed_core.h"][0])
+            for n,data in licenses.items():zipwrite(z,"licenses/"+n,data)
+        with zipfile.ZipFile(tmp) as z:
+            require(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"bundle CRC or duplicate entries")
+            require(digest(z.read(NATIVE))==manifest["preview_lib_sha256"] and
+                    digest(z.read(TYPED))==manifest["typed_core_lib_sha256"],"bundle library hash mismatch")
+        # Destination was checked absent; never replace another artifact.
+        os.link(tmp,a.out)
+        tmp.unlink()
+    finally:
+        if tmp.exists():tmp.unlink()
+    print(json.dumps({"path":str(a.out),"size":a.out.stat().st_size,"sha256":digest(a.out.read_bytes()),
+                      "source_count":len(sources),"manifest":manifest},sort_keys=True))
+
+if __name__=="__main__":main()
