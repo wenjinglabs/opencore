@@ -1,0 +1,3 @@
+Linux x86_64 Rust1.97 -O, pinned CPU6 and CPU5, 12 alternating AB/BA pairs per case each. Thread CPU CLOCK_THREAD_CPUTIME_ID, monotonic wall. No GPU, Android execution or process RSS.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+aarch64-linux-android --emit=obj compile-only, no link/run. Prior view trial CPU6 original inputs recoverable by trial-reverse.patch.

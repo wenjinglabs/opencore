@@ -1,0 +1,42 @@
+--- owner.rs
++++ owner.rs
+@@ -208,21 +208,15 @@
+     #[inline]pub fn view_cells(&self,key:Key)->Option<CellsView<'_>>{
+         let hot=self.hot[self.idx(key)].as_ref()?;if hot.key!=key{return None}Some(hot.cells.view())
+     }
+-    // Direct scalar path: same exact hot key check as view_cells, no
+-    // temporary view representation and no second index validation.
+-    #[inline]fn read_valid_index(&self,key:Key,index:usize)->Option<u16>{
+-        let hot=self.hot[self.idx(key)].as_ref()?;if hot.key!=key{return None}
+-        Some(match &hot.cells{Cells::Uniform(raw)=>*raw,Cells::Dense(data)=>data[index]})
+-    }
+     #[inline]pub fn cell(&self,key:Key,index:usize)->Result<Option<u16>,Error>{
+         if index>=CELLS{return Err(Error::Coordinate)}
+-        Ok(self.read_valid_index(key,index))
++        Ok(self.view_cells(key).and_then(|data|data.get(index)))
+     }
+     #[inline]pub fn block_cell(&self,x:i32,y:i32,z:i32)->Option<u16>{
+         if y.div_euclid(16)!=self.layer{return None}
+         let key=Key{x:x.div_euclid(16),z:z.div_euclid(16)};
+         let index=(x.rem_euclid(16)+16*z.rem_euclid(16)+256*y.rem_euclid(16))as usize;
+-        self.read_valid_index(key,index)
++        self.view_cells(key).and_then(|data|data.get(index))
+     }
+     fn verify_stamp(&self,s:Stamp)->Result<usize,Error>{
+         let e=self.window.entry(s.key).ok_or(Error::Missing)?;if e.stamp!=s{return Err(Error::Stale)}
+--- probe.rs
++++ probe.rs
+@@ -59,11 +59,8 @@
+     fn center(&self)->Option<Key>{self.center()}
+     fn prepare(&mut self,target:Key,r:u8,source:&BTreeMap<Key,ColdSection>)->Request{
+         // Include exact source index/declaration computation in B timing.
+-        let old=self.center();let radius=i32::from(r);let mut count=0;
+-        // Exact source-declaration count without a temporary key vector.
+-        for x in target.x-radius..=target.x+radius{for z in target.z-radius..=target.z+radius{
+-            let key=k(x,z);count+=usize::from(!old.is_some_and(|c|is_inside(c,r,key))&&source[&key].width()!=0);
+-        }}
++        let old=self.center();
++        let count=keys(target,r).into_iter().filter(|&key|!old.is_some_and(|c|is_inside(c,r,key))&&source[&key].width()!=0).count();
+         self.begin_move(target,count).unwrap()
+     }
+     fn incoming(&self,req:Request)->Vec<Key>{self.incoming(req).unwrap().to_vec()}
