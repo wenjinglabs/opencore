@@ -129,8 +129,10 @@ fn prepare(
         OrchestratorError::Invalid(format!("instance not found: {}", request.version_id))
     })?;
     let instance_dir = root.join("instances").join(&request.version_id);
-    let profile_json = fs::read_to_string(instance_dir.join("launch-profile.json"))?;
-    let profile: LaunchProfileFile = serde_json::from_str(&profile_json)?;
+    let profile: LaunchProfileFile = {
+        let profile_json = fs::read_to_string(instance_dir.join("launch-profile.json"))?;
+        serde_json::from_str(&profile_json)?
+    };
     if profile.classpath.is_empty() {
         return Err(OrchestratorError::Invalid(
             "instance launch-profile has an empty classpath".to_string(),
