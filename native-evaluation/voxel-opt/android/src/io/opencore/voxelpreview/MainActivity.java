@@ -50,8 +50,12 @@ public final class MainActivity extends Activity {
     static native long[] nativeStats();
     static native boolean nativeSetPacked(boolean enabled);
 
-    private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185;
+    private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185, WORLD_EXPORT=189, WORLD_INSPECT=190;
     private static String pendingExitExport = "", pendingPerfExport = "";
+    // Main-thread document state survives Activity recreation; never persisted or auto uploaded.
+    private static final WorldDocumentGate WORLD_DOCUMENT=new WorldDocumentGate();
+    private boolean backupPreparing, inspectingWorld;
+    private String pendingWorldInspection;
     private static final int MAX_FEEDBACK = 1000;
     private static final java.util.concurrent.atomic.AtomicLong LAST_TIMING_UI_NS =
         new java.util.concurrent.atomic.AtomicLong();
@@ -178,7 +182,12 @@ public final class MainActivity extends Activity {
         rightTop.addView(files);
         packedToggle=smallButton("实验紧凑网格：关闭");
         packedToggle.setEnabled(false);
-        rightTop.addView(packedToggle);
+        LinearLayout worldTools=row();
+        worldTools.addView(packedToggle);
+        Button worldBackup=smallButton("世界备份");
+        worldBackup.setOnClickListener(v -> showWorldBackup());
+        worldTools.addView(worldBackup);
+        rightTop.addView(worldTools);
         packedToggle.setOnClickListener(v -> {
             if(!resumed || switchPending) return;
             if(packedUi) requestPacked(false);
@@ -242,6 +251,7 @@ public final class MainActivity extends Activity {
         setTimingActive(hasWindowFocus());
         view.onResume();
         updatePacing(hasWindowFocus());
+        showPendingWorldInspection();
     }
     @Override protected void onPause() {
         resumed=false;
@@ -250,7 +260,8 @@ public final class MainActivity extends Activity {
         input.clear();
         // GLSurfaceView executes queued events on its GL thread. No separate latch or UI-thread disk I/O.
         if (view != null) {
-            view.queueEvent(() -> renderer.save(false));
+            // A manual read-only backup/inspection chooser must not implicitly overwrite a save.
+            if(!WORLD_DOCUMENT.suppressAutosave(backupPreparing))view.queueEvent(() -> renderer.save(false));
             view.onPause();
         }
         super.onPause();
@@ -260,6 +271,7 @@ public final class MainActivity extends Activity {
         updatePacing(false);
         setTimingActive(false);
         input.clear();
+        if(isFinishing())WORLD_DOCUMENT.clear();
         super.onDestroy();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
@@ -420,6 +432,57 @@ public final class MainActivity extends Activity {
         return report;
     }
 
+    private void showWorldBackup(){
+        if(!resumed||destroyed||backupPreparing||inspectingWorld||WORLD_DOCUMENT.busy())return;
+        new AlertDialog.Builder(this).setTitle("世界备份（不写原存档）")
+            .setItems(new String[]{"导出当前世界（包含未保存方块）","检查 VXL1 备份（仅检查，不恢复）"},(d,which)->{
+                if(which==0)new AlertDialog.Builder(this).setTitle("导出当前世界？")
+                    .setMessage("从原生世界取得一份 VXL1 方块快照，不改写本地存档、不记录视角。文件选择器期间暂停自动保存，请先主动保存重要编辑（若旧档已损坏，保存可能覆盖旧档，请先导出旧档原始数据）。应用被系统终止可能使尚未完成的导出失效。所选文档提供方可能同步文件。")
+                    .setNegativeButton("取消",null).setPositiveButton("获取快照",(c,w)->beginLiveBackup()).show();
+                else new AlertDialog.Builder(this).setTitle("仅检查备份文件")
+                    .setMessage("只读取并验证 VXL1；不会导入、恢复、重置或覆盖现有世界。选择文件期间暂停自动保存。")
+                    .setNegativeButton("取消",null).setPositiveButton("选择文件",(c,w)->chooseWorldInspection()).show();
+            }).setNegativeButton("关闭",null).show();
+    }
+    private void beginLiveBackup(){
+        if(!resumed||destroyed||backupPreparing||WORLD_DOCUMENT.busy())return;
+        backupPreparing=true;
+        view.queueEvent(() -> {
+            byte[] result=renderer.liveBackup();
+            runOnUiThread(() -> {
+                backupPreparing=false;
+                if(!resumed||destroyed||isFinishing())return;
+                if(result==null){Toast.makeText(this,"当前世界快照未通过校验，未导出或写入存档",Toast.LENGTH_SHORT).show();return;}
+                try{
+                    if(!WORLD_DOCUMENT.startExport(result))return;
+                    Intent choose=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"opencore-current-world.vxl");
+                    startActivityForResult(choose,WORLD_EXPORT);
+                }catch(RuntimeException unavailable){
+                    WORLD_DOCUMENT.clear();
+                    Toast.makeText(this,"无法打开保存位置",Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+    private void chooseWorldInspection(){
+        if(!resumed||destroyed||WORLD_DOCUMENT.busy())return;
+        try{
+            if(!WORLD_DOCUMENT.startInspection())return;
+            Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            startActivityForResult(choose,WORLD_INSPECT);
+        }catch(RuntimeException unavailable){
+            WORLD_DOCUMENT.clear();Toast.makeText(this,"无法打开文件选择器",Toast.LENGTH_SHORT).show();
+        }
+    }
+    private void showPendingWorldInspection(){
+        if(!resumed||destroyed||isFinishing()||pendingWorldInspection==null)return;
+        String text=pendingWorldInspection;pendingWorldInspection=null;
+        new AlertDialog.Builder(this).setTitle("VXL1 备份检查")
+            .setMessage(text+"\n\n只检查，不恢复、不加载到当前世界、不替换本地存档。")
+            .setPositiveButton("关闭",null).show();
+    }
+
     private void showPerformanceReport() {
         if(!resumed||destroyed)return;
         if(preparingPerformance){Toast.makeText(this,"正在准备报告",Toast.LENGTH_SHORT).show();return;}
@@ -507,6 +570,29 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==WORLD_EXPORT){
+            final boolean accepted=result==RESULT_OK&&data!=null&&data.getData()!=null;
+            final byte[] snapshot=WORLD_DOCUMENT.finishExport(accepted);
+            if(!accepted)return;
+            if(snapshot==null){Toast.makeText(this,"快照已失效，请重新导出",Toast.LENGTH_SHORT).show();return;}
+            ((VoxelApplication)getApplication()).exportWorldDocument(data.getData(),snapshot,true,ok -> {
+                if(!destroyed)Toast.makeText(this,ok?"快照已写入所选文档；原存档不变":"快照写入未确认；原存档不变",Toast.LENGTH_SHORT).show();
+            });return;
+        }
+        if(request==WORLD_INSPECT){
+            final boolean accepted=result==RESULT_OK&&data!=null&&data.getData()!=null;
+            if(!WORLD_DOCUMENT.finishInspection(accepted)){
+                if(accepted)Toast.makeText(this,"文件选择已失效，请重新检查",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            inspectingWorld=true;
+            ((VoxelApplication)getApplication()).inspectWorldDocument(data.getData(),(info,error)->{
+                inspectingWorld=false;
+                if(destroyed||isFinishing())return;
+                pendingWorldInspection=error==null&&info!=null?info.description():WorldBackup.explain(error==null?"read":error);
+                showPendingWorldInspection();
+            });return;
+        }
         if(request==PERF_EXPORT){
             final String performance=pendingPerfExport;pendingPerfExport="";
             if(result!=RESULT_OK||data==null||data.getData()==null)return;
@@ -707,6 +793,15 @@ public final class MainActivity extends Activity {
             } catch(Exception | LinkageError error) {
                 publishMode(packed,true,false);
             }
+        }
+        byte[] liveBackup(){
+            invalidateTiming();
+            if(!ready)return null;
+            try{
+                byte[] snapshot=nativeSave();
+                WorldBackup.inspect(snapshot);
+                return snapshot;
+            }catch(Exception|LinkageError invalid){return null;}
         }
         private void sampleStats(long frameStart) {
             // The GL thread samples after a successful native frame. Time gating is process-scoped

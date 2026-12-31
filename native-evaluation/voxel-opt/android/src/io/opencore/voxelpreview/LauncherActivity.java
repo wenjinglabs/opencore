@@ -10,8 +10,12 @@ import android.view.View;
 
 /** Local lightweight entry screen; no game code, native loading, account or network. */
 public final class LauncherActivity extends Activity {
-    private static final int EXPORT_EXIT=186;
+    private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188;
     private static String pendingExit="";
+    private static byte[] pendingWorld;
+    private static boolean pendingWorldValid;
+    private String pendingInspection;
+    private boolean worldReading;
     private LinearLayout content;
     private RadioGroup choices;
     private TextView pacingStatus;
@@ -34,6 +38,12 @@ public final class LauncherActivity extends Activity {
         Button newWorld=button("新建独立世界（尚未实现）");
         newWorld.setEnabled(false);
         label("暂不提供覆盖、清除或重置原世界的操作。",13);
+        title("世界备份（手动）",19);
+        label("只读已提交的本地存档，可导出 VXL1 文件；进入世界可直接导出当前场景，不覆盖原存档。外部备份目前仅检查，暂不恢复或改写存档。",14);
+        Button exportSaved=button("导出已保存世界");
+        exportSaved.setOnClickListener(v -> readSavedWorld());
+        Button inspectBackup=button("检查 VXL1 备份（仅检查）");
+        inspectBackup.setOnClickListener(v -> chooseInspection());
         title("回调节奏（手动）",19);
         label("保持连续回调是原默认。选择 30/60 后，依据系统垂直同步节奏请求渲染，可能降低设备负载；手机功耗和呈现 FPS 尚未实测，不是画面帧率保证，也不会自动降画质。快速重复点击同一动作可能在同一次回调中合并；低回调目标下建议有节奏地操作。",14);
         choices=new RadioGroup(this);choices.setOrientation(LinearLayout.VERTICAL);
@@ -62,7 +72,7 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);}
+    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);showPendingInspection();}
     @Override protected void onPause(){resumed=false;super.onPause();}
     private void openWorld(){
         if(!resumed||opening||isFinishing())return;
@@ -76,6 +86,54 @@ public final class LauncherActivity extends Activity {
     private Button button(String text){Button b=new Button(this);b.setText(text);b.setAllCaps(false);content.addView(b);return b;}
     private void radio(int id,String text){RadioButton b=new RadioButton(this);b.setId(id);b.setText(text);choices.addView(b);}
     private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
+    private void readSavedWorld(){
+        if(!resumed||worldReading||isFinishing())return;
+        worldReading=true;
+        ((VoxelApplication)getApplication()).readCommittedWorld((committed,error)->{
+            worldReading=false;
+            if(!resumed||isFinishing()||isDestroyed())return;
+            if(error!=null){new AlertDialog.Builder(this).setTitle("未导出")
+                .setMessage(WorldBackup.explain(error)+" 原存档未修改。").setPositiveButton("关闭",null).show();return;}
+            if(committed==null){new AlertDialog.Builder(this).setTitle("没有已提交的本地存档")
+                .setMessage("请进入世界并主动保存，或者在世界中直接导出当前场景。此操作不会新建存档。").setPositiveButton("关闭",null).show();return;}
+            if(committed.info!=null){
+                new AlertDialog.Builder(this).setTitle("导出有效的 VXL1 备份")
+                    .setMessage(committed.info.description()+(committed.legacyBackup?"\n读取旧版 AtomicFile 回退存档，未进行迁移。":"")
+                        +"\n这是已保存状态，不含未保存编辑或视角。原存档保持不变。所选文档提供方可能同步文件。")
+                    .setNegativeButton("取消",null).setPositiveButton("选择保存位置",(d,w)->exportWorld(committed.bytes,true)).show();
+            }else{
+                new AlertDialog.Builder(this).setTitle("原存档校验未通过")
+                    .setMessage(WorldBackup.explain(committed.invalidCode)+" 原文件尚未改动。可以仅备份其原始 "+committed.bytes.length
+                        +" 字节用于恢复研究；此文件不是已验证可用的 VXL1。所选文档提供方可能同步文件。")
+                    .setNegativeButton("取消",null).setPositiveButton("导出原始损坏数据",(d,w)->exportWorld(committed.bytes,false)).show();
+            }
+        });
+    }
+    private void exportWorld(byte[] bytes,boolean valid){
+        if(!resumed||isFinishing())return;
+        try{
+            pendingWorld=bytes;pendingWorldValid=valid;
+            Intent choose=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_TITLE,valid?"opencore-saved-world.vxl":"opencore-corrupt-save-raw.bin");
+            startActivityForResult(choose,EXPORT_WORLD);
+        }catch(RuntimeException error){pendingWorld=null;toast("无法打开保存位置");}
+    }
+    private void chooseInspection(){
+        if(!resumed||worldReading||isFinishing())return;
+        try{
+            Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*");
+            startActivityForResult(choose,INSPECT_WORLD);
+        }catch(RuntimeException error){toast("无法打开文件选择器");}
+    }
+    private void showPendingInspection(){
+        if(!resumed||isDestroyed()||isFinishing()||pendingInspection==null)return;
+        String text=pendingInspection;pendingInspection=null;
+        new AlertDialog.Builder(this).setTitle("VXL1 备份检查")
+            .setMessage(text+"\n\n只检查，不恢复、不读取进游戏、不替换现有存档。")
+            .setPositiveButton("关闭",null).show();
+    }
     private void showExitReport(){
         if(!resumed||isFinishing())return;
         VoxelApplication app=(VoxelApplication)getApplication();
@@ -101,6 +159,23 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==EXPORT_WORLD){
+            byte[] bytes=pendingWorld;boolean valid=pendingWorldValid;pendingWorld=null;
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(bytes==null){toast("备份已失效，请重试");return;}
+            ((VoxelApplication)getApplication()).exportWorldDocument(data.getData(),bytes,valid,ok->{
+                if(!isDestroyed())toast(ok?"已写入所选文档；原存档不变":"备份写入未确认；原存档不变");
+            });return;
+        }
+        if(request==INSPECT_WORLD){
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            worldReading=true;
+            ((VoxelApplication)getApplication()).inspectWorldDocument(data.getData(),(info,error)->{
+                worldReading=false;if(isDestroyed()||isFinishing())return;
+                pendingInspection=error==null&&info!=null?info.description():WorldBackup.explain(error==null?"read":error);
+                showPendingInspection();
+            });return;
+        }
         if(request!=EXPORT_EXIT)return;
         String json=pendingExit;pendingExit="";
         if(result!=RESULT_OK||data==null||data.getData()==null)return;

@@ -27,6 +27,8 @@ import java.util.concurrent.Executors;
 /** Local best-effort process exit evidence, asynchronously serviced; no frame hook, logs or telemetry. */
 public final class VoxelApplication extends Application implements Application.ActivityLifecycleCallbacks {
     private final ExecutorService io=Executors.newSingleThreadExecutor();
+    // Lazy separate document worker: a slow user-selected provider cannot hold the exit-marker FIFO.
+    private final ExecutorService worldDocuments=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
     private AtomicFile marker, latest;
     private int started;
@@ -124,6 +126,41 @@ public final class VoxelApplication extends Application implements Application.A
             final boolean result=okay;main.post(() -> callback.received(result));
         });
     }
+    interface WorldRead {void received(WorldBackup.Committed committed,String error);}
+    interface WorldInspection {void received(WorldBackup.Info info,String error);}
+    void readCommittedWorld(WorldRead callback){
+        worldDocuments.execute(() -> {
+            try{
+                WorldBackup.Committed data=WorldBackup.readCommitted(getFilesDir());
+                main.post(() -> callback.received(data,null));
+            }catch(WorldBackup.Invalid bad){main.post(() -> callback.received(null,bad.code));}
+            catch(IOException|RuntimeException bad){main.post(() -> callback.received(null,"read"));}
+        });
+    }
+    void inspectWorldDocument(Uri uri,WorldInspection callback){
+        worldDocuments.execute(() -> {
+            try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                WorldBackup.Info info=WorldBackup.inspect(WorldBackup.boundedRead(in,WorldBackup.VXL_BYTES));
+                main.post(() -> callback.received(info,null));
+            }catch(WorldBackup.Invalid bad){main.post(() -> callback.received(null,bad.code));}
+            catch(IOException|RuntimeException bad){main.post(() -> callback.received(null,"read"));}
+        });
+    }
+    void exportWorldDocument(Uri uri,byte[] bytes,boolean validVxl,Done callback){
+        worldDocuments.execute(() -> {
+            boolean okay=false;
+            try{
+                if(bytes==null||bytes.length>WorldBackup.MAX_RAW_BYTES)throw new IOException("export size");
+                if(validVxl)WorldBackup.inspect(bytes);
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IOException("export not available");
+                    out.write(bytes);okay=true;
+                }
+            }catch(IOException|RuntimeException bad){okay=false;}
+            final boolean result=okay;main.post(() -> callback.received(result));
+        });
+    }
+
     static final int MAX_PERF_REPORT_BYTES=16*1024;
     interface PerformancePrepared {void received(String json);}
     void preparePerformance(java.util.concurrent.Callable<String> factory,PerformancePrepared callback){
