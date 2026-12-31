@@ -45,3 +45,14 @@ HOST_JNI_DIR=/path/to/verified-0.19-host ./run.sh 0.19.0
 
 Use only the directory matching the installed version. The earlier
 0.18 plans and results remain available, and 0.19 is not an OTA update.
+
+## 0.20.0 separately revalidated corpus
+
+The same three authored routes are explicitly versioned in plans-020/,
+validated with the actual combined 0.20 host JNI library. Two fresh
+runs per route match every prior step pixel digest exactly, 74 host
+checks; no displayed FPS claim. Use exact installed version, e.g.
+
+```sh
+HOST_JNI_DIR=/path/to/verified-0.20-host ./run.sh 0.20.0
+```

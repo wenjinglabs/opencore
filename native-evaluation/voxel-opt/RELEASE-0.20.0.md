@@ -49,7 +49,7 @@ versioned data-only local JSON benchmark plans are separate.
   same-JVM old world isolation and finite/typed/save/reopen regression.
 - All prior production Java gates, editable 14+66 plus actual route
   transport135/report parser74, benchmark79+37, read-only143+103,
-  slots/typed/finite sustained diagnostics. 
+  slots/typed/finite sustained diagnostics.
 - Production feedback gate652, 48 prior released synthetic reports,
   192 hostile mutations, 9 candidate local0.20 shapes verified to be
   refused by the pre-release Worker (actual local encoder never sends).

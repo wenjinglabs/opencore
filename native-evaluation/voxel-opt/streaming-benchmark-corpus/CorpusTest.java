@@ -32,7 +32,7 @@ final class CorpusTest {
         check(!s.closeWorker()&&s.releaseGl()&&s.closeWorker()&&nativeStreamingInfo(sid)==null&&destroy(0));return digests;
     }
     public static void main(String[] args)throws Exception{
-        check(args.length>=2&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")));
+        check(args.length>=2&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")||args[0].equals("0.20.0")));
         TARGET=new BenchmarkPlan.RuntimeTarget(args[0],BenchmarkPlan.NATIVE_VARIANT,1);
         for(String arg:Arrays.copyOfRange(args,1,args.length)){
             BenchmarkPlan plan=BenchmarkPlan.parse(Files.readAllBytes(Paths.get(arg)),TARGET);
