@@ -37,6 +37,8 @@ public final class LauncherActivity extends Activity {
     private RadioGroup choices;
     private TextView pacingStatus;
     private Button play,streamingPreview,benchmarkStart,benchmarkImport;
+    private TextView editableStatus;private EditText editableCenterX,editableCenterZ;
+    private Button editableResume;
     private TextView benchmarkStatus;
     private final BenchmarkImportGate benchmarkGate=new BenchmarkImportGate();
     private BenchmarkImportGate.Ticket benchmarkPicker;
@@ -80,6 +82,16 @@ public final class LauncherActivity extends Activity {
         label("独立原生生成的有界 3×3 区块 / 一层，可步行、转向、明确尝试移动窗口或传送当前窗中心。不会打开、编辑、导入或保存任何已有世界；未知边界暂缓，不支持状态为阻挡。不是 Minecraft 客户端。",14);
         streamingPreview=button("打开原创区块漫游（只读）");
         streamingPreview.setOnClickListener(v->openStreamingPreview());renderSlots();
+        title("原创可编辑区块世界（独立实验）",19);
+        label("固定一个独立本地原创世界；新建仅在确认空存档时发生，打开不自动新建。可放置/移除原创方块，必须主动保存；未知边界为阻挡。有未保存更改不移动窗口，不自动回退、覆盖或删除已有存档。不是 Minecraft 导入或整合包。",14);
+        editableStatus=label("尚未打开独立编辑世界",13);
+        LinearLayout editableCoords=new LinearLayout(this);editableCoords.setOrientation(LinearLayout.HORIZONTAL);
+        editableCenterX=editableCenterField();editableCenterZ=editableCenterField();
+        editableCoords.addView(editableCenterX,new LinearLayout.LayoutParams(0,-2,1));editableCoords.addView(editableCenterZ,new LinearLayout.LayoutParams(0,-2,1));content.addView(editableCoords);
+        label("明确选择出生区块中心 X / Z（默认 -1,-1；若站位受阻，可选其他有符号中心重新打开同一世界，不创建第二世界）。",12);
+        Button editableCreate=button("明确新建独立世界（仅空）");editableCreate.setOnClickListener(v->chooseEditable(true));
+        Button editableOpen=button("打开已保存的独立编辑世界");editableOpen.setOnClickListener(v->chooseEditable(false));
+        editableResume=button("继续内存中的编辑会话");editableResume.setOnClickListener(v->launchEditable(false,0,0,true));refreshEditable();
         title("原创区块测试方案（本地数据）",19);
         label("手动选择不超过16 KiB、适配本版本的 JSON 数据。仅允许已定义移动/转向/空闲/显式区块移动或传送，最多120秒；不执行代码、不覆盖存档、不自动更新 APK。所选文档提供方可能自行同步。",14);
         benchmarkStatus=label(benchmarkNotice,13);
@@ -133,7 +145,7 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshBenchmark();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshBenchmark();refreshEditable();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
     @Override protected void onPause(){
         resumed=false;slotGate.endVisit();slotList=null;
         if(benchmarkPicker==null&&(benchmarkGate.busy()||benchmarkGate.ready()!=null))benchmarkNotice="离开启动器，未启动方案已取消";
@@ -146,6 +158,32 @@ public final class LauncherActivity extends Activity {
         super.onDestroy();
     }
     private void openWorld(){openSlot(WorldSlotGate.LEGACY);}
+    private EditText editableCenterField(){
+        EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);e.setText("-1");return e;
+    }
+    private void refreshEditable(){
+        if(editableStatus==null)return;
+        editableStatus.setText(EditableLaunch.hasLease()?(EditableLaunch.canResume()?"同一原生编辑会话可继续（未经自动保存）":"已有原生编辑会话或正在清理；不要开启另一世界。"):"可明确新建空世界，或打开已有独立主档。");
+        if(editableResume!=null)editableResume.setEnabled(slotGate.canOpenPreview());
+    }
+    private void chooseEditable(boolean create){
+        if(!liveLauncher())return;final int x,z;
+        try{x=Integer.parseInt(editableCenterX.getText().toString());z=Integer.parseInt(editableCenterZ.getText().toString());if(!EditableNativeContract.center(x,z))throw new NumberFormatException();}
+        catch(Exception invalid){toast("出生区块中心须为 ±1874999 内有符号整数。");return;}
+        if(create)new AlertDialog.Builder(this).setTitle("明确新建独立原创世界？")
+            .setMessage("中心 ("+x+","+z+")；仅空的独立存储才创建一个世界。不会替换旧世界或迁移现有槽位；已有主档时需明确打开。")
+            .setNegativeButton("取消",null).setPositiveButton("新建",(d,w)->launchEditable(true,x,z,false)).show();
+        else launchEditable(false,x,z,false);
+    }
+    private void launchEditable(boolean create,int x,int z,boolean resumeLease){
+        if(!liveLauncher())return;
+        if(resumeLease&&!EditableLaunch.canResume()){toast("没有可继续会话，或原生会话仍需清理");refreshEditable();return;}
+        if(!resumeLease&&StreamingPreviewLaunch.GATE.busy()){toast("已有原生会话；继续同一编辑会话或等待清理。");return;}
+        WorldSlotGate.Token token=slotGate.beginOpenPreview();
+        if(token==null||!slotGate.authorizeOpen(token)){toast("等待本地槽位检查完成");return;}
+        renderSlots();boolean started=resumeLease?EditableLaunch.resume(this):EditableLaunch.open(this,create,x,z);
+        if(!started){slotGate.launchFailed(token);renderSlots();refreshEditable();}
+    }
     private void openStreamingPreview(){
         if(!liveLauncher())return;
         WorldSlotGate.Token token=slotGate.beginOpenPreview();
@@ -164,7 +202,7 @@ public final class LauncherActivity extends Activity {
         catch(RuntimeException error){slotGate.launchFailed(token);renderSlots();toast("无法打开所选世界");}
     }
     private void renderSlots(){
-        refreshBenchmark();
+        refreshBenchmark();refreshEditable();
         if(play!=null)play.setEnabled(slotGate.canOpen(0));
         if(streamingPreview!=null)streamingPreview.setEnabled(slotGate.canOpenPreview());
         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());

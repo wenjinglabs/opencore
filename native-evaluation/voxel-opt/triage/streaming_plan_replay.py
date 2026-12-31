@@ -23,6 +23,7 @@ RESIDENT=SECTIONS*8192
 MAX_GPU=12288*24
 MAX_CACHED=2*1024*1024
 VERSION="0.18.0"
+VERSIONS=frozenset((VERSION,"0.19.0"))
 VARIANT="streaming_section_cache_gles3"
 HASH_RE=re.compile(r"[a-f0-9]{64}\Z")
 FAIL=("start_proof","interrupted","deadline","clock","target_bound","native_status","state_proof","receipt")
@@ -123,7 +124,7 @@ def parse(r)->Replay:
     exact(r,BASE+(["callback_target_hz"] if has_target else [])+
           (["clock","elapsed_wall_ns","steps"] if valid else []))
     need(eqint(r["schema_version"],1) and r["kind"]=="streaming_plan_replay" and
-         r["app_version"]==VERSION and r["native_variant"]==VARIANT and eqint(r["native_contract"],1)
+         type(r["app_version"]) is str and r["app_version"] in VERSIONS and r["native_variant"]==VARIANT and eqint(r["native_contract"],1)
          and r["scope"]=="original_generated_read_only_fixed_tick" and
          type(r["plan_sha256"]) is str and HASH_RE.fullmatch(r["plan_sha256"]) is not None
          and eqint(r["tick_ms"],20))
@@ -139,7 +140,7 @@ def parse(r)->Replay:
     if has_target:
         target=r["callback_target_hz"]
         need(type(target) is int and target in (0,30,60))
-    key=(VERSION,VARIANT,1,r["plan_sha256"],target,ticks,steps,moves)
+    key=(r["app_version"],VARIANT,1,r["plan_sha256"],target,ticks,steps,moves)
     reason=r["reason"]
     if not valid:
         need(r["report_valid"] is False and r["status"]=="invalid" and reason in FAIL and verified<steps)

@@ -3,7 +3,7 @@
 set -euo pipefail
 if [[ $# != 1 ]]; then echo 'usage: run-host.sh OUTDIR' >&2; exit 2; fi
 root="$(cd "$(dirname "$0")/.." && pwd)"; native="$root/native"
-qa="$root/typed-inspector-qa"; streaming="$root/../streaming-android-preview"; mkdir -p "$1"; out="$(realpath "$1")"
+qa="$root/typed-inspector-qa"; streaming="$root/../streaming-android-preview"; editable="$root/../streaming-editable-android"; mkdir -p "$1"; out="$(realpath "$1")"
 : "${RUSTC:?verified rustc}" "${NDK:?verified Android NDK root}"
 JAVAC="${JAVAC:-javac}"; JAVA="${JAVA:-java}"; CC="${CC:-cc}"
 mkdir -p "$out/include" "$out/classes"
@@ -20,7 +20,9 @@ link=(--extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$ou
 "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --test "$streaming/native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -Clink-arg=-l:libEGL.so.1 -o "$out/streaming-tests"
 "$out/streaming-tests" --test-threads=1
 "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name streaming_preview --crate-type staticlib "$streaming/native/lib.rs" -o "$out/libstreaming_preview.a"
-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" \
+python3 "$editable/native/generate.py"
+"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name editable_streaming --crate-type staticlib "$editable/native/lib.rs" -o "$out/libeditable_streaming.a"
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" \
  -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
 "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
 "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
@@ -40,3 +42,11 @@ sed 's/System.loadLibrary("streamingpreview")/System.loadLibrary("hostegl")/' "$
 cp "$streaming/tests/io/opencore/voxelpreview/StreamingHostTest.java" "$out/streaming-java/"
 "$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$out/streaming-java/"*.java
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.StreamingHostTest
+
+# New explicit original editable route: actual trusted-context JNI and
+# cross-process durable save tests, host-only EGL and Context fixtures.
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$editable/tests/host-egl.c" -l:libEGL.so.1 -l:libGLESv2.so.2 -Wl,--no-undefined -o "$out/libeditableegl.so"
+"$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$editable/tests/android/content/Context.java" "$editable/tests/io/opencore/voxelpreview/"*.java "$editable/tests/combined/CombinedEditableIsolationTest.java"
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.EditableHostTest phase1 "$(mktemp -d "$out/editable-fixture.XXXXXXXX")" 0
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedEditableIsolationTest "$(mktemp -d "$out/editable-isolation.XXXXXXXX")"
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.Independent "$(mktemp -d "$out/editable-independent.XXXXXXXX")"

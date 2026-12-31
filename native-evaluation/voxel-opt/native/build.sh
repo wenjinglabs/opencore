@@ -16,8 +16,13 @@ streaming="$root/../../streaming-android-preview/native"
 # archive isolates the signed original world controller and avoids namespace
 # collisions with the existing packed/typed renderer source.
 "$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name streaming_preview --crate-type staticlib "$streaming/lib.rs" -o "$out/libstreaming_preview.a"
+editable="$root/../../streaming-editable-android/native"
+# Exact durable original controller + store joined to existing single DSO.
+# Mechanical source child attachment is checked against frozen hashes.
+python3 "$editable/generate.py"
+"$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_streaming --crate-type staticlib "$editable/lib.rs" -o "$out/libeditable_streaming.a"
 llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
 "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
 "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
 sha256sum "$out/libvoxelpreview.so"

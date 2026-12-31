@@ -29,7 +29,26 @@ EXACT={"mc-headless/rust-adapter/state_registry.rs","voxel-opt/native/LICENSE-Op
        "section-payload-owner/owner.rs", "section-payload-owner/lookup_tests.rs",
        "cold-section-codec/codec.rs", "cold-section-codec/crc.rs",
        "streaming-playable-host/mesh.rs", "streaming-playable-host/renderer.rs",
-       "streaming-playable-host/gl_common.rs"}
+       "streaming-playable-host/gl_common.rs",
+       # Exact original editable durable JNI source/build closure only.
+       "streaming-editable-android/native/lib.rs",
+       "streaming-editable-android/native/jni.c",
+       "streaming-editable-android/native/android.rs",
+       "streaming-editable-android/native/generate.py",
+       "streaming-editable-android/native/modules.rs",
+       "streaming-editable-android/native/section_play.rs",
+       "streaming-editable-android/native/durable.rs",
+       "streaming-edit-durable/modules.rs",
+       "streaming-edit-durable/section_play.rs",
+       "streaming-edit-durable/durable.rs",
+       "streaming-edit-durable/recovery.rs",
+       "streaming-edit-bridge/controller.rs",
+       "streaming-edit-bridge/generator.rs",
+       "streaming-edit-bridge/generator_exact.rs",
+       "streaming-world-delta/delta.rs",
+       "streaming-world-delta/prepared.rs",
+       "streaming-world-delta-store/src/store.rs",
+       "streaming-world-delta-filesdir/src/lib.rs"}
 # Standalone C .so was built from these exact library sources; the previous
 # audited bundle is used to confirm they are byte-identical before reuse.
 TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")

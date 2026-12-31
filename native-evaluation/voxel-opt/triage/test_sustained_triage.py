@@ -68,6 +68,7 @@ class Sustained(unittest.TestCase):
         a17=dict(a,app_version="0.17.0");self.assertEqual(s.parse(a17).key[:3],("0.17.0","finite_nwp1","finite_baseline"))
         with self.assertRaises(Invalid): s.parse(dict(a17,report_schema_version=1))
         a18=dict(a,app_version="0.18.0");self.assertEqual(s.parse(a18).key[:3],("0.18.0","finite_nwp1","finite_baseline"))
+        a19=dict(a,app_version="0.19.0");self.assertEqual(s.parse(a19).key[:3],("0.19.0","finite_nwp1","finite_baseline"))
         with self.assertRaises(Invalid): s.parse(dict(a18,report_schema_version=1))
         for b in [dict(a,report_schema_version=1),dict(a,app_version="0.14.0")]:
             with self.assertRaises(Invalid):s.parse(b)

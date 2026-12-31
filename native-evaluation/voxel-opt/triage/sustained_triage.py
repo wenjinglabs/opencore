@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from triage import (Parser,Invalid,need,exact,integer,equal_int,read_report,MAX_FILES,
                     MAX_NS,MAX_DIMENSION,MAX_PSS_KIB,MIN_GROUP_REPORTS,MIN_METRIC_REPORTS,rank)
 KIND="voxel_sustained_callback_session"
-VERSIONS=frozenset(("0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","unknown"))
+VERSIONS=frozenset(("0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","unknown"))
 SECOND=1_000_000_000
 LIMIT=120*SECOND
 PERIOD=10*SECOND
@@ -66,7 +66,7 @@ def parse(r):
     exact(r,KEYS)
     version=r["app_version"];schema=r["report_schema_version"]
     need(type(version)is str and version in VERSIONS)
-    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
+    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
     need(r["kind"]==KIND and
          type(r["report_valid"])is bool and type(r["reason"])is str and r["reason"]in REASONS and
          type(r["target_seconds"])is int and r["target_seconds"]in(30,60,120) and equal_int(r["sample_stride"],4))

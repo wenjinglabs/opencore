@@ -1,7 +1,7 @@
-# Offline streaming plan replay triage (prospective 0.18.0)
+# Offline streaming plan replay triage (0.18.0 and 0.19.0)
 
 Only explicit local raw terminal exports from the exact
-streaming_plan_replay schema 1, app_version 0.18.0, original generated
+streaming_plan_replay schema 1, app_version 0.18.0 or 0.19.0, separately grouped by exact version, original generated
 read-only fixed tick route. Kept separate from 0.17 point-in-time snapshots,
 callback diagnostics, sustained tests, previous exit markers and Worker
 envelopes. Future version must be explicitly audited and allowlisted.
@@ -108,3 +108,9 @@ repository Java sources (javac or Java compiler module) into an exclusive
 temporary directory, generates these same bounded trusted synthetic outputs,
 and removes the temporary directory. No separate staged checkout path is
 required. All 32 triage tests passed without environment fixtures.
+
+The 0.19 candidate retains the exact existing read-only replay code and schema.
+Local triage generates actual synthetic Java 0.19 manifests and targets as
+well as 0.18, keeping report version separate even if shapes match.
+Worker ingress remains pinned to separately verified released versions;
+this offline parser is not upload authorization or device evidence.

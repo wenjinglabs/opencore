@@ -1,6 +1,6 @@
 # Read-only original streaming preview: manual snapshot triage
 
-The 0.17 and 0.18 read-only scene can explicitly copy one fresh, successfully completed
+The 0.17, 0.18 and 0.19 read-only scene can explicitly copy one fresh, successfully completed
 native draw diagnostic snapshot for testing. Schema1, kind
 `streaming_preview_snapshot`, scope `original_generated_read_only`,
 renderer `streaming_section_cache_gles3`, exact radius1/layer0 and nine

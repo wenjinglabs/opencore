@@ -1,0 +1,3 @@
+range-only single positive-counter mutations accepted=[4, 23, 26]; route horizon must compare exact reports, not parser alone
+PASS actual editable UI native report parser checks=74 denseEntries=16384 actual max knownFaces=88804 uploads=12787776 scratch=3145728 transient=796032 cached=1748160 malformed-field rejects=44 far signed pose and retained scratch high-water
+PASS actual EditableRoute JNI transport/lifecycle fault checks=135 first-open and preattach report retry, paused late/stale attachment refused, missing after-edit/save reports, exact inactive generation reconciliation, stale modal and timeout refusal, blocked clean close recovery, actual recovery no write
