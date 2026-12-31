@@ -1,0 +1,3 @@
+saturation dirty_columns=3 parked=1 light_checks=4 distance_calls=7
+wide initial=8192 total=8192 ticks=1
+seeded 1152 passes; mesh=746 light=354

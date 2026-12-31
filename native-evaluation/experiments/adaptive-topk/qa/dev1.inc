@@ -1,0 +1,2 @@
+fn collect_into<T:Ord+Copy>(scratch:Vec<T>,input:&[T],k:usize,check:&mut impl FnMut(&[T],usize))->Vec<T>{let mut state=cand::Adaptive::with_scratch(k,scratch);for &v in input{state.push(v)}let out=state.finish();check(&out,out.capacity()*std::mem::size_of::<T>());out}
+fn capacity_bound(k:usize,n:usize,initial:usize)->usize{if k==0||n==0{initial}else{initial.max(n.min(k.saturating_mul(2).max(32)).max(4).next_power_of_two())}}

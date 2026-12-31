@@ -1,0 +1,2 @@
+fn collect_into<T:Ord+Copy>(scratch:Vec<T>,input:&[T],k:usize,check:&mut impl FnMut(&[T],usize))->Vec<T>{let mut state=cand::BatchTopK::new(k);for _ in 0..2{state.clear();for &v in input{state.push(v)}state.finish();let bytes=state.scratch_bytes();check(state.finish(),bytes);}scratch}
+fn capacity_bound(k:usize,n:usize,initial:usize)->usize{if k==0||n==0{initial}else{initial+n.min(k).max(4).next_power_of_two()*4}}

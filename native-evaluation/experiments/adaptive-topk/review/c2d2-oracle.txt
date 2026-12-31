@@ -1,0 +1,1 @@
+verified 88503 exact multiset/capacity cases; full mesh key 48 B; (ring,batch) bytes fresh (3072, 6144), carried (1572864, 6144) [batch always fresh at input], early swap (6144, 6144)

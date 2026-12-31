@@ -1,0 +1,167 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -1158,7 +1158,7 @@
+ mod forced_cover;
+ mod forced_ring;
+ mod relight_now;
+-use bounded::{nearest_first, push_nearest};
++use bounded::Adaptive;
+ use dynamic_emission::light_region_ready;
+ use forced_cover::ForcedCover;
+ impl Streaming {
+@@ -2195,18 +2195,18 @@
+         // were queued for (#3629). What stays in `dirty_light` is asked
+         // for again, from the current centre, as capacity frees.
+         let room = (self.workers * 4).saturating_sub(self.lighting.len());
+-        let mut cutoff = None;
++        let mut selection = Adaptive::with_scratch(room, light);
+         for &(x, z) in world.dirty_light.iter() {
+             if !world.chunks.contains_key(&(x, z)) {
+                 gone.push((x, z));
+             } else if self.light_region_ready(world, x, z) {
+-                push_nearest(&mut light, room, &mut cutoff, (self.distance(x, z), x, z));
++                selection.push((self.distance(x, z), x, z));
+             }
+         }
+         for key in gone.drain(..) {
+             world.dirty_light.remove(&key);
+         }
+-        nearest_first(&mut light, room);
++        light = selection.finish();
+         for (_, x, z) in light.drain(..) {
+             let Some(region) = self.light_region(world, x, z) else {
+                 continue;
+@@ -2262,7 +2262,7 @@
+         // Column by column: the checks below hold for all of a column's
+         // sections, and columns waiting for light cost one look per frame.
+         let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+-        let mut cutoff = None;
++        let mut selection = Adaptive::with_scratch(room, candidates);
+         columns.extend(world.dirty_sections.columns());
+         for ((x, z), sections) in columns.iter().copied() {
+             if !world.chunks.contains_key(&(x, z)) {
+@@ -2291,7 +2291,7 @@
+             if !ready {
+                 continue;
+             }
+-            push_nearest(&mut candidates, room, &mut cutoff, (self.distance(x, z), x, z, sections));
++            selection.push((self.distance(x, z), x, z, sections));
+         }
+         hz_laps.lap("st_candidates");
+         // Nearest first, and only as many sections as the workers can chew.
+@@ -2304,7 +2304,7 @@
+         // Meshes waiting for upload count too: when uploads fall behind (a
+         // low frame rate at a wide distance), meshing on held gigabytes of
+         // them until the system swapped.
+-        nearest_first(&mut candidates, room);
++        candidates = selection.finish();
+         for (_, x, z, sections) in candidates.drain(..) {
+             let Some(region) = Self::region(world, x, z) else {
+                 continue;
+--- a/crates/horizon-client-render/src/streaming/bounded.rs
++++ b/crates/horizon-client-render/src/streaming/bounded.rs
+@@ -1,24 +1,80 @@
+ //! Bounded submission: the light and mesh stages hand the workers only the
+ //! nearest of what is ready.
+ 
+-/// Keep only candidates that can still enter the nearest `room`. Periodic
+-/// selection limits scratch growth without maintaining a heap for each push.
+-/// After partitioning, `cutoff` is an upper bound on the final last winner.
+-#[inline]
+-pub(super) fn push_nearest<T: Ord + Copy>(
+-    candidates: &mut Vec<T>,
++// Original experimental selector. One pass; no engine dependency or extra buffers.
++pub struct Adaptive<T: Ord + Copy> {
++    buf: Vec<T>,
+     room: usize,
+-    cutoff: &mut Option<T>,
+-    value: T,
+-) {
+-    if room == 0 || cutoff.as_ref().is_some_and(|limit| value >= *limit) {
+-        return;
++    // While descending, cursor is the oldest retained item when full, else 0.
++    cursor: usize,
++    descending: bool,
++    cutoff: Option<T>,
++}
++
++impl<T: Ord + Copy> Adaptive<T> {
++    #[inline]
++    pub fn new(room: usize) -> Self {
++        Self::with_scratch(room, Vec::new())
+     }
+-    candidates.push(value);
+-    if candidates.len() >= room.saturating_mul(2).max(32) {
+-        let (_, last, _) = candidates.select_nth_unstable(room - 1);
+-        *cutoff = Some(*last);
+-        candidates.truncate(room);
++
++    /// An existing allocation is retained; neither room nor input length is reserved.
++    #[inline]
++    pub fn with_scratch(room: usize, mut scratch: Vec<T>) -> Self {
++        scratch.clear();
++        Self { buf: scratch, room, cursor: 0, descending: true, cutoff: None }
++    }
++
++    #[inline]
++    pub fn push(&mut self, value: T) {
++        if self.room == 0 { return; }
++        if self.descending {
++            let len = self.buf.len();
++            if len == 0 {
++                self.buf.push(value);
++                return;
++            }
++            // The newest (minimum) item is immediately before cursor in the ring.
++            let prev = if self.cursor == 0 { len - 1 } else { self.cursor - 1 };
++            if value <= self.buf[prev] {
++                if len < self.room {
++                    self.buf.push(value);
++                } else {
++                    self.buf[self.cursor] = value;
++                    self.cursor += 1;
++                    if self.cursor == len { self.cursor = 0; }
++                }
++                return;
++            }
++            // Irreversible transition, with exactly the prefix winners present.
++            // The order of these items is immaterial to unordered partitioning.
++            if len == self.room {
++                self.cutoff = Some(self.buf[self.cursor]);
++            }
++            self.descending = false;
++        }
++        if self.cutoff.as_ref().is_some_and(|&limit| value >= limit) { return; }
++        self.buf.push(value);
++        if self.buf.len() >= self.room.saturating_mul(2).max(32) {
++            let (_, kth, _) = self.buf.select_nth_unstable(self.room - 1);
++            self.cutoff = Some(*kth);
++            self.buf.truncate(self.room);
++        }
++    }
++
++    /// Sorted winners, with ordinary Vec capacity available for measurement or reuse.
++    #[inline]
++    pub fn finish(mut self) -> Vec<T> {
++        if self.descending {
++            if self.cursor != 0 { self.buf.rotate_left(self.cursor); }
++            self.buf.reverse();
++        } else {
++            if self.buf.len() > self.room {
++                self.buf.select_nth_unstable(self.room);
++                self.buf.truncate(self.room);
++            }
++            self.buf.sort_unstable();
++        }
++        self.buf
+     }
+ }
+ 
+@@ -28,6 +84,7 @@
+ /// again, from the current centre, as capacity frees, the way vanilla's
+ /// chunk task queues follow the current ticket levels. The selection is
+ /// O(n); the sort orders only what is submitted.
++#[cfg(test)]
+ pub(super) fn nearest_first<T: Ord>(candidates: &mut Vec<T>, room: usize) {
+     if candidates.len() > room {
+         candidates.select_nth_unstable(room);

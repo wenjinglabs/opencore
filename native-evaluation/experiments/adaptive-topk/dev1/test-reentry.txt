@@ -1,0 +1,1 @@
+PASS 1018595 exhaustive ternary vector/room cases + 3900 patterned run/transition/room cases

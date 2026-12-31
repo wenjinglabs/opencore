@@ -1,0 +1,6 @@
+
+thread 'main' (56) panicked at adaptive-topk/review/transition_gate.rs:12:3:
+assertion `left == right` failed: historic winner lost at K=2
+  left: [1, 2]
+ right: [-10000, 1]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
