@@ -258,3 +258,87 @@ pub fn validate_snapshot(slot:u8,bytes:&[u8],catalog:&Catalog)->R<()>{
     if slot==LEGACY_SLOT{legacy::World::load(bytes).map_err(Error::Legacy).map(drop)}
     else{TypedWorld::load(slot,bytes,catalog).map(drop)}
 }
+
+/// Typed-only active-slot owner for the existing engine: no second resident
+/// legacy World, at most ONE typed world. Persistent vacancy belongs to the
+/// checked Store, not this in-memory owner. No mutable TypedWorld escape.
+pub struct TypedSlots{catalog:Catalog,active:Option<TypedWorld>}
+impl TypedSlots{
+    pub fn new(catalog:Catalog)->Self{Self{catalog,active:None}}
+    pub fn catalog(&self)->&Catalog{&self.catalog}
+    pub fn active_slot(&self)->Option<u8>{self.active.as_ref().map(TypedWorld::slot)}
+    pub fn occupied(&self,slot:u8)->R<bool>{chunk(slot)?;Ok(self.active_slot()==Some(slot))}
+    fn vacant(&self,slot:u8)->R<()>{chunk(slot)?;if self.active.is_some(){Err(Error::Occupied)}else{Ok(())}}
+    pub fn create(&mut self,slot:u8,seed:u32)->R<()>{
+        self.vacant(slot)?;
+        self.active=Some(TypedWorld::migrate(slot,&legacy::World::new(seed),&self.catalog)?);Ok(())
+    }
+    pub fn migrate_vxl1(&mut self,slot:u8,bytes:&[u8])->R<()>{
+        self.vacant(slot)?;
+        let old=legacy::World::load(bytes).map_err(Error::Legacy)?;
+        self.active=Some(TypedWorld::migrate(slot,&old,&self.catalog)?);Ok(())
+    }
+    pub fn import(&mut self,slot:u8,bytes:&[u8])->R<()>{
+        self.vacant(slot)?;self.active=Some(TypedWorld::load(slot,bytes,&self.catalog)?);Ok(())
+    }
+    /// Prepare a new snapshot without changing the currently active world.
+    /// Caller commits it only into a durably vacant slot, then uses replace.
+    pub fn new_snapshot(&self,slot:u8,seed:u32)->R<Vec<u8>>{
+        chunk(slot)?;
+        TypedWorld::migrate(slot,&legacy::World::new(seed),&self.catalog)?.save(&self.catalog)
+    }
+    /// Same prepare-only operation for checked legacy bytes. No retained
+    /// legacy world or active-world mutation on success or failure.
+    pub fn migration_snapshot(&self,slot:u8,bytes:&[u8])->R<Vec<u8>>{
+        chunk(slot)?;
+        let old=legacy::World::load(bytes).map_err(Error::Legacy)?;
+        TypedWorld::migrate(slot,&old,&self.catalog)?.save(&self.catalog)
+    }
+    /// Explicit transactional selection after a checked persistent load.
+    /// Validate candidate before replacing; caller must first save old slot
+    /// and invalidate all world/player/mesh caches on success. No file writes.
+    pub fn replace(&mut self,slot:u8,bytes:&[u8])->R<()>{
+        let next=TypedWorld::load(slot,bytes,&self.catalog)?;self.active=Some(next);Ok(())
+    }
+    pub fn typed(&self,slot:u8)->R<&TypedWorld>{
+        chunk(slot)?;
+        self.active.as_ref().filter(|w|w.slot==slot).ok_or(Error::Missing)
+    }
+    pub fn export(&self,slot:u8)->R<Vec<u8>>{self.typed(slot)?.save(&self.catalog)}
+    pub fn edit(&mut self,slot:u8,x:i32,y:i32,z:i32,b:BoundMaterial)->R<bool>{
+        chunk(slot)?;
+        self.active.as_mut().filter(|w|w.slot==slot).ok_or(Error::Missing)?.set(x,y,z,b)
+    }
+    /// Explicit release on caller-selected switch back to legacy. The caller
+    /// must save first; this only frees volatile storage, never files.
+    pub fn clear(&mut self){self.active=None}
+}
+
+/// Owned non-optional active typed world for static generic engine dispatch.
+/// Moving from TypedSlots consumes it; no extra resident copy or mutable
+/// TypedWorld/raw cell escape. Original Engine World remains unmodified.
+pub struct PlayableTypedWorld{world:TypedWorld,catalog:Catalog}
+impl TypedSlots{
+    pub fn into_playable(self)->R<PlayableTypedWorld>{
+        let Self{catalog,active}=self;
+        Ok(PlayableTypedWorld{catalog,world:active.ok_or(Error::Missing)?})
+    }
+}
+impl PlayableTypedWorld{
+    pub fn from_snapshot(slot:u8,bytes:&[u8],catalog:Catalog)->R<Self>{
+        let world=TypedWorld::load(slot,bytes,&catalog)?;
+        Ok(Self{world,catalog})
+    }
+    pub fn catalog(&self)->&Catalog{&self.catalog}
+    pub fn slot(&self)->u8{self.world.slot}
+    pub fn seed(&self)->u32{self.world.seed}
+    pub fn revision(&self)->u64{self.world.revision}
+    pub fn backing_bytes(&self)->usize{self.world.backing_bytes()}
+    #[inline]pub fn air_raw(&self)->u16{self.world.air}
+    #[inline]pub fn solid(&self,x:i32,y:i32,z:i32)->bool{self.world.solid(x,y,z)}
+    #[inline]pub fn get_raw(&self,x:i32,y:i32,z:i32)->Option<u16>{self.world.get_raw(x,y,z)}
+    #[inline]pub fn get(&self,x:i32,y:i32,z:i32)->Option<BoundMaterial>{self.world.get(x,y,z)}
+    #[inline]pub fn cells(&self)->&[u16]{self.world.cells()}
+    pub fn edit(&mut self,x:i32,y:i32,z:i32,b:BoundMaterial)->R<bool>{self.world.set(x,y,z,b)}
+    pub fn save(&self)->R<Vec<u8>>{self.world.save(&self.catalog)}
+}
