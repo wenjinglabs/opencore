@@ -5,6 +5,7 @@
 use std::sync::atomic::{AtomicU64,Ordering};
 static NEXT_WINDOW_ID:AtomicU64=AtomicU64::new(1);
 pub const MAX_RADIUS:u8=31;
+const ADAPTIVE_MIN_RADIUS:u8=16;
 pub const MAX_COORD:i32=1_875_000; // section indices matching +/-30,000,000 aligned block origins
 #[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Hash)]pub struct Key{pub x:i32,pub z:i32}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum Error{Radius,Coordinate,Dirty,Pin,Missing,Stale,Incomplete,Exhausted}
@@ -97,7 +98,9 @@ impl<const STRIPS:bool> Window<STRIPS>{
     /// Each successful prepare supersedes prior request (even same center).
     /// Failing prepare changes no metadata/epoch/id. Dirty or pinned leaves
     /// reject; caller must explicitly save/unpin then prepare again.
-    pub fn prepare(&mut self,to:Key)->Result<Plan,Error>{
+    pub fn prepare(&mut self,to:Key)->Result<Plan,Error>{self.prepare_impl::<STRIPS>(to)}
+    #[inline(never)]
+    fn prepare_impl<const USE_STRIPS:bool>(&mut self,to:Key)->Result<Plan,Error>{
         // Already validated resident center; preserve request supersession
         // semantics without rebuilding/overlap-testing an identical square.
         if self.center==Some(to){
@@ -107,8 +110,8 @@ impl<const STRIPS:bool> Window<STRIPS>{
         }
         let target=Rect::around(to,self.radius)?;
         let from=self.center.map(|c|Rect::around(c,self.radius).expect("validated current rect"));
-        let (leave,l)=from.map(|r|delta::<STRIPS>(r,Some(target))).unwrap_or_default();
-        let (enter,e)=delta::<STRIPS>(target,from);
+        let (leave,l)=from.map(|r|delta::<USE_STRIPS>(r,Some(target))).unwrap_or_default();
+        let (enter,e)=delta::<USE_STRIPS>(target,from);
         for &k in &leave{
             let v=self.entry(k).expect("resident rectangle invariant");
             if v.dirty{return Err(Error::Dirty)}if v.pinned{return Err(Error::Pin)}
@@ -160,6 +163,22 @@ impl<const STRIPS:bool> Window<STRIPS>{
     pub fn set_pinned(&mut self,s:Stamp,pinned:bool)->Result<(),Error>{
         let(i,mut e)=self.current(s)?;if e.pinned==pinned{return Ok(())}
         let epoch=self.bump()?;e.pinned=pinned;self.slots[i]=Some(e);self.epoch=epoch;Ok(())
+    }
+}
+impl Window<false>{
+    /// Conservative measured geometry gate, no added state or capacity.
+    /// abs_diff is defined even for i32 extremes; invalid centers still go
+    /// through the same validating baseline. Overlap uses exact integers.
+    fn adaptive_gate(&self,to:Key)->bool{
+        if self.radius<ADAPTIVE_MIN_RADIUS{return false}
+        let Some(from)=self.center else{return false};
+        if from==to{return false}
+        let side=self.side as u32;let dx=from.x.abs_diff(to.x);let dz=from.z.abs_diff(to.z);
+        if dx>=side||dz>=side{return false}
+        (side-dx)*(side-dz)*4>=side*side*3
+    }
+    pub fn prepare_adaptive(&mut self,to:Key)->Result<Plan,Error>{
+        if self.adaptive_gate(to){self.prepare_impl::<true>(to)}else{self.prepare(to)}
     }
 }
 #[cfg(test)]mod tests{
@@ -222,6 +241,28 @@ impl<const STRIPS:bool> Window<STRIPS>{
         move_to(&mut a,k(0,0));move_to(&mut b,k(0,0));
         let stamp=a.entry(k(0,0)).unwrap().stamp;assert_eq!(b.mark_dirty(stamp),Err(Error::Stale));
         assert_eq!(b.set_pinned(stamp,true),Err(Error::Stale));
+    }
+    #[test]fn adaptive_policy_mixed_and_threshold_exact(){
+        for r in [0,2,7,15,16,31]{
+            let mut a=Window::<false>::new(r,-3).unwrap();let mut b=Window::<false>::new(r,-3).unwrap();
+            let mut rng=0x23852fc0876u64;let mut c=k(0,0);
+            for t in 0..1000{
+                rng^=rng<<13;rng^=rng>>7;rng^=rng<<17;
+                c=match t%9{0=>c,1=>k(-1000,1000),2=>k(1000,-1000),3=>k(c.x+1,c.z),4=>k(c.x-1,c.z+1),
+                           5=>k(c.x+i32::from(r)/2,c.z),6=>k(c.x-i32::from(r),c.z),_=>k(c.x+(rng%3)as i32-1,c.z+((rng>>16)%3)as i32-1)};
+                let gate=b.adaptive_gate(c);let p=a.prepare(c).unwrap();let q=b.prepare_adaptive(c).unwrap();
+                assert_eq!(p.enter(),q.enter());assert_eq!(p.leave(),q.leave());
+                let v=q.enter().len()+q.leave().len();assert_eq!(q.examined(),if gate{v}else{p.examined()});
+                assert_eq!(p.capacity_bytes(),q.capacity_bytes());let x=ack(&p);let y=ack(&q);a.commit(p,&x).unwrap();b.commit(q,&y).unwrap();
+                assert_eq!(a.capacity_bytes(),b.capacity_bytes());
+                for key in keys(c,r){
+                    let mut x=a.entry(key).unwrap();let y=b.entry(key).unwrap();x.stamp.window=y.stamp.window;assert_eq!(x,y);
+                }
+            }
+        }
+        let mut w=Window::<false>::new(31,0).unwrap();move_to(&mut w,k(0,0));
+        assert!(w.adaptive_gate(k(15,0)));assert!(!w.adaptive_gate(k(16,0)));
+        assert!(matches!(w.prepare_adaptive(k(i32::MIN,i32::MAX)),Err(Error::Coordinate)));
     }
     #[test]fn boundaries_and_counter_exhaustion_atomic(){
         assert!(matches!(Window::<true>::new(32,0),Err(Error::Radius)));assert!(matches!(Window::<true>::new(1,i32::MAX),Err(Error::Coordinate)));

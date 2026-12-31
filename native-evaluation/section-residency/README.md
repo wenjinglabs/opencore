@@ -134,3 +134,76 @@ owner and validated section codec, safely stage payloads and I/O under a
 separate byte budget, enforce dirty acknowledgement as actual durable
 versioned writes, and prevent late async results from bypassing plan
 identity. Metadata status alone is not physical chunk residency.
+
+## Adaptive metadata candidate (C3, additive experiment)
+
+Research inspiration only: Losasso and Hoppe's 2004
+[Geometry Clipmaps](https://hhoppe.com/proj/geomclipmap/) incrementally
+refill viewer-centered grids, and Asirvatham and Hoppe's
+[GPU Gems 2 chapter](https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-2-terrain-rendering-using-gpu-based-geometry)
+describes wrapped grid addressing. Our fixed one-layer metadata window
+uses broadly similar incremental rectangle accounting; it does not
+implement their nested terrain LOD, GPU geometry, visual transitions,
+or any voxel simulation. No performance extrapolation from the papers.
+
+New optional method `Window<false>::prepare_adaptive` chooses strips only
+when radius≥16 (at least 33×33, area≥1089) and retained overlap≥75% of
+the square. Safe integer absolute differences handle extreme signed
+coordinates, and the predicate never bypasses full coordinate/range
+validation. Stationary, initial, smaller radius, large jumps/disjoint
+or lower overlap select ordinary full preparation. No mutable policy
+state, fields, allocations, capacity, ordering, generation/revision,
+eviction or safety semantics added. The common specialized
+`prepare_impl` is explicitly not inlined so fallback and full baseline
+invoke the same implementation in this final C3 experiment. Existing
+`prepare` API remains baseline (or explicitly chosen strips for the
+original Window<true>); neither automatically invokes the adaptive
+method.
+
+Threshold is conservative host evidence, not a proven globally optimal
+policy. Earlier committed A/B results correspond to the previous source
+revision; their raw files remain unchanged. C1 tested a combined dynamic
+geometry gate; C2 additionally tried direct full enumeration for
+disjoint windows instead of membership tests. Both had inconsistent
+small/no-overlap results and are not selected. Exploratory raw
+[C1](results/adaptive-c1-paired.csv) and
+[C2](results/adaptive-c2-paired.csv) preserved. Final
+[C3 raw](results/adaptive-c3-paired.csv) and
+[C3 summary](results/adaptive-c3-summary.json) use this current source.
+12 balanced AC/CA pairs for each of 10 precomputed mixed movement
+distributions; includes dirty-save declarations 10% of standard mixed
+moves. Each matched sample checks all entered/leaving counts, final
+complete metadata digest, plan/ack capacity and resident capacity.
+The extra sixth Rust test compares both full/candidate at all 6,000
+deterministic mixed steps across six radii including exact threshold
+boundary and extreme-coordinate rejection. Independent review: 25,200
+mixed operations, 3,486 exact ordered plans, 870 commits, 7,522,192
+entry comparisons, 2,262 stale and 170 incomplete rejections, 2,852
+dirty and 1,256 pin refusals, exact examined counts for threshold and
+fallback. ARM64 Android object compile-only.
+
+| C3 case | Paired median wall change C/A | C wins/12 |
+|---|---:|---:|
+| Mixed r2 | -0.45% | 7 |
+| Mixed r7 | +13.68% | 4 |
+| Mixed r15 | +4.29% | 5 |
+| Mixed r16 | -48.43% | 12 |
+| Mixed r31 | -59.96% | 12 |
+| Stationary-heavy r31 | -15.24% | 10 |
+| Teleport-heavy r31 | -9.72% | 11 |
+| r31 alternating 75% overlap boundary | -19.11% | 11 |
+| Only teleport r31 | +3.13% | 4 |
+| Only stationary r31 | +15.21% | 4 |
+
+All three smaller-radius workloads and only-teleport/only-stationary
+have identical examined counts to A; CPU counters are coarse and
+wall variation is significant, even when the same full function is
+called. C3 tails regress for only teleport/stationary; **no universal
+default enabled**. Small-radius and nonoverlap cases should stay
+ordinary full at call site; optional C3 for measured large
+high-overlap mixed workloads only. Do not treat this static gate as
+on-device optimal, actual memory/payload or I/O optimization,
+or estimate Android frame rate from it.
+
+    rustc --edition=2021 -O -Dwarnings adaptive_probe.rs -o /tmp/residency-adaptive-probe
+    taskset -c <allowed-cpu> /tmp/residency-adaptive-probe >/tmp/adaptive-c3-pairs.csv
