@@ -12,3 +12,7 @@ Host full DSO actual SHA256 c2c780706779c2455311f4ec340b4574544bc272be2e929818aa
 Official NDK archive lock SHA59c2f6dc... exact, source.properties extracted from pinned archive (r27c 27.2.12479018).
 Rust 1.97.0, NDK clang18.0.3.
 Not a new APK nor physical ARM performance claim.
+Actual first full separate126 Android ARM control: 1,873,544 B SHA256 8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643. Exact previous100+new26 export set, 4x16384 PT_LOAD, RW GNU_STACK, no TEXTREL, six expected dynamic dependencies (GLESv3/EGL/log/dl/m/c). Common/host integration and independent rebuild remain pending.
+Actual first common-A126 Android ARM control: 1,696,480 B SHA256 0db66a4985755c7af0255049bfb71c3db6ec8c97309f8863c64d769cb1b33157, same exact126/4x16384/RW stack/six dependencies/no TEXTREL. Code file difference −177,064 B vs separate, not measured physical RAM.
+Both actual host126 variants linked exact153 exports (126 JNI + 27 explicitly host-only helpers): separate eb8ec04253988a3bb0ca1e242363aa5b703cf7a6ba5995b8d72d2f5a501bd6dd; common 7a99265871077c2f48ebc8a8f29d3cd1e5c71853ab899ccca66e54e88ea25550. Both build from same four old host archives. Behavioral suites pending completion.
+The original core and streaming host Rust suites pass 36/36 and 31/31. Full actual old + F256 native Java suites and independent B links pending.

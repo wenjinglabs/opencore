@@ -10,6 +10,8 @@ javac=os.environ['JAVAC'];classes=out/'classes';classes.mkdir()
 old=host/'old100';subprocess.run([javac,'-encoding','UTF-8','-cp',str(old/'classes'),'-d',str(classes),str(h/'tests/CombinedRouteCpu.java')],check=True)
 env=dict(os.environ,EGL_PLATFORM="surfaceless",LIBGL_ALWAYS_SOFTWARE="1",LP_NUM_THREADS="2",MESA_SHADER_CACHE_DISABLE="true")
 rows=[]
+fields=['affinity','route','workload','pair','order','variant','operations','cpu_ns','wall_ns','digest']
+with (out/'pairs.csv').open('x') as f:csv.DictWriter(f,fieldnames=fields).writeheader()
 for cpu in pins:
  for route in ('D224','F256'):
   for work in ('hot','cold'):
@@ -25,9 +27,8 @@ for cpu in pins:
       _,rr,ww,n,cn,wn,digest=found[0];n,cn,wn=map(int,(n,cn,wn));assert rr==route and ww==work and n==(512 if work=='hot' else 8) and cn>0 and wn>0 and len(digest)==16
       curr=(n,digest);assert proof is None or proof==curr;proof=curr
       rows.append(dict(affinity=cpu,route=route,workload=work,pair=pair,order='AB' if pair%2==0 else 'BA',variant=variant,operations=n,cpu_ns=cn,wall_ns=wn,digest=digest))
+      with (out/'pairs.csv').open('a') as f:csv.DictWriter(f,fieldnames=fields).writerow(rows[-1])
       print(cpu,route,work,pair,variant,cn,wn,digest,flush=True)
-with (out/'pairs.csv').open('w') as f:
- w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 p95=lambda xs: sorted(xs)[(95*len(xs)+99)//100-1]
 lines=[]
 for cpu in pins:

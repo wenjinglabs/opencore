@@ -44,3 +44,12 @@ binary addresses and scratch paths are not release proof. A separate
 CPU pair harness compares explicitly scoped hot control and cold 18-slot
 teleport routes. Timings only count actual equal-work host JDK operations;
 no physical ARM or mobile performance claim.
+
+An optional separate-B proof reconstructs D224 and F256 independently
+from a freshly verified separate331 source tree; it links the four
+actual source-rebuilt Common B legacy archives only after checking their
+exact original canonical hashes and byte-equivalence of all 329 unchanged
+staged leaves. The two new/rebuilt route archives and whole linked DSO
+must compare byte-for-byte with separate A. This covers independent
+builds of every archive without compiling the unchanged old four a
+third time. No acceptance if missing/wrong input or bytes diverge.
