@@ -1,0 +1,52 @@
+{
+  "hopper5_chest27": {
+    "groups": 12,
+    "paired_wall_pct": -67.29,
+    "mask_wins": 12,
+    "paired_cpu_pct": -63.07,
+    "scan_cpu_ticks": 22.5,
+    "mask_cpu_ticks": 8.0,
+    "scan_struct_bytes": 128,
+    "mask_struct_bytes": 152
+  },
+  "sparse64": {
+    "groups": 12,
+    "paired_wall_pct": -92.61,
+    "mask_wins": 12,
+    "paired_cpu_pct": -91.87,
+    "scan_cpu_ticks": 57.0,
+    "mask_cpu_ticks": 5.0,
+    "scan_struct_bytes": 256,
+    "mask_struct_bytes": 264
+  },
+  "mixed54": {
+    "groups": 12,
+    "paired_wall_pct": 76.22,
+    "mask_wins": 0,
+    "paired_cpu_pct": 63.81,
+    "scan_cpu_ticks": 29.0,
+    "mask_cpu_ticks": 49.0,
+    "scan_struct_bytes": 216,
+    "mask_struct_bytes": 224
+  },
+  "full27_no_room": {
+    "groups": 12,
+    "paired_wall_pct": 78.81,
+    "mask_wins": 0,
+    "paired_cpu_pct": 81.67,
+    "scan_cpu_ticks": 6.0,
+    "mask_cpu_ticks": 10.0,
+    "scan_struct_bytes": 108,
+    "mask_struct_bytes": 120
+  },
+  "sparse5": {
+    "groups": 12,
+    "paired_wall_pct": 17.1,
+    "mask_wins": 1,
+    "paired_cpu_pct": 18.33,
+    "scan_cpu_ticks": 5.0,
+    "mask_cpu_ticks": 6.0,
+    "scan_struct_bytes": 20,
+    "mask_struct_bytes": 32
+  }
+}
