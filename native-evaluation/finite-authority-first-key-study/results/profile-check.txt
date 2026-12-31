@@ -1,0 +1,1 @@
+PASS 28 actual P records, equal exact counts/digests; all12 motion routes two horizon/owner/key/entry per control, direct horizon/stale-step each one; original motion digests matched

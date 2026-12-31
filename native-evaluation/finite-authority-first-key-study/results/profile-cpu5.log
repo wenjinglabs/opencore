@@ -1,0 +1,14 @@
+idle: horizon 20000 owner 20000 key 20000 entry 20000
+square: horizon 20000 owner 20000 key 20000 entry 20000
+wall_jump: horizon 20000 owner 20000 key 20000 entry 20000
+mixed: horizon 20000 owner 20000 key 20000 entry 20000
+seam: horizon 20000 owner 20000 key 20000 entry 20000
+edited: horizon 20000 owner 20000 key 20000 entry 20000
+look_only: horizon 20000 owner 20000 key 20000 entry 20000
+zero_dt_jump: horizon 20000 owner 20000 key 20000 entry 20000
+diagonal: horizon 20000 owner 20000 key 20000 entry 20000
+fractional: horizon 20000 owner 20000 key 20000 entry 20000
+nonfinite: horizon 20000 owner 20000 key 20000 entry 20000
+alternating: horizon 20000 owner 20000 key 20000 entry 20000
+horizon_only: horizon 10000 owner 10000 key 10000 entry 10000
+stale_step: horizon 10000 owner 10000 key 10000 entry 10000

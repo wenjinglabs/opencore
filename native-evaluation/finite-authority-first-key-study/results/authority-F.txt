@@ -1,0 +1,1 @@
+PASS all32 shapes, 256 extreme valid frame/checked Window transitions 256, 131072 random signed frames, 384 invalid i32/domain refusals, 1281 foreign ticket/entry/horizon refusals, 25 field-by-field stale checks, actual finite pending/commit/cancel/craft/place owner authority and exact state

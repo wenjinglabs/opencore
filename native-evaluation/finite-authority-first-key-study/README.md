@@ -38,3 +38,29 @@ signed frame shape/metadata and actual stale/foreign/
 pending/commit authority tests. No user data/production
 default, no Android FPS or physical power claim.
 Pending measurement.
+
+## Actual original authority attribution
+
+Compiled original A host math bench horizon function
+364B disassembly retained normalized shows actual
+FlattenCompat Iterator::next and Window::get calls
+on owner identity read. P instrumentation executed 14
+routes×10,000 actual operations on each of logical
+CPU5/7. All28 work counts/digests exact cross-affinity,
+12 timed-equivalent real motion route digests equal prior
+original control study (one fixed final digest mix),
+separate source counts complete:
+
+* All12 actual controls: **20,000 horizons, 20,000 owner
+  identity queries, 20,000 iterator first-key retrievals,
+  20,000 current entry lookups** per10,000 controls, exactly
+  two each (caller horizon and checked finite ready).
+* Direct horizon-only and intentionally stale step:
+  10,000 each (one per op, actual stale refusal preserved).
+
+Source clock/TLS spans add large overhead, not unbiased
+baseline CPU microseconds or time-share proof. Count is
+actual source execution, host compiled A call evidence
+independent. Candidate removes only first iterator work
+subject to checked frame bounds/order, keeps both exact
+original Option expectations/current entry getter.
