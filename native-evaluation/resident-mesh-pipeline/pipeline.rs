@@ -361,3 +361,6 @@ impl Pipeline{
         }
     }
 }
+
+/// Optional bounded admission/LRU policy sharing exact original mesh builder.
+#[path="adaptive.rs"]pub mod adaptive;

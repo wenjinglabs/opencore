@@ -157,3 +157,5 @@ quality/world and thermal/P99 under full engine, not sum percentages.
 [Source input hashes](results/source-inputs.sha256) pin this
 integrated builder. No game files, compiled objects or actual mesh
 outputs included.
+
+See [ADAPTIVE.md](ADAPTIVE.md) for the optional exact two-touch, byte-capped LRU experiment (separate policy and evidence; no default change).
