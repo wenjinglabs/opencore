@@ -5,9 +5,36 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 : "${NATIVE_SO:?linked ARM64 Rust GLES3 shared library}"
 : "${KEYSTORE:?private disposable test key}"
 : "${BENCH_KS_PASS:?signing password in environment}"
+# Existing installs accept updates only from the original signer. A caller
+# building a separate first-install test may explicitly opt out of the pin.
+EXPECTED_SIGNER_SHA256="${EXPECTED_SIGNER_SHA256:-}"
+ALLOW_NEW_TEST_SIGNER="${ALLOW_NEW_TEST_SIGNER:-0}"
+if [[ ! "$EXPECTED_SIGNER_SHA256" =~ ^[0-9a-fA-F]{64}$ && "$ALLOW_NEW_TEST_SIGNER" != 1 ]]; then
+    echo "Set EXPECTED_SIGNER_SHA256 to the installed APK certificate digest, or explicitly opt into a separate test signer." >&2
+    exit 2
+fi
+if [[ -n "$EXPECTED_SIGNER_SHA256" && ! "$EXPECTED_SIGNER_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    echo "Malformed EXPECTED_SIGNER_SHA256" >&2; exit 2
+fi
+if [[ ! -f "$KEYSTORE" && ( "$ALLOW_NEW_TEST_SIGNER" != 1 || -n "$EXPECTED_SIGNER_SHA256" ) ]]; then
+    echo "Original signing key unavailable; refusing to silently create an incompatible update." >&2; exit 2
+fi
 TOOLS="$(realpath "$TOOLS")"; NATIVE_SO="$(realpath "$NATIVE_SO")"
 OUT="${OUT:-$ROOT/build}";mkdir -p "$OUT";OUT="$(realpath "$OUT")"
 B="$TOOLS/sdk/build-tools";JAR="$TOOLS/sdk/android.jar"
+VERSION="$(python3 - "$ROOT/android/AndroidManifest.xml" <<'PYVER'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+ns = "{http://schemas.android.com/apk/res/android}"
+version, code = root.attrib.get(ns+"versionName", ""), root.attrib.get(ns+"versionCode", "")
+if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){2}", version) or not re.fullmatch(r"[1-9][0-9]{0,9}", code) or int(code) > 2100000000:
+    raise SystemExit("Expected numeric semantic versionName and positive versionCode")
+if root.attrib.get("package") != "io.opencore.voxelpreview":
+    raise SystemExit("Unexpected package ID")
+print(version)
+PYVER
+)"
+ARTIFACT="$OUT/OpenCoreVoxelPreview-$VERSION-arm64.apk"
 NDK="$TOOLS/sdk/ndk/toolchains/llvm/prebuilt/linux-x86_64"
 TMP="$(mktemp -d "$OUT/package.XXXXXXXX")";trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/classes" "$TMP/dex"
@@ -35,10 +62,21 @@ if [[ ! -f "$KEYSTORE" ]]; then
  keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 -storepass:env BENCH_KS_PASS -keypass:env BENCH_KS_PASS -alias voxel-preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=OpenCore Original Voxel Test" >/dev/null
 fi
 "$B/apksigner" sign --ks "$KEYSTORE" --ks-key-alias voxel-preview --ks-pass env:BENCH_KS_PASS --key-pass env:BENCH_KS_PASS --min-sdk-version 29 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out "$TMP/signed.apk" "$TMP/aligned.apk"
-"$B/apksigner" verify --verbose --print-certs "$TMP/signed.apk" > "$OUT/signing.txt"
+"$B/apksigner" verify --verbose --print-certs "$TMP/signed.apk" > "$TMP/signing.txt"
+if [[ -n "$EXPECTED_SIGNER_SHA256" ]]; then
+    ACTUAL="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$TMP/signing.txt")"
+    if [[ "${ACTUAL,,}" != "${EXPECTED_SIGNER_SHA256,,}" ]]; then
+        echo "APK signer mismatch; refusing to publish incompatible update." >&2; exit 2
+    fi
+    grep -qx 'Number of signers: 1' "$TMP/signing.txt"
+fi
 "$B/zipalign" -c -P 16 4 "$TMP/signed.apk"
-"$B/aapt2" dump permissions "$TMP/signed.apk" > "$OUT/permissions.txt"
-"$B/aapt2" dump badging "$TMP/signed.apk" > "$OUT/badging.txt"
-"$NDK/bin/llvm-readelf" -h -l -d --dyn-syms "$NATIVE_SO" > "$OUT/elf.txt"
-mv "$TMP/signed.apk" "$OUT/OpenCoreVoxelPreview-0.2.0-arm64.apk"
-sha256sum "$OUT/OpenCoreVoxelPreview-0.2.0-arm64.apk"
+"$B/aapt2" dump permissions "$TMP/signed.apk" > "$TMP/permissions.txt"
+"$B/aapt2" dump badging "$TMP/signed.apk" > "$TMP/badging.txt"
+"$NDK/bin/llvm-readelf" -h -l -d --dyn-syms "$NATIVE_SO" > "$TMP/elf.txt"
+# Do not overwrite previously verified metadata on a signing/verification failure.
+for metadata in signing.txt permissions.txt badging.txt elf.txt; do
+    mv "$TMP/$metadata" "$OUT/$metadata"
+done
+mv "$TMP/signed.apk" "$ARTIFACT"
+sha256sum "$ARTIFACT"

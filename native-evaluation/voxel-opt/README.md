@@ -85,3 +85,15 @@ path or consistent chunk edge tessellation, then compare full rebuild and
 single/seam/corner edits on equal geometry. Extend bounded chunk residency
 and streaming later. Do not claim current four fixed render chunks are
 general streaming.
+
+### Update signing guard
+
+A compatible update requires the existing private key and the SHA-256
+certificate fingerprint of the installed APK, passed as
+`EXPECTED_SIGNER_SHA256`. The packager rejects missing keys, mismatched
+signers, malformed pins and unpinned signing; the artifact filename derives
+from the Android manifest. No secret belongs in the repository.
+For a separate first-install test only, `ALLOW_NEW_TEST_SIGNER=1` explicitly
+permits creating a new test signer (not a compatible update). If the old
+signing key is unavailable, do not uninstall a user's app or silently sign
+with a new key. Back up the save and obtain authorization for any migration.
