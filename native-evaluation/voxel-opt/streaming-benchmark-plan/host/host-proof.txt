@@ -1,0 +1,3 @@
+PASS 719 actual canonical combined JDK/JNI/EGL replay/status/retirement assertions; 66 native frame calls incl warmups/foreign rejection, 8 window calls
+Two fresh sessions exact 7 native status vectors (all 33 nonhandle fields each), exact per-step rendered pixel digests [6399504653565385499, 1417574780700256083, 764389476880229059, 2583960558311086534, 2583960558311086534, 2101436851133338012, 2101436851133338012]
+Actual native KeepPose moved/refused, far signed teleport, scope cancellation before/after authorization, actual foreign context rejection and unexpected status invalidate. Host evidence only; no performance timing, Android install or device/presentation claim.
