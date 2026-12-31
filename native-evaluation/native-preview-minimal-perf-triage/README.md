@@ -1,4 +1,4 @@
-# Minimal local performance-feedback triage feasibility (source-only WIP)
+# Minimal local performance-feedback triage feasibility (source-only)
 
 No durable performance outbox extension, network, HTTP, endpoint, queue,
 auto collection/submit/retry, Android/permission, remote update, production
@@ -68,7 +68,26 @@ averages divided by planned ticks are not FPS/CPU/GPU time. Groups do
 not establish same actual hardware, scene, quality, thermal, power,
 unique users or causality. Nothing auto-tunes or uploads.
 
-Initial actual authored Java .24/.25 synthetic inputs smoke passed;
-default .24 policy refused .25, explicit local-only switch accepted
-structure, all small groups suppressed. More hostile/dedupe/aggregate
-tests and self-contained actual Java fixture generation pending WIP.
+`./run.sh` independently generates actual .24 and .25 authored Java
+fixtures from exact reviewed production .25 encoder source and exact
+pinned helper sources/fixture version overlay. The .25 fixtures use
+explicit version in the Java source (exact prior reviewed overlay bytes),
+NOT positive JSON relabels. Raw fixtures and adversarial cases remain
+in removable private scratch; only aggregate results published.
+
+Fresh host PASS 5 suites covering actual authored .24/.25 accepted
+structure, strict version selection/refusal including .26/unknown,
+malformed/duplicate/UTF8/extra sensitive keys/incorrect integer and
+timing/draw fields, symlink/FIFO/directory/size/cap, file copies plus
+different dropped counters collapsing to exact projected duplicate,
+private plan separation and changed visible shape separation, minimum
+3 medians/20 p95, independently calculated integer group metrics,
+rare invalid reason suppression/no raw plan or timing output. Output
+byte-equal under reordered inputs despite fresh per-invocation keyed
+fingerprints. Actual released .24 Worker **schema parser only** matched
+all87 focused synthetic/actual Python verdicts (35 accepted,52 rejected),
+without invoking Worker/HTTP/DB or admitting .25. See aggregate
+results/pass.txt. No physical device or performance verdict claim.
+
+The historical WIP-SHA256SUMS pins the earlier smoke checkpoint, not
+current final files. SHA256SUMS is the exact final study manifest.

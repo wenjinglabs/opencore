@@ -1,0 +1,2 @@
+{"network": false, "passed": true, "physical_device": false, "scope": "actual_authored_Java_fixtures_and_synthetic_hostile_local_triage_no_queue", "tests": 5}
+{"scope":"existing_released_024_schema_parser_only_exact_python_verdict_parity","cases":87,"accepted":35,"rejected":52,"network":false,"deployed":false,"queue_extension":false}
