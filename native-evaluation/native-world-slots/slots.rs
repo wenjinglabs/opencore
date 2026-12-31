@@ -251,3 +251,10 @@ impl WorldSlots{
 pub(crate) fn crc32(b:&[u8])->u32{
     let mut crc=!0u32;for &v in b{crc^=u32::from(v);for _ in 0..8{crc=(crc>>1)^(0xedb88320&0u32.wrapping_sub(crc&1));}}!crc
 }
+
+/// Validate complete snapshot through the existing codec before external I/O.
+/// Does not install a world, mutate a slot, or repair any bytes.
+pub fn validate_snapshot(slot:u8,bytes:&[u8],catalog:&Catalog)->R<()>{
+    if slot==LEGACY_SLOT{legacy::World::load(bytes).map_err(Error::Legacy).map(drop)}
+    else{TypedWorld::load(slot,bytes,catalog).map(drop)}
+}
