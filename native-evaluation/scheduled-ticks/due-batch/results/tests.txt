@@ -1,0 +1,19 @@
+
+running 14 tests
+test batch_tests::unsafe_interleaving_counterexample_not_equivalent ... ok
+test queue::tests::boundary_promotion_no_tick_skip ... ok
+test batch_tests::max_serial_tick_and_free_reuse ... ok
+test queue::tests::checked_tick_serial_capacity ... ok
+test tests::all_capacity_and_serial_errors_leave_exact_state ... ok
+test tests::explicit_empty_release_preserves_serial_now_and_rejects_live_trim ... ok
+test tests::reentrant_exact_priority_order_and_stale_cancellation ... ok
+test queue::tests::duplicate_cancel_reentrant_ordering ... ok
+test tests::cancellation_churn_reuses_exact_empty_slots_and_max_delay ... ok
+test queue::tests::bounded_cancellation_churn ... ok
+test queue::tests::differential_random_long_delays_and_overflow ... ok
+test batch_tests::randomized_mixed_edits_cancels_reentrant_and_drain ... ok
+test tests::randomized_exact_oracle_and_both_original_queues ... ok
+test batch_tests::all_fit_partial_empty_and_adaptive_exact ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
