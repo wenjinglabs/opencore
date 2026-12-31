@@ -1,0 +1,38 @@
+{
+  "files": {
+    "classes/io/opencore/voxelpreview/StreamingHostEgl.class": {
+      "bytes": 484,
+      "sha256": "8fe7c5ed5d7227744f83ad3c964d501fef2a3fdc3854df78145bd88ac747fdfd"
+    },
+    "classes/io/opencore/voxelpreview/StreamingHostTest.class": {
+      "bytes": 10405,
+      "sha256": "99120be46942398053991d2d8bf317111d1fd94a752ea63aa5899c1eb510a713"
+    },
+    "classes/io/opencore/voxelpreview/StreamingPreviewActivity.class": {
+      "bytes": 706,
+      "sha256": "a61323e37d4a171f4e85970931ab45b00671b4b7f970e63a3443b6f49cacfd10"
+    },
+    "include/jni.h": {
+      "bytes": 52236,
+      "sha256": "5df9074457c041b372f2c68ff646d6e8600cd673a223885e8df21c44c94ec667"
+    },
+    "libhostegl.so": {
+      "bytes": 17264,
+      "sha256": "ea9d32385b44e1ae338fd8bb242a945906e6dbb0bc1012be6b59c865d5192a0e"
+    },
+    "libvoxelpreview.so": {
+      "bytes": 5905824,
+      "sha256": "c2c780706779c2455311f4ec340b4574544bc272be2e929818aa94c965c1fb96"
+    },
+    "scene3-host.map": {
+      "bytes": 8972,
+      "sha256": "b3aaa09a884bfd26a164458449c9a4f3a75988655940ee23bebb289dcae86025"
+    }
+  },
+  "host_exported_jni_symbols_including_test_helpers": 121,
+  "network": false,
+  "new_host_sha_differs_pre_reset_due_paths": true,
+  "old_arm64_signed_dso_unchanged_sha256": "8fc741581c7c91e31797b8091a76c6796f6a03f3e156ab8247fcfc76629ba1c1",
+  "physical_device": false,
+  "scope": "fresh_restored_exact_old100_source_host_rebuild_not_android"
+}

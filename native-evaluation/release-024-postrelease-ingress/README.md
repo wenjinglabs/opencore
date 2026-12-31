@@ -52,7 +52,28 @@ without silently downgrading a full run. Fresh Java-only dual-state passed with
 all23 .24; proposed accepts46+46 duplicates. Both deny future23, malformed/
 mismatch87, owned252 and phone28 (all synthetic/host historical, no device).
 Zero denied DB operations, disabled503 in both. Results in
-`results/dual-java-only.json`. Fresh full host rebuild/dual-state pending.
+`results/dual-java-only.json`.
+
+Fresh full actual host proof passed on rebuilt old100 source DSO
+c2c780706779c2455311f4ec340b4574544bc272be2e929818aa94c965c1fb96.
+This is the new host-path build, not a claim to recover the pre-reset host
+binary hash. Exact host121 JNI symbols include test helpers; previous
+signed ARM64 DSO remains unchanged. Host class/library SHA and sizes are
+in `results/host-provenance.json`. Actual .23/.24 each95 session checks
+and6 terminal reports (three plans, repeated exact per-step pixel traces,
+strict independent offline schema/plan/action/count validation). No hash/
+raw scene/report or IDs from individual fixtures persisted here.
+
+Full dual-state `results/dual-state.json`: each version29 exact emitted
+legacy events (1 snapshot,8 Java replay,6 actual host replay,14 coded).
+Old .23 handler accepts29 and29 identical duplicate ACKs, rejects all29
+actual .24. Proposed .24 accepts58 and58 identical duplicate ACKs.
+Both reject future29, mixed/malformed117, owned252, phone28, total
+455 old/426 proposed, zero denied DB operations, disabled503. Direct
+report payload denials75/60. No origin/consent attestation, device, network
+or deployment claims. This is **fresh** independent local Worker/SQLite
+execution using actual authored synthetic Java and Mesa pbuffer JNI.
+
 
 ## Optional offline simulation, separate adoption
 

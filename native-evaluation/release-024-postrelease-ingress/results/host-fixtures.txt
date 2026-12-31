@@ -1,0 +1,10 @@
+src/schema.mjs: OK
+src/worker.mjs: OK
+migrations/0001_native_preview.sql: OK
+PASS 533 manual draft/consent retry/enum guards
+Ran 4 tests in 0.009s
+OK
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.25 refused; no phone or network
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.25 refused; no phone or network
