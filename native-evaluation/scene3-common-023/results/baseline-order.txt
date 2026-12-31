@@ -1,0 +1,6 @@
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+PASS same JVM combined DSO: new 3D explicit pbuffer swap/fail/recovery while parked legacy + read-only + saved editable owners, prior CPU info/old store bytes/readonly pixels/VXL/material unchanged
+Exception in thread "main" java.lang.AssertionError: old SWD1 actual
+	at io.opencore.voxelpreview.CombinedEditable3DIsolationTest.ok(CombinedEditable3DIsolationTest.java:12)
+	at io.opencore.voxelpreview.CombinedEditable3DIsolationTest.main(CombinedEditable3DIsolationTest.java:23)
+	at io.opencore.voxelpreview.IsolationOrder.main(IsolationOrder.java:6)

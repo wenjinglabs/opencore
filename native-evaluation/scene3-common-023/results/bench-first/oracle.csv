@@ -1,0 +1,3 @@
+label,mode,operations,digest,thread_cpu_ns,wall_ns,session_inline,window_inline,owner_current_bytes,owner_peak_bytes,resident_bytes,staged_bytes,metadata_bytes,scene_revision
+A,oracle,100032,f2aeb9495452495e,370365370,406517059,824,632,147456,311416,147456,0,1440,100422
+B,oracle,100032,f2aeb9495452495e,367834843,371702952,1064,872,147456,311416,147456,0,1440,100422

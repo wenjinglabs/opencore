@@ -1,0 +1,3 @@
+readonly {'oc_session_inline': 824, 'oc_window_inline': 632}
+shared {'oc_session_inline': 1064, 'oc_window_inline': 872}
+PASS compile-time aarch64-linux-android object symbol sizes: delta {'oc_session_inline': 240, 'oc_window_inline': 240}
