@@ -182,6 +182,42 @@ impl<'r,const STRIPS:bool> Owner<'r,STRIPS>{
         assert_eq!(h.key,key);
         Some(View{stamp:e.stamp,origin:self.origin(key),fingerprint:self.registry.fingerprint(),cells:&h.cells})
     }
+    /// Read-only fast path for current resident, registry-validated cells.
+    /// The private Hot ring and planner describe exactly the same committed
+    /// resident keys: constructor is empty, stage is separate, all fallible
+    /// checks precede planner mutation, and successful commit moves only
+    /// prevalidated Hot payloads synchronously before returning. No public
+    /// operation exposes a partial commit. Exact stored key comparison,
+    /// not just the modular slot index, rejects unloaded/aliased sections.
+    ///
+    /// Do not use this unstamped borrow for write authorization or any
+    /// retained mesh/cache signature. It borrows the immutable live owner
+    /// so mutation/eviction cannot occur while cells are borrowed.
+    #[inline]
+    pub fn view_cells(&self,key:Key)->Option<&[u16;CELLS]>{
+        let hot=self.hot[self.idx(key)].as_ref()?;
+        (hot.key==key).then_some(&*hot.cells)
+    }
+    /// Read a single registry-bound raw numeric state ID. Some(0) is a
+    /// present value just like any other ID; None is unavailable, not air.
+    /// Interpret raw IDs only with this owner's immutable registry.
+    #[inline]
+    pub fn cell(&self,key:Key,index:usize)->Result<Option<u16>,Error>{
+        if index>=CELLS{return Err(Error::Coordinate)}
+        Ok(self.view_cells(key).map(|cells|cells[index]))
+    }
+    /// Signed absolute block coordinates (not window-relative). Euclidean
+    /// division maps negative positions exactly; wrong Y layer, unloaded
+    /// or out-of-domain positions return None. Every possible i32 input is
+    /// safe (no offset addition or coordinate multiplication). This does
+    /// not redefine the caller's own outside/unsupported gameplay policy.
+    #[inline]
+    pub fn block_cell(&self,x:i32,y:i32,z:i32)->Option<u16>{
+        if y.div_euclid(16)!=self.layer{return None}
+        let key=Key{x:x.div_euclid(16),z:z.div_euclid(16)};
+        let index=(x.rem_euclid(16)+16*z.rem_euclid(16)+256*y.rem_euclid(16))as usize;
+        self.view_cells(key).map(|cells|cells[index])
+    }
     /// Loaded air returns Some(registry-known air), unloaded returns None.
     pub fn get(&self,key:Key,index:usize)->Result<Option<StateId>,Error>{
         if index>=CELLS{return Err(Error::Coordinate)}
@@ -335,3 +371,5 @@ impl<'r,const STRIPS:bool> Owner<'r,STRIPS>{
         }
     }
 }
+
+#[cfg(test)]#[path="lookup_tests.rs"]mod lookup_tests;

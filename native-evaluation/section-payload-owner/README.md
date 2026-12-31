@@ -187,3 +187,5 @@ candidate only.
     rustc --edition=2021 -O -Dwarnings --target aarch64-linux-android --crate-type=lib --emit=obj owner.rs -o /tmp/payload-owner-aarch64.o
 
 No network, assets, game files or compiled binaries included.
+
+See [LOOKUP.md](LOOKUP.md) for additive read-only hot cell access evidence (stamped APIs unchanged).
