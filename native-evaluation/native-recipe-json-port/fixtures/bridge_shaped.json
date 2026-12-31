@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["PS", " P"],
+  "key": {"P": "minecraft:paper", "S": "minecraft:stick"},
+  "result": {"id": "minecraft:flint", "count": 2}
+}

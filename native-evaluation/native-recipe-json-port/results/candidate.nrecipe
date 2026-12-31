@@ -1,0 +1,12 @@
+NRECIPE1	bridge_demo	9c6e4f69485e08d99cab5dd58e9c3af75e7c8a9688575ff2fc52149f49b01e8c
+recipe	bridge_demo:shaped/__port_v1_00	shaped2	bridge_demo:flint	2	bridge_demo:paper=1	bridge_demo:stick=1	-	bridge_demo:paper=1
+recipe	bridge_demo:shaped/__port_v1_01	shaped2	bridge_demo:flint	2	bridge_demo:stick=1	bridge_demo:paper=1	bridge_demo:paper=1	-
+recipe	bridge_demo:shaped/__port_v1_02	shaped3	bridge_demo:flint	2	-	-	-	-	bridge_demo:paper=1	bridge_demo:stick=1	-	-	bridge_demo:paper=1
+recipe	bridge_demo:shaped/__port_v1_03	shaped3	bridge_demo:flint	2	-	-	-	-	bridge_demo:stick=1	bridge_demo:paper=1	-	bridge_demo:paper=1	-
+recipe	bridge_demo:shaped/__port_v1_04	shaped3	bridge_demo:flint	2	-	-	-	bridge_demo:paper=1	bridge_demo:stick=1	-	-	bridge_demo:paper=1	-
+recipe	bridge_demo:shaped/__port_v1_05	shaped3	bridge_demo:flint	2	-	-	-	bridge_demo:stick=1	bridge_demo:paper=1	-	bridge_demo:paper=1	-	-
+recipe	bridge_demo:shaped/__port_v1_06	shaped3	bridge_demo:flint	2	-	bridge_demo:paper=1	bridge_demo:stick=1	-	-	bridge_demo:paper=1	-	-	-
+recipe	bridge_demo:shaped/__port_v1_07	shaped3	bridge_demo:flint	2	-	bridge_demo:stick=1	bridge_demo:paper=1	-	bridge_demo:paper=1	-	-	-	-
+recipe	bridge_demo:shaped/__port_v1_08	shaped3	bridge_demo:flint	2	bridge_demo:paper=1	bridge_demo:stick=1	-	-	bridge_demo:paper=1	-	-	-	-
+recipe	bridge_demo:shaped/__port_v1_09	shaped3	bridge_demo:flint	2	bridge_demo:stick=1	bridge_demo:paper=1	-	bridge_demo:paper=1	-	-	-	-	-
+recipe	bridge_demo:shapeless	shapeless	bridge_demo:redstone	1	bridge_demo:copper=1	bridge_demo:string=2

@@ -1,0 +1,5 @@
+PASS fresh final offline host build; generated candidate document byte-identical.
+PASS 4 pure/native test groups (determinism, unsupported/hostile JSON/mapping/file, actual native authority and inventory).
+PASS native held regular input identity/size/time checks; symlink/FIFO/directory/oversize refusal.
+PASS ARM64 API29 AArch64 ELF64 validator cross-link using pinned local Rust and NDK (not run on Android).
+PASS independent review of final exact source, actual native fixture, and private vanilla loader proof.

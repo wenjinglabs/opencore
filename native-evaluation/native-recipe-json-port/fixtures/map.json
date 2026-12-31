@@ -1,0 +1,20 @@
+{
+  "grids": [
+    2,
+    3
+  ],
+  "item_map": {
+    "minecraft:copper_ingot": "bridge_demo:copper",
+    "minecraft:flint": "bridge_demo:flint",
+    "minecraft:paper": "bridge_demo:paper",
+    "minecraft:redstone": "bridge_demo:redstone",
+    "minecraft:stick": "bridge_demo:stick",
+    "minecraft:string": "bridge_demo:string"
+  },
+  "metadata_policy": "omit_recipe_book_ui_only",
+  "owner": "bridge_demo",
+  "pack_fingerprint": "9c6e4f69485e08d99cab5dd58e9c3af75e7c8a9688575ff2fc52149f49b01e8c",
+  "reflect_horizontal": true,
+  "schema_version": 1,
+  "semantic_scope": "plain_exact_items_no_remainder_or_components"
+}

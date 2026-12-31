@@ -1,0 +1,7 @@
+NMOD1	bridge_demo	1.0.0
+item	bridge_demo:paper	64	plain
+item	bridge_demo:stick	64	plain
+item	bridge_demo:flint	64	plain
+item	bridge_demo:string	64	plain
+item	bridge_demo:copper	64	plain
+item	bridge_demo:redstone	64	plain

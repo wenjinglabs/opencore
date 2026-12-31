@@ -1,0 +1,2 @@
+validated 11 native recipe rows; registry 97e0a21495af1fa35e90656266e289d60e99a3cd4c9c5a43b3e11136d9771f6f
+PASS exact 19764 independent grid queries, 10 translated/mirrored hits; actual shaped/shapeless atomic craft, insufficient-input unchanged, no gameplay claim

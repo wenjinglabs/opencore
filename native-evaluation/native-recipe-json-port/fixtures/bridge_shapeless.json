@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["minecraft:string", "minecraft:copper_ingot", "minecraft:string"],
+  "result": {"id": "minecraft:redstone", "count": 1}
+}

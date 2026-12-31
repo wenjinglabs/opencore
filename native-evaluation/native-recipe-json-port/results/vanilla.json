@@ -1,0 +1,13 @@
+{
+  "server_version": "1.21.8",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81",
+  "baseline_recipe_count": 1407,
+  "actual_recipe_count": 1409,
+  "authored_recipe_delta": 2,
+  "positive_control": {
+    "adjacent_accept": 0
+  },
+  "process_exit": 0,
+  "scope": "actual vanilla loader only; no crafting or player execution",
+  "status": "ok"
+}
