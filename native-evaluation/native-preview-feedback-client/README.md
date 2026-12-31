@@ -32,3 +32,10 @@ fixture projection for the existing payload contract, not by rewriting the
 draft or altering the app or ingress. No test UUID or event record retained.
 Android UI integration remains separately reviewed; server deployment/access
 controls and explicit actual sending remain separate.
+
+Post-release 0.20: verified signed artifact and Core, separately extended
+the local Worker schema's exact version allowlist. Current offline test
+now checks all 14 actual local 0.20 drafts accepted by that local schema
+and future 0.21 denied; the recorded pre-release test remains historical.
+The released encoder/UI still has local-only framing and never sends,
+and no deployed receiver has been configured.

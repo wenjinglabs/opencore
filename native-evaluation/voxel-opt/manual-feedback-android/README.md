@@ -103,3 +103,9 @@ Run tests/run-stage-tests.sh <explicit-staged-android-tree> after recipe; it
 uses exact existing ExitPolicy.java, canonical offline schema and temporary
 synthetic envelopes discarded after testing. User real report is never read
 by host tests or retained in repository.
+
+Post-release 0.20 exact Worker schema parity (local only): the same 9
+0.20 UI synthetic drafts now validate after separately approved exact
+release gate; future 0.21 rejects. All 48 older version envelopes and
+192 hostile tests still pass. The shipped app source remains unchanged,
+clipboard only, no deployed receiver or automatic upload.

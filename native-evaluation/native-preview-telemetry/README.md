@@ -24,15 +24,15 @@ new UUID 429, disabled 503. Unknown route/method rejected, no public read
 route, no request details in rejected responses. Controller must never
 interpret ACK as verified gameplay, performance, crash rate or user consent.
 
-- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0 and 0.19.0 only,
+- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0 and 0.20.0 only,
   exact same reviewed schema-1 StreamingSnapshot.java and offline streaming_snapshot.py
-  shape (0.18 and 0.19 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
+  shape (0.18 through 0.20 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
   (not identity or frame rate), fixed 9 resident sections, last draw
   counters/cache consistency, bounded logical byte fields. Unknown or
   unreleased versions rejected by ingress even if offline tooling can
   describe them. This is a point-in-time snapshot, not FPS, time, scene
   matching, thermal, RSS or physical GPU bytes.
-- **streaming_plan_replay**: reviewed released versions 0.18.0 and 0.19.0 only,
+- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0 and 0.20.0 only,
   exact schema-1 BenchmarkReport.java shape under
   original_generated_read_only_fixed_tick. SHA-256 refers to selected exact
   manifest bytes, not account/device/session; the server does not receive
@@ -50,11 +50,11 @@ interpret ACK as verified gameplay, performance, crash rate or user consent.
   (the staged Android adapter may abort before runner.start). Ingress cannot attest that
   submitted counts, timings, hash, scope or version came from a particular
   app or device. The 0.19 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
-- **feedback**: 0.17.0, 0.18.0 or 0.19.0, exact category and code, no free text.
+- **feedback**: 0.17.0, 0.18.0, 0.19.0 or 0.20.0, exact category and code, no free text.
   bug: render_incorrect, controls_issue, window_move_failed;
   performance: slow_render, stutter, memory_pressure, startup_slow;
   other: other. No attachments or free-text contact.
-- **crash**: 0.17.0, 0.18.0 or 0.19.0, exact component/error_code/fatal;
+- **crash**: 0.17.0, 0.18.0, 0.19.0 or 0.20.0, exact component/error_code/fatal;
   component launcher, diagnostics, streaming_preview; error_code
   java_uncaught (fatal true) or prior_run_unclean (fatal false).
   No stack trace, exception message, user content or device/installation
@@ -159,3 +159,5 @@ network, D1 remote isolation/concurrency, production telemetry or device
 performance verification.
 
 0.19 version allowlist extends only the exact old read-only snapshot, replay and coded feedback/crash shapes after the signed APK and Core have been independently verified. It does not accept editable-world state, lease, paths, identifiers, raw crash stacks or new report fields. Synthetic actual Java 0.19 encoder output and offline Python parity are rechecked; no Worker deployment, report upload or automatic telemetry is enabled.
+
+0.20 exact allowlist added only after independently verified actual signed APK and two native Core reproducibility builds. Same prior read-only and coded shapes; local manual feedback UI never sends. Future 0.21 remains rejected, no Worker deployed.

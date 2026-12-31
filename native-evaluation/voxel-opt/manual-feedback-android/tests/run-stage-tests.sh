@@ -18,20 +18,19 @@ for(const row of rows){
   const event=strictJSON(row);
   if(event.kind==='crash'){if(event.payload.error_code!=='prior_run_unclean'||event.payload.fatal!==false||event.payload.component!=='diagnostics')throw Error('misattribution');}
   if(event.app_version==='0.20.0'){
-    if(!denied(event))throw Error('unreleased ingress opened before verification');
-    // Separate synthetic shape oracle, not a transformation used by the UI.
-    const shape=JSON.parse(row);shape.app_version='0.19.0';validate(strictJSON(JSON.stringify(shape)));
+    validate(event);canonical(event);
+    const future=JSON.parse(row);future.app_version='0.21.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
     if(event.app_version!=='0.20.0')throw Error('emitter version changed');
     prospective++;if(event.kind==='crash')prospectiveMarker++;
     continue;
   }
   validate(event);canonical(event);seen++;if(event.kind==='crash')marker++;
-  for(const mutate of [r=>r.app_version='0.20.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=true;}]) {
+  for(const mutate of [r=>r.app_version='0.21.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=true;}]) {
     const q=JSON.parse(row);mutate(q);if(!denied(strictJSON(JSON.stringify(q))))throw Error('hostile accepted');bad++;
   }
 }
 if(seen!==48||marker!==24||bad!==192||prospective!==9||prospectiveMarker!==1)throw Error('count '+seen+' '+marker+' '+bad+' '+prospective+' '+prospectiveMarker);
-console.log('PASS '+seen+' released synthetic draft envelopes including '+marker+' nonfatal marker codes, rejected '+bad+' hostile mutants; '+prospective+' exact prospective local 0.20 shape drafts including '+prospectiveMarker+' nonfatal marker, all rejected by unchanged pre-release Worker ingress; no network');
+console.log('PASS '+seen+' released synthetic draft envelopes including '+marker+' nonfatal marker codes, rejected '+bad+' hostile mutants; '+prospective+' exact released local 0.20 drafts including '+prospectiveMarker+' nonfatal marker, accepted by exact post-release local Worker schema, future0.21 rejected; no network');
 JS
 python3 - "$android" "$here/../../../native-preview-feedback-client/ManualFeedback.java" <<'PYTEST'
 import pathlib,sys,re,xml.etree.ElementTree as E

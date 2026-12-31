@@ -12,19 +12,17 @@ function denied(e){try{validate(e);return false;}catch(_){return true;}}
 for(const row of rows){
  const original=strictJSON(row);
  if(original.app_version==='0.20.0'){
-   if(!denied(original))throw Error('unreleased ingress opened before verification');
-   // Shape oracle only: test a separate synthetic fixture against the
-   // existing released contract, never rewrite the actual local draft.
-   const shape=JSON.parse(row);shape.app_version='0.19.0';validate(strictJSON(JSON.stringify(shape)));
+   validate(original);canonical(original);
+   const future=JSON.parse(row);future.app_version='0.21.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
    if(original.app_version!=='0.20.0')throw Error('emitter version changed');
    prospective++;
    continue;
  }
  const parsed=validate(original);if(canonical(parsed)!==canonical(validate(strictJSON(row))))throw Error('parity');n++;
- for(const mutation of [r=>r.app_version='0.20.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
+ for(const mutation of [r=>r.app_version='0.21.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
    const copy=JSON.parse(row);mutation(copy);if(!denied(strictJSON(JSON.stringify(copy))))throw Error('hostile accepted');rejected++;
  }
 }
 if(n!==42||rejected!==168||prospective!==14)throw Error('count '+n+' '+rejected+' '+prospective);
-console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact prospective local 0.20 shape drafts, all rejected by unchanged pre-release Worker ingress; no network');
+console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact released local 0.20 drafts accepted, future0.21 denied; no network');
 JS
