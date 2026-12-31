@@ -1,0 +1,5 @@
+Exact matched core closure 101 files: 97 literal equal; 3 generated path binding only: ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']
+Sole intended changed file state-registry-v2/registry.rs
+A=8e4e068abd7bed328ee4b905d9146575f86e2b1a71e7b20a10cdf0a50e7ec702
+B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3
+Exact copied codec/CRC/v1/sha and generated builtin table same A/B, no hot owner source or behavior difference.

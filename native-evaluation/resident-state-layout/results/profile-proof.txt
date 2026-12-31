@@ -1,0 +1,5 @@
+original-registry: retained 13342->417; allocations 247->14; cumulative 18209->951
+builtin-registry: retained 12925->0; allocations 233->0; cumulative 17258->0
+sample-pack: retained 13970->1045; allocations 318->85; cumulative 27533->10275
+Original 16 signed windows: 288 sections; uniform 0, sparse nonuniform 144, dense 144, duplicate complete arrays excess 38.
+PASS all361 actual allocation rows exact logical owner/payload/metadata/budget and content digest parity; candidate requested peaks never higher, no resident payload saving or owner metadata change. Both final owner drops zero requested live over starting state.
