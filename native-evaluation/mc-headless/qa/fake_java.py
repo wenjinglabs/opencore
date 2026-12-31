@@ -43,6 +43,24 @@ saved=world/'fake-blocks.json'
 # edit hides a missing/mutated first-boot value.
 blocks=json.loads(saved.read_text()) if saved.exists() else {}
 if mode=='typed_restart_corrupt' and boots>1:blocks['5 100 1']='minecraft:oak_log[axis=y]'
+def simulate_synthetic_redstone():
+    # Synthetic protocol fixture, never a substitute for the actual server.
+    # Calculate only the fixed straight-line states the real test independently
+    # asserts and exports. No general Minecraft/redstone simulation.
+    for n,z in ((2,1),(5,4),(15,7),(16,10),(17,13)):
+        on=blocks.get(f"1 101 {z}")=="minecraft:redstone_block"
+        for x in range(2,n+2):
+            p=f"{x} 101 {z}"
+            if blocks.get(p,"").startswith("minecraft:redstone_wire["):
+                power=max(0,17-x) if on else 0
+                if mode=="redstone_restart_bad_power" and boots>=4 and n==5 and x==3:power=2
+                blocks[p]=f"minecraft:redstone_wire[east=side,north=none,power={power},south=none,west=side]"
+        p=f"{n+2} 101 {z}"
+        if blocks.get(p,"").startswith("minecraft:redstone_lamp["):
+            lit=on and n<=15
+            if mode=="redstone_off_bad_lamp" and not on and n==5:lit=True
+            blocks[p]="minecraft:redstone_lamp[lit="+str(lit).lower()+"]"
+
 def predicate_matches(command):
     words=command.split()
     if not words or words[0]!='execute':return False
@@ -78,7 +96,11 @@ for line in sys.stdin:
         elif mode=='echo_say':print('[Server thread/ERROR]: echoed [Server] MCHEADLESS_EDIT_OK',flush=True)
         elif edited and predicate_matches(command):log('[Server] MCHEADLESS_EDIT_OK')
         else:log('Test failed')
+    elif 'MCHEADLESS_REDSTONE_' in command:
+        if predicate_matches(command):log('[Server] '+command.split()[-1])
+        else:log('Test failed')
     elif command.startswith('tick sprint'):
+        simulate_synthetic_redstone()
         if mode=='bad_tick':log('Sprint completed with an average of NaN ticks per second, or NaN ms per tick')
         elif mode=='zero_tick':log('Sprint completed with an average of 0.00 ticks per second, or 0.00 ms per tick')
         elif mode=='missing_tick':log('Sprint still running')

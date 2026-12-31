@@ -75,6 +75,86 @@ def edit_commands(target="minecraft:emerald_block",typed=False):
             base.append(state_command(p,b if p!=(6,100,3) else "minecraft:grass_block[snowy=false]"))
     return base
 
+# Separate private redstone fixture. Straight dry +X dust only; rows are
+# three blocks apart, supported by stone. No piston, repeater, fluid, player,
+# redstone machine or additional input. 15 is the last powered wire; the
+# following wire(s) have power=0. Lamp settling needs >4 game ticks.
+REDSTONE_LINES=((2,1),(5,4),(15,7),(16,10),(17,13)) # (wire count, z)
+REDSTONE_ORIGINS=((0,96,0),(16,96,0))
+REDSTONE_SETTLE_TICKS=20
+
+def redstone_wire(power):
+    return f"minecraft:redstone_wire[east=side,north=none,power={power},south=none,west=side]"
+
+def redstone_line_states(n,z,on,*,supports=True):
+    if (n,z) not in REDSTONE_LINES:raise Failure("unknown redstone fixture line")
+    values=[((x,100,z),"minecraft:stone") for x in range(1,n+3)] if supports else []
+    values.append(((1,101,z),"minecraft:redstone_block" if on else "minecraft:air"))
+    values.extend(((x,101,z),redstone_wire(max(0,17-x) if on else 0)) for x in range(2,n+2))
+    values.append(((n+2,101,z),"minecraft:redstone_lamp[lit="+("true" if on and n<=15 else "false")+"]"))
+    return values
+
+def redstone_setup():
+    commands=[]
+    for n,z in REDSTONE_LINES:
+        commands.extend([f"fill 1 100 {z} {n+2} 100 {z} minecraft:stone",
+                         state_command((n+2,101,z),"minecraft:redstone_lamp[lit=false]"),
+                         f"fill 2 101 {z} {n+1} 101 {z} "+redstone_wire(0)])
+    return commands
+
+def redstone_source_commands(on):
+    return [state_command((1,101,z),"minecraft:redstone_block" if on else "minecraft:air") for _,z in REDSTONE_LINES]
+
+def canonical_state(text):
+    if "[" not in text:return (text,())
+    name,props=text.split("[",1)
+    if not props.endswith("]"):raise Failure("invalid fixed fixture definition")
+    return name,tuple(sorted(tuple(v.split("=",1)) for v in props[:-1].split(",")))
+
+def validate_redstone_section(section,origin,on):
+    # Exact full-position comparison, including untouched air and supports.
+    if (type(section) is not dict or section.get("schema_version") != 1 or
+        section.get("origin")!=list(origin) or section.get("dimensions")!=[16,16,16] or
+        section.get("order")!="x-fastest,z-next,y-last" or section.get("properties_preserved") is not True):
+        raise Failure("incorrect redstone section export header")
+    palette=section.get("palette");indices=section.get("states")
+    if type(palette) is not list or not palette or type(indices) is not list or len(indices)!=4096:
+        raise Failure("incorrect redstone section export buffers")
+    actual=[]
+    for entry in palette:
+        if (type(entry) is not dict or set(entry)!={"id","properties"} or type(entry["id"]) is not str or type(entry["properties"]) is not dict
+            or any(type(k) is not str or type(v) is not str for k,v in entry["properties"].items())):
+            raise Failure("invalid redstone exported palette state")
+        actual.append((entry["id"],tuple(sorted(entry["properties"].items()))))
+    expected={p:canonical_state(s) for n,z in REDSTONE_LINES for p,s in redstone_line_states(n,z,on)}
+    ox,oy,oz=origin;occupied=0
+    for i,j in enumerate(indices):
+        if type(j) is not int or not 0<=j<len(actual):raise Failure("invalid redstone exported palette index")
+        p=(ox+i%16,oy+i//256,oz+(i//16)%16)
+        e=expected.get(p,("minecraft:air",()))
+        if actual[j]!=e:raise Failure("saved redstone state mismatch at fixed fixture coordinate "+str(p))
+        occupied+=e[0]!="minecraft:air"
+    return {"origin":list(origin),"cells_verified":len(indices),"non_air_positions":occupied}
+
+def export_redstone_stage(work,phase,on):
+    # Called only after confirmed save-all flush, before any next input. Read
+    # the saved Anvil state; fail closed if any position/property mismatches.
+    # Snapshots are private-local, bounded, not embedded in the public report.
+    from anvil_probe import export_section,ProbeError
+    output=[]
+    for origin in REDSTONE_ORIGINS:
+        try:section=export_section(work/"smoke-world"/"region",origin)
+        except ProbeError as e:raise Failure("redstone Anvil export failed: "+e.code) from None
+        info=validate_redstone_section(section,origin,on)
+        path=work/f"redstone-private-{phase}-x{origin[0]}-y{origin[1]}-z{origin[2]}.json"
+        encoded=json.dumps(section,ensure_ascii=True,separators=(",",":")).encode("utf-8")
+        if len(encoded)>512*1024:raise Failure("redstone section snapshot exceeds cap")
+        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        with os.fdopen(fd,"wb") as f:f.write(encoded)
+        info["snapshot_file"]=path.name;info["sha256"]=hashlib.sha256(encoded).hexdigest()
+        output.append(info)
+    return output
+
 MAX_JAR_BYTES=256*1024*1024
 OFFICIAL_SHA1="6bce4ef400e4efaa63a13d5e6f6b500be969ef81"
 OFFICIAL_SIZE=57555044
@@ -208,6 +288,43 @@ def verify_blocks(console, command, timeout, edit, target="minecraft:emerald_blo
             if console.proc.poll() is not None:raise
     raise Failure("block verification failed: "+token)
 
+def redstone_sprint(console,ticks,timeout):
+    start=time.monotonic()
+    console.send(f"tick sprint {ticks}")
+    m=console.wait(SPRINT,timeout,"redstone_settle_sprint")
+    tps,mspt=float(m[1]),float(m[2])
+    if not all(math.isfinite(v) and v>0 for v in (tps,mspt)):
+        raise Failure("invalid redstone sprint report")
+    return {"requested_ticks":ticks,"reported_tps":tps,"reported_mspt":mspt,
+            "wall_ms":round((time.monotonic()-start)*1000,3)}
+
+def assert_redstone_lines(console,name,on,timeout):
+    lines=[]
+    for n,z in REDSTONE_LINES:
+        token=f"MCHEADLESS_REDSTONE_{name.upper()}_{n}_OK"
+        expected=redstone_line_states(n,z,on,supports=False)
+        console.send(state_predicate(expected,token))
+        console.wait(marker(token),timeout,"redstone_"+name+"_"+str(n))
+        lines.append({"wire_count":n,"z":z,"expected_positions_verified":len(expected),
+                      "wire_power":[max(15-i,0) if on else 0 for i in range(n)],
+                      "lamp_lit":on and n<=15,"predicate_verified":True})
+    return lines
+
+def redstone_phase(console,stage,phase,on,timeout,*,test_pin):
+    data={"phase":phase,"source_on":on,"lines":[]}
+    stage["redstone_stages"].append(data)
+    if phase!="restart":
+        for source_cmd in redstone_source_commands(on):console.send(source_cmd)
+    data["settle"]=redstone_sprint(console,REDSTONE_SETTLE_TICKS,timeout)
+    data["lines"]=assert_redstone_lines(console,phase,on,timeout)
+    console.send("save-all flush")
+    console.wait(INFO+r'Saved the game\s*$',timeout,"redstone_"+phase+"_save")
+    data["save_flush"]=True
+    if test_pin is not None:
+        data["sections_skipped"]="synthetic protocol fixture has no Anvil data"
+    return data
+
+
 def run(args, result, *, test_pin=None):
     if not args.accept_eula:raise Failure("explicit --accept-eula required; no files or server started")
     if test_pin is None:
@@ -241,22 +358,51 @@ def run(args, result, *, test_pin=None):
     if sha_file(local_jar)!=(n,sha1,sha256):raise Failure("jar changed during copy")
     (work/"eula.txt").write_text("eula=true\n",encoding="utf-8")
     (work/"server.properties").write_text("".join(f"{k}={v}\n" for k,v in PROPS.items()),encoding="utf-8")
-    cmd=[executable,"-Xms256m",f"-Xmx{args.heap_mib}m","-Djava.awt.headless=true","-jar",str(local_jar),"nogui"]
+    launch_cmd=[executable,"-Xms256m",f"-Xmx{args.heap_mib}m","-Djava.awt.headless=true","-jar",str(local_jar),"nogui"]
     fixture=getattr(args,"fixture","unsupported-marker")
     typed=fixture=="typed-states"
-    target="minecraft:dirt" if fixture=="supported-marker" else "minecraft:emerald_block"
+    redstone=fixture=="redstone-lines"
+    target="minecraft:redstone_block" if redstone else "minecraft:dirt" if fixture=="supported-marker" else "minecraft:emerald_block"
     result["fixture_target_block"]=target
     result["fixture"]=fixture
     if typed:
         result["fixture_expected_section_origin"]=list(TYPED_SECTION_ORIGIN)
         result["fixture_expected_states"]=[{"position":list(p),"state":b} for p,b in TYPED_STATES]
+    if redstone:
+        result["redstone_fixture"]={"lines":[{"wire_count":n,"z":z} for n,z in REDSTONE_LINES],
+            "source_x":1,"wire_y":101,"support_y":100,"section_origins":[list(p) for p in REDSTONE_ORIGINS],
+            "scope":"straight dry +X dust and lamp; settled phases only"}
     result["runs"]=[]
-    for phase in ("first","restart"):
+    phases=("powered","off","repowered","restart") if redstone else ("first","restart")
+    for phase in phases:
         stage={"phase":phase};result["runs"].append(stage)
-        console=Console(cmd,work,phase)
+        console=Console(launch_cmd,work,phase)
+        cleaned=False
         try:
             stage.update(console.ready(args.ready_timeout));stage["ready"]=True
-            console.send("forceload add 0 0 15 15")
+            console.send("forceload add 0 0 31 15" if redstone else "forceload add 0 0 15 15")
+            if redstone:
+                stage["redstone_stages"]=[]
+                if phase=="powered":
+                    # Preload both chunks before setblock/fill.
+                    stage["preload_settle"]=redstone_sprint(console,REDSTONE_SETTLE_TICKS,args.command_timeout)
+                    for setup_cmd in redstone_setup():console.send(setup_cmd)
+                elif phase in ("off","repowered"):
+                    # Confirm saved preceding phase was loaded before changing
+                    # any source. Supports are checked by the full Anvil export.
+                    preceding_on=phase=="off"
+                    stage["preceding_phase_settle"]=redstone_sprint(console,REDSTONE_SETTLE_TICKS,args.command_timeout)
+                    stage["preceding_phase_verified"]=assert_redstone_lines(console,"before_"+phase,preceding_on,args.command_timeout)
+                redstone_data=redstone_phase(console,stage,phase,phase!="off",args.command_timeout,test_pin=test_pin)
+                stage["blocks_verified"]=True
+                stage["exit_code"]=console.stop(args.command_timeout)
+                # A live flush may leave a short Anvil tail sector. Do not
+                # weaken the region parser or read a live file. Only export
+                # once this boot has exited cleanly and joined its reader.
+                console.cleanup();cleaned=True
+                if test_pin is None:
+                    redstone_data["sections"]=export_redstone_stage(work,phase,phase!="off")
+                continue
             edit=phase=="first"
             token="MCHEADLESS_EDIT_OK" if edit else "MCHEADLESS_RESTART_OK"
             predicate=state_predicate(TYPED_STATES,token) if typed else (EDIT if edit else RESTART).replace("minecraft:emerald_block",target)
@@ -274,7 +420,8 @@ def run(args, result, *, test_pin=None):
                 console.wait(INFO+r'Saved the game\s*$',args.command_timeout,"save_flush")
                 stage["save_flush"]=True
             stage["exit_code"]=console.stop(args.command_timeout)
-        finally:console.cleanup()
+        finally:
+            if not cleaned:console.cleanup()
     # Linux ru_maxrss in KiB for the largest waited-for JVM child across
     # version probe and both runs, not whole-system memory or Android RSS.
     if sys.platform=="linux":
@@ -298,7 +445,7 @@ def main(argv=None, *, test_pin=None):
     p.add_argument("--ready-timeout",type=bounded_int(1,600),default=180)
     p.add_argument("--command-timeout",type=bounded_int(1,180),default=30)
     p.add_argument("--sprint-ticks",type=bounded_int(1,1200),default=200)
-    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker","typed-states"],default="unsupported-marker",help="controlled comparison: emerald/dirt marker or 1.21.8 block property fixture")
+    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker","typed-states","redstone-lines"],default="unsupported-marker",help="controlled comparison: emerald/dirt marker, block properties or straight redstone phases")
     p.add_argument("--heap-mib",type=bounded_int(512,4096),default=1024)
     args=p.parse_args(argv);result={"schema_version":1,"status":"failed","scope":"dedicated_server_no_players_no_rendering"}
     try:run(args,result,test_pin=test_pin)

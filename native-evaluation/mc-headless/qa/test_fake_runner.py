@@ -23,7 +23,7 @@ class FakeRunner(unittest.TestCase):
             r=subprocess.run(args,env={**os.environ,'MC_HEADLESS_QA_MODE':mode,'JAVA_TOOL_OPTIONS':'FAKE_QA_REJECT_AMBIENT'},capture_output=True,text=True,timeout=16)
             files={p.name for p in cwd.iterdir()}
             data=report(r.stdout)
-            if mode in ['startup_timeout','startup_nonzero','missing_edit','echo_edit','bad_tick','bad_tick_negative','zero_tick','missing_tick','persistence_fail','missing_saved','shutdown_nonzero','stop_timeout','missing_stopping','false_ready','echo_ready','echo_say','echo_tick','echo_saved','echo_stop','wrong_log_version','typed_missing_property','typed_restart_corrupt']:
+            if mode in ['startup_timeout','startup_nonzero','missing_edit','echo_edit','bad_tick','bad_tick_negative','zero_tick','missing_tick','persistence_fail','missing_saved','shutdown_nonzero','stop_timeout','missing_stopping','false_ready','echo_ready','echo_say','echo_tick','echo_saved','echo_stop','wrong_log_version','typed_missing_property','typed_restart_corrupt','redstone_off_bad_lamp','redstone_restart_bad_power']:
                 if (cwd/'fake-pid.txt').is_file():
                     pid=int((cwd/'fake-pid.txt').read_text());deadline=time.monotonic()+1
                     while pathlib.Path('/proc',str(pid)).exists() and time.monotonic()<deadline:time.sleep(0.01)
