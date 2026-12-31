@@ -1,0 +1,47 @@
+Python snapshot expected verdicts: 1119, accepted 119
+Python snapshot expected verdicts: 1119, accepted 119
+Python snapshot expected verdicts: 1119, accepted 119
+Python snapshot expected verdicts: 1119, accepted 119
+Python snapshot expected verdicts: 1119, accepted 119
+Python snapshot expected verdicts: 1119, accepted 119
+Python snapshot expected verdicts: 1119, accepted 119
+Python replay expected verdicts: 10559, accepted 582
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.501s
+
+OK
+PASS 470 manual draft/consent retry/enum guards
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 92 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.24 refused; no phone or network
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 92 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.24 refused; no phone or network
+PASS prior exact Worker denied 0.23 snapshot 1, Java replay 8, actual host replay 6, coded 14; 0.22 positive controls; exact four-version-literal diff; no network
+exact Python snapshot parity: 7833 synthetic cases, 833 accepted
+actual Java max synthetic replay body 94153 bytes (128/6000/32)
+✔ Java snapshot and replay encoders exact; Python verdict oracle; only explicit versions (857.271908ms)
+exact Python replay parity: 10559 synthetic cases, 582 accepted
+exact actual combined prior .22 + released .23 host corpus terminal reports accepted: 12
+✔ exact 0.18/0.19/0.20/0.21/0.22/0.23 encoder and independent Python replay parity (1468.374459ms)
+✔ exact canonical idempotency, high-i64 distinct values, no raw transport metadata (7.718244ms)
+invalid replay mutations: 49 refused
+✔ invalid replay has no timing/partial metrics; valid exact step, tick, move and timing sums (31.031797ms)
+✔ hostile bodies, UTF8, UUID, fields, route and method, coded reports (43.228837ms)
+✔ body bound on chunked requests, exact cap whitespace and stable error shape (7.703427ms)
+✔ atomic row ceiling, exact repeated retries, expiry and invalid input not stored (7.028122ms)
+98 actual canonical Java coded envelopes incl14 exact 0.23, exact duplicate ACKs; 72 owned EGL report envelope refusals; no network
+✔ actual seven released versions accepted, future .24 and owned EGL refused (313.686069ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2932.057162

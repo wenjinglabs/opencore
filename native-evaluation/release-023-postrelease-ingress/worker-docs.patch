@@ -1,0 +1,83 @@
+--- a/native-evaluation/native-preview-telemetry/README.md
++++ b/native-evaluation/native-preview-telemetry/README.md
+@@ -24,15 +24,15 @@
+ route, no request details in rejected responses. Controller must never
+ interpret ACK as verified gameplay, performance, crash rate or user consent.
+ 
+-- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0 and 0.22.0 only,
++- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 and 0.23.0 only,
+   exact same reviewed schema-1 StreamingSnapshot.java and offline streaming_snapshot.py
+-  shape (0.18 through 0.22 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
++  shape (0.18 through 0.23 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
+   (not identity or frame rate), fixed 9 resident sections, last draw
+   counters/cache consistency, bounded logical byte fields. Unknown or
+   unreleased versions rejected by ingress even if offline tooling can
+   describe them. This is a point-in-time snapshot, not FPS, time, scene
+   matching, thermal, RSS or physical GPU bytes.
+-- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0, 0.20.0, 0.21.0 and 0.22.0 only,
++- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 and 0.23.0 only,
+   exact schema-1 BenchmarkReport.java shape under
+   original_generated_read_only_fixed_tick. SHA-256 refers to selected exact
+   manifest bytes, not account/device/session; the server does not receive
+@@ -49,12 +49,12 @@
+   progress and one of clock/start_proof/interrupted/deadline/native_status
+   (the staged Android adapter may abort before runner.start). Ingress cannot attest that
+   submitted counts, timings, hash, scope or version came from a particular
+-  app or device. The 0.19–0.22 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
+-- **feedback**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0 or 0.22.0, exact category and code, no free text.
++  app or device. The 0.19–0.23 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
++- **feedback**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 or 0.23.0, exact category and code, no free text.
+   bug: render_incorrect, controls_issue, window_move_failed;
+   performance: slow_render, stutter, memory_pressure, startup_slow;
+   other: other. No attachments or free-text contact.
+-- **crash**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0 or 0.22.0, exact component/error_code/fatal;
++- **crash**: 0.17.0, 0.18.0, 0.19.0, 0.20.0, 0.21.0, 0.22.0 or 0.23.0, exact component/error_code/fatal;
+   component launcher, diagnostics, streaming_preview; error_code
+   java_uncaught (fatal true) or prior_run_unclean (fatal false).
+   No stack trace, exception message, user content or device/installation
+@@ -135,14 +135,14 @@
+ max, all five prescope reasons (8 reports). This is original staged Java
+ encoder contract evidence, not an installed 0.18 device run or attestation.
+ 
+-Optional exact verified combined 0.22 host JNI/EGL proof:
+-
+-    HOST_JNI_DIR=/path/to/verified-0.22-host ./test/run-local.sh
++Optional exact verified combined 0.23 host JNI/EGL proof:
++
++    HOST_JNI_DIR=/path/to/verified-0.23-host ./test/run-local.sh
+ 
+ Runs existing actual host replay fixture with isolated test-only report
+ capture insertion (no production source edit), real Java -Xcheck:jni and
+ Mesa software GLES3 pbuffer then exercises identical version-transform
+-test contract. Also runs the exact production 0.22 read-only corpus twice with actual combined JNI/EGL, with its six terminal reports validated and inserted into local in-memory SQL only. Requires plans-022 corpus source. No raw report persists; private temp is removed. Host
++test contract. Also runs the exact production 0.22 and 0.23 read-only corpora twice each with actual combined JNI/EGL, with twelve terminal reports validated and inserted into local in-memory SQL only. Requires plans-022 and plans-023 corpus source. No raw report persists; private temp is removed. Host
+ protocol acceptance is not device performance evidence.
+ 
+ Local Node Request/Response Worker with in-memory SQLite adapting the actual
+@@ -195,7 +195,7 @@
+ Worker logic, SQL migration, row/byte limits, retention and disabled-default
+ ingress settings unchanged; no accepted arbitrary new field, identifier,
+ world/owner/lease data, paths, free text, binary update, or owned-GL report.
+-Future 0.23, partial/prerelease and wrong envelope/payload version rejected.
++At that historical 0.22 gate, future 0.23, partial/prerelease and wrong envelope/payload version rejected.
+ Signed production Android encoder and local draft/copy UI are byte-unchanged,
+ including the historical build-time 0.22 prospective label; this local
+ receiver review **does not enable sending or deploy a Worker**.
+@@ -215,3 +215,17 @@
+ synthetic snapshot/replay/coded shapes. No real network or deployment,
+ Cloudflare runtime/remote D1, physical device, performance, crash rate or
+ consent attestation. Temporary synthetic report IDs/timings are removed.
++
++## Verified 0.23 post-release local gates
++
++Exact four release-version literal additions only for the four existing kinds.
++The definitive signed 0.23 source/UI/native release was separately approved;
++unchanged APK, handler, migration, route, permissions, storage, access controls
++and disabled config. No uploaded reports, endpoint, deployment, current
++owned EGL or process-boundary report type. Future0.24 still denied.
++See `../release-023-postrelease-ingress/` for actual signed source encoder/host
++corpus dual state (29 exact legacy reports each0.22/0.23; candidate old denies
++all29 .23; released accepts58 plus58 exact duplicate ACKs; future/owned/mismatch
++refusals with zero DB operations), maintained prior parity and optional
++separate offline simulation. All data authored synthetic/actual host pbuffer,
++not phone telemetry or performance evidence.

@@ -1,0 +1,118 @@
+--- a/native-evaluation/native-preview-report-transport/ManualReportTransport.java
++++ b/native-evaluation/native-preview-report-transport/ManualReportTransport.java
+@@ -38,7 +38,7 @@
+         // local Worker schema review confirmed by owner of this task. Keep
+         // this distinct from prospective local-only draft version approval.
+         private static boolean reviewedOfflineRelease(String version){
+-            return "0.17.0".equals(version)||"0.18.0".equals(version)||"0.19.0".equals(version)||"0.20.0".equals(version)||"0.21.0".equals(version)||"0.22.0".equals(version);
++            return "0.17.0".equals(version)||"0.18.0".equals(version)||"0.19.0".equals(version)||"0.20.0".equals(version)||"0.21.0".equals(version)||"0.22.0".equals(version)||"0.23.0".equals(version);
+         }
+         boolean configured(){return endpoint!=null;}
+     }
+--- a/native-evaluation/native-preview-report-transport/ManualReportTransportTest.java
++++ b/native-evaluation/native-preview-report-transport/ManualReportTransportTest.java
+@@ -56,8 +56,8 @@
+         check(!Policy.offlineFixture(false,DEST,"0.19.0").configured());
+         check(!Policy.offlineFixture(true,"https://other.invalid"+PATH,"0.19.0").configured());
+         check(!Policy.offlineFixture(true,"https://www.example.com"+PATH,"0.19.0").configured());
+-        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"})check(policy(version).configured());
+-        for(String version:new String[]{null,"","0.23.0","0.22","0.22.0-beta","0.22.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
++        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0"})check(policy(version).configured());
++        for(String version:new String[]{null,"","0.24.0","0.23","0.23.0-beta","0.23.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
+         TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");
+         for(Policy p:new Policy[]{Policy.disabled(),null,policy("0.18.0")}){
+             ManualReportTransport g=new ManualReportTransport(p,"0.19.0",t);g.foreground(true);
+@@ -114,6 +114,23 @@
+         check(!g22.select(next22));
+         ManualReportTransport denied23=new ManualReportTransport(policy("0.22.0"),"0.23.0",t);denied23.foreground(true);
+         check(!denied23.enabled()&&!denied23.select(next22)&&!denied23.select(feedback("0.23.0"))&&denied23.preview()==null&&denied23.submit(null)==null);
++        // Explicitly reviewed offline simulated release0.23, same reserved
++        // synthetic endpoint only; no new transport capability or HTTP code.
++        check(!Policy.offlineFixture(false,DEST,"0.23.0").configured());
++        ManualFeedback.Event event23=feedback("0.23.0");
++        ManualReportTransport off23=new ManualReportTransport(Policy.disabled(),"0.23.0",t);off23.foreground(true);
++        check(!off23.enabled()&&!off23.select(event23)&&off23.preview()==null);
++        ManualReportTransport g23=new ManualReportTransport(policy("0.23.0"),"0.23.0",t);g23.foreground(true);
++        check(g23.enabled()&&!g23.select(next22)&&!g23.select(current));
++        check(!g23.select(ManualFeedback.crash("0.23.0",ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.JAVA_UNCAUGHT).confirm()));
++        check(!g23.select(ManualFeedback.crash("0.23.0",ManualFeedback.Component.LAUNCHER,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm()));
++        for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values())check(g23.select(ManualFeedback.feedback("0.23.0",f).confirm()));
++        check(g23.select(event23));outcome(g23,exchange(g23,queue(g23,event23),event23,ackResponse(event23,"accepted")),Outcome.ACCEPTED);
++        check(!g23.select(event23));ManualFeedback.Event marker23=marker("0.23.0");check(g23.select(marker23));
++        outcome(g23,exchange(g23,queue(g23,marker23),marker23,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
++        check(g23.hasRetryDraft());outcome(g23,exchange(g23,queue(g23,marker23),marker23,ackResponse(marker23,"duplicate")),Outcome.DUPLICATE);check(!g23.select(marker23));
++        ManualReportTransport future24=new ManualReportTransport(policy("0.23.0"),"0.24.0",t);future24.foreground(true);
++        check(!future24.enabled()&&!future24.select(marker23)&&future24.preview()==null&&future24.submit(null)==null);
+     }
+     static void receipts(){
+         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";
+--- a/native-evaluation/native-preview-report-transport/WorkerAckFixture.java
++++ b/native-evaluation/native-preview-report-transport/WorkerAckFixture.java
+@@ -10,7 +10,7 @@
+ final class WorkerAckFixture {
+     public static void main(String[] args)throws Exception{
+         if(args.length==1&&args[0].equals("emit")){
+-            for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"}){
++            for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0"}){
+                 System.out.println(ManualFeedback.feedback(v,ManualFeedback.Feedback.RENDER_INCORRECT).confirm().copyJson());
+                 System.out.println(ManualFeedback.crash(v,ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm().copyJson());
+             }
+@@ -28,7 +28,7 @@
+             if(actual==Outcome.ACCEPTED)accepted++;else if(actual==Outcome.DUPLICATE)duplicate++;else if(actual==Outcome.CONFLICT)conflict++;
+             else if(actual==Outcome.RETRYABLE)retry++;else if(actual==Outcome.REJECTED)rejected++;
+         }
+-        if(n!=50||accepted!=12||duplicate!=12||conflict!=12||retry!=12||rejected!=2)throw new AssertionError("actual local Worker fixture count");
++        if(n!=58||accepted!=14||duplicate!=14||conflict!=14||retry!=14||rejected!=2)throw new AssertionError("actual local Worker fixture count");
+         System.out.println("PASS "+n+" actual in-memory local Worker ACK/error bodies: "+accepted+" accepted, "+duplicate+" duplicate, "+conflict+" conflict, "+retry+" disabled/retryable, "+rejected+" unreviewed version/kind rejects; no network");
+     }
+ }
+--- a/native-evaluation/native-preview-report-transport/worker-ack-local.mjs
++++ b/native-evaluation/native-preview-report-transport/worker-ack-local.mjs
+@@ -7,10 +7,10 @@
+ 
+ const ENDPOINT='https://native-preview.invalid/v1/native-preview/events';
+ const rows=readFileSync(process.argv[2],'utf8').trim().split('\n');
+-assert.equal(rows.length,12);
++assert.equal(rows.length,14);
+ const db=new DatabaseSync(':memory:');
+ db.exec(readFileSync(new URL('../native-preview-telemetry/migrations/0001_native_preview.sql',import.meta.url),'utf8'));
+-const binding={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {
++let dbOps=0;const binding={prepare(sql){dbOps++;const stmt=db.prepare(sql);return {bind(...args){return {
+     async run(){return {meta:{changes:Number(stmt.run(...args).changes)}}},
+     async first(){return stmt.get(...args)??null}
+ };}};}};
+@@ -18,8 +18,8 @@
+ const out=[];
+ async function local(body,env,uuid,status,expected){
+     const request=new Request(ENDPOINT,{method:'POST',headers:{'content-type':'application/json; charset=utf-8'},body});
+-    const r=await worker.fetch(request,env); // direct local function, not global network fetch
+-    assert.equal(r.status,status);
++    const before=dbOps;const r=await worker.fetch(request,env); // direct local function, not global network fetch
++    assert.equal(r.status,status);if(status===400||status===503)assert.equal(dbOps,before);
+     const text=await r.text();
+     assert(Buffer.byteLength(text)<=256);
+     const payload=JSON.parse(text);
+@@ -29,7 +29,7 @@
+ }
+ for(const line of rows){
+     const e=JSON.parse(line);
+-    assert(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0'].includes(e.app_version));
++    assert(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0'].includes(e.app_version));
+     await local(line,disabled,e.event_id,503,'RETRYABLE');
+     await local(line,enabled,e.event_id,200,'ACCEPTED');
+     await local(line,enabled,e.event_id,200,'DUPLICATE');
+@@ -38,11 +38,11 @@
+     else changed.payload.component='launcher';
+     await local(JSON.stringify(changed),enabled,e.event_id,409,'CONFLICT');
+ }
+-const future=JSON.parse(rows[0]);future.app_version='0.23.0';future.event_id=crypto.randomUUID();
++const future=JSON.parse(rows[0]);future.app_version='0.24.0';future.event_id=crypto.randomUUID();
+ await local(JSON.stringify(future),enabled,future.event_id,400,'REJECTED');
+ const report=readFileSync(new URL('../original-scene-owned-perf-report/results/results.jsonl',import.meta.url),'utf8').trim().split('\n').map(x=>JSON.parse(x)).find(x=>x.report?.kind==='owned_egl_operation_window'&&x.report.status==='ok').report;
+-const unreviewed={schema_version:1,event_id:crypto.randomUUID(),kind:'owned_egl_operation_window',app_version:'0.22.0',payload:report};
++const unreviewed={schema_version:1,event_id:crypto.randomUUID(),kind:'owned_egl_operation_window',app_version:'0.23.0',payload:report};
+ await local(JSON.stringify(unreviewed),enabled,unreviewed.event_id,400,'REJECTED');
+-assert.equal(db.prepare('SELECT COUNT(*) AS n FROM native_preview_events').get().n,12);
++assert.equal(db.prepare('SELECT COUNT(*) AS n FROM native_preview_events').get().n,14);
+ db.close();
+ writeFileSync(process.argv[3],out.join('\n')+'\n');

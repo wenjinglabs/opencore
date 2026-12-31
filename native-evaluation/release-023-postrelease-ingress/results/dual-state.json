@@ -1,0 +1,53 @@
+{
+  "status": "ok",
+  "scope": "actual_signed_023_encoder_and_host_corpus_local_worker_dual_schema",
+  "exact_schema_literal_additions": 4,
+  "worker_unchanged": true,
+  "fixtures": {
+    "022": {
+      "snapshot": 1,
+      "java_replay": 8,
+      "host_replay": 6,
+      "coded": 14,
+      "total": 29
+    },
+    "023": {
+      "snapshot": 1,
+      "java_replay": 8,
+      "host_replay": 6,
+      "coded": 14,
+      "total": 29
+    }
+  },
+  "states": [
+    {
+      "state": "candidate",
+      "accepted": 29,
+      "duplicate": 29,
+      "denied": 238,
+      "denied023": 29,
+      "denied024": 29,
+      "denied_owned": 63,
+      "denied_version_mismatch_or_malformed": 117,
+      "payload_denials": 75,
+      "denied_db_operations": 0,
+      "disabled_status": 503
+    },
+    {
+      "state": "released",
+      "accepted": 58,
+      "duplicate": 58,
+      "denied": 209,
+      "denied023": 0,
+      "denied024": 29,
+      "denied_owned": 63,
+      "denied_version_mismatch_or_malformed": 117,
+      "payload_denials": 60,
+      "denied_db_operations": 0,
+      "disabled_status": 503
+    }
+  ],
+  "host_profile": "actual_pbuffer_JNI_not_phone",
+  "network": false,
+  "deployed": false
+}
