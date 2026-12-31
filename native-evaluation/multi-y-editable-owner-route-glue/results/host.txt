@@ -1,0 +1,7 @@
+PASS Android SDK source-only Java8 glue compilation (no Activity/APK)
+PASS 30365 pure immutable D224 structural/hostile assertions; synthetic only
+PASS 326 source-only typed route/owner/thread/consent/stale/unknown assertions; fake ports only
+PASS JVM fake EGL owner lifecycle/queue/authority checks=5389; exact single-thread attach/commands/release/destroy/lost ordering, no stale/timeout/replacement, no screen
+PASS 131 dedicated fake editable owner glue checks: exact outer futures/threads/one-use, pre-start/clean no-native, known attach readback, unknown outcome quarantine, partial cleanup, stale focus; no EGL/JNI/disk
+PASS 898 actual isolated combined D224/JNI/EGL route checks, 115 exact native commands, 10 complete private draws, 9 accepted pbuffer swaps, 4 stamped edits; host only
+PASS 636 actual owner glue checks, 66 exact native calls, 7/7 EGL creates/destroys, 6 private draws, 6 accepted pbuffer swaps, 3 stamped edits; includes directed synthetic proof withholding; no phone
