@@ -1,0 +1,43 @@
+--- a/crates/horizon-core/src/paletted.rs
++++ b/crates/horizon-core/src/paletted.rs
+@@ -157,10 +157,21 @@
+ /// up to 16 distinct values faster than any lookup, and past that a table
+ /// indexed by value finds them without hashing.
+ fn palette_ids(values: &[u32]) -> (Vec<u32>, Vec<u32>) {
++    palette_ids_after_prefix(values, 0)
++}
++
++/// The caller already established the first `uniform_prefix` entries agree.
++fn palette_ids_after_prefix(values: &[u32], uniform_prefix: usize) -> (Vec<u32>, Vec<u32>) {
+     let mut palette: Vec<u32> = Vec::new();
+     let mut ids = Vec::with_capacity(values.len());
+     let mut last: Option<(u32, u32)> = None;
+-    let mut rest = values;
++    if uniform_prefix > 0 {
++        let first = values[0];
++        palette.push(first);
++        ids.resize(uniform_prefix, 0);
++        last = Some((first, 0));
++    }
++    let mut rest = &values[uniform_prefix..];
+     while let Some((&value, tail)) = rest.split_first() {
+         let id = match last {
+             Some((v, id)) if v == value => id,
+@@ -578,7 +589,16 @@
+     /// container unpacked from disk.
+     pub fn from_values(strategy: Strategy, values: &[u32]) -> Self {
+         assert_eq!(values.len(), strategy.entries());
+-        let (palette, ids) = palette_ids(values);
++        // The first two cells often differ on noisy terrain. Leave the original
++        // path untouched then. Otherwise reuse the verified prefix rather than
++        // scanning it again for a section whose last cell is an outlier.
++        let (palette, ids) = if values[0] != values[1] {
++            palette_ids(values)
++        } else if let Some(diff) = values[2..].iter().position(|&v| v != values[0]) {
++            palette_ids_after_prefix(values, diff + 2)
++        } else {
++            return Self::new(strategy, values[0]);
++        };
+         Self::build(strategy, palette, &ids)
+     }
+     /// A container over a distinct-value `palette` and an id per entry.

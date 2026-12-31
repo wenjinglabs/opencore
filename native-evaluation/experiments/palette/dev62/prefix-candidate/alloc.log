@@ -1,0 +1,8 @@
+Exact wire/saved struct/cell parity passed on all 6 input patterns.
+alloc,uniform,builds=1,base(calls;total_requested_B;peak_requested_B)=(2, 16400, 16400),candidate=(0, 0, 0)
+alloc,first_outlier,builds=1,base(calls;total_requested_B;peak_requested_B)=(3, 18448, 18448),candidate=(3, 18448, 18448)
+alloc,last_outlier,builds=1,base(calls;total_requested_B;peak_requested_B)=(3, 18448, 18448),candidate=(3, 18448, 18448)
+alloc,checker2,builds=1,base(calls;total_requested_B;peak_requested_B)=(3, 18448, 18448),candidate=(3, 18448, 18448)
+alloc,dense512,builds=1,base(calls;total_requested_B;peak_requested_B)=(10, 28656, 26624),candidate=(10, 28656, 26624)
+alloc,middle_outlier,builds=1,base(calls;total_requested_B;peak_requested_B)=(3, 18448, 18448),candidate=(3, 18448, 18448)
+alloc,mix25,builds=4,base(calls;total_requested_B;peak_requested_B)=(18, 81952, 26624),candidate=(16, 65552, 26624)

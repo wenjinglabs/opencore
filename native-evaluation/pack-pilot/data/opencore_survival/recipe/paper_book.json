@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["PPP", "PPP", "PPP"],
+  "key": {"P": "minecraft:paper"},
+  "result": {"id": "minecraft:book", "count": 1}
+}

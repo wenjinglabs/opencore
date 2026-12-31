@@ -1,0 +1,222 @@
+inputs/LICENSE: OK
+inputs/THIRD_PARTY_NOTICES.md: OK
+inputs/dense.patch: OK
+inputs/paletted.rs: OK
+inputs/prefix.patch: OK
+inputs/storage.rs: OK
+inputs/uniform.patch: OK
+tests/candidate-diff.rs: OK
+tests/extended-diff.rs: OK
+tests/oracle.rs: OK
+tests/qa-lib.rs: OK
+tests/qa-metrics.rs: OK
+tests/qa-private.rs: OK
+tests/qa-workers.rs: OK
+Results: per-run temporary build directory
+
+running 27 tests
+test oracle::independent_cardinality_boundaries ... ok
+test oracle::malformed_shape_and_tail ... ok
+test oracle::seeded_edits_vs_flat_world ... ok
+test paletted::qa_internal::scratch_boundary_many_distinct_ids ... ok
+test paletted::tests::benchmark_pack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_palette_ids ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_unpack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::containers_stored_alike_are_the_same ... ok
+test paletted::tests::division_magic_is_exact ... ok
+test paletted::tests::grows_through_vanilla_widths ... ok
+test paletted::tests::has_ignores_stale_palette_entries ... ok
+test paletted::tests::has_matches_a_scan_at_every_width ... ok
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ignored, daily
+test paletted::tests::locate_matches_division_for_every_width ... ok
+test paletted::tests::matches_a_plain_array_under_random_edits ... ok
+test paletted::tests::pack_matches_unpacking_every_section ... ok
+test paletted::tests::palette_ids_match_first_occurrence_order ... ok
+test paletted::tests::rejects_malformed_wire_data ... ok
+test paletted::tests::runs_read_the_stored_values ... ok
+test paletted::tests::saved_validation_matches_entrywise_reference ... ok
+test paletted::tests::uniform_detection_ignores_stale_palette_entries ... ok
+test paletted::tests::uniform_sections_pack_as_one_entry ... ok
+test storage::tests::all_widths_survive_overwrites_and_unpack ... ok
+test storage::tests::imported_padding_is_preserved_and_invalid_writes_are_atomic ... ok
+test storage::tests::multiply_shift_matches_division_at_section_and_heightmap_sizes ... ok
+test storage::tests::padded_words_never_split_entries ... ok
+test storage::tests::slots_and_word_runs_write_where_index_writes ... ok
+
+test result: ok. 23 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+
+running 1 test
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.69s
+
+uniform: bits=0 flat=16384 inline=56 payload=0 live_delta=0 peak_delta=16400 after_drop=0 unpack_batch_median_ns=378 unpack_batch_p90_ns=4173
+layered4: bits=4 flat=16384 inline=56 payload=2064 live_delta=2064 peak_delta=18448 after_drop=0 unpack_batch_median_ns=7967 unpack_batch_p90_ns=9916
+states32: bits=5 flat=16384 inline=56 payload=2864 live_delta=2992 peak_delta=19376 after_drop=128 unpack_batch_median_ns=7295 unpack_batch_p90_ns=12091
+states32-high: bits=5 flat=16384 inline=56 payload=2864 live_delta=522872 peak_delta=539256 after_drop=520008 unpack_batch_median_ns=7964 unpack_batch_p90_ns=11320
+states32-sparse: bits=5 flat=16384 inline=56 payload=2864 live_delta=265008 peak_delta=281392 after_drop=262144 unpack_batch_median_ns=11087 unpack_batch_p90_ns=17006
+states32-wide: bits=5 flat=16384 inline=56 payload=2864 live_delta=2864 peak_delta=19248 after_drop=0 unpack_batch_median_ns=7025 unpack_batch_p90_ns=10661
+states300: bits=16 flat=16384 inline=56 payload=8192 live_delta=10240 peak_delta=28672 after_drop=2048 unpack_batch_median_ns=12309 unpack_batch_p90_ns=22039
+workers=4 case=control live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+workers=4 case=low live_delta_after_section_drop=512 perf_counter=allocator_requested_bytes
+workers=4 case=high live_delta_after_section_drop=2080032 perf_counter=allocator_requested_bytes
+workers=4 case=sparse live_delta_after_section_drop=1082880 perf_counter=allocator_requested_bytes
+workers=4 case=wide live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+  Machine:                           AArch64
+
+running 27 tests
+test oracle::independent_cardinality_boundaries ... ok
+test oracle::malformed_shape_and_tail ... ok
+test oracle::seeded_edits_vs_flat_world ... ok
+test paletted::qa_internal::scratch_boundary_many_distinct_ids ... ok
+test paletted::tests::benchmark_pack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_palette_ids ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_unpack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::containers_stored_alike_are_the_same ... ok
+test paletted::tests::division_magic_is_exact ... ok
+test paletted::tests::grows_through_vanilla_widths ... ok
+test paletted::tests::has_ignores_stale_palette_entries ... ok
+test paletted::tests::has_matches_a_scan_at_every_width ... ok
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ignored, daily
+test paletted::tests::locate_matches_division_for_every_width ... ok
+test paletted::tests::matches_a_plain_array_under_random_edits ... ok
+test paletted::tests::pack_matches_unpacking_every_section ... ok
+test paletted::tests::palette_ids_match_first_occurrence_order ... ok
+test paletted::tests::rejects_malformed_wire_data ... ok
+test paletted::tests::runs_read_the_stored_values ... ok
+test paletted::tests::saved_validation_matches_entrywise_reference ... ok
+test paletted::tests::uniform_detection_ignores_stale_palette_entries ... ok
+test paletted::tests::uniform_sections_pack_as_one_entry ... ok
+test storage::tests::all_widths_survive_overwrites_and_unpack ... ok
+test storage::tests::imported_padding_is_preserved_and_invalid_writes_are_atomic ... ok
+test storage::tests::multiply_shift_matches_division_at_section_and_heightmap_sizes ... ok
+test storage::tests::padded_words_never_split_entries ... ok
+test storage::tests::slots_and_word_runs_write_where_index_writes ... ok
+
+test result: ok. 23 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+
+running 1 test
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.39s
+
+baseline/candidate matched 62 scenarios (24 before/after edits, 20 sequential on same worker, 18 first-difference positions): all cells, wire representation, disk representation and decoding
+uniform: bits=0 flat=16384 inline=56 payload=0 live_delta=0 peak_delta=0 after_drop=0 unpack_batch_median_ns=426 unpack_batch_p90_ns=4555
+layered4: bits=4 flat=16384 inline=56 payload=2064 live_delta=2064 peak_delta=18448 after_drop=0 unpack_batch_median_ns=12651 unpack_batch_p90_ns=25562
+states32: bits=5 flat=16384 inline=56 payload=2864 live_delta=2992 peak_delta=19376 after_drop=128 unpack_batch_median_ns=8278 unpack_batch_p90_ns=12804
+states32-high: bits=5 flat=16384 inline=56 payload=2864 live_delta=522872 peak_delta=539256 after_drop=520008 unpack_batch_median_ns=10755 unpack_batch_p90_ns=14882
+states32-sparse: bits=5 flat=16384 inline=56 payload=2864 live_delta=265008 peak_delta=281392 after_drop=262144 unpack_batch_median_ns=7453 unpack_batch_p90_ns=11232
+states32-wide: bits=5 flat=16384 inline=56 payload=2864 live_delta=2864 peak_delta=19248 after_drop=0 unpack_batch_median_ns=8772 unpack_batch_p90_ns=11961
+states300: bits=16 flat=16384 inline=56 payload=8192 live_delta=10240 peak_delta=28672 after_drop=2048 unpack_batch_median_ns=7698 unpack_batch_p90_ns=14614
+workers=4 case=control live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+workers=4 case=low live_delta_after_section_drop=512 perf_counter=allocator_requested_bytes
+workers=4 case=high live_delta_after_section_drop=2080032 perf_counter=allocator_requested_bytes
+workers=4 case=sparse live_delta_after_section_drop=1082880 perf_counter=allocator_requested_bytes
+workers=4 case=wide live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+  Machine:                           AArch64
+
+running 27 tests
+test oracle::independent_cardinality_boundaries ... ok
+test oracle::malformed_shape_and_tail ... ok
+test oracle::seeded_edits_vs_flat_world ... ok
+test paletted::qa_internal::scratch_boundary_many_distinct_ids ... ok
+test paletted::tests::benchmark_pack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_palette_ids ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_unpack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::containers_stored_alike_are_the_same ... ok
+test paletted::tests::division_magic_is_exact ... ok
+test paletted::tests::grows_through_vanilla_widths ... ok
+test paletted::tests::has_ignores_stale_palette_entries ... ok
+test paletted::tests::has_matches_a_scan_at_every_width ... ok
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ignored, daily
+test paletted::tests::locate_matches_division_for_every_width ... ok
+test paletted::tests::matches_a_plain_array_under_random_edits ... ok
+test paletted::tests::pack_matches_unpacking_every_section ... ok
+test paletted::tests::palette_ids_match_first_occurrence_order ... ok
+test paletted::tests::rejects_malformed_wire_data ... ok
+test paletted::tests::runs_read_the_stored_values ... ok
+test paletted::tests::saved_validation_matches_entrywise_reference ... ok
+test paletted::tests::uniform_detection_ignores_stale_palette_entries ... ok
+test paletted::tests::uniform_sections_pack_as_one_entry ... ok
+test storage::tests::all_widths_survive_overwrites_and_unpack ... ok
+test storage::tests::imported_padding_is_preserved_and_invalid_writes_are_atomic ... ok
+test storage::tests::multiply_shift_matches_division_at_section_and_heightmap_sizes ... ok
+test storage::tests::padded_words_never_split_entries ... ok
+test storage::tests::slots_and_word_runs_write_where_index_writes ... ok
+
+test result: ok. 23 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 1 test
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.62s
+
+baseline/candidate matched 62 scenarios (24 before/after edits, 20 sequential on same worker, 18 first-difference positions): all cells, wire representation, disk representation and decoding
+uniform: bits=0 flat=16384 inline=56 payload=0 live_delta=0 peak_delta=16400 after_drop=0 unpack_batch_median_ns=419 unpack_batch_p90_ns=1954
+layered4: bits=4 flat=16384 inline=56 payload=2064 live_delta=2064 peak_delta=18448 after_drop=0 unpack_batch_median_ns=14959 unpack_batch_p90_ns=20316
+states32: bits=5 flat=16384 inline=56 payload=2864 live_delta=2928 peak_delta=19312 after_drop=64 unpack_batch_median_ns=16730 unpack_batch_p90_ns=23811
+states32-high: bits=5 flat=16384 inline=56 payload=2864 live_delta=2928 peak_delta=19312 after_drop=64 unpack_batch_median_ns=20937 unpack_batch_p90_ns=28874
+states32-sparse: bits=5 flat=16384 inline=56 payload=2864 live_delta=133936 peak_delta=150320 after_drop=131072 unpack_batch_median_ns=23101 unpack_batch_p90_ns=29550
+states32-wide: bits=5 flat=16384 inline=56 payload=2864 live_delta=2864 peak_delta=19248 after_drop=0 unpack_batch_median_ns=21561 unpack_batch_p90_ns=28070
+states300: bits=16 flat=16384 inline=56 payload=8192 live_delta=9216 peak_delta=27648 after_drop=1024 unpack_batch_median_ns=19686 unpack_batch_p90_ns=25684
+workers=4 case=control live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+workers=4 case=low live_delta_after_section_drop=256 perf_counter=allocator_requested_bytes
+workers=4 case=high live_delta_after_section_drop=256 perf_counter=allocator_requested_bytes
+workers=4 case=sparse live_delta_after_section_drop=524288 perf_counter=allocator_requested_bytes
+workers=4 case=wide live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+  Machine:                           AArch64
+
+running 27 tests
+test oracle::independent_cardinality_boundaries ... ok
+test oracle::malformed_shape_and_tail ... ok
+test oracle::seeded_edits_vs_flat_world ... ok
+test paletted::qa_internal::scratch_boundary_many_distinct_ids ... ok
+test paletted::tests::benchmark_pack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_palette_ids ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_unpack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::containers_stored_alike_are_the_same ... ok
+test paletted::tests::division_magic_is_exact ... ok
+test paletted::tests::grows_through_vanilla_widths ... ok
+test paletted::tests::has_ignores_stale_palette_entries ... ok
+test paletted::tests::has_matches_a_scan_at_every_width ... ok
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ignored, daily
+test paletted::tests::locate_matches_division_for_every_width ... ok
+test paletted::tests::matches_a_plain_array_under_random_edits ... ok
+test paletted::tests::pack_matches_unpacking_every_section ... ok
+test paletted::tests::palette_ids_match_first_occurrence_order ... ok
+test paletted::tests::rejects_malformed_wire_data ... ok
+test paletted::tests::runs_read_the_stored_values ... ok
+test paletted::tests::saved_validation_matches_entrywise_reference ... ok
+test paletted::tests::uniform_detection_ignores_stale_palette_entries ... ok
+test paletted::tests::uniform_sections_pack_as_one_entry ... ok
+test storage::tests::all_widths_survive_overwrites_and_unpack ... ok
+test storage::tests::imported_padding_is_preserved_and_invalid_writes_are_atomic ... ok
+test storage::tests::multiply_shift_matches_division_at_section_and_heightmap_sizes ... ok
+test storage::tests::padded_words_never_split_entries ... ok
+test storage::tests::slots_and_word_runs_write_where_index_writes ... ok
+
+test result: ok. 23 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+
+running 1 test
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.44s
+
+baseline/candidate matched 62 scenarios (24 before/after edits, 20 sequential on same worker, 18 first-difference positions): all cells, wire representation, disk representation and decoding
+uniform: bits=0 flat=16384 inline=56 payload=0 live_delta=0 peak_delta=0 after_drop=0 unpack_batch_median_ns=767 unpack_batch_p90_ns=3254
+layered4: bits=4 flat=16384 inline=56 payload=2064 live_delta=2064 peak_delta=18448 after_drop=0 unpack_batch_median_ns=8116 unpack_batch_p90_ns=10126
+states32: bits=5 flat=16384 inline=56 payload=2864 live_delta=2992 peak_delta=19376 after_drop=128 unpack_batch_median_ns=7518 unpack_batch_p90_ns=9436
+states32-high: bits=5 flat=16384 inline=56 payload=2864 live_delta=522872 peak_delta=539256 after_drop=520008 unpack_batch_median_ns=8446 unpack_batch_p90_ns=13687
+states32-sparse: bits=5 flat=16384 inline=56 payload=2864 live_delta=265008 peak_delta=281392 after_drop=262144 unpack_batch_median_ns=14526 unpack_batch_p90_ns=20662
+states32-wide: bits=5 flat=16384 inline=56 payload=2864 live_delta=2864 peak_delta=19248 after_drop=0 unpack_batch_median_ns=8377 unpack_batch_p90_ns=12457
+states300: bits=16 flat=16384 inline=56 payload=8192 live_delta=10240 peak_delta=28672 after_drop=2048 unpack_batch_median_ns=10540 unpack_batch_p90_ns=18000
+workers=4 case=control live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+workers=4 case=low live_delta_after_section_drop=512 perf_counter=allocator_requested_bytes
+workers=4 case=high live_delta_after_section_drop=2080032 perf_counter=allocator_requested_bytes
+workers=4 case=sparse live_delta_after_section_drop=1082880 perf_counter=allocator_requested_bytes
+workers=4 case=wide live_delta_after_section_drop=0 perf_counter=allocator_requested_bytes
+  Machine:                           AArch64

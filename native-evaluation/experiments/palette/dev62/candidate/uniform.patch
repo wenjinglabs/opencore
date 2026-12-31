@@ -1,0 +1,15 @@
+--- a/crates/horizon-core/src/paletted.rs
++++ b/crates/horizon-core/src/paletted.rs
+@@ -578,6 +578,12 @@
+     /// container unpacked from disk.
+     pub fn from_values(strategy: Strategy, values: &[u32]) -> Self {
+         assert_eq!(values.len(), strategy.entries());
++        // A section always has 64 or 4096 entries. Uniform input needs neither
++        // a transient id per cell nor an intermediate one-entry palette.
++        let first = values[0];
++        if values[1..].iter().all(|&v| v == first) {
++            return Self::new(strategy, first);
++        }
+         let (palette, ids) = palette_ids(values);
+         Self::build(strategy, palette, &ids)
+     }

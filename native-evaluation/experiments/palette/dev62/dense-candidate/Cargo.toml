@@ -1,0 +1,21 @@
+[package]
+name = "dense-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+count-allocs = []
+thread-cpu = []
+
+[dependencies]
+section-probe = { path = "../harness" }
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "dense-probe"
+path = "bench.rs"

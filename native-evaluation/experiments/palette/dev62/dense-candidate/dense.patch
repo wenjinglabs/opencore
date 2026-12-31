@@ -1,0 +1,70 @@
+--- a/crates/horizon-core/src/paletted.rs
++++ b/crates/horizon-core/src/paletted.rs
+@@ -150,7 +150,7 @@
+     /// `palette_ids`' table: 1 + the id of each value seen, 0 for the others.
+     /// Only the entries of the palette being built are set, and they are
+     /// cleared again before it returns.
+-    static DENSE_IDS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
++    static DENSE_IDS: std::cell::RefCell<Vec<u16>> = const { std::cell::RefCell::new(Vec::new()) };
+ }
+ /// The distinct `values` in first-occurrence order and each value's index in
+ /// them. A run of one value (most of a section) is matched once, a scan finds
+@@ -180,33 +180,44 @@
+     if rest.is_empty() {
+         return (palette, ids);
+     }
+-    if palette.iter().chain(rest).all(|&v| v < DENSE_VALUES) {
++    // Include the first 17 distinct values as well as all remaining ids.
++    // Store 1 + index in u16 only when the number of distinct entries cannot
++    // exceed u16::MAX. An id outside the local regime still uses HashMap.
++    let bounds = (values.len() <= usize::from(u16::MAX)).then(|| {
++        palette.iter().chain(rest).copied().try_fold(
++            (u32::MAX, 0u32),
++            |(lo, hi), v| (v < DENSE_VALUES).then_some((lo.min(v), hi.max(v))),
++        )
++    }).flatten();
++    if let Some((lo, hi)) = bounds {
+         DENSE_IDS.with(|table| {
+             let mut table = table.borrow_mut();
++            let span = (hi - lo) as usize + 1;
++            if table.len() < span {
++                // Geometric span buckets avoid reallocating for each +1 increase
++                // across a stream of sections; the largest table is 65,536 slots.
++                let slots = span.next_power_of_two();
++                let extra = slots - table.len();
++                table.reserve_exact(extra);
++                table.resize(slots, 0);
++            }
+             for (id, &v) in palette.iter().enumerate() {
+-                let v = v as usize;
+-                if table.len() <= v {
+-                    table.resize(v + 1, 0);
+-                }
+-                table[v] = id as u32 + 1;
++                table[(v - lo) as usize] = (id + 1) as u16;
+             }
+             for &value in rest {
+-                let v = value as usize;
+-                if table.len() <= v {
+-                    table.resize(v + 1, 0);
+-                }
+-                let id = match table[v] {
++                let at = (value - lo) as usize;
++                let id = match table[at] {
+                     0 => {
+                         palette.push(value);
+-                        table[v] = palette.len() as u32;
++                        table[at] = palette.len() as u16;
+                         palette.len() as u32 - 1
+                     }
+-                    slot => slot - 1,
++                    slot => u32::from(slot - 1),
+                 };
+                 ids.push(id);
+             }
+             for &v in &palette {
+-                table[v as usize] = 0;
++                table[(v - lo) as usize] = 0;
+             }
+         });
+     } else {

@@ -1,0 +1,13 @@
+dev62/upstream/
+dev62/*/target/
+dev62/candidate/paletted.rs
+dev62/dense-candidate/paletted.rs
+dev62/candidate/LICENSE
+dev62/candidate/THIRD_PARTY_NOTICES.md
+dev62/dense-candidate/LICENSE
+dev62/dense-candidate/THIRD_PARTY_NOTICES.md
+dev62/prefix-candidate/paletted.rs
+dev62/prefix-candidate/LICENSE
+dev62/prefix-candidate/THIRD_PARTY_NOTICES.md
+
+qa/inputs/
