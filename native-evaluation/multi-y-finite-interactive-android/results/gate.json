@@ -1,0 +1,17 @@
+{
+  "added": {
+    "src/io/opencore/voxelpreview/FiniteScene3DInteractiveTicker.java": "99c5cfdd0a5ebe961ec0914512a64bc47038138f05a946ab3dfcf56e4bb80f2a"
+  },
+  "changed": {
+    "src/io/opencore/voxelpreview/FiniteScene3DManualActivity.java": {
+      "new": "692f6eaddb0055a76916a626538b3edc7fdca3a1b08a39c67efc1a3b4184bb41",
+      "old": "28927f4739131c4a2cea38e6fafa44605910f079c2392dd193d808d054c82976"
+    },
+    "src/io/opencore/voxelpreview/FiniteScene3DManualSession.java": {
+      "new": "34824c1deb264711a4ed12bfb0c3b7f68adeee796c16581adc76096c2a989c0d",
+      "old": "2afcbf6ea1f3005e72fedaacce1d78d34c1b8b8fe9eee32224e92c86e5c0ad79"
+    }
+  },
+  "manifest": "9934ea07bcecb91ea5c7fc206cae3420dd2f243563079e95f75dcd1c53271701",
+  "scope": "future_finite_026_interactive_source_only_version_025"
+}
