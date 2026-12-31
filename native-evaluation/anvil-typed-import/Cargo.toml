@@ -21,3 +21,11 @@ path = "src/main.rs"
 [[bin]]
 name = "anvil-typed-import-link-probe"
 path = "src/bin/link_probe.rs"
+
+[[bin]]
+name = "anvil-import-codec-probe"
+path = "src/bin/codec_probe.rs"
+
+[[bin]]
+name = "anvil-import-codec-link-probe"
+path = "src/bin/codec_link_probe.rs"

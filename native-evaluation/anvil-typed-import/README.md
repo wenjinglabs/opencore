@@ -132,3 +132,5 @@ digests.
   host link probe runs. Rust 1.97 + NDK r27c API29 ARM64 fully cross-linked
   with libz.so dynamic imports and 4 PT_LOAD segments aligned 0x4000.
   No ARM64 execution or physical mobile result.
+
+See [ATIS v1 bounded read-only exchange codec](CODEC.md) for deterministic persistence/exchange evaluation.

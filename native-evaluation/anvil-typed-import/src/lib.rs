@@ -406,3 +406,6 @@ mod tests{
         assert_eq!(import_section(&q,1,&b).unwrap_err(),Error::MissingSection);
     }
 }
+
+// Deterministic, bounded read-only exchange; no world-file writes.
+pub mod codec;
