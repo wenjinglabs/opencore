@@ -1,0 +1,2 @@
+oracle cases=7680 cells/variant=61440000 fields=block+light; original/prior/cold exact
+Android ARM64 ELF relocatable object compilation passed (not linked/run).

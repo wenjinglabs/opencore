@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Create a dependency-free A/B harness from one locally supplied pinned text file."""
+import argparse
+import hashlib
+import pathlib
+import subprocess
+import tempfile
+
+ap = argparse.ArgumentParser()
+ap.add_argument("sides_rs", type=pathlib.Path)
+ap.add_argument("output_rs", type=pathlib.Path)
+arg = ap.parse_args()
+raw = arg.sides_rs.read_bytes()
+assert hashlib.sha256(raw).hexdigest() == "1415d250ec0fe35fee75de7bd3cae14907a9670088db3fe8710f2192d3a38d39", "wrong sides.rs"
+assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == "42e0954715625405fcb201252fd9b0f1c1a3a147", "wrong Git blob"
+here = pathlib.Path(__file__).resolve().parent
+with tempfile.TemporaryDirectory() as tmp:
+    source = pathlib.Path(tmp) / "crates/horizon-client-render/src/mesher/sides.rs"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(raw)
+    subprocess.run(["git", "apply", "--check", str(here / "sides.patch")], cwd=tmp, check=True)
+    subprocess.run(["git", "apply", str(here / "sides.patch")], cwd=tmp, check=True)
+    after = source.read_text()
+before = raw.decode()
+def module(s):
+    # Source ranges verbatim, except optional serialization derives stripped.
+    s = s[s.index("const BUCKETS:"):s.index("/// Whether meshes sorted from now")] + s[s.index("fn slot("):s.index("/// The bucket of a quad:")]
+    assert s.count(", serde::Serialize, serde::Deserialize") == 1
+    s = s.replace(", serde::Serialize, serde::Deserialize", "")
+    return s + """
+pub fn make(e: [u32;14], g: bool, s: bool, p: [f32;7]) -> Sides { Sides{ends:e, grouped:g, split:s, planes:p} }
+fn part(p: u8) -> Part { match p { 0 => Part::All, 1 => Part::Opaque, 2 => Part::Cutout, _ => unreachable!() } }
+pub fn trace(s: &Sides, mask: u8, p: u8, f: impl FnMut(u32,u32)) { s.runs(|b| mask & (1<<b) != 0, part(p), f); }
+pub fn visible(s: &Sides, eye: [f32;3], low: f32, p:u8, f: impl FnMut(u32,u32)) { s.visible_from(eye,low,part(p),f); }
+pub fn every(s: &Sides, p:u8, f: impl FnMut(u32,u32)) { s.every(part(p), f); }
+"""
+arg.output_rs.write_text("#![allow(dead_code)]\nmod a{\n" + module(before) + "}\nmod b{\n" + module(after) + "}\n" + (here / "bench.rs").read_text())

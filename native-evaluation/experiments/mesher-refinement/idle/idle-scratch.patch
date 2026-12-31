@@ -1,0 +1,81 @@
+--- a/crates/horizon-threads/src/jobs.rs
++++ b/crates/horizon-threads/src/jobs.rs
+@@ -63,6 +63,11 @@
+     /// Worker `worker` has waited [`IDLE_RELEASE`] with no work: free what it
+     /// keeps between jobs.
+     fn idle(&self, _worker: usize) {}
++    /// The calling physical worker itself has had no job for the idle delay.
++    /// Release process-pool thread-local scratch here, not in `idle(worker)`,
++    /// which quiet-source retirement can call for another worker's index.
++    /// May be called by several registered sources on the same thread.
++    fn worker_idle_current_thread(&self) {}
+     /// Every worker is idle: free what the workers share.
+     fn all_idle(&self) {}
+     /// What a heap-census build tags its jobs' allocations (`crate::heap_tag`).
+@@ -509,6 +514,11 @@
+             for source in &sources {
+                 let _ = catch_unwind(AssertUnwindSafe(|| source.all_idle()));
+             }
++        }
++        // Unlike the quiet-source path, this is the physical worker's
++        // own timeout. Release its thread-local caches before trimming.
++        for source in &sources {
++            let _ = catch_unwind(AssertUnwindSafe(|| source.worker_idle_current_thread()));
+         }
+         // The allocator keeps freed pages until memory runs short: hand back
+         // what this worker just freed (its own heap), and the shared arenas'
+--- a/crates/horizon-client-render/src/mesher.rs
++++ b/crates/horizon-client-render/src/mesher.rs
+@@ -42,6 +42,14 @@
+ pub(crate) use sides::sort_tinted;
+ pub use sides::{Part, Sides, group_parts};
+ use std::sync::Arc;
++
++/// Give back the reusable sort and record vectors on the current meshing
++/// worker after the pool's physical worker idle timeout. The next mesh
++/// recreates them on demand; no output mesh refers to either cache.
++pub(crate) fn release_worker_scratch() {
++    sides::release_worker_scratch();
++    packed::release_worker_scratch();
++}
+ 
+ /// `Vertex::normal` of a baked-colour quad of an `entitySolid` model: the render type culls
+ /// back faces, which the entity pipelines here do not, so `entity.wgsl` discards them.
+--- a/crates/horizon-client-render/src/mesher/sides.rs
++++ b/crates/horizon-client-render/src/mesher/sides.rs
+@@ -285,6 +285,10 @@
+ }
+ thread_local! {
+     static SORT_SCRATCH: std::cell::RefCell<SortScratch> = Default::default();
++}
++
++pub(super) fn release_worker_scratch() {
++    SORT_SCRATCH.with_borrow_mut(|scratch| *scratch = SortScratch::default());
+ }
+ 
+ /// `f32::total_cmp`'s order as an unsigned integer's.
+--- a/crates/horizon-client-render/src/mesher/packed.rs
++++ b/crates/horizon-client-render/src/mesher/packed.rs
+@@ -225,6 +225,10 @@
+         const { std::cell::RefCell::new(Vec::new()) };
+ }
+ 
++pub(super) fn release_worker_scratch() {
++    RECORDS_SCRATCH.with_borrow_mut(|records| *records = Vec::new());
++}
++
+ /// The compact layout of sorted solid quads with their tints (`SectionMesh::packed`), or
+ /// nothing when it would be no smaller than their vertices.
+ pub fn layout(solid: &[TerrainVertex], tints: &[u32]) -> Vec<[u32; 6]> {
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -1024,6 +1024,9 @@
+             local.mesh_scratch = MeshScratch::default();
+         });
+     }
++    fn worker_idle_current_thread(&self) {
++        crate::mesher::release_worker_scratch();
++    }
+     fn all_idle(&self) {
+         // No worker needs its kept meshes or light scratch: freed outside the pool lock.
+         let meshes = std::mem::take(&mut *self.shared.meshes.lock().unwrap());
