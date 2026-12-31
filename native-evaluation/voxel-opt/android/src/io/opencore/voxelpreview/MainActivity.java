@@ -3,6 +3,14 @@ package io.opencore.voxelpreview;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.os.Debug;
+import android.os.PowerManager;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.CheckBox;
+import android.widget.ScrollView;
+import org.json.JSONObject;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -41,8 +49,17 @@ public final class MainActivity extends Activity {
     static native long[] nativeStats();
     static native boolean nativeSetPacked(boolean enabled);
 
-    private static final int EXIT_EXPORT = 184;
-    private static String pendingExitExport = "";
+    private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185;
+    private static String pendingExitExport = "", pendingPerfExport = "";
+    private static final int MAX_FEEDBACK = 1000;
+    private static final java.util.concurrent.atomic.AtomicLong LAST_TIMING_UI_NS =
+        new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong timingEpoch =
+        new java.util.concurrent.atomic.AtomicLong();
+    private volatile boolean timingActive;
+    // Main-thread snapshot; overwritten at a bounded cadence after valid GL work.
+    private FrameTiming.Snapshot latestTiming;
+    private long latestTimingEpoch;
     private static final int MAX_SAVE = 64 * 1024;
     // Rust world persists across EGL context/Activity recreation in one process.
     private static final java.util.concurrent.atomic.AtomicBoolean STARTUP_LOAD =
@@ -56,9 +73,9 @@ public final class MainActivity extends Activity {
     private final Input input = new Input();
     private GameView view;
     private GameRenderer renderer;
-    private TextView status, diagnostics;
+    private TextView status, diagnostics, timingLabel;
     private Button save, load, packedToggle;
-    private boolean packedUi, switchPending;
+    private boolean packedUi, switchPending, preparingPerformance;
     private boolean resumed;
     private volatile boolean destroyed;
 
@@ -107,7 +124,10 @@ public final class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setTextColor(Color.WHITE);
         title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        title.setText("OpenCore · Rust 体素世界预览 0.3");
+        String appVersion;
+        try{appVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException unknown){appVersion=null;}
+        title.setText("OpenCore · Rust 体素世界预览"+(appVersion==null?"":" "+appVersion));
         title.setTextSize(14);
         top.addView(title);
         status = new TextView(this);
@@ -120,6 +140,10 @@ public final class MainActivity extends Activity {
         diagnostics.setTextSize(12);
         diagnostics.setText("网格本地诊断：等待有效帧");
         top.addView(diagnostics);
+        timingLabel=new TextView(this);
+        timingLabel.setTextColor(Color.WHITE);timingLabel.setTextSize(11);
+        timingLabel.setText("帧回调诊断：等待前台采样");
+        top.addView(timingLabel);
         FrameLayout.LayoutParams header = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);
         header.setMargins(dp(8),dp(8),dp(8),0);
         root.addView(top,header);
@@ -151,9 +175,14 @@ public final class MainActivity extends Activity {
                 .setNegativeButton("取消",null)
                 .setPositiveButton("开启实验",(d,w) -> requestPacked(true)).show();
         });
-        Button exitReport=smallButton("本地退出诊断");
+        LinearLayout reports=row();
+        Button exitReport=smallButton("退出诊断");
         exitReport.setOnClickListener(v -> showExitReport());
-        rightTop.addView(exitReport);
+        reports.addView(exitReport);
+        Button perfReport=smallButton("性能报告");
+        perfReport.setOnClickListener(v -> showPerformanceReport());
+        reports.addView(perfReport);
+        rightTop.addView(reports);
         root.addView(rightTop,filePos);
 
         // Movement buttons use hold/release states and support concurrent aim drag.
@@ -191,10 +220,12 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        setTimingActive(hasWindowFocus());
         view.onResume();
     }
     @Override protected void onPause() {
         resumed=false;
+        setTimingActive(false);
         input.clear();
         // GLSurfaceView executes queued events on its GL thread. No separate latch or UI-thread disk I/O.
         if (view != null) {
@@ -205,12 +236,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         destroyed=true;
+        setTimingActive(false);
         input.clear();
         super.onDestroy();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) input.clear();
+        setTimingActive(resumed && hasFocus);
     }
     private int dp(float n) { return Math.round(getResources().getDisplayMetrics().density*n); }
     private LinearLayout row() {
@@ -259,6 +292,130 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void setTimingActive(boolean active){
+        if(timingActive!=active){timingActive=active;invalidateTiming();}
+    }
+
+    private void invalidateTiming(){
+        final long epoch=timingEpoch.incrementAndGet();
+        runOnUiThread(() -> {
+            if(destroyed||epoch!=timingEpoch.get())return;
+            latestTiming=null;
+            if(timingLabel!=null)timingLabel.setText(timingActive?"帧回调诊断：新窗口采样中":"帧回调诊断：前台采样已暂停");
+        });
+    }
+
+    private void publishTiming(FrameTiming.Snapshot snapshot,long epoch){
+        runOnUiThread(() -> {
+            if(destroyed||!timingActive||epoch!=timingEpoch.get())return;
+            latestTiming=snapshot;latestTimingEpoch=epoch;
+            timingLabel.setText(snapshot.display());
+        });
+    }
+
+    private static final String FRAME_SCOPE="每4次连续成功前台回调采样一次，最近128个样本；最近邻秩 P50/P95/P99（少于8个样本不计算，低样本尾分位不稳定）。工作墙钟和GL线程CPU覆盖输入处理/nativeFrame调用区段（含测量开销），不含之后诊断计算、回调外EGL交换或屏幕呈现。相邻回调间隔为实际起始时间差，含期间调度、诊断及交换等等待，不是呈现FPS。失去焦点、暂停、变更画面尺寸、读写存档、更换渲染路径均重置窗口；不同手机/位置/负载不可直接比较。";
+
+    private static JSONObject metricJson(FrameTiming.Quantiles q)throws org.json.JSONException {
+        JSONObject obj=new JSONObject().put("count",q.count);
+        obj.put("p50_ns",q.ready()?Long.valueOf(q.p50):JSONObject.NULL);
+        obj.put("p95_ns",q.ready()?Long.valueOf(q.p95):JSONObject.NULL);
+        obj.put("p99_ns",q.ready()?Long.valueOf(q.p99):JSONObject.NULL);
+        return obj;
+    }
+    private static JSONObject performanceJson(Context app,FrameTiming.Snapshot snap,String feedback,boolean includeDevice,boolean includeMemory)throws Exception{
+        String version=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
+        JSONObject report=new JSONObject()
+            .put("report_schema_version",1).put("kind","voxel_gl_callback_diagnostics")
+            .put("app_version",version==null?"unknown":version)
+            .put("sample_stride",FrameTiming.STRIDE).put("window_capacity",FrameTiming.CAPACITY)
+            .put("min_samples_for_quantiles",FrameTiming.MIN_SAMPLES)
+            .put("scope",FRAME_SCOPE);
+        Object device=JSONObject.NULL, thermal=JSONObject.NULL;
+        if(includeDevice){
+            device=new JSONObject().put("manufacturer",Build.MANUFACTURER)
+                .put("model",Build.MODEL).put("android_api_level",Build.VERSION.SDK_INT);
+            try{
+                PowerManager service=(PowerManager)app.getSystemService(Context.POWER_SERVICE);
+                if(service!=null){int n=service.getCurrentThermalStatus();if(n>=0&&n<=6)thermal=n;}
+            }catch(RuntimeException ignored){}
+        }
+        report.put("device",device).put("thermal_status_at_export",thermal);
+        Object memory=JSONObject.NULL;
+        if(includeMemory){
+            // User-requested one-time read on the diagnostic worker, never on the GL callback or UI thread.
+            Object pss=JSONObject.NULL, javaHeap=JSONObject.NULL, nativeHeap=JSONObject.NULL;
+            try{long n=Debug.getPss();if(n>0)pss=n;}catch(RuntimeException|LinkageError ignored){}
+            try{
+                Runtime runtime=Runtime.getRuntime();
+                long n=runtime.totalMemory()-runtime.freeMemory();if(n>=0)javaHeap=n;
+            }catch(RuntimeException ignored){}
+            try{long n=Debug.getNativeHeapAllocatedSize();if(n>=0)nativeHeap=n;}catch(RuntimeException|LinkageError ignored){}
+            memory=new JSONObject().put("process_pss_kib",pss)
+                .put("estimated_java_heap_used_bytes",javaHeap)
+                .put("native_allocator_allocated_bytes",nativeHeap)
+                .put("scope","single_read_at_manual_export_not_peak_not_gpu_memory_do_not_sum");
+        }
+        report.put("memory_at_export",memory);
+        if(snap==null)report.put("timing_window",JSONObject.NULL);
+        else report.put("timing_window",new JSONObject()
+            .put("renderer_path",snap.packed?"packed_experimental":"original_baseline")
+            .put("surface_width_px",snap.width).put("surface_height_px",snap.height)
+            .put("callback_work_wall",metricJson(snap.wall)).put("gl_thread_cpu",metricJson(snap.cpu))
+            .put("callback_start_interval",metricJson(snap.interval)));
+        // Optional text is separate from measurements; no account, saved world or device identifier.
+        report.put("feedback",feedback.isEmpty()?JSONObject.NULL:new JSONObject().put("message",feedback));
+        return report;
+    }
+
+    private void showPerformanceReport() {
+        if(!resumed||destroyed)return;
+        if(preparingPerformance){Toast.makeText(this,"正在准备报告",Toast.LENGTH_SHORT).show();return;}
+        final FrameTiming.Snapshot snapshot=timingActive&&latestTimingEpoch==timingEpoch.get()?latestTiming:null;
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        TextView text=new TextView(this);
+        text.setText((snapshot==null?"当前窗口暂无可用统计；可仅导出反馈。":
+            (snapshot.packed?"实验紧凑路径":"原始对照路径")+" · "+snapshot.width+"×"+snapshot.height+"\n"+snapshot.display())
+            +"\n\n"+FRAME_SCOPE+"\n\n只手动保存 JSON，设备与热状态信息可选，无唯一设备标识。应用不联网或自动发送；你选中的文档提供方可能同步文件。");
+        panel.addView(text);
+        EditText feedback=new EditText(this);
+        feedback.setHint("可选反馈（最多1000字符，请勿填写账号、密钥或个人信息）");
+        feedback.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        feedback.setMinLines(2);feedback.setMaxLines(4);
+        feedback.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_FEEDBACK)});
+        feedback.setSaveEnabled(false);feedback.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        panel.addView(feedback);
+        CheckBox includeDevice=new CheckBox(this);
+        includeDevice.setText("附上手机型号、Android API 和导出时热状态");
+        includeDevice.setChecked(true);panel.addView(includeDevice);
+        CheckBox includeMemory=new CheckBox(this);
+        includeMemory.setText("导出时读取一次进程 PSS / Java 堆 / 原生分配（非峰值、非 GPU）");
+        includeMemory.setChecked(true);panel.addView(includeMemory);
+        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+        new AlertDialog.Builder(this).setTitle("导出本地性能/反馈报告")
+            .setView(scroll).setNegativeButton("关闭",null).setPositiveButton("保存 JSON",(d,w) -> {
+                final String message=feedback.getText().toString().trim();
+                if(message.length()>MAX_FEEDBACK){Toast.makeText(this,"反馈过长",Toast.LENGTH_SHORT).show();return;}
+                final boolean withDevice=includeDevice.isChecked(), withMemory=includeMemory.isChecked();
+                final VoxelApplication app=(VoxelApplication)getApplication();
+                preparingPerformance=true;
+                app.preparePerformance(() -> performanceJson(app,snapshot,message,withDevice,withMemory).toString(2),json -> {
+                    preparingPerformance=false;
+                    if(!resumed||destroyed||isFinishing())return;
+                    if(json==null){Toast.makeText(this,"无法准备性能报告",Toast.LENGTH_SHORT).show();return;}
+                    try{
+                        pendingPerfExport=json;
+                        Intent choose=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/json").putExtra(Intent.EXTRA_TITLE,"opencore-voxel-performance.json");
+                        startActivityForResult(choose,PERF_EXPORT);
+                    }catch(RuntimeException unavailable){
+                        pendingPerfExport="";
+                        Toast.makeText(this,"无法打开文件选择器",Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }).show();
+    }
+
     private void showExitReport() {
         if (!resumed || destroyed) return;
         VoxelApplication app=(VoxelApplication)getApplication();
@@ -297,6 +454,15 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==PERF_EXPORT){
+            final String performance=pendingPerfExport;pendingPerfExport="";
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(performance.isEmpty()){Toast.makeText(this,"报告已失效，请重新打开性能报告。",Toast.LENGTH_SHORT).show();return;}
+            ((VoxelApplication)getApplication()).exportPerformance(data.getData(),performance,ok -> {
+                if(!destroyed)Toast.makeText(this,ok?"已手动导出性能 JSON":"性能报告导出失败",Toast.LENGTH_SHORT).show();
+            });
+            return;
+        }
         if(request!=EXIT_EXPORT)return;
         final String snapshot=pendingExitExport;pendingExitExport="";
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
@@ -398,12 +564,16 @@ public final class MainActivity extends Activity {
         private final AtomicFile worldFile;
         private final float[] controls=new float[4];
         private final int[] action=new int[1];
-        private long lastFrame;
+        private final FrameTiming timings=new FrameTiming();
+        private long lastFrame, seenTimingEpoch=-1;
+        private boolean cpuTimerAvailable=true;
+        private int surfaceWidth,surfaceHeight;
         private boolean ready, sized, packed;
         private String loadNotice;
         GameRenderer(File dir){worldFile=new AtomicFile(new File(dir,"voxel-world.bin"));}
         @Override public void onSurfaceCreated(GL10 gl,EGLConfig config) {
             ready=false;sized=false;packed=false;lastFrame=0;loadNotice=null;input.clear();
+            invalidateTiming();
             try {
                 System.loadLibrary("voxelpreview");
                 ready=nativeSurfaceCreated();
@@ -423,26 +593,58 @@ public final class MainActivity extends Activity {
             }catch(Exception|LinkageError error){ready=false;showStatus("原生初始化失败："+error.getClass().getSimpleName(),false);}
         }
         @Override public void onSurfaceChanged(GL10 gl,int width,int height) {
-            if(!ready||width<=0||height<=0)return;
+            if(!ready)return;
+            if(width<=0||height<=0){
+                sized=false;lastFrame=0;invalidateTiming();
+                showStatus("等待有效画面尺寸",false);return;
+            }
             try{
                 nativeResize(width,height);sized=true;lastFrame=0;
+                surfaceWidth=width;surfaceHeight=height;invalidateTiming();
                 showStatus(loadNotice == null ? "原生世界已就绪 · 原创有限体素场景（非 Minecraft）" : loadNotice,true);
                 publishMode(packed,true,true);
-            }catch(Exception|LinkageError error){ready=false;sized=false;showStatus("原生画面尺寸初始化失败",false);}
+            }catch(Exception|LinkageError error){ready=false;sized=false;lastFrame=0;invalidateTiming();showStatus("原生画面尺寸初始化失败",false);}
         }
         @Override public void onDrawFrame(GL10 gl) {
             if(!ready||!sized)return;
             final long now=SystemClock.elapsedRealtimeNanos();
+            final long epoch=timingEpoch.get();
+            if(seenTimingEpoch!=epoch){timings.reset();seenTimingEpoch=epoch;}
+            final boolean active=timingActive;
+            final boolean sample=active&&timings.begin(now);
+            final long cpuBegin=sample&&cpuTimerAvailable?threadCpuTime():-1;
             float dt=lastFrame==0?0f:Math.max(0f,Math.min(0.05f,(float)((now-lastFrame)/1e9)));
             lastFrame=now;
             input.consume(controls,action);
             try{
                 int result=nativeFrame(dt,controls[0],controls[1],controls[2],controls[3],action[0]);
-                if(result!=0){ready=false;showStatus("原生帧执行错误："+result,false);}
-                else if(packed) sampleStats(now);
-            }catch(Exception|LinkageError e){ready=false;showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
+                if(result!=0){ready=false;invalidateTiming();showStatus("原生帧执行错误："+result,false);return;}
+                if(active&&timingActive&&timingEpoch.get()==epoch){
+                    if(sample){
+                        long cpuEnd=cpuBegin>=0?threadCpuTime():-1;
+                        long wallEnd=SystemClock.elapsedRealtimeNanos();
+                        if(cpuBegin<0||cpuEnd<cpuBegin)cpuTimerAvailable=false;
+                        long cpuDelta=cpuBegin>=0&&cpuEnd>=cpuBegin?cpuEnd-cpuBegin:-1;
+                        timings.complete(wallEnd-now,cpuDelta);
+                    }
+                    maybePublishTiming(now,epoch);
+                }
+                if(packed) sampleStats(now);
+            }catch(Exception|LinkageError e){ready=false;invalidateTiming();showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
+        }
+        private long threadCpuTime(){
+            try{return Debug.threadCpuTimeNanos();}
+            catch(RuntimeException|LinkageError unavailable){cpuTimerAvailable=false;return -1;}
+        }
+        private void maybePublishTiming(long frameStart,long epoch){
+            final long old=LAST_TIMING_UI_NS.get();
+            if(old!=0L&&frameStart-old<1000000000L)return;
+            final long t=SystemClock.elapsedRealtimeNanos();
+            if(!LAST_TIMING_UI_NS.compareAndSet(old,t))return;
+            publishTiming(timings.snapshot(packed,surfaceWidth,surfaceHeight),epoch);
         }
         void setPacked(boolean desired) {
+            invalidateTiming();
             if(!ready || !sized) { publishMode(packed,false,false); return; }
             try {
                 boolean ok=nativeSetPacked(desired);
@@ -467,6 +669,7 @@ public final class MainActivity extends Activity {
             }
         }
         void save(boolean manual){
+            invalidateTiming();
             if(!ready){if(manual)showStatus("世界未就绪，无法保存",false);return;}
             // A failed/invalid existing snapshot must survive backgrounding. Only a deliberate save
             // can overwrite it after the user sees the warning.
@@ -502,6 +705,7 @@ public final class MainActivity extends Activity {
             }
         }
         private void load(boolean manual){
+            invalidateTiming();
             if(!ready){if(manual)showStatus("世界未就绪，无法读取",false);return;}
             if(!worldFile.getBaseFile().exists()&&!new File(worldFile.getBaseFile().getPath()+".bak").exists()){
                 if(manual)showStatus("还没有本地存档",sized);return;

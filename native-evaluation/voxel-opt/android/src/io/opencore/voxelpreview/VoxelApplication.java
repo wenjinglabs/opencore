@@ -124,14 +124,36 @@ public final class VoxelApplication extends Application implements Application.A
             final boolean result=okay;main.post(() -> callback.received(result));
         });
     }
-    void exportLatest(Uri uri,String validatedJson,Done callback) {
+    static final int MAX_PERF_REPORT_BYTES=16*1024;
+    interface PerformancePrepared {void received(String json);}
+    void preparePerformance(java.util.concurrent.Callable<String> factory,PerformancePrepared callback){
+        io.execute(() -> {
+            String result;
+            try{
+                result=factory.call();
+                if(result==null||result.getBytes(StandardCharsets.UTF_8).length>MAX_PERF_REPORT_BYTES)result=null;
+            }catch(Exception|LinkageError bad){result=null;}
+            final String json=result;
+            main.post(() -> callback.received(json));
+        });
+    }
+    void exportLatest(Uri uri,String validatedJson,Done callback){
+        export(uri,validatedJson,ExitPolicy.MAX_RECORD_BYTES,callback);
+    }
+    void exportPerformance(Uri uri,String validatedJson,Done callback){
+        export(uri,validatedJson,MAX_PERF_REPORT_BYTES,callback);
+    }
+    private void export(Uri uri,String validatedJson,int maxBytes,Done callback) {
         // Invoked only following manual ACTION_CREATE_DOCUMENT; no direct network or file permissions.
         io.execute(() -> {
             boolean okay=false;
-            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+            try{
                 byte[] data=validatedJson.getBytes(StandardCharsets.UTF_8);
-                if(out==null||data.length>ExitPolicy.MAX_RECORD_BYTES)throw new IOException("export not available");
-                out.write(data);okay=true;
+                if(data.length==0||data.length>maxBytes)throw new IOException("export size");
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IOException("export not available");
+                    out.write(data);okay=true;
+                }
             }catch(IOException|RuntimeException bad){okay=false;}
             final boolean result=okay;main.post(() -> callback.received(result));
         });
