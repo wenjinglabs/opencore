@@ -1,0 +1,6 @@
+PASS negative seam ray place amber/remove exact stamps, movement, dirty refusal/verified readback, exact overlap rebase
+PASS unsupported stored state blocks ray and movement, no hidden flattening; missing/outside boundary and bounded Y jump
+PASS pinned/missing/CRC/origin/duplicate/unsupported/NaN/budget teleport refusal unchanged, far signed teleport, 73728B resident peak-owned reservation 155708B preflight 90172B
+PASS immutable 0.13 legacy 100000 steps rotating palette, bit-exact pose/velocity/matrix/all cells/revisions, 24392 edits and 888 VXL comparisons
+PASS optional exact epoch/key cache 25k shared controller steps, 300000 random negative/boundary/missing/unsupported reads, exact edits/dirty/readback/teleport invalidation
+PASS generalized signed section controller

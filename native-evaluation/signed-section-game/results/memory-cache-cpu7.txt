@@ -1,0 +1,1 @@
+direct Session 496B, cached Session 768B, CellCache16 272B; no retained payload copy

@@ -1,0 +1,5 @@
+0bc0a874be335467216507da23de2d498571165ba14ede04a6179f7f7dc0636c  controller.rs
+5ed2ab260df498c01cc22e74385e2984cffd5efcc28ce44c9cfcf2186a274432  section_play.rs
+ebe38ccacd6b13125b6db9111a772297a4f950ad4518315d2266bebc0b8c9aae  ../section-payload-owner/owner.rs
+76687448b6ecd374ae2f0fd62fef43dbc3a4f3ae646919864e8461ccdc43237c  ../section-residency/residency.rs
+9d61cccb5a5074e4446202f6d9f186899734ea0dd145a6194a70422eba1014c6  ../voxel-opt/native/game.rs
