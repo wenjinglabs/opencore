@@ -1,0 +1,44 @@
+{
+  "pixel_frames": 153,
+  "pixel_count": 2937600,
+  "results": {
+    "all_visible": {
+      "pairs": 24,
+      "frames_per_pair": 16,
+      "paired_submit_cpu_median_pct": 9.53,
+      "paired_finish_wall_median_pct": 9.0,
+      "candidate_faster_wall_pairs": 9,
+      "median_wall_ms_per_frame": [
+        1.44939,
+        1.59494
+      ],
+      "submitted_draws": [
+        64,
+        64
+      ],
+      "submitted_vertices": [
+        100416,
+        100416
+      ]
+    },
+    "camera_route": {
+      "pairs": 24,
+      "frames_per_pair": 128,
+      "paired_submit_cpu_median_pct": -18.72,
+      "paired_finish_wall_median_pct": -10.5,
+      "candidate_faster_wall_pairs": 17,
+      "median_wall_ms_per_frame": [
+        1.54236,
+        1.30534
+      ],
+      "submitted_draws": [
+        512,
+        393
+      ],
+      "submitted_vertices": [
+        803328,
+        616392
+      ]
+    }
+  }
+}
