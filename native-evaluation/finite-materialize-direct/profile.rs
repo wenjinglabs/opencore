@@ -73,8 +73,9 @@ fn direct(r:&Registry,d:&Delta,kind:&str,sample:usize){
  let mut out=[0u16;HOT_CELLS];let f=frame();let mut h=0u64;
  let (_,m)=measure(||for _ in 0..32{for k in f.keys(){generator::materialized(black_box(d),k,&ids,&mut out).unwrap();h=h.rotate_left(13)^u64::from(black_box(out[123]));black_box(&out);}});
  // Independent complete generic baseline materializer + exact mapped raw IDs.
- for k in f.keys(){generator::materialized(d,k,&ids,&mut out).unwrap();let base=d.materialize(k.x,k.y,k.z,&generator::base).unwrap();for i in 0..HOT_CELLS{assert_eq!(out[i],ids[base[i]as usize]);}}
- emit(kind,"direct-32x18",sample,d.entries().len(),m,0,&format!("{h:016x}"));
+ black_box(h);let mut proof=0xcbf29ce484222325u64;
+ for k in f.keys(){generator::materialized(d,k,&ids,&mut out).unwrap();let base=d.materialize(k.x,k.y,k.z,&generator::base).unwrap();for i in 0..HOT_CELLS{assert_eq!(out[i],ids[base[i]as usize]);proof=(proof^u64::from(out[i])).wrapping_mul(0x100000001b3);}}
+ emit(kind,"direct-32x18",sample,d.entries().len(),m,0,&format!("{proof:016x}"));
 }
 fn operations(r:&Registry,p:&crate::manifest::Pack,d:&Delta,kind:&str,sample:usize,mode:&str){
  let t=Temp::new();let initial=seed(&t,r,p,d);let count=d.entries().len();

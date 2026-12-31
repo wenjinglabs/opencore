@@ -1,0 +1,2 @@
+PASS 20 actual selected .25 F256 private draws, exact RGBA+D24 reference/profile pair and accepted pbuffer swaps; forwarding-call trace only, not timing or GPU measurement.
+PASS candidate actual 20 complete frame trace rows byte-identical original GL calls, uploads, receipt and exact RGBA+D24/default-swap digest

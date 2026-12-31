@@ -1,0 +1,1 @@
+PASS 792 actual mesh-only rows/264 fully balanced triplets,88 independent paired median/worst/wins and capacity/digest summaries

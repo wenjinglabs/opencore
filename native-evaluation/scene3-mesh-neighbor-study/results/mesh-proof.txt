@@ -1,0 +1,1 @@
+PASS 396 exact candidate/reference ordered builds / 3451236 exact vertices, 975 stale/policy/limit refusal paths, actual authored terrain known/deferred counts, all capacities equal

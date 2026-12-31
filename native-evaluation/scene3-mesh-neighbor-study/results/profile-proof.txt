@@ -1,0 +1,1 @@
+PASS exact selected .25 20 trace rows, 238 actual renderer indexed mesh builds; 144 separate existing presenter proof builds; excluded 0 outside-frame builds; counts after measured mesh only

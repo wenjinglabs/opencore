@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Generate from exact actual selected .25 Core source. Profile-only or interior-candidate."""
 from pathlib import Path
-import hashlib,sys,subprocess,difflib
+import hashlib,sys,subprocess,difflib,importlib.util
 H=Path(__file__).resolve().parent;P=H.parent/'scene3-transient-upload-study'
 assert hashlib.sha256((P/'prepare.py').read_bytes()).hexdigest()=='af0408ab46651c8ecdab9cb81cb7dc81ce8b8206b5166628ef096f4c2f279557'
-sys.path.insert(0,str(P));from prepare import closure,sha,once,req
+spec=importlib.util.spec_from_file_location("exact_core_transient_prepare",P/"prepare.py");pin=importlib.util.module_from_spec(spec);spec.loader.exec_module(pin)
+closure,sha,once,req=pin.closure,pin.sha,pin.once,pin.req
 MESH='d5feb983b407fcedab716267a2179ca604baf345a876d8e19f418674c926dcf4'
 PROFILE='''
 #[repr(C)]struct MeshProfileTimespec{sec:std::ffi::c_long,nsec:std::ffi::c_long}

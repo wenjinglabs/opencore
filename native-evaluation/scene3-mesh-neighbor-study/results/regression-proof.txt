@@ -1,0 +1,16 @@
+SharedFiniteIsolationTest exit0
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS 1941 actual JDK JNI checks, 12 exact Mesa RGBA8+D24 frames (230400 pixels), 12 accepted explicit pbuffer swaps, 4 actual crafts 3 placements 1 no-drop removal; signed seam/full paired disk reopen and actual fault gates
+PASS one actual shared-module DSO sequential old D224 + new finite F256, 12 prior complete SWD2 primary files byte-identical
+IndependentProfiles exit0
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 4034 checks
+ReviewerFiniteProfiles exit0
+PASS 1126 reviewer F256 profile predicates, 9 exact RGBA+D24 frames, 9 accepted pbuffer swaps; all three paired saves and final color/depth bytes identical; tiny far shift refused unchanged
+SameJvmScene3Common exit0
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 41946 checks
+PASS one combined JNI DSO: actual SWD2 edit/save while prior SWD1 held and read-only 3D parked, old exact CPU info/file bytes/old 3D pixel+VXL unchanged
+PASS same JVM all old read-only 3D and D224 actual regression/deferred parked-isolation tests through one common module DSO
+
+Actual separate Rust archives in one combined JNI DSO; inherited common/shared-module test labels refer to one-DSO route only.

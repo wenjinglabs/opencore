@@ -1,0 +1,1 @@
+PASS complete 320 measured actual frame rows/16 fresh JVMs/8 balanced pairs, 240 rational recomputed stage CPU/wall median/worst/wins, exact old-trace work/pixels and paired state

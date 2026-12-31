@@ -1,0 +1,92 @@
+{
+  "all_rebuilt_archives_equal": true,
+  "all_six_static_archives_match_previous_source_build": true,
+  "apk_sha256": "b4a3e3a9dddd815e919ddf2a84db089de10242f4c859fd293fd35e5957c14fa4",
+  "clang_version": "Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)",
+  "core_sha256": "b9f13acbe501b93cacedadd54a25cb00ee1447d12a3902ba1f91a6968517eac5",
+  "native_bytes": 1873544,
+  "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "ndk_version": "r27c 27.2.12479018",
+  "physical_install_tested": false,
+  "review_sha256": "116f272ae261b749526fb0fe8dda885210a9b8445e8cd09500f6194353f05fb9",
+  "runs": [
+    {
+      "archive_sha256": {
+        "libeditable_scene3d.a": "57b7bfb1b5b6b7854720174cb9b14eb0a1cd9707898cd78f0a6b917b45dd4b32",
+        "libeditable_streaming.a": "92550992c908949f4b500ee97eec766602064323beb4320bd3ee61bef12604a7",
+        "libfinite_scene3d.a": "a39d8a81cb81a7b26fad2f8becaec4b4e0158d94fd0cd819bac9d7e9d81c40fa",
+        "libscene3_preview.a": "0dcc083a940a50665bd7d5058804a2ca1e1027b894f3c4ea34f788ae22d9bd73",
+        "libstreaming_preview.a": "7d59cd5da2340d17454b0db592d18bc0e76865eb25fa25d39f9aa5ea5f328f75",
+        "libtyped_core_safe.rlib": "3628f17cb1c9a0b4e9e28fc60517e380e9a9df77c5140e4a9314f861ee9437e1",
+        "libvoxelpreview.a": "6fe7244bb7bfe8abf020cdf4979afce78c33a8ab76443019930f6d0b872fdb81"
+      },
+      "compiler_wall_ns": 127588009552,
+      "core_sha256": "b9f13acbe501b93cacedadd54a25cb00ee1447d12a3902ba1f91a6968517eac5",
+      "elf": {
+        "dependencies": [
+          "libEGL.so",
+          "libGLESv3.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "jni_exports": 126,
+        "pt_load_alignment": 16384,
+        "pt_load_count": 4,
+        "stack_nonexecutable": true
+      },
+      "exact_shipped_native_bytes": true,
+      "exit_code": 0,
+      "native_bytes": 1873544,
+      "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+      "postbuild_source_exact": true,
+      "source_executable_count": 44,
+      "source_files": 331,
+      "tag": "A"
+    },
+    {
+      "archive_sha256": {
+        "libeditable_scene3d.a": "57b7bfb1b5b6b7854720174cb9b14eb0a1cd9707898cd78f0a6b917b45dd4b32",
+        "libeditable_streaming.a": "92550992c908949f4b500ee97eec766602064323beb4320bd3ee61bef12604a7",
+        "libfinite_scene3d.a": "a39d8a81cb81a7b26fad2f8becaec4b4e0158d94fd0cd819bac9d7e9d81c40fa",
+        "libscene3_preview.a": "0dcc083a940a50665bd7d5058804a2ca1e1027b894f3c4ea34f788ae22d9bd73",
+        "libstreaming_preview.a": "7d59cd5da2340d17454b0db592d18bc0e76865eb25fa25d39f9aa5ea5f328f75",
+        "libtyped_core_safe.rlib": "3628f17cb1c9a0b4e9e28fc60517e380e9a9df77c5140e4a9314f861ee9437e1",
+        "libvoxelpreview.a": "6fe7244bb7bfe8abf020cdf4979afce78c33a8ab76443019930f6d0b872fdb81"
+      },
+      "compiler_wall_ns": 127545457156,
+      "core_sha256": "b9f13acbe501b93cacedadd54a25cb00ee1447d12a3902ba1f91a6968517eac5",
+      "elf": {
+        "dependencies": [
+          "libEGL.so",
+          "libGLESv3.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "jni_exports": 126,
+        "pt_load_alignment": 16384,
+        "pt_load_count": 4,
+        "stack_nonexecutable": true
+      },
+      "exact_shipped_native_bytes": true,
+      "exit_code": 0,
+      "native_bytes": 1873544,
+      "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+      "postbuild_source_exact": true,
+      "source_executable_count": 44,
+      "source_files": 331,
+      "tag": "B"
+    }
+  ],
+  "rustc_version": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "scope": "actual_same_next_026_postpack_two_independent_extracted_core_archives_not_phone",
+  "source_count": 331,
+  "source_executable_count": 44,
+  "source_remote_commit": "80ba47d884677b0bed21fe47ac6cbe92a7079649",
+  "source_tree": "68d0d2e08b53a325efe0daef63d7d81daa7a3f81",
+  "status": "pass",
+  "two_actual_independent_rebuilds": true
+}

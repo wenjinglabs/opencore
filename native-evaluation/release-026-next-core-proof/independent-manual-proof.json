@@ -1,0 +1,22 @@
+{
+  "all_review_and_actual_signed_artifact_bindings": true,
+  "apk_sha256": "b4a3e3a9dddd815e919ddf2a84db089de10242f4c859fd293fd35e5957c14fa4",
+  "core_bytes": 1965674,
+  "core_sha256": "b9f13acbe501b93cacedadd54a25cb00ee1447d12a3902ba1f91a6968517eac5",
+  "exact_executable_modes": 44,
+  "exact_manifest_fields": 52,
+  "exact_native_source_committed_blobs": 331,
+  "member_count": 339,
+  "only_changed_members_vs_previous": [
+    "README.txt",
+    "manifest.json"
+  ],
+  "physical_install_tested": false,
+  "previous_25_core_unchanged": true,
+  "same_A_B_archive_bytes": true,
+  "same_next_signer": true,
+  "source_remote_commit": "80ba47d884677b0bed21fe47ac6cbe92a7079649",
+  "source_tree": "68d0d2e08b53a325efe0daef63d7d81daa7a3f81",
+  "status": "pass",
+  "unchanged_typed_dependencies": 25
+}
