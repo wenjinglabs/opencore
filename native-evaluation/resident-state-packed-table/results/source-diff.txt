@@ -1,0 +1,3 @@
+Matched B/C source closure 103 files: 99 literal same, 3 generated path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; solely state-registry-v2/registry.rs
+B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3
+C=43cb559b836ce1ca14c25d16a8f2682d4db4ead6458aec9c32afccdbcfc09dc5
