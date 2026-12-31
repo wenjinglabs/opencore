@@ -1,0 +1,14 @@
+[package]
+name = "streaming-world-delta-store"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+name = "streaming_world_delta_store"
+path = "src/lib.rs"
+
+[[bin]]
+name = "swd-store-link-probe"
+path = "src/bin/link_probe.rs"
