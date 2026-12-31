@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "scope": "host_homogeneous_comparator_tally",
+  "cases": [
+    {
+      "case": "empty_read",
+      "pairs": 12,
+      "operations_per_sample": 2000000,
+      "a_wall_ms": 42.4719325,
+      "b_wall_ms": 1.8866435,
+      "paired_wall_change_pct": -95.65680968252104,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 4.0,
+      "b_cpu_100hz_median": 0.0,
+      "writes": 0,
+      "reads": 2000000,
+      "a_capacity_bytes": 108,
+      "b_capacity_bytes": 110
+    },
+    {
+      "case": "full_read",
+      "pairs": 12,
+      "operations_per_sample": 2000000,
+      "a_wall_ms": 37.7330345,
+      "b_wall_ms": 3.001717,
+      "paired_wall_change_pct": -92.66220471966747,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 4.0,
+      "b_cpu_100hz_median": 0.0,
+      "writes": 0,
+      "reads": 2000000,
+      "a_capacity_bytes": 108,
+      "b_capacity_bytes": 110
+    },
+    {
+      "case": "sparse_edit_read",
+      "pairs": 12,
+      "operations_per_sample": 2000000,
+      "a_wall_ms": 41.133676,
+      "b_wall_ms": 5.536846,
+      "paired_wall_change_pct": -85.29130526294645,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 4.0,
+      "b_cpu_100hz_median": 0.5,
+      "writes": 15625,
+      "reads": 2000000,
+      "a_capacity_bytes": 108,
+      "b_capacity_bytes": 110
+    },
+    {
+      "case": "frequent_edit_read",
+      "pairs": 12,
+      "operations_per_sample": 2000000,
+      "a_wall_ms": 70.430122,
+      "b_wall_ms": 20.821162,
+      "paired_wall_change_pct": -71.06472286750005,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 7.0,
+      "b_cpu_100hz_median": 2.0,
+      "writes": 2000000,
+      "reads": 2000000,
+      "a_capacity_bytes": 108,
+      "b_capacity_bytes": 110
+    },
+    {
+      "case": "edit_only",
+      "pairs": 12,
+      "operations_per_sample": 2000000,
+      "a_wall_ms": 11.3040745,
+      "b_wall_ms": 13.761068,
+      "paired_wall_change_pct": 20.889055141717062,
+      "b_wall_wins": 2,
+      "a_cpu_100hz_median": 1.0,
+      "b_cpu_100hz_median": 1.0,
+      "writes": 2000000,
+      "reads": 0,
+      "a_capacity_bytes": 108,
+      "b_capacity_bytes": 110
+    }
+  ]
+}
