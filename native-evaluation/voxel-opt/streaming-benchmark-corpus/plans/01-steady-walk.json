@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "app_version": "0.18.0",
+  "native_variant": "streaming_section_cache_gles3",
+  "native_contract": 1,
+  "steps": [
+    {
+      "action": "idle",
+      "ticks": 20
+    },
+    {
+      "action": "walk",
+      "ticks": 30,
+      "strafe_percent": 0,
+      "forward_percent": 60
+    },
+    {
+      "action": "look",
+      "ticks": 20,
+      "yaw_millirad": 20,
+      "pitch_millirad": -10
+    },
+    {
+      "action": "walk",
+      "ticks": 30,
+      "strafe_percent": -30,
+      "forward_percent": 40
+    },
+    {
+      "action": "idle",
+      "ticks": 20
+    }
+  ]
+}

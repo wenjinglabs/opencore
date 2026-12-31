@@ -1,0 +1,31 @@
+# Ready-to-import original 0.18 replay corpus
+
+Three data-only JSON documents for the released signed 0.18.0 original
+streaming preview. In the launcher, manually choose the JSON file,
+review its steps, then explicitly start. Same native contract 1;
+no code, URL, executable update, user world, existing save, network
+or automatic start. These files are tied to **0.18.0** and should not
+be silently accepted by any newer package; revalidate exact version
+and native contract after any future release.
+
+| Plan | Simulation ticks | Scope |
+|---|---:|---|
+| 01-steady-walk | 120 | idle, walking, turning, diagonal movement |
+| 02-signed-window | 60 | one valid nearby shift, one expected refused shift, opposite far signed teleports |
+| 03-teleport-stress | 39 | eight separate explicit validated teleports |
+
+A fixed simulation step is 20 ms; these are not wall-clock durations or
+presented frame rates. Use fresh sessions and identical chosen callback
+pacing, device temperature/conditions and viewport. A failed/refused
+action has explicit report semantics; no retry hidden by the corpus.
+Manually copy feedback from the app if the user wishes.
+
+Run against the exact host JNI classes of the released candidate:
+```sh
+HOST_JNI_DIR=/path/to/verified/host ./run.sh
+```
+The production Java BenchmarkPlan and BenchmarkSession are compiled and
+drive actual canonical Rust/JNI/Mesa GLES3. Each plan runs in two fresh
+sessions and the ordered pixel digest trace after every step is exact;
+73 host checks pass. No actual Android/ARM runtime, FPS, performance,
+power or phone compatibility result follows from this host test.
