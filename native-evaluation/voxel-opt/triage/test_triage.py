@@ -73,6 +73,8 @@ class Validation(unittest.TestCase):
             lambda r:r.update(scope="changed"),lambda r:r.update(sample_stride=8),lambda r:r.update(extra="rogue"),
             lambda r:r.update(world_storage="legacy_vxl1"), # authentic 0.11 has no such field
             lambda r:r.update(app_version="0.12.0"), # 0.12 requires world_storage
+            lambda r:r.update(app_version="0.13.0"), # same explicit storage
+            lambda r:r.update(app_version="0.14.0"), # future unreleased schema
             lambda r:r["timing_window"].update(renderer_path="typed_baseline"),
             lambda r:r["timing_window"].update(surface_width_px=0),
             lambda r:r["timing_window"].update(surface_height_px=t.MAX_DIMENSION+1),
@@ -117,6 +119,8 @@ class Validation(unittest.TestCase):
         self.assertNotIn("world_storage",older);self.assertIn("world_storage",newer)
         self.assertEqual(t.parse_perf(older).key[:3],("0.11.0","legacy_vxl1","original_baseline"))
         self.assertEqual(t.parse_perf(newer).key[:3],("0.12.0","legacy_vxl1","original_baseline"))
+        current=perf(version="0.13.0",storage="typed_vxs2",path="typed_baseline")
+        self.assertEqual(t.parse_perf(current).key[:3],("0.13.0","typed_vxs2","typed_baseline"))
         old_unknown=dict(older,app_version="unknown")
         self.assertEqual(t.parse_perf(old_unknown).key[:3],("unknown","legacy_schema_unversioned","original_baseline"))
         new_unknown=dict(newer,app_version="unknown")

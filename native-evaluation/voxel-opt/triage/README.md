@@ -13,6 +13,8 @@ Supported production schemas:
   report_schema_version1; exact released 0.11.0 shape (source commit
   5500eef: NO world_storage key, fixed legacy paths) and 0.12.0 shape
   (source commit 88aafca, required world_storage field and typed path).
+  0.13.0 (d69eaf1) preserves the exact 0.12 shape; other future
+  versions still rejected unless their export contract is audited.
   Literal unknown version is kept separate; either exact known shape
   accepted, missing storage labeled legacy_schema_unversioned rather
   than attributed to a release. No typed path from an implicit missing
