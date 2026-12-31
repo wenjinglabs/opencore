@@ -1,0 +1,1 @@
+PASS 314 actual typed route+dedicated owner pbuffer checks, 7 real creates / 7 real destroys, 6 actual fronts, 3 exact accepted color swaps / 57600 pixels; stale/timeout/actual teardown proof; no Android display
