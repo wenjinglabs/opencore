@@ -1,0 +1,20 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+frame,initial,25,0,0,0,25,949968,158328,6597,6725,3,949968,158328
+frame,stable,0,25,0,0,25,0,0,6597,6725,3,949968,158328
+frame,amber_place,5,20,5,0,25,190224,31704,6601,6725,3,950544,158424
+frame,remove_target_and_amber,5,20,5,0,25,188784,31464,6591,6725,3,949104,158184
+frame,walk0,0,25,0,0,25,0,0,6591,6725,3,949104,158184
+frame,walk1,0,25,0,0,25,0,0,6591,6725,3,949104,158184
+frame,walk2,0,25,0,0,25,0,0,6591,6725,3,949104,158184
+frame,walk3,0,25,0,0,25,0,0,6591,6725,3,949104,158184
+frame,walk4,0,25,0,0,25,0,0,6591,6725,3,949104,158184
+frame,walk5,0,25,0,0,25,0,0,6591,6725,3,949104,158184
+frame,overlap_rebase,15,10,15,0,25,569952,94992,6600,6724,3,950400,158400
+frame,far_teleport,25,0,25,0,25,1152000,192000,8000,6740,0,1152000,192000
+frame,far_stable,0,25,0,0,25,0,0,8000,6740,0,1152000,192000
+frame,low_budget,25,0,0,23,25,1152000,192000,8000,6740,0,92160,15360
+frame,low_budget_stable,23,2,0,23,25,1059840,176640,8000,6740,0,92160,15360
+frame,zero_cache,25,0,0,25,25,1152000,192000,8000,6740,0,0,0
+frame,owner_restored,0,25,0,0,25,0,0,8000,6740,0,1152000,192000
+memory float rich Memory { entries: 25, entry_backing_bytes: 8400, cached_gpu_payload: 1152000, transient_gpu_payload: 0, scratch_backing_bytes: 49152 } low Memory { entries: 2, entry_backing_bytes: 672, cached_gpu_payload: 92160, transient_gpu_payload: 46080, scratch_backing_bytes: 49152 } zero Memory { entries: 0, entry_backing_bytes: 0, cached_gpu_payload: 0, transient_gpu_payload: 46080, scratch_backing_bytes: 49152 }; packed rich Memory { entries: 25, entry_backing_bytes: 8400, cached_gpu_payload: 192000, transient_gpu_payload: 0, scratch_backing_bytes: 8192 } low Memory { entries: 2, entry_backing_bytes: 672, cached_gpu_payload: 15360, transient_gpu_payload: 7680, scratch_backing_bytes: 8192 } zero Memory { entries: 0, entry_backing_bytes: 0, cached_gpu_payload: 0, transient_gpu_payload: 7680, scratch_backing_bytes: 8192 }
+PASS compact vs float and independent original cube renderer 17 actual frames / 326400 exact RGBA8 and quantized depth pixels; 205188 ordered local vertices exact; bounded low/zero cache streams all, fail-closed limits/context
