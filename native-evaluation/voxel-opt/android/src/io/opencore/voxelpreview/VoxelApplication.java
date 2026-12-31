@@ -1,0 +1,170 @@
+package io.opencore.voxelpreview;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Application;
+import android.app.ApplicationExitInfo;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.util.AtomicFile;
+import android.net.Uri;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.io.IOException;
+import java.security.SecureRandom;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Local best-effort process exit evidence, asynchronously serviced; no frame hook, logs or telemetry. */
+public final class VoxelApplication extends Application implements Application.ActivityLifecycleCallbacks {
+    private final ExecutorService io=Executors.newSingleThreadExecutor();
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private AtomicFile marker, latest;
+    private int started;
+    interface ReportCallback {void received(ExitPolicy.Report report, boolean readFailed);}
+    interface Done {void received(boolean okay);}
+
+    @Override public void onCreate() {
+        super.onCreate();
+        marker=new AtomicFile(new File(getNoBackupFilesDir(),"voxel-exit-marker.v1"));
+        latest=new AtomicFile(new File(getNoBackupFilesDir(),"voxel-exit-report.v1"));
+        // FIFO: recover the previous process before the first current-visit marker.
+        io.execute(this::recover);
+        registerActivityLifecycleCallbacks(this);
+    }
+    private static byte[] read(AtomicFile f)throws IOException {
+        try(FileInputStream in=f.openRead();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            byte[] buf=new byte[256];int n;
+            while((n=in.read(buf))!=-1){
+                if(out.size()+n>ExitPolicy.MAX_RECORD_BYTES)throw new IOException("oversize exit record");
+                out.write(buf,0,n);
+            }
+            return out.toByteArray();
+        }
+    }
+    private static void write(AtomicFile f,byte[] data)throws IOException {
+        if(data.length>ExitPolicy.MAX_RECORD_BYTES)throw new IOException("oversize exit record");
+        FileOutputStream stream=null;
+        try{
+            stream=f.startWrite();stream.write(data);f.finishWrite(stream);stream=null;
+            if(!java.util.Arrays.equals(data,read(f)))throw new IOException("exit record write unverified");
+        }catch(IOException|RuntimeException e){if(stream!=null)f.failWrite(stream);throw e;}
+    }
+    private void recover() {
+        try {
+            ExitPolicy.Marker old;
+            try{old=ExitPolicy.decodeMarker(read(marker));}
+            catch(java.io.FileNotFoundException absent){return;}
+            catch(IOException corrupt){marker.delete();return;}
+            long now=System.currentTimeMillis();
+            List<ExitPolicy.Sample> matches=null;boolean failed=false;
+            if(Build.VERSION.SDK_INT>=30 && old.token!=null && !ExitPolicy.expired(old.startedMs,now) && now>=old.startedMs){
+                try{matches=Api30.history(this,old.pid);}
+                catch(RuntimeException|LinkageError unavailable){failed=true;}
+            }
+            ExitPolicy.Report report=ExitPolicy.classify(old,matches,now,Build.VERSION.SDK_INT,failed);
+            if(report!=null)write(latest,ExitPolicy.encodeReport(report));
+            // Delete only after successful report persistence (or expiry).
+            marker.delete();
+        }catch(IOException|RuntimeException ignored){
+            // Best effort only, never abort app startup. New foreground may supersede lost evidence.
+        }finally {
+            try{readLatest();}catch(IOException|RuntimeException ignored){}
+        }
+    }
+    private void beginVisit(long began) {
+        try{
+            byte[] token=null;
+            if(Build.VERSION.SDK_INT>=30){
+                try{
+                    byte[] candidate=new byte[ExitPolicy.TOKEN_BYTES];
+                    new SecureRandom().nextBytes(candidate);
+                    Api30.setToken(this,candidate);token=candidate;
+                }catch(RuntimeException|LinkageError unavailable){/* API unavailable: marker-only evidence. */}
+            }
+            write(marker,ExitPolicy.encodeMarker(new ExitPolicy.Marker(Process.myPid(),Application.getProcessName(),began,token)));
+        }catch(IOException|RuntimeException ignored){/* Diagnostics never block gameplay or claim success. */}
+    }
+    private void endVisit(){try{marker.delete();}catch(RuntimeException ignored){}}
+    private ExitPolicy.Report readLatest()throws IOException {
+        final ExitPolicy.Report report;
+        try{report=ExitPolicy.decodeReport(read(latest));}
+        catch(java.io.FileNotFoundException absent){return null;}
+        catch(IOException bad){latest.delete();throw bad;}
+        long now=System.currentTimeMillis();
+        if(now<report.recordedMs||ExitPolicy.expired(report.recordedMs,now)){latest.delete();return null;}
+        return report;
+    }
+    void requestLatest(ReportCallback callback) {
+        io.execute(() -> {
+            try{
+                ExitPolicy.Report report=readLatest();
+                main.post(() -> callback.received(report,false));
+            }catch(IOException|RuntimeException bad){main.post(() -> callback.received(null,true));}
+        });
+    }
+    void clearLatest(Done callback){
+        io.execute(() -> {
+            boolean okay;
+            try{
+                latest.delete();
+                File base=latest.getBaseFile();
+                okay=!base.exists()&&!new File(base.getPath()+".bak").exists()&&!new File(base.getPath()+".new").exists();
+            }
+            catch(RuntimeException bad){okay=false;}
+            final boolean result=okay;main.post(() -> callback.received(result));
+        });
+    }
+    void exportLatest(Uri uri,String validatedJson,Done callback) {
+        // Invoked only following manual ACTION_CREATE_DOCUMENT; no direct network or file permissions.
+        io.execute(() -> {
+            boolean okay=false;
+            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                byte[] data=validatedJson.getBytes(StandardCharsets.UTF_8);
+                if(out==null||data.length>ExitPolicy.MAX_RECORD_BYTES)throw new IOException("export not available");
+                out.write(data);okay=true;
+            }catch(IOException|RuntimeException bad){okay=false;}
+            final boolean result=okay;main.post(() -> callback.received(result));
+        });
+    }
+    @Override public void onActivityStarted(Activity activity){
+        if(started++==0){final long began=System.currentTimeMillis();io.execute(() -> beginVisit(began));}
+    }
+    @Override public void onActivityStopped(Activity activity){
+        if(started>0 && --started==0)io.execute(this::endVisit);
+    }
+    @Override public void onActivityCreated(Activity activity,Bundle state){}
+    @Override public void onActivityResumed(Activity activity){}
+    @Override public void onActivityPaused(Activity activity){}
+    @Override public void onActivitySaveInstanceState(Activity activity,Bundle state){}
+    @Override public void onActivityDestroyed(Activity activity){}
+
+    // Isolate API30 types/methods; Android 29 uses marker-only reporting.
+    private static final class Api30 {
+        private static ActivityManager manager(Application app) {
+            ActivityManager service=(ActivityManager)app.getSystemService(ACTIVITY_SERVICE);
+            if(service==null)throw new IllegalStateException("ActivityManager unavailable");
+            return service;
+        }
+        static void setToken(Application app,byte[] token){manager(app).setProcessStateSummary(token);}
+        static List<ExitPolicy.Sample> history(Application app,int pid) {
+            List<ApplicationExitInfo> history=manager(app).getHistoricalProcessExitReasons(app.getPackageName(),pid,8);
+            if(history==null)return null;
+            List<ExitPolicy.Sample> samples=new ArrayList<>();
+            for(ApplicationExitInfo exit:history){
+                if(exit!=null)samples.add(new ExitPolicy.Sample(exit.getPid(),exit.getProcessName(),
+                    exit.getTimestamp(),exit.getProcessStateSummary(),exit.getReason()));
+            }
+            return samples;
+        }
+    }
+}

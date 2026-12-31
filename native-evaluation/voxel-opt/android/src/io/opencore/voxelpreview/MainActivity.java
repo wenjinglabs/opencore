@@ -1,6 +1,8 @@
 package io.opencore.voxelpreview;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -18,6 +20,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -38,6 +41,8 @@ public final class MainActivity extends Activity {
     static native long[] nativeStats();
     static native boolean nativeSetPacked(boolean enabled);
 
+    private static final int EXIT_EXPORT = 184;
+    private static String pendingExitExport = "";
     private static final int MAX_SAVE = 64 * 1024;
     // Rust world persists across EGL context/Activity recreation in one process.
     private static final java.util.concurrent.atomic.AtomicBoolean STARTUP_LOAD =
@@ -102,7 +107,7 @@ public final class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setTextColor(Color.WHITE);
         title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        title.setText("OpenCore · Rust 体素世界预览 0.2");
+        title.setText("OpenCore · Rust 体素世界预览 0.3");
         title.setTextSize(14);
         top.addView(title);
         status = new TextView(this);
@@ -146,6 +151,9 @@ public final class MainActivity extends Activity {
                 .setNegativeButton("取消",null)
                 .setPositiveButton("开启实验",(d,w) -> requestPacked(true)).show();
         });
+        Button exitReport=smallButton("本地退出诊断");
+        exitReport.setOnClickListener(v -> showExitReport());
+        rightTop.addView(exitReport);
         root.addView(rightTop,filePos);
 
         // Movement buttons use hold/release states and support concurrent aim drag.
@@ -248,6 +256,53 @@ public final class MainActivity extends Activity {
             save.setEnabled(usable);
             load.setEnabled(usable);
             if(packedToggle!=null)packedToggle.setEnabled(usable && !switchPending);
+        });
+    }
+
+    private void showExitReport() {
+        if (!resumed || destroyed) return;
+        VoxelApplication app=(VoxelApplication)getApplication();
+        app.requestLatest((report,failed) -> {
+            if(!resumed||destroyed||isFinishing())return;
+            final String scope="\n\n只追踪先前前台标记未清理的情况，可能是崩溃、系统结束、强停或未记录的退出。没有记录不等于从未崩溃。记录仅保存在本机，最多保留最近一条、7 天，不会自动上传。";
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("本地退出诊断");
+            if(report==null){
+                dialog.setMessage((failed?"本地诊断记录不可读取。":"暂无符合条件且未过期的退出记录。")+scope)
+                    .setPositiveButton("关闭",null).show();
+                return;
+            }
+            String evidence=report.reason.matched
+                ? "系统证据：已匹配进程 PID、名称、时间与该次运行的随机关联标记。"
+                : "系统证据：只有未清理的前台标记；不将其推断为崩溃。";
+            dialog.setMessage(report.reason.label+"\n"+evidence+scope)
+                .setNegativeButton("关闭",null)
+                .setNeutralButton("清除",(d,w) -> new AlertDialog.Builder(this).setTitle("清除本地退出诊断？")
+                    .setMessage("删除最近一条记录，不删除体素世界或存档。")
+                    .setNegativeButton("取消",null).setPositiveButton("清除",(c,n) ->
+                        app.clearLatest(ok -> {if(!destroyed)Toast.makeText(this,ok?"已清除":"清除未确认",Toast.LENGTH_SHORT).show();})).show())
+                .setPositiveButton("导出 JSON",(d,w) -> exportExitReport(report.json()))
+                .show();
+        });
+    }
+    private void exportExitReport(String json) {
+        try {
+            pendingExitExport=json;
+            Intent choose=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE,"opencore-voxel-exit.json");
+            startActivityForResult(choose,EXIT_EXPORT);
+        } catch(RuntimeException unavailable) {
+            pendingExitExport="";
+            Toast.makeText(this,"无法打开文件选择器",Toast.LENGTH_SHORT).show();
+        }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=EXIT_EXPORT)return;
+        final String snapshot=pendingExitExport;pendingExitExport="";
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(snapshot.isEmpty()){Toast.makeText(this,"报告已失效，请重新打开诊断。",Toast.LENGTH_SHORT).show();return;}
+        ((VoxelApplication)getApplication()).exportLatest(data.getData(),snapshot,ok -> {
+            if(!destroyed)Toast.makeText(this,ok?"已手动导出 JSON":"导出失败",Toast.LENGTH_SHORT).show();
         });
     }
 
