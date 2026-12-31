@@ -1,0 +1,83 @@
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x1B928
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          563112 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         28
+  Section header string table index: 26
+
+Elf file type is DYN (Shared object file)
+Entry point 0x1b928
+There are 12 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x0002a0 0x0002a0 R   0x8
+  INTERP         0x0002e0 0x00000000000002e0 0x00000000000002e0 0x000015 0x000015 R   0x1
+      [Requesting program interpreter: /system/bin/linker64]
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x017928 0x017928 R   0x4000
+  LOAD           0x017928 0x000000000001b928 0x000000000001b928 0x045938 0x045938 R E 0x4000
+  LOAD           0x05d280 0x0000000000065280 0x0000000000065280 0x002860 0x002d80 RW  0x4000
+  LOAD           0x05fae0 0x000000000006bae0 0x000000000006bae0 0x0009f8 0x0012d8 RW  0x4000
+  TLS            0x05d280 0x0000000000065280 0x0000000000065280 0x000000 0x000000 R   0x40
+  DYNAMIC        0x05f4b8 0x00000000000674b8 0x00000000000674b8 0x000190 0x000190 RW  0x8
+  GNU_RELRO      0x05d280 0x0000000000065280 0x0000000000065280 0x002860 0x002d80 R   0x1
+  GNU_EH_FRAME   0x00dc3c 0x000000000000dc3c 0x000000000000dc3c 0x00161c 0x00161c R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  NOTE           0x0002f8 0x00000000000002f8 0x00000000000002f8 0x000098 0x000098 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00
+   01     .interp
+   02     .interp .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame
+   03     .text .plt
+   04     .tdata .data.rel.ro .dynamic .got .got.plt .relro_padding
+   05     .data .bss
+   06
+   07     .dynamic
+   08     .tdata .data.rel.ro .dynamic .got .got.plt .relro_padding
+   09     .eh_frame_hdr
+   10
+   11     .note.android.ident
+   None   .comment .symtab .shstrtab .strtab
+Dynamic section at offset 0x5f4b8 contains 25 entries:
+  Tag                Type         Name/Value
+  0x0000000000000001 (NEEDED)     Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libc.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)     Shared library: [libGLESv3.so]
+  0x000000000000001e (FLAGS)      BIND_NOW
+  0x000000006ffffffb (FLAGS_1)    NOW PIE
+  0x0000000000000015 (DEBUG)      0x0
+  0x0000000000000007 (RELA)       0x1638
+  0x0000000000000008 (RELASZ)     10944 (bytes)
+  0x0000000000000009 (RELAENT)    24 (bytes)
+  0x000000006ffffff9 (RELACOUNT)  454
+  0x0000000000000017 (JMPREL)     0x40f8
+  0x0000000000000002 (PLTRELSZ)   2784 (bytes)
+  0x0000000000000003 (PLTGOT)     0x67728
+  0x0000000000000014 (PLTREL)     RELA
+  0x0000000000000006 (SYMTAB)     0x390
+  0x000000000000000b (SYMENT)     24 (bytes)
+  0x0000000000000005 (STRTAB)     0x100c
+  0x000000000000000a (STRSZ)      1573 (bytes)
+  0x000000006ffffef5 (GNU_HASH)   0xff0
+  0x000000006ffffff0 (VERSYM)     0xea0
+  0x000000006ffffffe (VERNEED)    0xf8c
+  0x000000006fffffff (VERNEEDNUM) 3
+  0x0000000000000000 (NULL)       0x0

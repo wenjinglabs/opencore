@@ -1,0 +1,13 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+GL_VERSION,OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+pixel,terrain_first_person,0,0,0,19200
+pixel,terrain_overhead,0,0,0,19200
+pixel,terrain_turn,0,0,0,19200
+pixel,interior_edit,0,0,0,19200
+pixel,seam_edit,0,0,0,19200
+pixel,explicit_depth_occlusion,0,0,0,19200
+pixel,explicit_depth_occlusion,0,0,0,19200
+pixel,noisy,0,0,0,19200
+pixel,checkerboard,0,0,0,19200
+pixel,empty_clear,0,0,0,19200
+PASS_COLOR_DEPTH_QUAD_ORACLE
