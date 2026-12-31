@@ -1,0 +1,5 @@
+radius,height,sections,ring_requested,map_requested,ring_vec_backing,staged_peak_metadata
+1,1,9,504,760,504,180
+1,8,72,4032,6176,4032,1440
+3,4,196,10976,15488,10976,3920
+3,8,392,21952,28504,21952,7840
