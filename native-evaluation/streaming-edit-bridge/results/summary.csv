@@ -1,0 +1,7 @@
+file,case,A_cpu_median_us,B_cpu_median_us,paired_cpu_change_pct,B_wins_of_16,A_wall_median_us,B_wall_median_us,paired_wall_change_pct,A_cpu_batch_p90_us,B_cpu_batch_p90_us,edits,delta_backing
+bench6.csv,movement,0.3781,0.3910,2.4,6,0.3789,0.3910,1.4,0.4320,0.4333,0,0
+bench6.csv,edit_legacy_step,0.3508,0.3703,2.7,8,0.3508,0.3769,8.3,0.4234,0.4684,20000,128
+bench6.csv,edit_ray_only,0.3492,0.4105,9.0,6,0.3493,0.4115,9.0,0.4899,0.5159,20000,128
+bench7.csv,movement,0.4426,0.4340,-1.4,9,0.4426,0.4340,-1.4,0.6357,0.5541,0,0
+bench7.csv,edit_legacy_step,0.3634,0.4341,17.4,4,0.3634,0.4342,17.4,0.4716,0.5507,20000,128
+bench7.csv,edit_ray_only,0.3744,0.4028,8.1,6,0.3744,0.4028,8.1,0.4673,0.4482,20000,128

@@ -1,0 +1,1 @@
+PASS independent actual SWD Owner bridge 742 edits, 2424 ray misses, 334 rejected, 120 synthetic exact save acknowledgements, 120 signed/far shifts, 9216000 exact independent generated+delta materialized resident cells and wire across reopened owner, action-only pose invariance
