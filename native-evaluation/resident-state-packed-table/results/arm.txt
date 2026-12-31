@@ -1,0 +1,17 @@
+ro exact B common source 87 files; 83 literal same, 3 path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; two new packed text/offset leaves, sole existing registry leaf B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3 C=43cb559b836ce1ca14c25d16a8f2682d4db4ead6458aec9c32afccdbcfc09dc5
+ed exact B common source 87 files; 83 literal same, 3 path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; two new packed text/offset leaves, sole existing registry leaf B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3 C=43cb559b836ce1ca14c25d16a8f2682d4db4ead6458aec9c32afccdbcfc09dc5
+fi exact B common source 107 files; 103 literal same, 3 path-only ['adapter.rs', 'mesh-pinned/owner.rs', 'owner.rs']; two new packed text/offset leaves, sole existing registry leaf B=f8616088c7a4fd11dc52394f4b5d5a569edcaa7e6196cf65294abda507642ed3 C=43cb559b836ce1ca14c25d16a8f2682d4db4ead6458aec9c32afccdbcfc09dc5
+A exact scoped74 JNI normal ARM64 API29, 4×16KiB LOAD, GNU_STACK RW, six deps, no TEXTREL; 1221152 file bytes SHA256=9289bc7a2f2868da06940a233d00adb348afd50b6f223b80bcbbc67bdb620b8a
+B exact scoped74 JNI normal ARM64 API29, 4×16KiB LOAD, GNU_STACK RW, six deps, no TEXTREL; 1242320 file bytes SHA256=d40a8a32b2276d1617a21be49a75a41e730dab071b8ebc2ffef0372ec529a40f
+C exact scoped74 JNI normal ARM64 API29, 4×16KiB LOAD, GNU_STACK RW, six deps, no TEXTREL; 1232784 file bytes SHA256=46c1bee02e4c331d4799e9561c2fa3f9b42e9b12538cecf817df234651008bd0
+Same exact dynamic export names/dependencies A/B/C; B/C fixed immutable state table layout only. Existing A/B exact prior artifact hashes verified.
+Linked file/section bytes (not physical resident memory): A B C B-A C-A C-B
+file 1221152 1242320 1232784 21168 11632 -9536
+.text 926552 918468 921540 -8084 -5012 3072
+.rodata 77664 94648 95536 16984 17872 888
+.data.rel.ro 24896 30152 24728 5256 -168 -5424
+.rela.dyn 27144 35064 26880 7920 -264 -8184
+.data 11576 11480 11480 -96 -96 0
+.bss 2288 2288 2288 0 0 0
+.gcc_except_table 25772 25640 25692 -132 -80 52
+.eh_frame 92312 91780 91836 -532 -476 56

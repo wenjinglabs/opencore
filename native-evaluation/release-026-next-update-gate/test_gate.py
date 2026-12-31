@@ -2,7 +2,7 @@
 """Prior actual artifacts + manifest-only AAPT2 and authored hostile tests.
 No new application build, signing, install, endpoint, or final review record.
 """
-import argparse,copy,json,tempfile,unittest,zipfile
+import argparse,copy,json,tempfile,types,unittest,zipfile
 from pathlib import Path
 import gate as u
 g=u.g;p=u.p;A=u.A;X=u.X
@@ -32,20 +32,21 @@ class Test(unittest.TestCase):
   with tempfile.TemporaryDirectory()as d:
    t=Path(d);m=t/'AndroidManifest.xml';m.write_bytes(raw);a=t/'manifest-only.zip';p.cmd(self.args.tools/'aapt2','link','-I',self.args.jar,'--manifest',m,'-o',a)
    with zipfile.ZipFile(a)as z:
-    self.assertEqual(set(z.namelist()),{'AndroidManifest.xml','resources.arsc'});b=z.read('AndroidManifest.xml')
-   return b,p.cmd(self.args.tools/'aapt2','dump','permissions',a).decode().strip(),p.cmd(self.args.tools/'aapt2','dump','badging',a).decode()
+    self.assertEqual(set(z.namelist()),{'AndroidManifest.xml','resources.arsc'});b=z.read('AndroidManifest.xml');resources=z.read('resources.arsc')
+   return b,p.cmd(self.args.tools/'aapt2','dump','permissions',a).decode().strip(),p.cmd(self.args.tools/'aapt2','dump','badging',a).decode(),resources
  def test_actual_binary_version_only(self):
-  b,perm,badge=self.manifest_probe(self.next);self.assertEqual(u.binary_manifest(self.axml,b),9);self.assertEqual(perm,'package: '+u.PKG);self.assertIn("package: name='"+u.PKG+"' versionCode='26' versionName='0.26.0'",badge);self.assertIn("application: label='"+u.LABEL+"'",badge);self.assertIn("launchable-activity: name='"+g.OLD+".LauncherActivity'",badge)
-  type(self).proof={'manifest_axml_bytes':len(b),'manifest_axml_sha256':u.sha(b),'manifest_source_sha256':u.sha(self.next),'permissions':0,'activities':9,'package':u.PKG}
+  b,perm,badge,resources=self.manifest_probe(self.next);self.assertEqual(u.binary_manifest(self.axml,b),9);self.assertEqual(perm,'package: '+u.PKG);self.assertIn("package: name='"+u.PKG+"' versionCode='26' versionName='0.26.0'",badge);self.assertIn("application: label='"+u.LABEL+"'",badge);self.assertIn("launchable-activity: name='"+g.OLD+".LauncherActivity'",badge)
+  self.assertEqual(resources,self.prior_resources);self.assertEqual(u.sha(resources),u.RESOURCES)
+  type(self).proof={'resources_bytes':len(resources),'resources_sha256':u.sha(resources),'manifest_axml_bytes':len(b),'manifest_axml_sha256':u.sha(b),'manifest_source_sha256':u.sha(self.next),'permissions':0,'activities':9,'package':u.PKG}
  def test_actual_binary_reject_prior_original_wrong_version_and_permission(self):
   mutations=[lambda r:r.set('package',g.OLD),lambda r:r.set('package',u.PKG+'.wrong'),lambda r:r.set(X+'versionCode','25'),lambda r:r.set(X+'versionCode','27'),lambda r:r.set(X+'versionName','0.25.0'),lambda r:g.ET.SubElement(r,'uses-permission',{X+'name':'android.permission.INTERNET'}),lambda r:app(r).set(X+'name',u.PKG+'.VoxelApplication'),lambda r:app(r).set(X+'allowBackup','true'),lambda r:app(r)[-1].set(X+'exported','true')]
   for n,fn in enumerate(mutations):
-   r=g.xml(self.next);fn(r);b,_,_=self.manifest_probe(xml(r))
+   r=g.xml(self.next);fn(r);b,_,_,_=self.manifest_probe(xml(r))
    with self.subTest(n=n),self.assertRaises(ValueError):u.binary_manifest(self.axml,b)
   with self.assertRaises(ValueError):u.binary_manifest(self.axml,self.axml)
  def test_same_signer_policy(self):
   u.exact_next_signer(signer())
-  cases=[signer(p.SIGNER,p.PUBKEY),signer('1'*64,'2'*64),signer(u.PREV_CERT,'2'*64),signer('1'*64,u.PREV_PUBLIC_KEY),signer().replace('true','false'),signer().replace('signers: 1','signers: 2'),signer()+signer(),signer().replace('Signer #1 public key SHA-256 digest: ','')]
+  cases=[signer(p.SIGNER,p.PUBKEY),signer('1'*64,'2'*64),signer(u.PREV_CERT,'2'*64),signer('1'*64,u.PREV_PUBLIC_KEY),signer().replace('true','false'),signer().replace('signers: 1','signers: 2'),signer()+signer(),signer().replace('Signer #1 public key SHA-256 digest: ',''),signer()+'Number of signers: 2\n',signer()+'Verified using v3 scheme (APK Signature Scheme v3): false\n']
   for n,s in enumerate(cases):
    with self.subTest(n=n),self.assertRaises(ValueError):u.exact_next_signer(s)
  def test_old_classes_and_new_ticker_scope(self):
@@ -67,14 +68,16 @@ class Test(unittest.TestCase):
    for k,v in [('package',g.OLD),('version','0.25.0'),('mode','distinct_test'),('signer_sha256',p.SIGNER),('signer_public_key_sha256',p.PUBKEY),('previous_apk_sha256','0'*64),('previous_core_sha256','0'*64),('native_sha256','0'*64),('schema_version',True),('dex_class_count',724),('dex_bytes',True)]:
     d=dict(base);d[k]=v;t.write_text(json.dumps(d))
     with self.subTest(k=k),self.assertRaises(ValueError):u.review(t,u.sha(t.read_bytes()))
+ def test_unsigned_not_authorized(self):
+  with self.assertRaises(ValueError):u.assemble_unsigned(types.SimpleNamespace(authorize_unsigned_build=False))
  def test_rebuild_same_file_refusal(self):
   with self.assertRaises(ValueError):g.dual_rebuild(self.args.native,self.args.native)
  def test_ingress_unchanged(self):g.ingress()
 def main():
  ap=argparse.ArgumentParser(description=__doc__)
  for n in ('old24-apk','old24-core','prev-apk','prev-core','tools','native','native-rebuild-b','native-stage','android','jar'):ap.add_argument('--'+n,type=Path,required=True)
- args=ap.parse_args();z,_,d,_,_=u.previous(args);Test.args=args;Test.axml=z.read('AndroidManifest.xml');Test.old_classes=d['classes']
+ args=ap.parse_args();z,_,d,_,_=u.previous(args);Test.args=args;Test.axml=z.read('AndroidManifest.xml');Test.prior_resources=z.read('resources.arsc');Test.old_classes=d['classes']
  res=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Test))
- print(json.dumps({'scope':'actual_prior_artifacts_and_manifest_only_probes_no_026_apk_no_sign','tests':res.testsRun,'passed':res.wasSuccessful(),'source_manifest_hostile':26,'binary_hostile':10,'signer_hostile':8,'class_scope_hostile':8,'fake_review_identity_hostile':11,'manifest_probe':getattr(Test,'proof',None),'network':False,'signed':False,'physical_install_tested':False},sort_keys=True))
+ print(json.dumps({'scope':'actual_prior_artifacts_and_manifest_only_probes_no_026_apk_no_sign','tests':res.testsRun,'passed':res.wasSuccessful(),'source_manifest_hostile':26,'binary_hostile':10,'signer_hostile':10,'explicit_unsigned_refusal':1,'class_scope_hostile':8,'fake_review_identity_hostile':11,'manifest_probe':getattr(Test,'proof',None),'network':False,'signed':False,'physical_install_tested':False},sort_keys=True))
  return 0 if res.wasSuccessful()else 1
 if __name__=='__main__':raise SystemExit(main())

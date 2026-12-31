@@ -1,0 +1,13 @@
+readonly C actual existing JDK -Xcheck:jni:
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
+PASS 184 independent real 3D JNI pending current-copy/retired cancel, historical front vs eligibility, recreate target serial, same-context foreign EGL and exact retirement guards
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+57bb6b64566bb6c437fb3122567ffd73cc6a022740cb83210860c6e41783b2dc  libscene3preview.so
+editable C actual existing JDK -Xcheck:jni:
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 4034 checks
+da0236275552a3c6a4fc555dbefd99a875269dbea11b08450198af8e82ee83c2  libeditable3d.so
+finite C actual existing JDK -Xcheck:jni:
+PASS 1941 actual JDK JNI checks, 12 exact Mesa RGBA8+D24 frames (230400 pixels), 12 accepted explicit pbuffer swaps, 4 actual crafts 3 placements 1 no-drop removal; signed seam/full paired disk reopen and actual fault gates
+PASS 1126 reviewer F256 profile predicates, 9 exact RGBA+D24 frames, 9 accepted pbuffer swaps; all three paired saves and final color/depth bytes identical; tiny far shift refused unchanged
+0f9be1e07fab70492ff8b0d6ddd6927e98650f902a9562b26654537dd279c420  libfinite3d.so

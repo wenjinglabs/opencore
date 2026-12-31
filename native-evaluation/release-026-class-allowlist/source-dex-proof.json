@@ -1,0 +1,14 @@
+{
+  "added_classlist_sha256": "48eaac74a025ccb5e53344e0e215fe80d7789bd055ba2a0235617871d004b143",
+  "dex_bytes": 819488,
+  "dex_class_count": 749,
+  "dex_classlist_sha256": "0b94c9a7f71ca9d8c354cbfbee6d16821902c9cef35691ed2c56d59642b9b644",
+  "dex_sha256": "ac1b51a08d35681095ce543bf432308712b4234cae81c3a105fd082118ce9566",
+  "java_list_sha256": "b7346319a913d30329f4d8b5b00902ce07de22e63a10c63e020b8817c067b2de",
+  "native_declarations": 126,
+  "native_descriptors_sha256": "25797578f772638e8e309e7e7071f4197d51d28e15ce39d11359c10bed6f55dc",
+  "next_source_manifest_sha256": "20cc7c7b63b41f87ff5c544f09d0cf70017d9c8c322a62207327c50719ce6bef",
+  "removed_classlist_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "independent prospective .26 same Next source and DEX only; not final reviewed Git or APK",
+  "source_manifest_sha256": "4511f80cb83d542029d9b86e18423dac51be11ea1519822bb52e849a04c3101a"
+}

@@ -3,7 +3,7 @@
 Not original .24 package. No key generation, signing, install, migration,
 endpoint, network or publication. Final reviewed .26 record deliberately absent.
 """
-import argparse,copy,hashlib,importlib.util,json,os,re,stat,struct,subprocess,sys,xml.etree.ElementTree as ET,zipfile
+import argparse,copy,hashlib,importlib.util,json,os,re,stat,struct,subprocess,sys,tempfile,xml.etree.ElementTree as ET,zipfile
 from pathlib import Path
 HERE=Path(__file__).resolve().parent;N=HERE.parent
 G=N/'release-025-next-package/gate.py'
@@ -14,6 +14,7 @@ PREV_APK='8adf7c93378814772dbab601eb2548287f2ae6eb3ccba0f8a66355f69d0ab341';PREV
 PREV_CERT='76d9f28219d48c2fb774df4626fcba9113947253f15f29bb505d951d49ad36cf';PREV_PUBLIC_KEY='c83f3423fe08536251276eb4d8b4bf039abf3187bcff5b6224541a0bb2db4dfc'
 PREV_ORIGINAL_MANIFEST='9934ea07bcecb91ea5c7fc206cae3420dd2f243563079e95f75dcd1c53271701'
 PREV_NEXT_MANIFEST='a835c4eaef4bd1d7594328007708ae68296f085b2d1047ec06b020faf5a41a72';PREV_AXML='40fc72a85337cd5de18523649427a2828d5161dbea69f783dc49e46da29b1e4d'
+NEXT_AXML='339c766670c4ac59a48074db9a32bc8793ad973777f63edccaec8f78dbf45531';RESOURCES='1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8'
 PREV_JAVA='2d09a9f81e8bee731d1be4f7478875ff62a5471d1ae2315853dbe4ca2c716308';PREV_DCLASS='530e6ee9d394402809edf8c6ff760e7b8deb83d40bd359dd1aca59a2142e222e';PREV_DEX='27d151747072563d92b7bc2d7375af06ae7aa3ab02b4c343731bb9f346178d07'
 PREV_REVIEW='b2e1cddd7fd57fe3334bbe03f50bb1271b853f5df723ba0ff834faf478b6bdbf';PREV_LOCAL='143ae3d58470a6c41143692922e66a8eb3c7c78c';PREV_REMOTE='3eab13ec44eb31b991b7e64b167fbb340d60085b';PREV_TREE='ef2da9ca2f171fca11cf5cfc2869f436e0c7c4af'
 NATIVE=g.NATIVE;CLOSURE=g.CLOSURE;MODES=g.MODES;EXPORTS=g.EXPORTS
@@ -28,6 +29,7 @@ def exact_next_signer(text):
     # The prior .25 test cert and public-key pair are fixed. g.signer_values
     # also checks v3 and exactly one signer, rejects original .24 cert/key.
     g.signer_values(text,PREV_CERT,PREV_PUBLIC_KEY)
+    req(re.findall(r'^Number of signers: (.*)$',text,re.M)==['1'] and re.findall(r'^Verified using v3 scheme \(APK Signature Scheme v3\): (.*)$',text,re.M)==['true'],'unambiguous exact v3 result and one signer')
 
 def previous(a):
     # Original fallback is still independently verified and unchanged.
@@ -38,6 +40,7 @@ def previous(a):
     req(sha(z.read('classes.dex'))==PREV_DEX and len(z.read('classes.dex'))==798804 and len(d['classes'])==724 and len(d['native'])==126,'prior exact .25 DEX')
     req(d['native']==dict(od24['native'],**g.NEW_NATIVE) and set(d['native'])==e['exports'],'prior exact 126 prototypes and exports')
     req(sha(z.read(p.NATIVE))==NATIVE and z.read(p.NATIVE)==cz.read(p.NATIVE) and len(z.read(p.NATIVE))==g.NATIVE_SIZE and e['needed']==p.NEEDED and e['loads']==4,'prior exact .25 native')
+    req(len(z.read('resources.arsc'))==40 and sha(z.read('resources.arsc'))==RESOURCES,'exact prior resources')
     req(sha(z.read('AndroidManifest.xml'))==PREV_AXML and g.binary_manifest(old24.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'))==9,'exact previous .next manifest')
     for n in p.APK_SET:
         if n.startswith('assets/license/'):req(z.read(n)==old24.read(n),'unchanged prior licenses')
@@ -79,7 +82,7 @@ def binary_manifest(previous25,candidate26):
     want=copy.deepcopy(p.axml(previous25))
     req(want[1][(None,'package')]==PKG and type(want[1][(A,'versionCode')])is int and want[1][(A,'versionCode')]==25,'prior package/version')
     want[1][(A,'versionCode')]=26;want[1][(A,'versionName')]='0.26.0'
-    req(g.exact(want,p.axml(candidate26)),'full typed binary manifest version-only, same Next package/label and nine activities/perms')
+    req(g.exact(want,p.axml(candidate26)) and sha(candidate26)==NEXT_AXML,'exact compiled binary manifest and full typed version-only comparison')
     return 9
 
 def native_unchanged(a,cz,old24core,d,e):
@@ -180,12 +183,54 @@ def stage(a):
         f=out/'src'/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b)
     return {'status':'ok','scope':'same_next_update_source_stage_only_no_build_or_sign','package':PKG,'version':'0.26.0','source_commit':r['source_commit'],'source_tree':r['source_tree'],'manifest_sha256':sha(nextxml),'java_count':len(java),'native_unchanged':True,'physical_install_tested':False}
 
+def assemble_unsigned(a):
+    # Inactive unless parent explicitly authorizes *after* review and commit.
+    # This function never signs, creates/opens keys, or installs an APK.
+    req(a.authorize_unsigned_build,'explicit future unsigned same-Next build switch required')
+    r,prev,cz,od,java,nextxml,lib=verify_reviewed(a)
+    out=a.out.resolve();req(not out.exists()and not out.is_relative_to(a.repo.resolve())and not out.is_relative_to(HERE),'fresh private unsigned output directory outside repo')
+    def run(*args):subprocess.run([str(x)for x in args],check=True,timeout=300)
+    with tempfile.TemporaryDirectory(prefix='next-update-unsigned-',dir=out.parent)as private:
+        t=Path(private);(t/'classes').mkdir();(t/'dex').mkdir();(t/'AndroidManifest.xml').write_bytes(nextxml)
+        files=[]
+        for n,b in sorted(java.items()):
+            f=t/'src'/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b);files.append(f)
+        run(a.javac,'-source','8','-target','8','-classpath',a.jar,'-encoding','UTF-8','-d',t/'classes',*files)
+        run(a.tools/'d8','--release','--min-api','29','--lib',a.jar,'--output',t/'dex',*sorted((t/'classes').rglob('*.class')))
+        req(list((t/'dex').iterdir())==[t/'dex/classes.dex'],'single DEX output')
+        dex=g.read(t/'dex/classes.dex',4*1024*1024);d=dex_proof(dex,od,r,a.classlist)
+        run(a.tools/'aapt2','link','-I',a.jar,'--manifest',t/'AndroidManifest.xml','-o',t/'base.zip')
+        with zipfile.ZipFile(t/'base.zip','a')as z:
+            req(set(z.namelist())=={'AndroidManifest.xml','resources.arsc'},'exact empty base package')
+            binary_manifest(prev.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'))
+            req(z.read('resources.arsc')==prev.read('resources.arsc') and sha(z.read('resources.arsc'))==RESOURCES,'exact same Next resources')
+            z.write(t/'dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
+            f=t/'libvoxelpreview.so';f.write_bytes(lib);z.write(f,p.NATIVE,compress_type=zipfile.ZIP_STORED)
+            for n in sorted(p.APK_SET):
+                if n.startswith('assets/license/'):
+                    f=t/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(prev.read(n));z.write(f,n,compress_type=zipfile.ZIP_DEFLATED)
+        run(a.tools/'zipalign','-P','16','-f','4',t/'base.zip',t/'aligned.zip')
+        raw,z=p.zipcheck(t/'aligned.zip',16*1024*1024)
+        req(set(z.namelist())==p.APK_SET and z.read('classes.dex')==dex and z.read(p.NATIVE)==lib,'one unsigned reviewed DEX/native')
+        for n in p.APK_SET:
+            if n.startswith('assets/license/')or n=='resources.arsc':req(z.read(n)==prev.read(n),'exact previous license/resource bytes')
+        acts=binary_manifest(prev.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'));off=p.local_native_align(raw,z)
+        req(p.cmd(a.tools/'aapt2','dump','permissions',t/'aligned.zip').decode().strip()=='package: '+PKG,'official zero permissions')
+        run(a.tools/'zipalign','-c','-P','16','4',t/'aligned.zip')
+        # Read-only verifier must reject unsigned output; never call sign.
+        v=subprocess.run([str(a.tools/'apksigner'),'verify',str(t/'aligned.zip')],capture_output=True,timeout=30)
+        req(v.returncode!=0,'unexpected signed verification result')
+        req(sha(g.read(a.prev_apk,16*1024*1024))==PREV_APK and sha(g.read(a.old24_apk,16*1024*1024))==g.OLDAPK,'both prior APKs still exact before publication to private scratch')
+        out.mkdir(mode=0o700,parents=False)
+        artifact=out/'OpenCoreVoxelPreviewNext-0.26.0-arm64.unsigned.apk';artifact.write_bytes(raw)
+    return {'status':'ok','scope':'unsigned_same_next_update_not_installable_not_published','package':PKG,'version':'0.26.0','previous_version':'0.25.0','artifact_name':artifact.name,'sha256':sha(raw),'bytes':len(raw),'native_data_offset':off,'dex_classes':len(d['classes']),'activities':acts,'permissions':0,'same_signer_expected':True,'same_public_key_expected':True,'physical_install_tested':False}
+
 def signed(a):
     r,prev,cz,od,java,nextxml,lib=verify_reviewed(a)
     req(a.apk.name=='OpenCoreVoxelPreviewNext-0.26.0-arm64.apk','explicit .next update filename')
     raw,z=p.zipcheck(a.apk,16*1024*1024);req(sha(raw)==a.apk_sha and set(z.namelist())==set(prev.namelist())==p.APK_SET,'exact final APK pin/entries')
     for n in p.APK_SET:
-        if n.startswith('assets/license/'):req(z.read(n)==prev.read(n),'all prior license bytes exact')
+        if n.startswith('assets/license/')or n=='resources.arsc':req(z.read(n)==prev.read(n),'all prior license/resource bytes exact')
     acts=binary_manifest(prev.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'))
     d=dex_proof(z.read('classes.dex'),od,r,a.classlist);req(z.read(p.NATIVE)==lib,'unchanged exact prior native')
     exact_next_signer(p.cmd(a.tools/'apksigner','verify','--verbose','--print-certs',a.apk).decode())
@@ -199,18 +244,21 @@ def signed(a):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__);sub=ap.add_subparsers(dest='command',required=True)
-    for mode in ('preflight','stage','signed'):
+    for mode in ('preflight','stage','assemble-unsigned','signed'):
         q=sub.add_parser(mode)
         for n in ('old24-apk','old24-core','prev-apk','prev-core','tools','native','native-rebuild-b','native-stage'):q.add_argument('--'+n,type=Path,required=True)
         q.add_argument('--android',type=Path,required=mode!='preflight')
         if mode!='preflight':
             for n in ('repo','review','java-list'):q.add_argument('--'+n,type=Path,required=True)
             q.add_argument('--review-sha',required=True)
-        if mode=='stage':q.add_argument('--out',type=Path,required=True)
+        if mode in ('stage','assemble-unsigned'):q.add_argument('--out',type=Path,required=True)
+        if mode=='assemble-unsigned':
+            for n in ('jar','javac','classlist'):q.add_argument('--'+n,type=Path,required=True)
+            q.add_argument('--authorize-unsigned-build',action='store_true')
         if mode=='signed':
             q.add_argument('--apk',type=Path,required=True);q.add_argument('--apk-sha',required=True);q.add_argument('--classlist',type=Path,required=True)
     a=ap.parse_args()
-    try:print(json.dumps({'preflight':preflight,'stage':stage,'signed':signed}[a.command](a),indent=2,sort_keys=True))
+    try:print(json.dumps({'preflight':preflight,'stage':stage,'assemble-unsigned':assemble_unsigned,'signed':signed}[a.command](a),indent=2,sort_keys=True))
     except (ValueError,KeyError,TypeError,OSError,UnicodeError,struct.error,ET.ParseError,zipfile.BadZipFile,subprocess.SubprocessError,StopIteration)as e:print('next update gate rejected: '+type(e).__name__+': '+str(e),file=sys.stderr);return 2
     return 0
 if __name__=='__main__':raise SystemExit(main())
