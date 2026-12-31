@@ -1,0 +1,22 @@
+
+running 17 tests
+test flex_tests::ambiguity_identity_dependency_cycle_and_hostile_declarations ... ok
+test flex_tests::actual_craft_transactions_success_rollback_and_foreign_bound ... ok
+test flex_tests::explicit_trim_symmetric_mirror_grid_masks_and_permutation ... ok
+test manifest::registry::v1::tests::exact_properties ... ok
+test manifest::registry::v1::tests::exact_checked_save ... ok
+test hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::registry::v1::tests::exhaustive_registry_bijection ... ok
+test tests::bounded_inventory_atomic_one_revision ... ok
+test tests::canonical_registry_permutation_and_dependency_rejects ... ok
+test manifest::hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test tests::exact_geometry_shapeless_and_old_recipe ... ok
+test flex_tests::combined_cap_exact_and_document_line_limits ... ok
+test tests::exact_registry_limit_and_ambiguity ... ok
+test tests::independent_grid_match_oracle_exhaustive_and_random ... ok
+test flex_tests::exhaustive_two_and_three_grid_exact_oracle ... ok
+test tests::independent_atomic_slot_oracle_randomized ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

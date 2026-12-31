@@ -1,0 +1,13 @@
+case,path,logical_flex,expanded_recipes,exact_registry_bytes,logical_names_bytes,logical_records_bytes,mapping_or_normal_index_bytes,retained_requested,compile_peak_requested,compile_allocs,compile_reallocs,lookup_allocs,lookup_reallocs,net_after_drop
+single1,expanded,1,14,1434,6,24,28,1492,9909,122,88,0,0,0
+single1,compact,1,14,297,6,72,88,463,9909,122,88,0,0,0
+asym8,expanded,8,130,21138,48,192,260,21638,70594,793,791,0,0,0
+asym8,compact,8,130,306,48,576,1408,2338,70594,793,791,0,0,0
+single64,expanded,64,834,91218,384,1536,1668,94806,407610,4888,4909,0,0,0
+single64,compact,64,834,306,384,4608,5632,10930,407610,4888,4909,0,0,0
+asym48,expanded,48,770,89874,288,1152,1540,92854,376250,4442,4570,0,0,0
+asym48,compact,48,770,306,288,3456,8448,12498,376250,4442,4570,0,0,0
+mixed36,expanded,36,314,43434,216,864,628,45142,182594,1942,1910,0,0,0
+mixed36,compact,36,314,306,216,2592,3696,6810,182594,1942,1910,0,0,0
+exact3x3_48,expanded,48,50,5634,288,1152,100,7174,85946,616,325,0,0,0
+exact3x3_48,compact,48,50,306,288,3456,2112,6162,85946,616,325,0,0,0

@@ -1,0 +1,9 @@
+//! Same authored exact input workload, expanded vs compact match lookup.
+mod workload;use flex_recipes::*;use workload::*;use std::{hint::black_box,time::Instant};
+#[repr(C)]struct Timespec{s:i64,n:i64}unsafe extern "C"{fn clock_gettime(c:i32,t:*mut Timespec)->i32;}
+fn cpu()->u64{let mut t=Timespec{s:0,n:0};assert_eq!(unsafe{clock_gettime(3,&mut t)},0);t.s as u64*1_000_000_000+t.n as u64}
+fn run(r:&impl Lookup,qs:&[Q],path:MatchPath)->((usize,u64),u64,u128){let c=cpu();let t=Instant::now();let x=black_box(execute(r,black_box(qs),path));let w=t.elapsed().as_nanos();let ns=cpu()-c;(x,ns,w)}
+fn main(){println!("case,lookup,workload,group,order,path,logical_flex,expanded_recipes,logical_total,queries,hits,digest,retained_backing,authority_fp,logical_fp,cpu_ns,wall_ns");for case in CASES{let s=setup(case);let FlexibleCompilation{expanded:a,compact:b,documents}=s.with_docs(|p,e,d|compile_flexible(p,e,d,IndexPolicy::Indexed).unwrap());drop(documents);assert_eq!(a.fingerprint(),b.fingerprint());assert_eq!(a.logical_fingerprint(),b.logical_fingerprint());let authority=fingerprint_hex(a.fingerprint());let logical=fingerprint_hex(a.logical_fingerprint());
+ for path in [MatchPath::Scan,MatchPath::Indexed]{let label=if path==MatchPath::Scan{"scan"}else{"indexed"};let n=if path==MatchPath::Scan{4096}else{20000};for mode in ["local","mixed"]{let q=queries(&s,n,mode);let exp=expected(&q);assert_eq!(execute(&a,&q,path),exp);assert_eq!(execute(&b,&q,path),exp);
+  for g in 0..12{let order=if g%2==0{[0,1]}else{[1,0]};let order_label=if g%2==0{"AB"}else{"BA"};for i in order{let (x,ns,w)=if i==0{run(&a,&q,path)}else{run(&b,&q,path)};assert_eq!(x,exp);let (p,mem)=if i==0{("expanded",a.memory())}else{("compact",b.memory())};println!("{},{label},{mode},{g},{order_label},{p},{},{},{},{n},{},{:016x},{},{authority},{logical},{ns},{w}",case.name,case.count,a.len(),b.len(),x.0,x.1,mem.retained_backing());}}
+ }}}}
