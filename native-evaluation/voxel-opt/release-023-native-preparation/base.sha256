@@ -1,0 +1,5 @@
+54854b1b2ce5f4711f1e280cf07d30c2710ddd538ac3cd0a3add94abb39dfc4f  native-evaluation/voxel-opt/native/build.sh
+8692dc9f5b23750b2cd6483cde68db766470a64d845de8cd14603248236f0e6d  native-evaluation/voxel-opt/native/exports.map
+08ed4be3355f7a8259f69670e28687c6603d91a83a5b5db3da6658952d5a7b66  native-evaluation/voxel-opt/release-audit/bundle.py
+8cf39c995557abcbac25ab2da721dadec882b6d65bb9e701336bc09fbbacbeb5  native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
+99ec908da541065b0c2d90343db1d4d80d18a6223bc2736904cf602b1e2d8b38  native-evaluation/original-scene-present-jni-3d/tests/host-map.py

@@ -1,0 +1,146 @@
+--- a/native-evaluation/voxel-opt/native/build.sh
++++ b/native-evaluation/voxel-opt/native/build.sh
+@@ -28,8 +28,14 @@
+ scene_gen="$scene_tmp/generated"
+ python3 "$scene/prepare.py" "$scene_gen"
+ "$RUSTC" "${remap[@]}" "--remap-path-prefix=$scene_gen=/OpenCoreScene3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
++# Exact reviewed editable multi-Y SWD2 build closure. Generate separately
++# within the existing scratch directory; use remapped paths for rebuild parity.
++edit3="$root/../../multi-y-editable-jni"
++edit3_gen="$scene_tmp/edit3-generated"
++python3 "$edit3/prepare.py" "$edit3_gen"
++"$RUSTC" "${remap[@]}" "--remap-path-prefix=$edit3_gen=/OpenCoreEdit3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_scene3d --crate-type staticlib "$edit3_gen/lib.rs" -o "$out/libeditable_scene3d.a"
+ llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
++"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$edit3/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" "$out/libeditable_scene3d.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+ "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
+ "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
+ sha256sum "$out/libvoxelpreview.so"
+--- a/native-evaluation/voxel-opt/native/exports.map
++++ b/native-evaluation/voxel-opt/native/exports.map
+@@ -74,5 +74,31 @@
+   Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeScenePresentDefault;
+   Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneDefaultRetire;
+   Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeScenePresentInfo;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DOpen;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DRendererCreate;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DDefaultAcquire;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DControl;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DSelect;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DBeginShift;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DBeginTeleport;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DStage;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DCommit;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DCancel;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DTeleportCurrent;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DDraw;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DPresentDefault;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DEdit;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DSave;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DReconcile;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DReset;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DDefaultRetire;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DRelease;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DContextLost;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DClose;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DPrepareDiscard;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DConfirmDiscard;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DPrepareCloseRecovery;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DConfirmCloseRecovery;
++  Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DInfo;
+  local: *;
+ };
+--- a/native-evaluation/voxel-opt/release-audit/bundle.py
++++ b/native-evaluation/voxel-opt/release-audit/bundle.py
+@@ -98,7 +98,33 @@
+        "original-scene-egl-present/service-present.rs",
+        "original-scene-present-jni-3d/prepare.py",
+        "original-scene-present-jni-3d/native/default_bridge.rs",
+-       "original-scene-present-jni-3d/native/default_jni.c"}
++       "original-scene-present-jni-3d/native/default_jni.c",
++       # Exact SWD2 source-only generator pin closure (no binaries/worlds).
++       "multi-y-editable-jni/prepare.py",
++       "streaming-world-delta-store/src/store_tests.rs",
++       "multi-y-durable-edit/results/SHA256SUMS",
++       "multi-y-editable-jni/native/abi.rs",
++       "multi-y-editable-jni/native/bridge.rs",
++       "multi-y-editable-jni/native/edit-surface.rs",
++       "multi-y-editable-jni/native/jni.c",
++       "multi-y-editable-jni/native/lib.rs",
++       "multi-y-durable-edit/README.md",
++       "multi-y-durable-edit/arm.rs",
++       "multi-y-durable-edit/durable.rs",
++       "multi-y-durable-edit/editable_scene.rs",
++       "multi-y-durable-edit/editor.rs",
++       "multi-y-durable-edit/generator.rs",
++       "multi-y-durable-edit/independent.rs",
++       "multi-y-durable-edit/main.rs",
++       "multi-y-durable-edit/prepare.py",
++       "multi-y-durable-edit/results/generated.sha256",
++       "multi-y-durable-edit/results/pinned-sources.sha256",
++       "multi-y-durable-edit/results/proof.txt",
++       "multi-y-durable-edit/run-arm.sh",
++       "multi-y-durable-edit/run-independent.sh",
++       "multi-y-durable-edit/run.sh",
++       "multi-y-durable-edit/store-resync.rs",
++       "multi-y-durable-edit/verify.rs"}
+ # Standalone C .so was built from these exact library sources; the previous
+ # audited bundle is used to confirm they are byte-identical before reuse.
+ TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")
+--- a/native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
++++ b/native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
+@@ -27,9 +27,13 @@
+ scene_tmp="$(mktemp -d "$out/scene3-source.XXXXXXXX")"; scene_gen="$scene_tmp/generated"
+ python3 "$scene/prepare.py" "$scene_gen"
+ "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --cfg service_fault --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
+-# Host-only test helpers exposed only by the expanded host map; Android map stays exact74.
++# Exact reviewed editable multi-Y SWD2, test flags never in Android build.
++edit3="$root/../multi-y-editable-jni"; edit3_gen="$scene_tmp/edit3-generated"
++python3 "$edit3/prepare.py" "$edit3_gen"
++"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --cfg scene_edit_jni_test --cfg service_fault --crate-name editable_scene3d --crate-type staticlib "$edit3_gen/lib.rs" -o "$out/libeditable_scene3d.a"
++# Host-only helper symbols only in expanded test map; Android map exact100.
+ python3 "$scene/tests/host-map.py" "$native/exports.map" "$out/scene3-host.map"
+-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -DSCENE_HOST_TEST -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$scene_gen/jni.c" "$scene_base/tests/host-egl.c" "$scene/tests/present-egl.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" \
++"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -DSCENE_HOST_TEST -DEDIT3_HOST_TEST -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$scene_gen/jni.c" "$scene_base/tests/host-egl.c" "$scene/tests/present-egl.c" "$edit3/native/jni.c" "$edit3/tests/egl.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" "$out/libeditable_scene3d.a" \
+  -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$out/scene3-host.map" -o "$out/libvoxelpreview.so"
+ "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
+ "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
+@@ -65,3 +69,13 @@
+  EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" "io.opencore.voxelpreview.$name"
+ done
+ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedSceneIsolationTest "$(mktemp -d "$out/scene3-isolation.XXXXXXXX")"
++
++# Exact new route in the same actual host DSO, legacy tests above already ran.
++mkdir "$out/edit3-java"
++for f in "$edit3/tests/io/opencore/voxelpreview/"*.java; do
++ sed 's/System.loadLibrary("editable3d")/System.loadLibrary("voxelpreview")/' "$f" >"$out/edit3-java/$(basename "$f")"
++done
++"$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$out/edit3-java/"*.java "$edit3/tests/combined/CombinedEditable3DIsolationTest.java"
++for name in Editable3DHostTest IndependentProfiles CombinedEditable3DIsolationTest; do
++ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" "io.opencore.voxelpreview.$name" "$(mktemp -d "$out/edit3-fixture.XXXXXXXX")"
++done
+--- a/native-evaluation/original-scene-present-jni-3d/tests/host-map.py
++++ b/native-evaluation/original-scene-present-jni-3d/tests/host-map.py
+@@ -3,7 +3,11 @@
+ from pathlib import Path
+ import sys,re
+ h=Path(__file__).resolve().parent;old=h.parent.parent/'original-scene-jni-3d'
+-s=Path(sys.argv[1]).read_text();assert len(re.findall(r'^\s*Java_\w+;',s,re.M))==74 and s.count(' local: *;')==1
++s=Path(sys.argv[1]).read_text();exported=set(re.findall(r'^\s*(Java_\w+);',s,re.M));assert len(exported) in (74,100) and s.count(' local: *;')==1
++edit=h.parent.parent/'multi-y-editable-jni'
++edit_names={'Java_io_opencore_voxelpreview_EditableScene3DPreview_'+x for x in re.findall(r'\bJ\((nativeEditable3D\w+)\)',(edit/'native/jni.c').read_text())}
++assert len(edit_names)==26
++assert (not (exported&edit_names) if len(exported)==74 else edit_names<=exported)
+ names=[]
+ for path,prefix,pat in [
+  (old/'native/jni.c','Scene3DHostEgl','TEST'),
+@@ -13,4 +17,9 @@
+  for name in re.findall(r'JNIEXPORT\s+\w+\s+JNICALL\s+'+pat+r'\((\w+)\)',path.read_text()):
+   names.append('Java_io_opencore_voxelpreview_'+prefix+'_'+name)
+ assert len(set(names))==len(names)==15,names
++if len(exported)==100:
++ for path,pat in [(edit/'native/jni.c','T'),(edit/'tests/egl.c','J')]:
++  for name in re.findall(r'JNIEXPORT\s+\w+\s+JNICALL\s+'+pat+r'\((\w+)\)',path.read_text()):
++   names.append('Java_io_opencore_voxelpreview_EditableScene3DHostEgl_'+name)
++ assert len(set(names))==len(names)==21,names
+ Path(sys.argv[2]).write_text(s.replace(' local: *;',''.join('  '+n+';\n'for n in names)+' local: *;'))
