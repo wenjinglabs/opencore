@@ -1,0 +1,1 @@
+PASS frozen normal A/B/C source byte equality, verifier-only wire capture separated

@@ -1,0 +1,28 @@
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x016e8c 0x016e8c R   0x4000
+  LOAD           0x016e8c 0x000000000001ae8c 0x000000000001ae8c 0x04b0d4 0x04b0d4 R E 0x4000
+  LOAD           0x061f60 0x0000000000069f60 0x0000000000069f60 0x002260 0x0030a0 RW  0x4000
+  LOAD           0x0641c0 0x00000000000701c0 0x00000000000701c0 0x0009a0 0x001290 RW  0x4000
+    47: 000000000002a8e0     4 FUNC    GLOBAL DEFAULT    13 terrain_fill_a
+    48: 000000000002a8e4     4 FUNC    GLOBAL DEFAULT    13 terrain_fill_b
+    49: 000000000002a8e8     4 FUNC    GLOBAL DEFAULT    13 terrain_fill_c
+    50: 000000000002a8ec  5620 FUNC    GLOBAL DEFAULT    13 terrain_session_a
+    51: 000000000002bee0  5620 FUNC    GLOBAL DEFAULT    13 terrain_session_b
+    52: 000000000002d4d4  5620 FUNC    GLOBAL DEFAULT    13 terrain_session_c
+  3009: 000000000002a8e0     4 FUNC    GLOBAL DEFAULT    13 terrain_fill_a
+  3010: 000000000002a8e4     4 FUNC    GLOBAL DEFAULT    13 terrain_fill_b
+  3011: 000000000002a8e8     4 FUNC    GLOBAL DEFAULT    13 terrain_fill_c
+  3012: 000000000002a8ec  5620 FUNC    GLOBAL DEFAULT    13 terrain_session_a
+  3013: 000000000002bee0  5620 FUNC    GLOBAL DEFAULT    13 terrain_session_b
+  3014: 000000000002d4d4  5620 FUNC    GLOBAL DEFAULT    13 terrain_session_c
+8c15d14d2ba03d4dc03cce4586e09d4ebe78746526c915fe83562c862b0ad615
+000000000000014c t <terrain_arm::original_a::Terrain>::cells
+00000000000002c8 t <terrain_arm::original_b::Terrain>::cells
+00000000000003f8 t <terrain_arm::original_c::Terrain>::cells
+_RNvMs0_NtCsiWVEFgER0o1_11terrain_arm10original_aNtB5_7Terrain5cells
+   201e8: a9bf4ff4     	stp	x20, x19, [sp, #-0x10]!
+_RNvMs0_NtCsiWVEFgER0o1_11terrain_arm10original_bNtB5_7Terrain5cells
+   20334: f81a0ffe     	str	x30, [sp, #-0x60]!
+_RNvMs0_NtCsiWVEFgER0o1_11terrain_arm10original_cNtB5_7Terrain5cells
+   205fc: d104c3ff     	sub	sp, sp, #0x130
+   209ec: 9104c3ff     	add	sp, sp, #0x130

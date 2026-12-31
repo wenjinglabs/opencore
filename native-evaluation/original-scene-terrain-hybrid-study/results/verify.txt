@@ -1,0 +1,5 @@
+PASS exhaustive 16x32x3x32 descriptor cases 49152; rock0..9, air19..31
+PASS every actual D local bx/bz/ly/hash-modulo combination covered, 49152 exact
+PASS signed/seed/registry oracle 33030144 exact cells each, 434 exact MCC1 sections each; all7 generated material IDs, canopy not authored
+PASS actual canonical wire captures 223 exact A/B/D opens+private stage job byte strings (verifier only)
+PASS actual OriginalSession 9 committed scene checkpoints/97 staged sections each, cancellation/shift/teleport/constrained refusal exact pose, origin, raw cells, payload tags, normalized stamps, counters/budgets

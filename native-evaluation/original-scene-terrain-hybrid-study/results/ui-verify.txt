@@ -1,0 +1,1 @@
+PASS untimed exact UI-default open: production registry, 18 actual canonical wire captures and 73728 full raw cells each; full pose/frame/stamps/budget/counters exact; initial payload tags zero not equality proof

@@ -1,0 +1,9 @@
+affinity,case,work,comparison,metric,unit,pairs,a_median_ns,b_median_ns,median_delta_percent,paired_median_percent,a_p95_ns,b_p95_ns,p95_delta_percent,wins_b
+ui-open-cpu5,ui_exact,open,A_B,cpu,operation,16,1397665.188,1049727.062,-24.894,-26.082,2189784.750,6871662.875,213.805,13
+ui-open-cpu5,ui_exact,open,A_B,wall,operation,16,1396647.188,1048751.375,-24.909,-26.091,2188869.500,6870884.500,213.901,13
+ui-open-cpu5,ui_exact,open,A_C,cpu,operation,16,1344660.125,1112498.500,-17.265,-14.931,1821255.625,1502162.000,-17.521,14
+ui-open-cpu5,ui_exact,open,A_C,wall,operation,16,1343577.562,1111662.500,-17.261,-14.925,1816912.875,1491999.125,-17.883,14
+ui-open-cpu7,ui_exact,open,A_B,cpu,operation,16,1722005.125,1263173.750,-26.645,-41.674,3677442.750,2038903.000,-44.556,16
+ui-open-cpu7,ui_exact,open,A_B,wall,operation,16,1720429.625,1262139.125,-26.638,-41.680,3654237.875,2034287.000,-44.331,16
+ui-open-cpu7,ui_exact,open,A_C,cpu,operation,16,1473698.875,1223039.000,-17.009,-14.321,3146783.750,1657460.875,-47.328,15
+ui-open-cpu7,ui_exact,open,A_C,wall,operation,16,1472476.812,1222166.375,-16.999,-14.331,3145270.750,1656295.875,-47.340,15
