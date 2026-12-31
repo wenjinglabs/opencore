@@ -1,0 +1,70 @@
+/tmp/scene-egl-present-arm
+/tmp/scene-egl-present-arm/mesh-pinned
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          5432544 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         10
+  Size of section headers:           64 (bytes)
+  Number of section headers:         33
+  Section header string table index: 31
+
+Elf file type is DYN (Shared object file)
+Entry point 0x0
+There are 10 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000230 0x000230 R   0x8
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0498e8 0x0498e8 R   0x4000
+  LOAD           0x0498e8 0x000000000004d8e8 0x000000000004d8e8 0x0ab8b8 0x0ab8b8 R E 0x4000
+  LOAD           0x0f51a0 0x00000000000fd1a0 0x00000000000fd1a0 0x006bf8 0x006e60 RW  0x4000
+  LOAD           0x0fbda0 0x0000000000107da0 0x0000000000107da0 0x000ab0 0x0013c8 RW  0x4000
+  DYNAMIC        0x0fb328 0x0000000000103328 0x0000000000103328 0x0001b0 0x0001b0 RW  0x8
+  GNU_RELRO      0x0f51a0 0x00000000000fd1a0 0x00000000000fd1a0 0x006bf8 0x006e60 R   0x1
+  GNU_EH_FRAME   0x028bfc 0x0000000000028bfc 0x0000000000028bfc 0x004b3c 0x004b3c R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  NOTE           0x000270 0x0000000000000270 0x0000000000000270 0x000098 0x000098 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame 
+   02     .text .plt 
+   03     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
+   04     .data .bss 
+   05     .dynamic 
+   06     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
+   07     .eh_frame_hdr 
+   08     
+   09     .note.android.ident 
+   None   .comment .debug_abbrev .debug_info .debug_aranges .debug_ranges .debug_str .debug_line .symtab .shstrtab .strtab 
+    15: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glBlitFramebuffer
+    16: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glFinish
+    17: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglQuerySurface
+    19: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglGetConfigAttrib
+    51: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglGetCurrentSurface
+    65: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglQueryContext
+    72: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglSwapBuffers
+   209: 000000000005b99c 23708 FUNC    GLOBAL DEFAULT    13 opencore_scene_default_swap_probe
+  9307: 000000000005b99c 23708 FUNC    GLOBAL DEFAULT    13 opencore_scene_default_swap_probe
+  9322: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glBlitFramebuffer
+  9323: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glFinish
+  9324: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglQuerySurface
+  9326: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglGetConfigAttrib
+  9358: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglGetCurrentSurface
+  9372: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglQueryContext
+  9379: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglSwapBuffers
+3459e782ccc9dab1db3cacf738e4712f1e650d3b1513d5fc438df4ac7fc894d7  /tmp/scene-egl-present-arm/libscenepresent.so
