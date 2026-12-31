@@ -72,6 +72,8 @@ def manifest_contract(raw, source):
     root = parse_tree(raw)
     attrs, children = root[1], root[2]
     require(attrs.get("package") == PACKAGE == source.get("package"), "package")
+    require(not any(k in attrs for k in (ANDROID+"sharedUserId", ANDROID+"sharedUserMaxSdkVersion",
+                                        ANDROID+"sharedUserLabel")), "shared UID")
     for key in ("versionCode", "versionName"):
         require(attrs.get(ANDROID + key) == source.get(ANDROID + key), "version " + key)
     require(sorted(c[0] for c in children) == ["application", "uses-feature", "uses-sdk"],
@@ -83,8 +85,8 @@ def manifest_contract(raw, source):
     require(feature[1].get(ANDROID+"glEsVersion") == "0x00030000" and
             feature[1].get(ANDROID+"required") == "true", "GLES3 contract")
     app = next(c for c in children if c[0] == "application")
-    for k in ("allowBackup", "usesCleartextTraffic", "debuggable"):
-        require(app[1].get(ANDROID+k, "false" if k=="debuggable" else "") == "false", k)
+    for k in ("allowBackup", "usesCleartextTraffic", "debuggable", "testOnly"):
+        require(app[1].get(ANDROID+k, "false" if k in ("debuggable","testOnly") else "") == "false", k)
     require(app[1].get(ANDROID+"name") == ".VoxelApplication", "application class")
     activities = app[2]
     require(all(a[0] == "activity" for a in activities), "unexpected application component")
@@ -139,9 +141,11 @@ def elf_contract(raw, expected):
     require(set(re.findall(r"Shared library: \[([^\]]+)\]",raw))==NEEDED, "native dependency policy")
     exports = set()
     for line in raw.splitlines():
-        row = re.match(r"^\s*\d+:\s+\S+\s+\d+\s+\S+\s+(GLOBAL|WEAK|UNIQUE)\s+\S+\s+(\S+)\s+(\S+)(?:\s+.*)?$", line)
-        if row and row[2] != "UND":
-            exports.add(row[3])
+        row = re.match(r"^\s*\d+:\s+\S+\s+\d+\s+(\S+)\s+(GLOBAL|WEAK|UNIQUE)\s+(\S+)\s+(\S+)\s+(\S+)(?:\s+.*)?$", line)
+        if row and row[4] != "UND":
+            require(row[1]=="FUNC" and row[2]=="GLOBAL" and row[3]=="DEFAULT" and row[4].isdigit(),
+                    "JNI export definition type/visibility")
+            exports.add(row[5])
     require(exports==expected, "JNI dynamic exports differ")
     return len(loads),sorted(exports)
 

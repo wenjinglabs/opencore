@@ -68,7 +68,10 @@ class Audit(unittest.TestCase):
                ("glEsVersion=0x00030000","glEsVersion=0x00020000"),
                ("android.intent.action.MAIN","evil.action"),
                ("E: activity (line=10)","E: service (line=10)"),
-               ("E: uses-feature","E: uses-permission")]
+               ("E: uses-feature","E: uses-permission"),
+               ('A: package=','A: http://schemas.android.com/apk/res/android:sharedUserId="other"\n    A: package='),
+               ("A: http://schemas.android.com/apk/res/android:allowBackup=false",
+                "A: http://schemas.android.com/apk/res/android:testOnly=true\n        A: http://schemas.android.com/apk/res/android:allowBackup=false")]
         for a,b in edits:
             with self.subTest(edit=a), self.assertRaises(ValueError):
                 manifest_contract(TREE.replace(a,b),SOURCE)
@@ -77,7 +80,9 @@ class Audit(unittest.TestCase):
         self.assertEqual(elf_contract(ELF,{"Java_example"}),(2,["Java_example"]))
         edits=[("AArch64","x86-64"),("0x4000","0x1000"),("0x008100","0x008200"),
                ("R E 0x4000","RW E 0x4000"),("RW 0x0","RW E 0x0"),
-               ("libGLESv3.so","libunexpected.so"),("Java_example","Java_other")]
+               ("libGLESv3.so","libunexpected.so"),("Java_example","Java_other"),
+               ("FUNC GLOBAL DEFAULT 13","OBJECT GLOBAL DEFAULT 13"),
+               ("FUNC GLOBAL DEFAULT 13","FUNC WEAK DEFAULT 13")]
         for a,b in edits:
             with self.subTest(edit=a),self.assertRaises(ValueError):
                 elf_contract(ELF.replace(a,b),{"Java_example"})

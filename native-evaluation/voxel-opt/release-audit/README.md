@@ -8,18 +8,21 @@ reproducible compiler proof or physical Android install test.
 The gate verifies APK signature and the supplied SHA-256 signer pin,
 16 KiB ZIP native-library alignment, exact allowlisted entries and native
 bytes, ZIP CRC and bounded sizes, binary manifest package/version/SDK,
-GLES3, zero permissions, no backup/cleartext/debuggable, only the known
+GLES3, zero permissions, no backup/cleartext/debuggable/test-only/shared UID, only the known
 launcher exported, internal activities matching the source manifest,
 ELF64 AArch64 DSO, 16 KiB PT_LOAD, no writable-executable load, non-executable
 stack, no text relocation/search path, current bounded native dependency
-set and exact defined global JNI export set matching the checked source
+set and exact defined global FUNC DEFAULT JNI export set matching the checked source
 map. Changes to dependencies, assets, permissions or components require
 deliberate policy review, not widening the allowlist automatically.
 
 `audit.json` records exact artifact/native hashes, sizes, public signer
 digest and checked binary properties. It does not store or require access
 to the private signer and explicitly leaves physical installation untested.
-No credentials in JSON. A build gate failure leaves the previous APK intact.
+No credentials in JSON. A build gate failure leaves the previous APK intact. Check the audit SHA against
+the actual APK if an output filesystem failure interrupts publication; a
+set of separate output files is not itself transactional. The gate is not
+a content/secret scanner for DEX or license files.
 
 Reproduce on an existing signed APK (no private key needed):
 
