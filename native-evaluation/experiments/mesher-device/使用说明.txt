@@ -1,0 +1,39 @@
+OpenCore ARM64 CPU 微基准测试包
+
+适用于 Android 10（API 29）及以上的 arm64-v8a 设备。这个包不是 APK，不含游戏或资源，
+不会访问网络、自动上报数据、安装应用或修改存档。请使用你自己授权连接的 Android ADB。
+如果你不方便使用电脑的 ADB，请先不要操作；这些程序不需要 root。
+
+1. 解压 ZIP。在解压目录打开电脑终端，连接手机并允许 USB 调试。
+2. 确认 adb devices 识别手机后，执行：
+   adb push padding-bench-android-arm64 /data/local/tmp/opencore-padding-bench
+   adb shell chmod 700 /data/local/tmp/opencore-padding-bench
+   adb shell /data/local/tmp/opencore-padding-bench --quick > padding-report.json
+   python3 validate-padding.py padding-report.json
+
+3. 如果手机温度稳定，可做完整测量：
+   adb shell /data/local/tmp/opencore-padding-bench --full > padding-full.json
+   python3 validate-padding.py padding-full.json
+
+4. 可见面算法三臂对照（A=原版 B=单通道内联 C=位集合）：
+   adb push sides-bench-android-arm64 /data/local/tmp/opencore-sides-bench
+   adb shell chmod 700 /data/local/tmp/opencore-sides-bench
+   adb shell /data/local/tmp/opencore-sides-bench oracle > sides-oracle.txt
+   adb shell /data/local/tmp/opencore-sides-bench bench 32 6 > sides-report.csv
+
+   完整长测试可改为 bench 256 24；该参数仅为合成测试负载，不是实际游戏。
+   每组先让手机冷却，关闭不相关后台任务；保留所有样本，不挑最快结果。
+   若运行报错，请保存错误文本，不要重复高负载运行。
+
+5. 把 padding-report.json、sides-oracle.txt 和 sides-report.csv 发给 Dot。
+   Padding 校验器只能查报告结构及一致性，不是设备身份认证。
+   Sides CSV 需要后续对照原始数据，并非自动验证的报告。
+
+本包已在 Dot 云端针对 Android ARM64 交叉链接，两个 ELF 均为 PIE、
+4 个 PT_LOAD 对齐为 0x4000；未在真实手机运行。CPU 微基准不代表 FPS、
+PSS、发热、耗电或整游戏性能。
+
+源码/可复现步骤来源：
+https://github.com/wenjinglabs/opencore/tree/feature/rust-native-evaluation/native-evaluation/experiments/mesher-followup
+上游固定历史 Starling MIT 97dd36553a67cbd7af3038603464f7725b9efaa0。
+程序仅使用合成输入和抽取的已许可函数；许可证和工具链哈希附后。

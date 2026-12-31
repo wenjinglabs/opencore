@@ -1,0 +1,3 @@
+patching file candidate.rs
+Verified 6 upstream blobs, candidate, and generated paired Padded::fill probes.
+padding-bench-android-arm64 AArch64 PIE Android ELF; interpreter=/system/bin/linker64; PT_LOAD align=['0x4000', '0x4000', '0x4000', '0x4000']; sha256=a0659f998f2fa440b8f65305d2513d871db873457228f95bade6e8491db050f4; bytes=4422232

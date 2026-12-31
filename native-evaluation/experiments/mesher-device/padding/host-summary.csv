@@ -1,0 +1,13 @@
+id,pairs,median_a_us,median_b_us,median_paired_cpu_delta_pct,b_faster
+f4_all_loaded,6,44.537,35.160,-14.92,5
+f4_mixed_75pct_full,6,52.082,34.363,-12.77,4
+f4_isolated,6,108.957,60.782,-44.73,6
+f4_one_west_missing,6,46.176,38.859,-10.68,4
+f0_all_loaded,6,15.132,15.107,-4.45,3
+f0_mixed_75pct_full,6,26.648,30.413,+18.75,1
+f0_isolated,6,68.728,22.217,-66.22,6
+f0_one_west_missing,6,64.267,23.995,-58.48,4
+f3_all_loaded,6,112.877,101.290,-8.90,5
+f3_mixed_75pct_full,6,35.057,35.611,+7.18,2
+f3_isolated,6,55.436,29.372,-50.87,6
+f3_one_west_missing,6,39.927,33.050,-18.03,6

@@ -41,6 +41,7 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [近地形网格边界、可见面和压缩内存独立实验](experiments/mesher/README.md)
 - [网格热点第二轮：位集合、内存拒绝和恢复成本](experiments/mesher-refinement/README.md)
 - [网格热点第三轮：容量精确申请、生命周期和 ARM CLI](experiments/mesher-followup/README.md)
+- [ARM64 实际链接、结构化分流和稀疏成功缓存](experiments/mesher-device/README.md)
 - [Android ARM64 构建条件与 A/B 真机验证计划](docs/android-ab-plan.md)
 - [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）

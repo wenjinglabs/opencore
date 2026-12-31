@@ -1,0 +1,123 @@
+--- a/crates/horizon-client-render/src/mesher/sides.rs
++++ b/crates/horizon-client-render/src/mesher/sides.rs
+@@ -166,17 +166,56 @@
+ 
+     /// The runs of `part`'s quads facing every way.
+     pub fn every(&self, part: Part, draw: impl FnMut(u32, u32)) {
+-        self.runs(|_| true, part, draw);
++        self.masked_runs(|_| true, part, draw);
+     }
+ 
+     /// Calls `draw` for each run of `part`'s quads in the buckets `seen` keeps.
+     fn runs(&self, seen: impl Fn(usize) -> bool, part: Part, mut draw: impl FnMut(u32, u32)) {
+-        let mut start = 0;
+-        let mut run: Option<u32> = None;
+-        for (n, &end) in self.ends.iter().enumerate() {
+-            if end == start {
+-                continue;
++        if !self.grouped && (part == Part::All || !self.split) {
++            let mut start = 0;
++            let mut run = None;
++            // Both material slots of a bucket agree on visibility. Concrete bucket
++            // indices also let `visible_from` select an eye component without a lookup.
++            let mut bucket = |i: usize| {
++                let end = self.ends[2 * i + 1];
++                if end == start && self.ends[2 * i] == start {
++                    return;
++                }
++                match (seen(i), run) {
++                    (true, None) => run = Some(start),
++                    (false, Some(first)) => {
++                        draw(first, start - first);
++                        run = None;
++                    }
++                    _ => {}
++                }
++                start = end;
++            };
++            bucket(0); bucket(1); bucket(2); bucket(3); bucket(4); bucket(5); bucket(6);
++            if let Some(first) = run {
++                draw(first, start - first);
+             }
++            return;
++        }
++        self.masked_runs(seen, part, draw);
++    }
++
++    // Keep the larger general-layout implementation out of the single-pass
++    // unrolled loop. Layout and material request already identify eligibility;
++    // no timers, histories, mutable policy, or new per-mesh data are needed.
++    #[inline]
++    fn masked_runs(&self, seen: impl Fn(usize) -> bool, part: Part, mut draw: impl FnMut(u32, u32)) {
++        // Empty slots neither draw nor break a run. A nonempty rejected slot
++        // closes a run, even if intervening slots were empty.
++        let occupied = u32::from(self.ends[0] != 0)
++            | self.ends.windows(2).enumerate().fold(0u32, |bits, (n, pair)| {
++                bits | u32::from(pair[0] != pair[1]) << (n + 1)
++            });
++        if occupied == 0 {
++            return;
++        }
++        if occupied.is_power_of_two() {
++            let n = occupied.trailing_zeros() as usize;
+             let (bucket, cutout) = slot(self.grouped, n);
+             let wanted = match part {
+                 Part::All => true,
+@@ -184,18 +223,46 @@
+                 Part::Opaque => !cutout,
+                 Part::Cutout => cutout,
+             };
+-            match (wanted && seen(bucket), run) {
+-                (true, None) => run = Some(start),
+-                (false, Some(first)) => {
+-                    draw(first, start - first);
+-                    run = None;
+-                }
+-                _ => {}
++            if wanted && seen(bucket) {
++                // All earlier and later slots are empty. The one nonempty
++                // slot's count is the last endpoint.
++                draw(0, self.ends[n]);
+             }
+-            start = end;
+-        }
+-        if let Some(first) = run {
+-            draw(first, start - first);
++            return;
++        }
++        // A slot can be selected or rejected without looking at its neighbours.
++        // Evaluate each face once; the concrete indices preserve compile-time
++        // direction/axis selection in the caller.
++        let sides = u32::from(seen(0))
++            | u32::from(seen(1)) << 1
++            | u32::from(seen(2)) << 2
++            | u32::from(seen(3)) << 3
++            | u32::from(seen(4)) << 4
++            | u32::from(seen(5)) << 5
++            | u32::from(seen(6)) << 6;
++        let (sides, opaque) = if self.grouped {
++            (sides | sides << 7, 0x007f)
++        } else {
++            // Spread seven bits to the even slots, then duplicate each.
++            let v = (sides | sides << 4) & 0x0f0f;
++            let v = (v | v << 2) & 0x3333;
++            let v = (v | v << 1) & 0x5555;
++            (v | v << 1, 0x5555)
++        };
++        let selected = sides & match part {
++            Part::All => u32::MAX,
++            _ if !self.split => u32::MAX,
++            Part::Opaque => opaque,
++            Part::Cutout => !opaque,
++        };
++        let mut drawn = selected & occupied;
++        let hidden = occupied & !selected;
++        while drawn != 0 {
++            let first = drawn.trailing_zeros();
++            let stop = (hidden & (u32::MAX << first)).trailing_zeros().min(14);
++            let start = if first == 0 { 0 } else { self.ends[first as usize - 1] };
++            draw(start, self.ends[stop as usize - 1] - start);
++            drawn &= u32::MAX << stop;
+         }
+     }
+ }
