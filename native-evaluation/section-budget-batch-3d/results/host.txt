@@ -1,0 +1,1 @@
+PASS budgeted batch actual owner: 24 reservation/stale/drop gates; 1687552 exact cells, 3 sizes incl392; live canceled workers charged through actual Drop
