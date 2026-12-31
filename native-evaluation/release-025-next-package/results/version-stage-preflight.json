@@ -1,0 +1,11 @@
+{
+  "scope": "version_stage_manifest_and_native_A_B_preflight_no_review_record_no_build",
+  "actual_version_stage_manifest_sha256": "9934ea07bcecb91ea5c7fc206cae3420dd2f243563079e95f75dcd1c53271701",
+  "next_manifest_source_sha256": "a835c4eaef4bd1d7594328007708ae68296f085b2d1047ec06b020faf5a41a72",
+  "separate_native_a_b_exact_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "native_bytes": 1873544,
+  "distinct_a_b_files": true,
+  "approval_record_created": false,
+  "network": false,
+  "signed": false
+}

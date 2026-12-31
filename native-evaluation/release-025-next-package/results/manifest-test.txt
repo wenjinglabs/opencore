@@ -2,6 +2,7 @@ test_actual_binary_manifest_only (__main__.TestGate.test_actual_binary_manifest_
 test_actual_binary_reject_wrong_id_namespace_permissions (__main__.TestGate.test_actual_binary_reject_wrong_id_namespace_permissions) ... ok
 test_actual_native_closure_and_errors (__main__.TestGate.test_actual_native_closure_and_errors) ... ok
 test_finite_binder_and_native_prototypes (__main__.TestGate.test_finite_binder_and_native_prototypes) ... ok
+test_future_metadata_binding_model (__main__.TestGate.test_future_metadata_binding_model) ... ok
 test_ingress_unchanged (__main__.TestGate.test_ingress_unchanged) ... ok
 test_review_absent_fail_closed (__main__.TestGate.test_review_absent_fail_closed) ... ok
 test_signer_policy_model (__main__.TestGate.test_signer_policy_model) ... ok
@@ -10,6 +11,6 @@ test_stage_manifest_contract (__main__.TestGate.test_stage_manifest_contract) ..
 test_typed_hostiles (__main__.TestGate.test_typed_hostiles) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 34.406s
+Ran 11 tests in 31.321s
 
 OK

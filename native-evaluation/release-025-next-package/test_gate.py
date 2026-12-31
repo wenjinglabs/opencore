@@ -144,6 +144,14 @@ class TestGate(unittest.TestCase):
   with tempfile.TemporaryDirectory()as d:
    f=Path(d)/'unreviewed.json';f.write_text('{}')
    with self.assertRaises(ValueError):g.review(f,g.sha(f.read_bytes()))
+ def test_future_metadata_binding_model(self):
+  # Synthetic metadata only, no signed candidate/authentic approval.
+  keys=('source_commit','source_tree','source_manifest_sha256','java_list_sha256','dex_sha256','dex_bytes','dex_classlist_sha256','native_closure_sha256','native_modes_sha256','native_exports_sha256')
+  d={k:('a'*64 if k!='dex_bytes'else 1234)for k in keys}
+  raw=b'illustrative binary manifest bytes';q=g.review_binding(d,'b'*64,raw,'c'*64)
+  self.assertEqual(set(q),set(keys)|{'review_sha256','signer_public_key_sha256','next_manifest_axml_sha256'})
+  self.assertEqual({k:q[k]for k in keys},d);self.assertEqual(q['review_sha256'],'b'*64)
+  self.assertEqual(q['signer_public_key_sha256'],'c'*64);self.assertEqual(q['next_manifest_axml_sha256'],g.sha(raw))
  def test_ingress_unchanged(self):g.ingress()
 def main():
  ap=argparse.ArgumentParser()

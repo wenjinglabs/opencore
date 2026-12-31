@@ -148,3 +148,12 @@ the independently verified old24 artifact, old manifest source, actual
 separate A/mode-correct stage and exact generated finite production binder
 source. Use `python3 -B test_gate.py --help` for closed input arguments.
 All retained result files are small aggregate proof metadata only.
+
+See `FINAL-WORKFLOW.md` for the final independent D8/source/commit review and
+exact command inputs. `old-024-manifest.xml` is the immutable, byte-identical
+pinned old manifest source retained for verification after the next source
+commit. An actual prospective versioned stage manifest and independent
+separate A/B native equality passed preflight; no approved UI review record
+was created. Future accepted signed audit includes exact review/source/
+Java/DEX/native closure/modes/exports/binary-manifest and actual public-key
+hash binding for the independent Core assembler.

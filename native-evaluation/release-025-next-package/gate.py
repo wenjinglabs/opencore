@@ -205,6 +205,12 @@ def signer_values(s,cert,pub):
  req(all(type(x)is str and re.fullmatch('[0-9a-f]{64}',x) for x in (cert,pub))and cert!=p.SIGNER and pub!=p.PUBKEY,'distinct approved next test certificate/public key (never prior signer)')
  req('Number of signers: 1'in s.splitlines()and 'Verified using v3 scheme (APK Signature Scheme v3): true'in s.splitlines(),'actual single v3 signer')
  req(re.findall(r'^Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})$',s,re.M)==[cert] and re.findall(r'^Signer #1 public key SHA-256 digest: ([0-9a-f]{64})$',s,re.M)==[pub],'exact approved new signer')
+def review_binding(reviewed,review_sha,actual_axml,public_key):
+ # Every field is used only after exact reviewed source, DEX, native and
+ # actual signer checks. This explicit binding accompanies the accepted APK
+ # hash so the separate Core assembler can reject mixed review records.
+ return {**{n:reviewed[n] for n in ('source_commit','source_tree','source_manifest_sha256','java_list_sha256','dex_sha256','dex_bytes','dex_classlist_sha256','native_closure_sha256','native_modes_sha256','native_exports_sha256')},
+         'review_sha256':review_sha,'signer_public_key_sha256':public_key,'next_manifest_axml_sha256':sha(actual_axml)}
 def signed(a):
  ingress();r=review(a.review,a.review_sha);old,oc,od,oe=old_archive(a.old_apk,a.old_core,a.tools)
  req(a.apk.name=='OpenCoreVoxelPreviewNext-0.25.0-arm64.apk','distinct next test artifact name')
@@ -220,7 +226,7 @@ def signed(a):
  signer_values(p.cmd(a.tools/'apksigner','verify','--verbose','--print-certs',a.apk).decode(),a.signer,a.public_key)
  p.cmd(a.tools/'zipalign','-c','-P','16','4',a.apk);req(p.cmd(a.tools/'aapt2','dump','permissions',a.apk).decode().strip()=='package: '+NEXT,'official no permissions for distinct package')
  offset=p.local_native_align(raw,z);req(sha(read(a.apk,16*1024*1024))==a.apk_sha,'same signed bytes after tools')
- return {'status':'ok','scope':'distinct_next_test_not_upgrade_not_phone','package':NEXT,'version':'0.25.0','apk_sha256':a.apk_sha,'signer_sha256':a.signer,'min_api':29,'target_api':35,'permissions':0,'activities':acts,'exported_activities':1,'java_classes':len(d['classes']),'jni_exports':126,'native_sha256':NATIVE,'native_data_offset':offset,'native_source_count':331,'all_native_source_modes_verified':True,'old_fallback_unchanged':True,'data_migration':False,'network':False,'physical_install_tested':False}
+ return {'status':'ok','scope':'distinct_next_test_not_upgrade_not_phone','package':NEXT,'version':'0.25.0','apk_sha256':a.apk_sha,'signer_sha256':a.signer,'min_api':29,'target_api':35,'permissions':0,'activities':acts,'exported_activities':1,'java_classes':len(d['classes']),'jni_exports':126,'native_sha256':NATIVE,'native_data_offset':offset,'native_source_count':331,'all_native_source_modes_verified':True,'old_fallback_unchanged':True,'data_migration':False,'network':False,'physical_install_tested':False,**review_binding(r,a.review_sha,z.read('AndroidManifest.xml'),a.public_key)}
 def stage(a):
  ingress();r=review(a.review,a.review_sha);old,oc,od,oe=old_archive(a.old_apk,a.old_core,a.tools)
  manifest=pin(a.android/'AndroidManifest.xml',r['source_manifest_sha256'],16384);nextxml=next_manifest(pin(a.old_manifest,OLDMAN,16384),manifest)
