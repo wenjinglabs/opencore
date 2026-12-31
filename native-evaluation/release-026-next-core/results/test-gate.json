@@ -1,0 +1,1 @@
+{"canonical_tiny_zip_only": true, "network": false, "new_apk_verified": false, "new_core_built": false, "passed": true, "scope": "actual_previous_artifacts_and_closed_source_review_preflight_plus_synthetic_metadata_no_candidate_pack", "signed_audit_field_mutations": 39, "signed_audit_missing_fields": 39, "signed_audit_other_refusals": 7, "tests": 5}
