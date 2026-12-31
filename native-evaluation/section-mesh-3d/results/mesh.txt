@@ -1,0 +1,1 @@
+PASS actual 3D owner 770 section builds x3, 9848580 exact ordered vertices/path, known 1641430 deferred 353438 unsupported 495712, vertical boundary known-air 31058 deferred 67748, max Vec cap 131072; stale center/neighbor/owner, foreign registry, cap, pending invisible and vertical commit exact

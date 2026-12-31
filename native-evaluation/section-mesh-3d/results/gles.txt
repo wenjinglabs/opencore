@@ -1,0 +1,2 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+PASS original 3D diagnostic GLES 44 frames / 844800 exact RGBA8 and quantized D24 pixels, nonempty random scenes 20, controlled vertical amber pixels 63, scratch/logical VBO (3145728, 720); pending/vertical rebase, bounds, foreign/context
