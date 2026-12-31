@@ -1,0 +1,221 @@
+{
+  "closed_region_checks": [
+    {
+      "both_unpowered": true,
+      "cells": 110592,
+      "non_air": 4
+    },
+    {
+      "both_unpowered": true,
+      "cells": 110592,
+      "non_air": 4
+    }
+  ],
+  "exit_codes": [
+    0,
+    0
+  ],
+  "initial": [
+    false,
+    false
+  ],
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "phases": [
+    {
+      "name": "item_on",
+      "samples": [
+        {
+          "entities": 2,
+          "offset": 0,
+          "powered": [
+            false,
+            false
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 1,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 2,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 3,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 4,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 5,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 6,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 7,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 8,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 2,
+          "offset": 9,
+          "powered": [
+            false,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "name": "item_off",
+      "samples": [
+        {
+          "entities": 0,
+          "offset": 0,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 1,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 2,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 3,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 4,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 5,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 6,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 7,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 8,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 9,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 10,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 11,
+          "powered": [
+            false,
+            true
+          ]
+        },
+        {
+          "entities": 0,
+          "offset": 12,
+          "powered": [
+            false,
+            false
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "two authored isolated stone/oak pressure plates, explicit tagged stick item entity presence/removal only, pinned vanilla 1.21.8 dedicated server, no players/rendering",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81"
+}
