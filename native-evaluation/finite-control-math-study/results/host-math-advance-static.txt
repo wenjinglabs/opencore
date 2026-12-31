@@ -1,0 +1,9 @@
+A host bench SHA 4504fa0b75371ca4f6bafafbbd0bd06bc5a2270ffdabd332c3072ca8df43516d advance code bytes 1740
+376eb:	ff 15 df 3f 06 00    	call   *0x63fdf(%rip)        # 9b6d0 <sincosf@GLIBC_2.2.5>
+378f5:	f3 0f 51 c2          	sqrtss %xmm2,%xmm0
+Z host bench SHA 16bad3dec1ac0d0902c2a4a8c2930175c737235a0b40dd23e9b5192dbe5dc1dd advance code bytes 1881
+3784a:	f3 0f 51 ca          	sqrtss %xmm2,%xmm1
+3786a:	ff 15 d0 3e 06 00    	call   *0x63ed0(%rip)        # 9b740 <sincosf@GLIBC_2.2.5>
+N host bench SHA f895d554ac61a0ad5e8a455d7533e2eb9c9f0524183eab8b27ffca3ee074f6dd advance code bytes 1881
+37850:	f3 0f 51 c9          	sqrtss %xmm1,%xmm1
+37873:	ff 15 c7 3e 06 00    	call   *0x63ec7(%rip)        # 9b740 <sincosf@GLIBC_2.2.5>

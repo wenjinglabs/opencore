@@ -1,0 +1,1 @@
+PASS exact 36 actual route digest and 36 allocator rows; profile/control state equal all3, zero allocation calls/bytes, exact oracle summary

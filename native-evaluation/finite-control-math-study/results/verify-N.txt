@@ -1,0 +1,13 @@
+ACTUAL,idle,10000,9a5c6cf65208acf6
+ACTUAL,square,10000,f0978c4e12654276
+ACTUAL,wall_jump,10000,3e2353b94583ed82
+ACTUAL,mixed,10000,2ab1556c647bec45
+ACTUAL,seam,10000,d9bc71d1efe07095
+ACTUAL,edited,10000,cc41e77fc78e3e60
+ACTUAL,look_only,10000,cbc2ca2ec5f5675a
+ACTUAL,zero_dt_jump,10000,bb71e604196d6ea7
+ACTUAL,diagonal,10000,05dbd410a9f95b94
+ACTUAL,fractional,10000,8af3ab1264a3b123
+ACTUAL,nonfinite,10000,1bce4d5065a2c3a7
+ACTUAL,alternating,10000,2025082b53bcd173
+PASS actual 120000 finite states (12 routes), legacy 24000 exact controls, targeted dt0 jump/place/remove, 512 public raw-yaw cases, 284 changed actions, 1091761 normalization bitwise pairs incl 1975 sum>1 rounded sqrt=1
