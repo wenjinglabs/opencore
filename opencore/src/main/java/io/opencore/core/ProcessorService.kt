@@ -4,7 +4,6 @@ import android.app.Service
 import android.content.*
 import android.os.*
 import android.os.Process
-import kotlinx.coroutines.CompletableDeferred
 import kotlin.concurrent.thread
 
 /** A separate disposable HotSpot slot for local Fabric preparation. */
@@ -57,34 +56,36 @@ internal open class ProcessorService : Service() {
             processors: List<ProcessorSpec>,
         ) {
             if (processors.isEmpty()) return
-            val result = CompletableDeferred<Int>()
-            val replyMessenger = receiver(MSG_RESULT) { result.complete(it.arg1) }
+            val binding = ProcessorBindingAttempt()
+            val replyMessenger = receiver(MSG_RESULT) { binding.reply(it.arg1) }
             val connection = object : ServiceConnection {
                 override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                    val bundle = Bundle().apply {
-                        putString(KEY_JAVA_BINARY, javaBinary)
-                        putString(KEY_WORKING_DIR, workingDir)
-                        putInt(KEY_COUNT, processors.size)
-                        processors.forEachIndexed { i, spec ->
-                            putString("${KEY_MAIN_PREFIX}$i", spec.mainClass)
-                            putStringArray("${KEY_CP_PREFIX}$i", spec.classpath)
-                            putStringArray("${KEY_ARGS_PREFIX}$i", spec.args)
+                    binding.connected {
+                        val bundle = Bundle().apply {
+                            putString(KEY_JAVA_BINARY, javaBinary)
+                            putString(KEY_WORKING_DIR, workingDir)
+                            putInt(KEY_COUNT, processors.size)
+                            processors.forEachIndexed { i, spec ->
+                                putString("${KEY_MAIN_PREFIX}$i", spec.mainClass)
+                                putStringArray("${KEY_CP_PREFIX}$i", spec.classpath)
+                                putStringArray("${KEY_ARGS_PREFIX}$i", spec.args)
+                            }
                         }
+                        val msg = Message.obtain(null, MSG_RUN).apply { data = bundle; replyTo = replyMessenger }
+                        Messenger(binder).send(msg)
                     }
-                    val msg = Message.obtain(null, MSG_RUN).apply { data = bundle; replyTo = replyMessenger }
-                    runCatching { Messenger(binder).send(msg) }.onFailure { result.completeExceptionally(it) }
                 }
 
-                override fun onServiceDisconnected(name: ComponentName?) { result.complete(-98) }
+                override fun onServiceDisconnected(name: ComponentName?) { binding.unavailable() }
+                override fun onBindingDied(name: ComponentName?) { binding.unavailable() }
+                override fun onNullBinding(name: ComponentName?) { binding.unavailable() }
             }
             val service = if (processors.singleOrNull()?.mainClass == FabricPreparation.MAIN) RemapService::class.java else ProcessorService::class.java
             val intent = Intent(context, service)
-            check(context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) { "Failed to bind ProcessorService" }
-            val code = try {
-                result.await()
-            } finally {
-                runCatching { context.unbindService(connection) }
-            }
+            val code = binding.bindAndAwait(
+                bind = { context.bindService(intent, connection, Context.BIND_AUTO_CREATE) },
+                unbind = { context.unbindService(connection) },
+            )
             check(code == 0) { "JVM processor failed with exit code $code" }
         }
     }
