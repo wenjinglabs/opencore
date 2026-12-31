@@ -1,0 +1,22 @@
+PASS final source-only .25 original-ID Android tree; exact candidate finite 87 sources + version-only literals.
+Exact candidate final tree compared byte-for-byte to originally compiled:
+27d151747072563d92b7bc2d7375af06ae7aa3ab02b4c343731bb9f346178d07  staged SDK35 release D8 classes.dex (compile-only)
+PASS exact .25 producer version/source/manifest policy; old 85 other Java roots unchanged; no version spoof
+PASS prospective original-ID .25 87 Java SDK35/D8 release compile-only 798804B (not signed APK)
+PASS 596 manual draft/consent retry/enum guards
+PASS candidate ingress: 112 accepted Java envelopes; 14 exact candidate 0.25 (14 denied), 882 hostile mutants refused incl future0.26; no network
+PASS 1097 manual feedback consent/preview/retry/retained-marker/lifecycle/version assertions; 102 actual generated synthetic envelopes
+PASS candidate ingress: 93 accepted synthetic draft envelopes including 29 nonfatal marker codes; 9 exact 0.21 incl1 marker, 9 exact unchanged 0.22 incl1 marker, 9 exact unchanged 0.23 incl1 marker, 9 exact unchanged 0.24 incl1 marker, 9 exact candidate 0.25 incl1 marker (9 denied); rejected 714 hostile mutants incl future0.26; no network
+PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact frozen emitting version source gates
+PASS 41702 offline endpoint/consent/same-UUID/ACK/deadline/worker/lifecycle/hostile assertions, 424 synthetic exchanges, 322 permitted fake POSTs; no network
+PASS 66 actual in-memory local Worker ACK/error bodies: 16 accepted, 16 duplicate, 16 conflict, 16 disabled/retryable, 2 unreviewed version/kind rejects; no network
+Actual staged production encoder source + native combined126 directly on host, no actual Android:
+PASS 596 manual draft/consent retry/enum guards
+01-steady-walk.json,ticks=120,steps=5,two_exact_step_pixel_traces=[6399504653565385499, 2523273338545344632, 1104280207312872445, 7938473540690024774, 7938473540690024774]
+02-signed-window.json,ticks=60,steps=8,two_exact_step_pixel_traces=[6399504653565385499, 8674947312437423010, 8674947312437423010, 568696807844863273, 6103815277600688921, 3166987599798577944, 2531240880857787886, 2531240880857787886]
+03-teleport-stress.json,ticks=39,steps=10,two_exact_step_pixel_traces=[6399504653565385499, 1589707395308658650, 3715485765742980358, 1269168446376096631, 6486989218559898578, 415168765004411172, 6399504653565385499, 7304454078909987452, 2679336018119845742, 2679336018119845742]
+PASS 98 actual corpus session checks; host only
+PASS 18 genuine Java legacy snapshot/replay local fixtures +6 actual .25 host reports; strict candidate parse, .26/other scope refused
+PASS 32 genuine emitted .24 payloads accepted/duplicate ACK; 32 actual .25 Java local coded/snapshot/replay + 6 actual host .25 corpus denied with zero extra SQLite rows. No relabel/no network.
+Additional old benchmark/editable/finite/Worker regression suite is separately running at freeze; not claimed complete here.
+No package/signature/Android runtime/deployed endpoint.

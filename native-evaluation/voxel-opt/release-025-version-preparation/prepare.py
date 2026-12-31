@@ -60,6 +60,32 @@ def feedbacktests(s):
  return s.replace('equals("0.24.0"))','equals("0.25.0"))')
 modify("native-preview-feedback-client/ManualFeedbackTest.java",feedbacktests)
 modify("voxel-opt/manual-feedback-android/tests/FeedbackGateTest.java",feedbacktests)
+def feedback_script(s,ui=False):
+ # Prior exact positive .24 preserved. New actual .25 local drafts tested
+ # denied unchanged Worker without re-labeling a candidate event.
+ s=s.replace("future0.25","future0.26").replace("r.app_version='0.25.0'","r.app_version='0.26.0'")
+ s=s.replace("denied24","denied25")
+ if ui:
+  s=once(s,"exact24Marker=0,denied25=0","exact24Marker=0,exact25=0,exact25Marker=0,denied25=0")
+  s=once(s,"  if(event.app_version==='0.24.0'&&!released){","  if(event.app_version==='0.25.0'){exact25++;if(event.kind==='crash')exact25Marker++;}\n  if(event.app_version==='0.25.0'&&!released){")
+  s=once(s,"    const shape=JSON.parse(row);shape.app_version='0.23.0';validate(strictJSON(JSON.stringify(shape)));denied25++;","    denied25++;")
+  s=s.replace("candidate local 0.24","candidate local 0.25").replace("released?'0.24':'0.24.0'","released?'0.25':'0.25.0'").replace("r.app_version='0.24.0-beta'","r.app_version='0.25.0-beta'")
+  s=once(s,"seen!==(released?93:84)||marker!==(released?29:28)||bad!==651","seen!==(released?102:93)||marker!==(released?30:29)||bad!==714")
+  s=once(s,"exact24Marker!==1||denied25","exact24Marker!==1||exact25!==9||exact25Marker!==1||denied25")
+  s=s.replace("9 exact candidate 0.24 incl1 marker","9 exact unchanged 0.24 incl1 marker, 9 exact candidate 0.25 incl1 marker")
+  s=gate_version(s)
+  s=once(s,"'0.23.0','0.24.0'])","'0.23.0','0.24.0','0.25.0'])")
+  s=s.replace("0.24.0 本地候选封包","0.25.0 本地候选封包").replace("'\"0.25.0\".equals(v)' not in encoder","'\"0.26.0\".equals(v)' not in encoder")
+ else:
+  s=once(s,"exact24=0,rejected=0","exact24=0,exact25=0,rejected=0")
+  s=once(s," if(original.app_version==='0.24.0'&&!released){"," if(original.app_version==='0.25.0')exact25++;\n if(original.app_version==='0.25.0'&&!released){")
+  s=once(s,"   const shape=JSON.parse(row);shape.app_version='0.23.0';validate(strictJSON(JSON.stringify(shape)));denied25++;","   denied25++;")
+  s=s.replace("candidate local 0.24","candidate local 0.25").replace("released?'0.24':'0.24.0'","released?'0.25':'0.25.0'").replace("r.app_version='0.24.0-beta'","r.app_version='0.25.0-beta'").replace("r.app_version='0.24.0\\n'","r.app_version='0.25.0\\n'")
+  s=once(s,"n!==(released?112:98)||rejected!==784","n!==(released?126:112)||rejected!==882")
+  s=once(s,"exact24!==14||denied25","exact24!==14||exact25!==14||denied25")
+  s=s.replace("'+exact24+' exact candidate 0.24","'+exact25+' exact candidate 0.25")
+ return s
+# Applied only after gate_version definition.
 # Prior exact legacy version gates, only addition .25; all old shapes exact.
 for f in ("triage.py","sustained_triage.py","streaming_snapshot.py","streaming_plan_replay.py"):
  modify("voxel-opt/triage/"+f,lambda s:s.replace('"0.24.0"','"0.24.0","0.25.0"'))
@@ -68,6 +94,8 @@ def gate_version(s):
  return once(s,"if version in (('23','0.23.0'),('24','0.24.0'),('25','0.25.0')):expected.add('.EditableScene3DManualActivity')","if version in (('23','0.23.0'),('24','0.24.0'),('25','0.25.0')):expected.add('.EditableScene3DManualActivity')\nif version==('25','0.25.0'):expected.add('.FiniteScene3DManualActivity')")
 for f in ("streaming-benchmark-android","streaming-editable-ui-android"):
  modify("voxel-opt/"+f+"/tests/run-stage-tests.sh",gate_version)
+modify("native-preview-feedback-client/run.sh",feedback_script)
+modify("voxel-opt/manual-feedback-android/tests/run-stage-tests.sh",lambda s:feedback_script(s,True))
 # Copy+adapt exact prior candidate fixture sources; real encoder called with .25, no JSON relabel.
 for kind in ("Snapshot","Replay"):
  create("voxel-opt/triage/"+kind+"025LocalFixtures.java","voxel-opt/triage/"+kind+"024LocalFixtures.java",lambda s:s.replace("024LocalFixtures","025LocalFixtures").replace("0.24","0.25"))
@@ -98,19 +126,30 @@ def replay_test(s):
  # Require complete actual files if optional prebuilt fixture path supplied.
  s=s.replace('(Path(external)/"replay024-local-valid.json").is_file():','(Path(external)/"replay024-local-valid.json").is_file() and (Path(external)/"replay025-local-valid.json").is_file():')
  # Exact prior compiler list and actual per-mode runs repeated at new version.
- m=re.search(r'([ \t]*str\([^\n]*?Replay024LocalFixtures\.java"\)\))',s)
- if not m:raise SystemExit("replay compile list")
- s=s.replace(m.group(1),m.group(1)+", "+m.group(1).strip().replace("Replay024","Replay025"),1)
+ s=once(s,'str(Path(__file__).with_name("Replay024LocalFixtures.java"))],','str(Path(__file__).with_name("Replay024LocalFixtures.java")),str(Path(__file__).with_name("Replay025LocalFixtures.java"))],')
  a=s.index("            run24=subprocess.run");b=s.index("    def test_exact_018",a)
  s=s[:b]+s[a:b].replace("run24","run25").replace("Replay024","Replay025").replace("replay024","replay025")+s[b:]
  a=s.index("    def test_exact_024");b=s.index("    def ",a+8)
  block=s[a:b].replace("exact_024","exact_025").replace("replay024","replay025").replace("r24","r25").replace("x24","x25").replace("0.24.0","0.25.0").replace("replay023","replay024").replace("x23","x24")
  return s[:b]+block+s[b:]
 modify("voxel-opt/triage/test_streaming_plan_replay.py",replay_test)
+# The released corpus is still exact 0.24 authored input; its local parser
+# intentionally supports .25 now, so unknown-future schema negative is .26.
+# Do not change any released plan file or publish .25 corpus before release.
+modify("voxel-opt/streaming-benchmark-corpus/validate-corpus-reports.py",lambda s:s.replace("'0.25.0'","'0.26.0'").replace("0.25 refused","0.26 refused"))
+# The released Worker implementation/allowlist stays byte-identical. Its
+# local test harness now sees fourteen additional actual candidate drafts,
+# all must be rejected with zero storage changes; retain every old ACK.
+def worker_tests(s):
+ s=once(s,"test('actual eight released versions accepted, future .25 and owned EGL refused',async()=>{\n const {db,env}=dbEnv(),counts=new Map();","test('actual eight released versions accepted, actual candidate .25 and owned EGL refused',async()=>{\n const {db,env}=dbEnv(),counts=new Map();let candidate25=0;")
+ s=once(s,"  const e=strictJSON(line);\n  validate(e);","  const e=strictJSON(line);\n  if(e.app_version==='0.25.0'){\n   const before=rows(db);assert.throws(()=>validate(e));\n   const r=await post(env,line);assert.equal(r.status,400);assert.equal(rows(db),before);candidate25++;continue;\n  }\n  validate(e);")
+ s=once(s," assert.equal(rows(db),112);db.close();"," assert.equal(candidate25,14);assert.equal(rows(db),112);db.close();")
+ return s.replace("112 actual canonical Java coded envelopes incl14 exact 0.24, exact duplicate ACKs","112 actual canonical Java released coded envelopes incl14 exact 0.24, 14 actual candidate .25 denied, exact duplicate ACKs")
+modify("native-preview-telemetry/test/worker.test.mjs",worker_tests)
 # Exact Android delta (two Java files and manifest version-only); no app-ID transformation.
 def files(d):return {str(f.relative_to(d)):sha(f) for f in d.rglob("*") if f.is_file()}
 x,y=files(base),files(android);allowed={str(prefix/"ManualFeedback.java"),str(prefix/"FeedbackPanel.java"),"AndroidManifest.xml"}
 assert set(x)==set(y) and {k for k in x if x[k]!=y[k]}==allowed
 assert "0.25.0" in m.read_text() and 'package="io.opencore.voxelpreview"' in m.read_text()
-(out/"gate.json").write_text(json.dumps({"schema":1,"scope":"prospective_local_025_original_id","android_replaced":{k:{"old":x[k],"new":y[k]} for k in sorted(allowed)},"overlay":{k:{"old":old.get(k),"new":changed[k]} for k in sorted(changed)},"worker":{f:h for f,h in entries(here/"base.sha256").items() if f.startswith("native-evaluation/native-preview-telemetry/")},"finite_gate":sha(finite/"gate.json")},indent=2,sort_keys=True)+"\n")
+(out/"gate.json").write_text(json.dumps({"schema":1,"scope":"prospective_local_025_original_id","android_replaced":{k:{"old":x[k],"new":y[k]} for k in sorted(allowed)},"overlay":{k:{"old":old.get(k),"new":changed[k]} for k in sorted(changed)},"worker":{f:h for f,h in entries(here/"base.sha256").items() if f.startswith("native-evaluation/native-preview-telemetry/src/") or f.startswith("native-evaluation/native-preview-telemetry/migrations/")},"finite_gate":sha(finite/"gate.json")},indent=2,sort_keys=True)+"\n")
 print("PASS exact .25 prospective original-ID: two Java replacements + manifest version, "+str(len(changed))+" separate candidate-only offline overlay files; unchanged Worker pins")
