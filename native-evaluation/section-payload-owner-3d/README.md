@@ -111,6 +111,10 @@ encoder across widths 0/1/2/4/8/16 with 310 extension states, all 32 shapes,
 362 commits, 412 actual edits and independent exact readback acknowledgments,
 121,139,200 cells / 29,575 immutable views and 15,666 hostile/refusal cases.
 All passed; no pending payload became resident.
+Independent raw review verified all 864 lookup rows/288 balanced groups,
+96 paired statistic blocks, 192 moves/128 phase metrics and 14 allocation rows;
+separately rebuilt allocator CSV was byte-identical, including zero commit
+allocations/reallocations and peak teleport 6,473,254 requested bytes.
 
 Bench uses synthetic approximately 5/8-ish hash-selected uniform sections and
 mixed 4/5-state arrays, not an actual natural-world joint distribution.
