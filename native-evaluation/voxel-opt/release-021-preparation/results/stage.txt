@@ -1,0 +1,8 @@
+PASS canonical 344 / 56 accepted released envelopes / 280 hostile rejects / 14 exact prospective 0.21 local shape drafts denied by unchanged Worker
+PASS UI 741 / 57 accepted released envelopes incl 25 nonfatal / 285 hostile rejects / 9 prospective 0.21 drafts incl 1 nonfatal denied
+PASS 33 independent exact manifest gate cases
+PASS 37 candidate-local triage tests
+PASS 9 actual Java local 0.21 snapshot/replay reports accepted offline and denied unchanged Worker schema payload+envelope
+PASS benchmark 79+37, editable 14+66, launcher 25, slot 34201, typed 7137, finite 14207+39
+PASS SDK35 existing-source Java8 / D8 min29 413436 bytes / AAPT2 manifest-only versionCode21 versionName0.21.0
+PASS fresh isolated generator exact pins and patch; production unchanged

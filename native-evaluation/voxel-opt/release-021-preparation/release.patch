@@ -1,0 +1,708 @@
+--- a/native-evaluation/native-preview-feedback-client/ManualFeedback.java
++++ b/native-evaluation/native-preview-feedback-client/ManualFeedback.java
+@@ -27,10 +27,10 @@
+         CrashEvidence(String c,boolean f){code=c;fatal=f;}
+     }
+     // Local emitting-version policy, NOT server ingress authorization.
+-    // 0.20.0 is the explicitly reviewed prospective local-only candidate.
+-    static boolean prospectiveLocalVersion(String v){return "0.20.0".equals(v);}
++    // 0.21.0 is the explicitly reviewed prospective local-only candidate.
++    static boolean prospectiveLocalVersion(String v){return "0.21.0".equals(v);}
+     static boolean supportsLocalVersion(String v){
+-        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||prospectiveLocalVersion(v);
++        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||"0.20.0".equals(v)||prospectiveLocalVersion(v);
+     }
+     private static String version(String v){
+         if(!supportsLocalVersion(v))throw new IllegalArgumentException("reviewed local emitting version only");
+--- a/native-evaluation/native-preview-feedback-client/ManualFeedbackTest.java
++++ b/native-evaluation/native-preview-feedback-client/ManualFeedbackTest.java
+@@ -5,8 +5,8 @@
+     static void check(boolean b){checks++;if(!b)throw new AssertionError("manual event "+checks);}
+     public static void main(String[]args)throws Exception{
+         Set<UUID> ids=new HashSet<>();
+-        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0"}){
+-            check(ManualFeedback.supportsLocalVersion(version));check(ManualFeedback.prospectiveLocalVersion(version)==version.equals("0.20.0"));
++        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0"}){
++            check(ManualFeedback.supportsLocalVersion(version));check(ManualFeedback.prospectiveLocalVersion(version)==version.equals("0.21.0"));
+             for(ManualFeedback.Feedback code:ManualFeedback.Feedback.values()){
+                 ManualFeedback.Draft d=ManualFeedback.feedback(version,code);check(!d.preview().contains("event_id"));
+                 ManualFeedback.Event a=d.confirm();check(a==d.confirm());check(ids.add(a.id));check(a.copyJson().contains(a.id.toString()));
+@@ -18,7 +18,7 @@
+                 check(a==d.confirm());check(ids.add(a.id));check(a.copyJson().contains("\"fatal\":"+e.fatal));System.out.println(a.copyJson());
+             }
+         }
+-        for(String v:new String[]{"0.21.0","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","",null})try{ManualFeedback.feedback(v,ManualFeedback.Feedback.OTHER);throw new AssertionError("unknown version");}catch(IllegalArgumentException expected){checks++;}
++        for(String v:new String[]{"0.22.0","0.21","0.21.0-beta","0.21.0\n","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","",null})try{ManualFeedback.feedback(v,ManualFeedback.Feedback.OTHER);throw new AssertionError("unknown version");}catch(IllegalArgumentException expected){checks++;}
+         ManualFeedback.Draft cancelled=ManualFeedback.feedback("0.18.0",ManualFeedback.Feedback.OTHER);cancelled.cancel();check(cancelled.confirm()==null);
+         ManualFeedback.Draft concurrent=ManualFeedback.feedback("0.18.0",ManualFeedback.Feedback.OTHER);
+         final ManualFeedback.Event[] a=new ManualFeedback.Event[32];Thread[] workers=new Thread[a.length];
+--- a/native-evaluation/native-preview-feedback-client/run.sh
++++ b/native-evaluation/native-preview-feedback-client/run.sh
+@@ -11,18 +11,21 @@
+ function denied(e){try{validate(e);return false;}catch(_){return true;}}
+ for(const row of rows){
+  const original=strictJSON(row);
+- if(original.app_version==='0.20.0'){
+-   validate(original);canonical(original);
+-   const future=JSON.parse(row);future.app_version='0.21.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
+-   if(original.app_version!=='0.20.0')throw Error('emitter version changed');
++ if(original.app_version==='0.21.0'){
++   if(!denied(original))throw Error('prospective ingress opened before signed release verification');
++   // Separate test-only shape oracle against the current released payload
++   // contract. Never alter the actual local event or the ingress allowlist.
++   const shape=JSON.parse(row);shape.app_version='0.20.0';validate(strictJSON(JSON.stringify(shape)));
++   const future=JSON.parse(row);future.app_version='0.22.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
++   if(original.app_version!=='0.21.0')throw Error('emitter version changed');
+    prospective++;
+    continue;
+  }
+  const parsed=validate(original);if(canonical(parsed)!==canonical(validate(strictJSON(row))))throw Error('parity');n++;
+- for(const mutation of [r=>r.app_version='0.21.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
++ for(const mutation of [r=>r.app_version='0.21.0',r=>r.app_version='0.22.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
+    const copy=JSON.parse(row);mutation(copy);if(!denied(strictJSON(JSON.stringify(copy))))throw Error('hostile accepted');rejected++;
+  }
+ }
+-if(n!==42||rejected!==168||prospective!==14)throw Error('count '+n+' '+rejected+' '+prospective);
+-console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact released local 0.20 drafts accepted, future0.21 denied; no network');
++if(n!==56||rejected!==280||prospective!==14)throw Error('count '+n+' '+rejected+' '+prospective);
++console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact prospective local 0.21 shape drafts ALL denied by unchanged release Worker, future0.22 denied; no network');
+ JS
+--- a/native-evaluation/native-preview-feedback-client/README.md
++++ b/native-evaluation/native-preview-feedback-client/README.md
+@@ -3,13 +3,14 @@
+ This is a separate source-only client encoder for the existing disabled
+ Native Preview Worker schema. It does not collect exceptions, log
+ stacks, persist identifiers, use Android, perform network calls or
+-send any real report. No production APK change. Existing verified
+-released versions 0.17.0/0.18.0/0.19.0 retain their exact behavior. Root explicitly
+-authorized prospective **local-only** 0.20.0 emitting drafts for the next
+-candidate; this is not release verification or ingress authorization.
+-Worker continues to reject 0.20.0 until signed release proof and separate
+-review. All other versions (including 0.21.0, partial or prerelease labels)
+-are rejected locally. Never substitute an older version.
++send any real report. No production APK or Worker ingress change in this
++candidate preparation. Verified released 0.17.0/0.18.0/0.19.0/0.20.0
++retain exact local envelope behavior. The next **prospective local-only**
++0.21.0 draft encoding is separately approved for an isolated candidate, not
++server acceptance or permission to send. Actual 0.21.0 drafts are rejected
++by the unchanged released-version Worker pending signed release proof and
++separate review. All other versions (including 0.22.0, partial or prerelease
++labels) are rejected locally. Never substitute an older version.
+ 
+ The caller chooses an existing typed feedback code or a typed previously
+ observed local error condition. The draft shows only the exact coded
+@@ -22,20 +23,19 @@
+ device ID, path, account, location, world, stack or attachment field.
+ No endpoint is deployed; this is only the local manual envelope.
+ 
+-`./run.sh` builds fresh JDK classes, 281 typed draft/retry/concurrency
+-checks, then pipes 42 released synthetic generated envelopes to the exact
+-offline Worker schema, plus 168 hostile mutations (wrong version, extra field,
+-invalid UUID, unknown feedback/flipped fatal). It also tests 14 exact
+-prospective 0.20.0 envelopes: real draft version0.20.0 rejected by unchanged
+-pre-release Worker, shape checked using separate synthetic released-version
+-fixture projection for the existing payload contract, not by rewriting the
+-draft or altering the app or ingress. No test UUID or event record retained.
+-Android UI integration remains separately reviewed; server deployment/access
+-controls and explicit actual sending remain separate.
++`./run.sh` builds fresh JDK classes, 344 typed draft/retry/concurrency
++checks, then pipes 56 released synthetic Java envelopes to the exact offline
++Worker schema, plus 280 hostile mutations (0.21/0.22 version, extra field,
++invalid UUID, unknown feedback/flipped fatal). It also tests 14 prospective
++0.21.0 drafts: real exact 0.21.0 version rejected by unchanged pre-release
++Worker; shape checked with separate synthetic 0.20 fixture projection,
++never rewriting the actual emitted draft or Worker ingress. Future 0.22
++rejected. No test UUID or event record retained, no network. Android
++integration and server deployment/access/actual sending remain separate.
+ 
+ Post-release 0.20: verified signed artifact and Core, separately extended
+ the local Worker schema's exact version allowlist. Current offline test
+ now checks all 14 actual local 0.20 drafts accepted by that local schema
+-and future 0.21 denied; the recorded pre-release test remains historical.
++and future 0.21 denied at that time; the recorded 0.20 tests are historical. The prospective 0.21 local draft now follows the separately tested path above.
+ The released encoder/UI still has local-only framing and never sends,
+ and no deployed receiver has been configured.
+--- a/native-evaluation/native-preview-feedback-client/results/host.txt
++++ b/native-evaluation/native-preview-feedback-client/results/host.txt
+@@ -1,2 +1,2 @@
+-PASS 281 manual draft/consent retry/enum guards
+-PASS 42 released Java envelopes and 168 hostile mutants; 14 exact prospective local 0.20 shape drafts, all rejected by unchanged pre-release Worker ingress; no network
++PASS 344 manual draft/consent retry/enum guards
++PASS 56 released Java envelopes and 280 hostile mutants; 14 exact prospective local 0.21 shape drafts ALL denied by unchanged release Worker, future0.22 denied; no network
+--- a/native-evaluation/voxel-opt/manual-feedback-android/src/io/opencore/voxelpreview/ManualFeedback.java
++++ b/native-evaluation/voxel-opt/manual-feedback-android/src/io/opencore/voxelpreview/ManualFeedback.java
+@@ -27,10 +27,10 @@
+         CrashEvidence(String c,boolean f){code=c;fatal=f;}
+     }
+     // Local emitting-version policy, NOT server ingress authorization.
+-    // 0.20.0 is the explicitly reviewed prospective local-only candidate.
+-    static boolean prospectiveLocalVersion(String v){return "0.20.0".equals(v);}
++    // 0.21.0 is the explicitly reviewed prospective local-only candidate.
++    static boolean prospectiveLocalVersion(String v){return "0.21.0".equals(v);}
+     static boolean supportsLocalVersion(String v){
+-        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||prospectiveLocalVersion(v);
++        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||"0.20.0".equals(v)||prospectiveLocalVersion(v);
+     }
+     private static String version(String v){
+         if(!supportsLocalVersion(v))throw new IllegalArgumentException("reviewed local emitting version only");
+--- a/native-evaluation/voxel-opt/manual-feedback-android/src/io/opencore/voxelpreview/FeedbackPanel.java
++++ b/native-evaluation/voxel-opt/manual-feedback-android/src/io/opencore/voxelpreview/FeedbackPanel.java
+@@ -40,7 +40,7 @@
+         show.setOnClickListener(v->{if(!live())return;expanded=!expanded;choices.setVisibility(expanded?View.VISIBLE:View.GONE);show.setText(expanded?"收起反馈":"选择反馈问题");if(!expanded)clear("已取消未提交草稿。");update();});
+         evidence.setOnClickListener(v->readEvidence());copy.setOnClickListener(v->copy());cancel.setOnClickListener(v->clear("已取消草稿。已复制内容无法撤回系统剪贴板。"));
+         if(!gate.supported()){show.setText("当前版本尚未纳入反馈编码");root.addView(text("安装版本不在已核对本地编码范围内；不会伪造为旧版本。",13));}
+-        else if(gate.prospective()){root.addView(text("0.20.0 本地候选封包；接收端需独立核对该版本。本应用不发送。",13));}
++        else if(gate.prospective()){root.addView(text("0.21.0 本地候选封包；接收端需独立核对该版本。本应用不发送。",13));}
+         update();
+     }
+     View view(){return root;}
+--- a/native-evaluation/voxel-opt/manual-feedback-android/tests/FeedbackGateTest.java
++++ b/native-evaluation/voxel-opt/manual-feedback-android/tests/FeedbackGateTest.java
+@@ -19,11 +19,11 @@
+         rows.add(json);
+     }
+     static void versions(){
+-        for(String v:new String[]{null,"","0.21.0","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","0.17.0 ","unknown"}){
++        for(String v:new String[]{null,"","0.22.0","0.21","0.21.0-beta","0.21.0\n","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","0.17.0 ","unknown"}){
+             FeedbackGate g=gate(v);check(!g.supported()&&!g.active()&&g.choose(ManualFeedback.Feedback.OTHER)==null&&g.beginEvidence()==null&&g.authorizeCopy(null,NOW)==null);
+         }
+-        for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0"}){
+-            FeedbackGate g=gate(v);check(g.supported()&&g.active()&&g.prospective()==v.equals("0.20.0"));
++        for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0"}){
++            FeedbackGate g=gate(v);check(g.supported()&&g.active()&&g.prospective()==v.equals("0.21.0"));
+             for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values()){
+                 FeedbackGate.Choice c=g.choose(f);check(c!=null&&!g.canConfirm(c)&&g.authorizeCopy(c,NOW)==null);
+                 String pre=g.preview(c);check(pre.contains(v)&&pre.contains(f.category)&&pre.contains(f.code)&&!pre.contains("event_id")&&g.canConfirm(c));
+@@ -46,7 +46,7 @@
+             FeedbackGate.Copy copy=g.authorizeCopy(c,NOW);check(copy!=null&&copy.json().contains("\"component\":\"diagnostics\"")&&copy.json().contains("\"fatal\":false")&&!copy.json().contains("java_uncaught")&&!copy.json().contains(r.code));
+             remember(copy);check(g.finishCopy(copy,true));g.cancel();
+         }
+-        for(String v:new String[]{"0.19.0","0.20.0"}){
++        for(String v:new String[]{"0.19.0","0.20.0","0.21.0"}){
+             FeedbackGate latest=gate(v);FeedbackGate.EvidenceRead newest=latest.beginEvidence();
+             FeedbackGate.Choice newEvidence=latest.finishEvidence(newest,report(ExitPolicy.Reason.UNKNOWN_PLATFORM,29,NOW-100),false,NOW);
+             check(newEvidence!=null&&latest.preview(newEvidence).contains(v));FeedbackGate.Copy newestCopy=latest.authorizeCopy(newEvidence,NOW);
+--- a/native-evaluation/voxel-opt/manual-feedback-android/tests/run-stage-tests.sh
++++ b/native-evaluation/voxel-opt/manual-feedback-android/tests/run-stage-tests.sh
+@@ -17,26 +17,33 @@
+ for(const row of rows){
+   const event=strictJSON(row);
+   if(event.kind==='crash'){if(event.payload.error_code!=='prior_run_unclean'||event.payload.fatal!==false||event.payload.component!=='diagnostics')throw Error('misattribution');}
+-  if(event.app_version==='0.20.0'){
+-    validate(event);canonical(event);
+-    const future=JSON.parse(row);future.app_version='0.21.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
+-    if(event.app_version!=='0.20.0')throw Error('emitter version changed');
++  if(event.app_version==='0.21.0'){
++    if(!denied(event))throw Error('prospective ingress opened before signed release verification');
++    // Separate test-only shape oracle, not used to rewrite emitted drafts.
++    const shape=JSON.parse(row);shape.app_version='0.20.0';validate(strictJSON(JSON.stringify(shape)));
++    const future=JSON.parse(row);future.app_version='0.22.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
++    if(event.app_version!=='0.21.0')throw Error('emitter version changed');
+     prospective++;if(event.kind==='crash')prospectiveMarker++;
+     continue;
+   }
+   validate(event);canonical(event);seen++;if(event.kind==='crash')marker++;
+-  for(const mutate of [r=>r.app_version='0.21.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=true;}]) {
++  for(const mutate of [r=>r.app_version='0.21.0',r=>r.app_version='0.22.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=true;}]) {
+     const q=JSON.parse(row);mutate(q);if(!denied(strictJSON(JSON.stringify(q))))throw Error('hostile accepted');bad++;
+   }
+ }
+-if(seen!==48||marker!==24||bad!==192||prospective!==9||prospectiveMarker!==1)throw Error('count '+seen+' '+marker+' '+bad+' '+prospective+' '+prospectiveMarker);
+-console.log('PASS '+seen+' released synthetic draft envelopes including '+marker+' nonfatal marker codes, rejected '+bad+' hostile mutants; '+prospective+' exact released local 0.20 drafts including '+prospectiveMarker+' nonfatal marker, accepted by exact post-release local Worker schema, future0.21 rejected; no network');
++if(seen!==57||marker!==25||bad!==285||prospective!==9||prospectiveMarker!==1)throw Error('count '+seen+' '+marker+' '+bad+' '+prospective+' '+prospectiveMarker);
++console.log('PASS '+seen+' released synthetic draft envelopes including '+marker+' nonfatal marker codes, rejected '+bad+' hostile mutants; '+prospective+' exact prospective local 0.21 shape drafts including '+prospectiveMarker+' nonfatal marker, ALL denied by unchanged release Worker, future0.22 rejected; no network');
+ JS
+ python3 - "$android" "$here/../../../native-preview-feedback-client/ManualFeedback.java" <<'PYTEST'
+ import pathlib,sys,re,xml.etree.ElementTree as E
+ p=pathlib.Path(sys.argv[1]);src=p/'src/io/opencore/voxelpreview';ns='{http://schemas.android.com/apk/res/android}';m=E.parse(p/'AndroidManifest.xml').getroot()
+-assert (m.get(ns+'versionCode'),m.get(ns+'versionName')) in (('19','0.19.0'),('20','0.20.0')) and not m.findall('uses-permission')
+-assert len(m.findall('application/activity'))==6 and len([i for i in m.findall('application/activity') if i.get(ns+'exported')=='true'])==1
++version=(m.get(ns+'versionCode'),m.get(ns+'versionName'))
++assert version in (('19','0.19.0'),('20','0.20.0'),('21','0.21.0')) and not m.findall('uses-permission')
++activities=m.findall('application/activity');expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity','.EditableStreamingActivity'}
++if version==('21','0.21.0'):expected.add('.OriginalScene3DManualActivity')
++assert len(activities)==len(expected) and {x.get(ns+'name') for x in activities}==expected
++assert [x.get(ns+'name') for x in activities if x.get(ns+'exported')=='true']==['.LauncherActivity']
++assert all(x.get(ns+'exported')=='false' and not x.findall('intent-filter') for x in activities if x.get(ns+'name')!='.LauncherActivity')
+ assert (src/'ManualFeedback.java').read_bytes()==pathlib.Path(sys.argv[2]).read_bytes()
+ l=(src/'LauncherActivity.java').read_text();j=(src/'FeedbackPanel.java').read_text();g=(src/'FeedbackGate.java').read_text()
+ assert 'feedbackPanel=new FeedbackPanel(this);content.addView(feedbackPanel.view())' in l
+@@ -49,9 +56,9 @@
+     assert token not in j+g
+ encoder=(src/'ManualFeedback.java').read_text()
+ assert 'ManualFeedback.supportsLocalVersion(version)' in g and 'ManualFeedback.prospectiveLocalVersion(version)' in g
+-assert all('"'+v+'".equals(v)' in encoder for v in ['0.17.0','0.18.0','0.19.0','0.20.0'])
+-assert 'else if(gate.prospective())' in j and '0.20.0 本地候选封包' in j and '本应用不发送' in j
++assert all('"'+v+'".equals(v)' in encoder for v in ['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0'])
++assert 'else if(gate.prospective())' in j and '0.21.0 本地候选封包' in j and '本应用不发送' in j
+ assert 'getPackageInfo(c.getPackageName(),0).versionName' in j
+-assert '"0.21.0".equals(v)' not in encoder
++assert '"0.22.0".equals(v)' not in encoder
+ print('PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact prospective local version source gates')
+ PYTEST
+--- a/native-evaluation/voxel-opt/manual-feedback-android/README.md
++++ b/native-evaluation/voxel-opt/manual-feedback-android/README.md
+@@ -1,18 +1,16 @@
+-# Staged local coded feedback UI (prospective 0.20 candidate)
++# Local coded feedback UI (0.20 released; prospective 0.21 local candidate)
+ 
+ Independent source/staged Android only. No production Android code, manifest,
+ version, native, network, signing, deployment, automatic crash collection,
+-free text or executable/code update. Root verified released signed 0.19,
+-then explicitly authorized canonical encoder and exact local Worker allowlist
+-to support 0.17.0/0.18.0/0.19.0. Root now also approved prospective local-only
+-0.20.0 emitting drafts for the next signed candidate, with unchanged
+-pre-release Worker ingress still **rejecting 0.20.0**. This is not server
+-acceptance or permission to send. All other/unreviewed versions remain
+-disabled (actual installed PackageInfo version; never substitute a previous
+-version). Canonical ManualFeedback.java copied byte-for-byte from
+-native-preview-feedback-client. The existing 0.19 APK does not contain this
+-staged UI. Stage keeps actual manifest version 0.19; root alone builds/bump
+-and verifies new APK before separately considering ingress authorization.
++free text or executable/code update. Verified signed 0.20 release and
++previous 0.17/18/19 retain exact local encoder behavior. Root approved
++prospective local-only 0.21.0 emitting drafts for a separately staged next
++candidate, while unchanged exact Worker ingress **rejects 0.21.0**. All
++other unreviewed versions (including 0.22) remain disabled; actual installed
++PackageInfo version, never substitute a previous version. Canonical encoder
++copied byte-for-byte into template and staged APK. This historical template
++recipe originally staged 0.19 before 0.20 integration; current 0.21 version
++preparation is separate, no real report sent or deployment.
+ 
+ ## Explicit local user flow
+ 
+@@ -109,3 +107,19 @@
+ release gate; future 0.21 rejects. All 48 older version envelopes and
+ 192 hostile tests still pass. The shipped app source remains unchanged,
+ clipboard only, no deployed receiver or automatic upload.
++
++## Prospective 0.21 isolated preparation (current)
++
++Updated exact local encoder allowlist only: released 0.17–0.20 plus prospective
++0.21, label reflects 0.21 local-only candidate and old 0.20 no longer called
++prospective. All three staged copies identical. Current stage consent gate
++741 assertions, 57 released synthetic envelopes incl 25 nonfatal markers
++accepted by unchanged exact Worker, 285 hostile mutations incl 0.21/0.22
++version rejects, 9 additional prospective local 0.21 drafts incl one marker
++denied at ingress; a test-only separate 0.20 projection checks payload shape.
++Canonical344/56/280 plus14 prospective denied. No actual user report, no
++transmission, no server or production modification. The previous 0.20 proof
++above is historical. Exact seventh Activity .OriginalScene3DManualActivity
++manifest-only candidate gate separately checks no permission, no external
++export/filter, legacy six unchanged. This preparation does not supply the
++new Activity source or claim a runnable 0.21 APK.
+--- a/native-evaluation/voxel-opt/manual-feedback-android/prepare-integration.py
++++ b/native-evaluation/voxel-opt/manual-feedback-android/prepare-integration.py
+@@ -27,4 +27,4 @@
+ # Manifest read-only. No version changes; narrow staged Launcher and three additions.
+ launcher.write_text(l,encoding='utf8')
+ for f in files:shutil.copyfile(f,pkg/f.name)
+-print("Staged inline manual coded feedback UI; manifest/version/native/permissions unchanged; exact 0.17/18/19 and prospective local 0.20 encoding enabled; no server approval or version bump.")
++print("Staged inline manual coded feedback UI; manifest/version/native/permissions unchanged; historical 0.19 baseline; encoder supports exact released 0.17–0.20 and prospective local 0.21; no server approval or version bump.")
+--- a/native-evaluation/voxel-opt/streaming-benchmark-android/tests/run-stage-tests.sh
++++ b/native-evaluation/voxel-opt/streaming-benchmark-android/tests/run-stage-tests.sh
+@@ -17,17 +17,19 @@
+ import pathlib,sys,re,xml.etree.ElementTree as E
+ p=pathlib.Path(sys.argv[1]);m=E.parse(p/'AndroidManifest.xml').getroot();a='{http://schemas.android.com/apk/res/android}'
+ version=(m.get(a+'versionCode'),m.get(a+'versionName'))
+-assert version in (('17','0.17.0'),('18','0.18.0'),('19','0.19.0'),('20','0.20.0')) and not m.findall('uses-permission')
++assert version in (('17','0.17.0'),('18','0.18.0'),('19','0.19.0'),('20','0.20.0'),('21','0.21.0')) and not m.findall('uses-permission')
+ items=m.findall('application/activity');names={x.get(a+'name') for x in items}
+ expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity'}
+ if '.EditableStreamingActivity' in names:
+-    assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'))
++    assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'),('21','0.21.0'))
+     expected.add('.EditableStreamingActivity')
+     e=[x for x in items if x.get(a+'name')=='.EditableStreamingActivity'][0]
+     assert e.get(a+'exported')=='false' and not e.findall('intent-filter')
+-else:assert version not in (('19','0.19.0'),('20','0.20.0'))
++else:assert version not in (('19','0.19.0'),('20','0.20.0'),('21','0.21.0'))
++if version==('21','0.21.0'):expected.add('.OriginalScene3DManualActivity')
+ assert len(items)==len(expected) and names==expected and [x.get(a+'name') for x in items if x.get(a+'exported')=='true']==['.LauncherActivity']
+ b=[x for x in items if x.get(a+'name')=='.StreamingBenchmarkActivity'][0];assert b.get(a+'exported')=='false' and not b.findall('intent-filter')
++assert all(x.get(a+'exported')=='false' and not x.findall('intent-filter') for x in items if x.get(a+'name')!='.LauncherActivity')
+ s=p/'src/io/opencore/voxelpreview';l=(s/'LauncherActivity.java').read_text();d=(s/'BenchmarkPlanDocuments.java').read_text();x=(s/'StreamingBenchmarkActivity.java').read_text();r=(s/'StreamingPreviewActivity.java').read_text()
+ assert 'Intent.ACTION_OPEN_DOCUMENT' in l and 'IMPORT_BENCHMARK=194' in l and 'benchmarkGate.beginRead(t)' in l and 'benchmarkGate.finishRead(t,plan)' in l
+ assert l.index('slotGate.authorizeOpen(token)',l.index('private void startBenchmarkPlan()'))<l.index('BenchmarkLaunch.open(this,plan)')
+--- a/native-evaluation/voxel-opt/streaming-editable-ui-android/tests/run-stage-tests.sh
++++ b/native-evaluation/voxel-opt/streaming-editable-ui-android/tests/run-stage-tests.sh
+@@ -16,8 +16,13 @@
+ python3 - "$android" "$here/../../../streaming-editable-android/tests/io/opencore/voxelpreview/EditableStreamingActivity.java" <<'PYTEST'
+ import pathlib,sys,re,xml.etree.ElementTree as E
+ p=pathlib.Path(sys.argv[1]);a='{http://schemas.android.com/apk/res/android}';m=E.parse(p/'AndroidManifest.xml').getroot()
+-assert (m.get(a+'versionCode'),m.get(a+'versionName')) in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0')) and not m.findall('uses-permission')
+-activities=m.findall('application/activity');assert len(activities)==6 and [x.get(a+'name') for x in activities if x.get(a+'exported')=='true']==['.LauncherActivity']
++version=(m.get(a+'versionCode'),m.get(a+'versionName'))
++assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'),('21','0.21.0')) and not m.findall('uses-permission')
++activities=m.findall('application/activity');expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity','.EditableStreamingActivity'}
++if version==('21','0.21.0'):expected.add('.OriginalScene3DManualActivity')
++assert len(activities)==len(expected) and {x.get(a+'name') for x in activities}==expected
++assert [x.get(a+'name') for x in activities if x.get(a+'exported')=='true']==['.LauncherActivity']
++assert all(x.get(a+'exported')=='false' and not x.findall('intent-filter') for x in activities if x.get(a+'name')!='.LauncherActivity')
+ editable=[x for x in activities if x.get(a+'name')=='.EditableStreamingActivity'][0];assert editable.get(a+'exported')=='false' and not editable.findall('intent-filter')
+ s=p/'src/io/opencore/voxelpreview';x=(s/'EditableStreamingActivity.java').read_text();l=(s/'LauncherActivity.java').read_text()
+ pat=r'\bstatic native\s+([\w\[\]]+)\s+(nativeEditable\w+)\(([^)]*)\);'
+--- a/native-evaluation/voxel-opt/streaming-editable-ui-android/tests/EditableEntryGateTest.java
++++ b/native-evaluation/voxel-opt/streaming-editable-ui-android/tests/EditableEntryGateTest.java
+@@ -10,6 +10,6 @@
+       check(g.claim(mode)==t&&g.offer()==null&&!other.finish(t)&&g.finish(t)&&!g.busy());
+     }
+     StreamingEntryGate.Entry e=g.offer(StreamingEntryGate.Mode.EDITABLE);check(g.claim()==null);g.cancel(e);check(!g.busy());
+-    System.out.println("PASS "+checks+" typed ROAM/BENCHMARK/EDITABLE exact shared handoff checks");
++    System.out.println("PASS "+checks+" typed "+java.util.Arrays.toString(StreamingEntryGate.Mode.values())+" exact shared handoff checks");
+   }
+ }
+--- a/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/ManualFeedback.java
++++ b/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/ManualFeedback.java
+@@ -27,10 +27,10 @@
+         CrashEvidence(String c,boolean f){code=c;fatal=f;}
+     }
+     // Local emitting-version policy, NOT server ingress authorization.
+-    // 0.20.0 is the explicitly reviewed prospective local-only candidate.
+-    static boolean prospectiveLocalVersion(String v){return "0.20.0".equals(v);}
++    // 0.21.0 is the explicitly reviewed prospective local-only candidate.
++    static boolean prospectiveLocalVersion(String v){return "0.21.0".equals(v);}
+     static boolean supportsLocalVersion(String v){
+-        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||prospectiveLocalVersion(v);
++        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||"0.20.0".equals(v)||prospectiveLocalVersion(v);
+     }
+     private static String version(String v){
+         if(!supportsLocalVersion(v))throw new IllegalArgumentException("reviewed local emitting version only");
+--- a/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/FeedbackPanel.java
++++ b/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/FeedbackPanel.java
+@@ -40,7 +40,7 @@
+         show.setOnClickListener(v->{if(!live())return;expanded=!expanded;choices.setVisibility(expanded?View.VISIBLE:View.GONE);show.setText(expanded?"收起反馈":"选择反馈问题");if(!expanded)clear("已取消未提交草稿。");update();});
+         evidence.setOnClickListener(v->readEvidence());copy.setOnClickListener(v->copy());cancel.setOnClickListener(v->clear("已取消草稿。已复制内容无法撤回系统剪贴板。"));
+         if(!gate.supported()){show.setText("当前版本尚未纳入反馈编码");root.addView(text("安装版本不在已核对本地编码范围内；不会伪造为旧版本。",13));}
+-        else if(gate.prospective()){root.addView(text("0.20.0 本地候选封包；接收端需独立核对该版本。本应用不发送。",13));}
++        else if(gate.prospective()){root.addView(text("0.21.0 本地候选封包；接收端需独立核对该版本。本应用不发送。",13));}
+         update();
+     }
+     View view(){return root;}
+--- a/native-evaluation/voxel-opt/android/AndroidManifest.xml
++++ b/native-evaluation/voxel-opt/android/AndroidManifest.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="io.opencore.voxelpreview" android:versionCode="20" android:versionName="0.20.0">
++    package="io.opencore.voxelpreview" android:versionCode="21" android:versionName="0.21.0">
+     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+     <application android:name=".VoxelApplication" android:label="OpenCore Voxel Preview"
+@@ -26,5 +26,6 @@
+         <activity android:name=".EditableStreamingActivity" android:exported="false"
+             android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+             android:configChanges="orientation|screenSize|keyboardHidden"/>
++        <activity android:name=".OriginalScene3DManualActivity" android:exported="false" android:launchMode="singleTop"/>
+     </application>
+ </manifest>
+--- a/native-evaluation/voxel-opt/triage/triage.py
++++ b/native-evaluation/voxel-opt/triage/triage.py
+@@ -21,7 +21,7 @@
+ MAX_NS=24*60*60*1_000_000_000  # conservative triage bound, not Android limit
+ MAX_MEMORY_BYTES=1<<40
+ MAX_PSS_KIB=1<<30
+-VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","unknown"))
++VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","unknown"))
+ STRIDE=4
+ WINDOW=128
+ MIN_QUANTILES=8
+@@ -100,8 +100,8 @@
+     # Unknown version accepts either exact shape, without attributing
+     # implicit legacy storage to a known release.
+     schema=r.get("report_schema_version")
+-    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
+-    explicit=version in ("0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0") or (version=="unknown" and ("world_storage" in r or schema==2))
++    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
++    explicit=version in ("0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0") or (version=="unknown" and ("world_storage" in r or schema==2))
+     exact(r,(*legacy_fields,"world_storage") if explicit else legacy_fields)
+     need(r["kind"]==PERF_KIND and
+          equal_int(r["sample_stride"],STRIDE) and equal_int(r["window_capacity"],WINDOW) and
+--- a/native-evaluation/voxel-opt/triage/sustained_triage.py
++++ b/native-evaluation/voxel-opt/triage/sustained_triage.py
+@@ -8,7 +8,7 @@
+ from triage import (Parser,Invalid,need,exact,integer,equal_int,read_report,MAX_FILES,
+                     MAX_NS,MAX_DIMENSION,MAX_PSS_KIB,MIN_GROUP_REPORTS,MIN_METRIC_REPORTS,rank)
+ KIND="voxel_sustained_callback_session"
+-VERSIONS=frozenset(("0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","unknown"))
++VERSIONS=frozenset(("0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","unknown"))
+ SECOND=1_000_000_000
+ LIMIT=120*SECOND
+ PERIOD=10*SECOND
+@@ -66,7 +66,7 @@
+     exact(r,KEYS)
+     version=r["app_version"];schema=r["report_schema_version"]
+     need(type(version)is str and version in VERSIONS)
+-    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
++    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
+     need(r["kind"]==KIND and
+          type(r["report_valid"])is bool and type(r["reason"])is str and r["reason"]in REASONS and
+          type(r["target_seconds"])is int and r["target_seconds"]in(30,60,120) and equal_int(r["sample_stride"],4))
+--- a/native-evaluation/voxel-opt/triage/streaming_snapshot.py
++++ b/native-evaluation/voxel-opt/triage/streaming_snapshot.py
+@@ -3,7 +3,7 @@
+ import argparse,json,sys
+ from pathlib import Path
+ from triage import exact,need,integer,equal_int,Invalid,read_report_with_identity,MAX_FILES,MIN_GROUP_REPORTS
+-VERSIONS=frozenset(("0.17.0","0.18.0","0.19.0","0.20.0","unknown"))
++VERSIONS=frozenset(("0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","unknown"))
+ TOP="schema_version kind app_version scope renderer metric_scope frame_valid callback_target_hz radius layer resident_sections window_revision session_completed_native_draws last_draw logical_bytes".split()
+ DRAW="known_faces deferred_faces unsupported_cells draw_calls rebuilt_sections cache_hits upload_bytes cache_entries".split()
+ MEM="resident_section_payload peak_reserved_owner_payload peak_retained_owner_payload peak_encoded_input preflight_peak owner_metadata_backing cached_gpu_payload transient_gpu_payload scratch_vertex_backing cache_metadata_backing".split()
+--- a/native-evaluation/voxel-opt/triage/streaming_plan_replay.py
++++ b/native-evaluation/voxel-opt/triage/streaming_plan_replay.py
+@@ -23,7 +23,7 @@
+ MAX_GPU=12288*24
+ MAX_CACHED=2*1024*1024
+ VERSION="0.18.0"
+-VERSIONS=frozenset((VERSION,"0.19.0","0.20.0"))
++VERSIONS=frozenset((VERSION,"0.19.0","0.20.0","0.21.0"))
+ VARIANT="streaming_section_cache_gles3"
+ HASH_RE=re.compile(r"[a-f0-9]{64}\Z")
+ FAIL=("start_proof","interrupted","deadline","clock","target_bound","native_status","state_proof","receipt")
+--- a/native-evaluation/voxel-opt/triage/test_triage.py
++++ b/native-evaluation/voxel-opt/triage/test_triage.py
+@@ -21,7 +21,7 @@
+     timing=None if not window else {"renderer_path":path,"surface_width_px":w,"surface_height_px":h,
+        "callback_request_target_hz":target,"callback_pacing_mode":"continuous" if target==0 else "choreographer_when_dirty",
+        "callback_work_wall":q(count,v),"gl_thread_cpu":q(count,v//2) if cpu else q(0),"callback_start_interval":q(count,v*10)}
+-    result={"report_schema_version":2 if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0") else 1,"kind":t.PERF_KIND,"app_version":version,"sample_stride":4,"window_capacity":128,
++    result={"report_schema_version":2 if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0") else 1,"kind":t.PERF_KIND,"app_version":version,"sample_stride":4,"window_capacity":128,
+         "min_samples_for_quantiles":8,"scope":t.FRAME_SCOPE,
+         "device":{"manufacturer":PRIVATE_MFR,"model":PRIVATE_MODEL,"android_api_level":37} if device else None,
+         "thermal_status_at_export":thermal if device else None,
+@@ -139,6 +139,13 @@
+         self.assertEqual(t.parse_perf(finite19).key[:3],("0.19.0","finite_nwp1","finite_baseline"))
+         finite20=perf(version="0.20.0",storage="finite_nwp1",path="finite_baseline")
+         self.assertEqual(t.parse_perf(finite20).key[:3],("0.20.0","finite_nwp1","finite_baseline"))
++        # Candidate-local 0.21 is exact old schema2/storage/path, not a new owned EGL report.
++        finite21=perf(version="0.21.0",storage="finite_nwp1",path="finite_baseline")
++        self.assertEqual(t.parse_perf(finite21).key[:3],("0.21.0","finite_nwp1","finite_baseline"))
++        self.assert_bad(dict(finite21,app_version="0.22.0"))
++        self.assert_bad(dict(finite21,report_schema_version=1))
++        self.assert_bad(dict(finite21,world_storage="owned_egl_3d"))
++        self.assert_bad(dict(finite21,kind="owned_egl_operation_window"))
+         with self.assertRaises(t.Invalid): t.parse_perf(dict(finite18,report_schema_version=1))
+         self.assertEqual(t.parse_perf(perf(version="0.15.0",storage="finite_nwp1",window=False)).key[:3],("0.15.0","finite_nwp1","not_sampled"))
+         bad=dict(finite15,report_schema_version=1);self.assert_bad(bad)
+--- a/native-evaluation/voxel-opt/triage/test_sustained_triage.py
++++ b/native-evaluation/voxel-opt/triage/test_sustained_triage.py
+@@ -42,10 +42,20 @@
+                 subprocess.run(compiler+["-d",str(p),str(f)]+[str(source/n)for n in("SustainedTiming.java","ResourceWindow.java","SustainedReport.java")],check=True,capture_output=True)
+                 return list(map(json.loads,subprocess.check_output(["java","-cp",str(p),"io.opencore.voxelpreview.TriageFixture"],text=True).splitlines()))
+         cls.rows=encode(P,JAVA)
+-        cls.finite_rows=None
++        cls.finite_rows=None;cls.candidate21_rows=None
+         if (PROD/"SustainedTiming.java").is_file() and "FINITE_NWP1" in (PROD/"SustainedTiming.java").read_text():
+             cls.finite_rows=encode(PROD,JAVA.replace("0.14.0","0.15.0").replace(
+                 "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
++            cls.candidate21_rows=encode(PROD,JAVA.replace("0.14.0","0.21.0").replace(
++                "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
++    def test_candidate_local_021_actual_encoder(self):
++        self.assertIsNotNone(self.candidate21_rows)
++        a,b,c,d=self.candidate21_rows
++        self.assertEqual(a["app_version"],"0.21.0")
++        self.assertEqual(s.parse(a).key[:3],("0.21.0","finite_nwp1","finite_baseline"))
++        self.assertFalse(s.parse(b).valid);self.assertEqual(s.parse(d).reason,"user_stopped")
++        for bad in [dict(a,app_version="0.22.0"),dict(a,report_schema_version=1),dict(a,kind="owned_egl_operation_window")]:
++            with self.assertRaises(Invalid):s.parse(bad)
+     def test_actual_encoder(self):
+         a,b,c,d=map(s.parse,self.rows)
+         self.assertTrue(a.valid);self.assertEqual(a.callback_count,900);self.assertEqual(a.metrics[0][0],225)
+--- a/native-evaluation/voxel-opt/triage/test_streaming_snapshot.py
++++ b/native-evaluation/voxel-opt/triage/test_streaming_snapshot.py
+@@ -11,14 +11,19 @@
+         with tempfile.TemporaryDirectory()as d:
+             p=BASE/"streaming-preview-android";src=p/"src/io/opencore/voxelpreview"
+             compiler=[shutil.which("javac")] if shutil.which("javac") else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
+-            subprocess.run([*compiler,"-encoding","UTF-8","-d",d,*[str(src/x)for x in ("StreamingNativeContract.java","StreamingRoute.java","StreamingSnapshot.java","StreamingInput.java","StreamingEntryGate.java")],str(p/"tests/StreamingRouteContractTest.java")],check=True,capture_output=True)
++            subprocess.run([*compiler,"-encoding","UTF-8","-d",d,*[str(src/x)for x in ("StreamingNativeContract.java","StreamingRoute.java","StreamingSnapshot.java","StreamingInput.java","StreamingEntryGate.java")],str(p/"tests/StreamingRouteContractTest.java"),str(Path(__file__).with_name("Snapshot021LocalFixtures.java"))],check=True,capture_output=True)
+             cls.fixture=json.loads(subprocess.check_output(["java","-cp",d,"io.opencore.voxelpreview.StreamingRouteContractTest","snapshot"]))
++            cls.candidate21=json.loads(subprocess.check_output(["java","-cp",d,"io.opencore.voxelpreview.Snapshot021LocalFixtures"]))
+     def test_exact_actual_java(self):
+         key,d,m=s.parse(self.fixture);self.assertEqual(key,("0.17.0",30,"all_rebuilt"))
+         self.assertEqual(d[:4],(200,80,0,9));self.assertEqual(m[0],73728)
+         key18,_,_=s.parse(dict(self.fixture,app_version="0.18.0"));self.assertEqual(key18,("0.18.0",30,"all_rebuilt"))
+         key19,_,_=s.parse(dict(self.fixture,app_version="0.19.0"));self.assertEqual(key19,("0.19.0",30,"all_rebuilt"))
+         key20,_,_=s.parse(dict(self.fixture,app_version="0.20.0"));self.assertEqual(key20,("0.20.0",30,"all_rebuilt"))
++        key21,_,_=s.parse(self.candidate21);self.assertEqual(key21,("0.21.0",30,"all_rebuilt"))
++        with self.assertRaises(Invalid):s.parse(dict(self.candidate21,app_version="0.22.0"))
++        with self.assertRaises(Invalid):s.parse(dict(self.candidate21,scope="owned_egl_3d"))
++        with self.assertRaises(Invalid):s.parse(dict(self.candidate21,kind="owned_egl_operation_window"))
+     def test_bad_scope_privacy_and_bounds(self):
+         for k,v in [("device",{}),("window_revision",-1),("frame_valid",False),("app_version","0.16.0"),("callback_target_hz",90),("scope","finite_nwp1"),("resident_sections",8),("radius",True),("session_completed_native_draws",0)]:
+             a=copy.deepcopy(self.fixture);a[k]=v
+--- a/native-evaluation/voxel-opt/triage/test_streaming_plan_replay.py
++++ b/native-evaluation/voxel-opt/triage/test_streaming_plan_replay.py
+@@ -21,7 +21,7 @@
+     def setUpClass(cls):
+         global FIXTURE_DIR
+         external=os.environ.get("NATIVE_PREVIEW_SYNTHETIC_FIXTURES")
+-        if external and (Path(external)/"replay019-valid.json").is_file() and (Path(external)/"replay020-valid.json").is_file():
++        if external and (Path(external)/"replay019-valid.json").is_file() and (Path(external)/"replay020-valid.json").is_file() and (Path(external)/"replay021-local-valid.json").is_file():
+             FIXTURE_DIR=Path(external)
+             return
+         # Self-contained trusted repository source compilation. No staged
+@@ -45,7 +45,7 @@
+         compiler=[javac] if javac else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
+         subprocess.run([*compiler,"-encoding","UTF-8","-d",str(classes),
+                         *(str(src/f) for f in files),str(prod/"StreamingNativeContract.java"),
+-                        str(tests),str(fixture),str(fixture.with_name("Replay019Fixtures.java")),str(fixture.with_name("Replay020Fixtures.java"))],check=True,timeout=90)
++                        str(tests),str(fixture),str(fixture.with_name("Replay019Fixtures.java")),str(fixture.with_name("Replay020Fixtures.java")),str(Path(__file__).with_name("Replay021LocalFixtures.java"))],check=True,timeout=90)
+         for mode in MODES:
+             run=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay018Fixtures",mode],
+                                check=True,timeout=30,stdout=subprocess.PIPE)
+@@ -59,6 +59,10 @@
+                                check=True,timeout=30,stdout=subprocess.PIPE)
+             assert 0<len(run20.stdout)<=MAX_FILE_BYTES
+             (FIXTURE_DIR/f"replay020-{mode}.json").write_bytes(run20.stdout)
++            run21=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay021LocalFixtures",mode],
++                               check=True,timeout=30,stdout=subprocess.PIPE)
++            assert 0<len(run21.stdout)<=MAX_FILE_BYTES
++            (FIXTURE_DIR/f"replay021-local-{mode}.json").write_bytes(run21.stdout)
+     def test_exact_018_java_encoder_and_prescope(self):
+         for mode in MODES:
+             r=source(mode);x=parse(strict_json(json.dumps(r).encode()))
+@@ -80,6 +84,17 @@
+             self.assertEqual(x20.key[0],"0.20.0")
+             self.assertEqual((x20.valid,x20.reason,x20.frames,x20.verified),(parse(source(mode)).valid,parse(source(mode)).reason,parse(source(mode)).frames,parse(source(mode)).verified))
+             self.assertNotEqual(x20.key,parse(source(mode)).key)
++    def test_exact_021_candidate_local_java_encoder_scope(self):
++        for mode in MODES:
++            r21=json.loads((FIXTURE_DIR/f"replay021-local-{mode}.json").read_text())
++            x21=parse(strict_json(json.dumps(r21).encode()))
++            x20=parse(json.loads((FIXTURE_DIR/f"replay020-{mode}.json").read_text()))
++            self.assertEqual(x21.key[0],"0.21.0")
++            self.assertEqual((x21.valid,x21.reason,x21.frames,x21.verified),(x20.valid,x20.reason,x20.frames,x20.verified))
++            self.assertNotEqual(x21.key,x20.key)
++            with self.assertRaises(Invalid):parse(dict(r21,app_version="0.22.0"))
++            with self.assertRaises(Invalid):parse(dict(r21,scope="owned_egl_3d"))
++            with self.assertRaises(Invalid):parse(dict(r21,kind="owned_egl_operation_window"))
+     def test_exact_shape_group_and_invalid_never_timing(self):
+         r=source("valid")
+         with tempfile.TemporaryDirectory() as d:
+--- a/native-evaluation/voxel-opt/triage/README.md
++++ b/native-evaluation/voxel-opt/triage/README.md
+@@ -206,3 +206,14 @@
+ 18 hostile mismatch/identity/JSON cases, all passed. No real devices.
+ 
+ The distinct manual original streaming scene snapshot is handled by [STREAMING-SNAPSHOT.md](STREAMING-SNAPSHOT.md); never classify it as a rolling callback or sustained report.
++
++## Candidate-local 0.21 gate
++
++Reviewed exact 0.21 existing report schema is supported for **offline local
++candidate triage only**, with identical validated prior scope/fields and
++separate version grouping. 0.22/other unreviewed versions rejected. Synthetic
++0.21 Java emitter fixtures explicitly encode the local candidate; they are
++not actual device results or a bundled user benchmark corpus. No new owned
++EGL report kind accepted by these existing parsers; no Worker allowlist,
++network, signed release or server acceptance change. Actual signed-release
++Worker and plan corpus transition require separate verification.
+--- a/native-evaluation/voxel-opt/triage/STREAMING-SNAPSHOT.md
++++ b/native-evaluation/voxel-opt/triage/STREAMING-SNAPSHOT.md
+@@ -34,3 +34,14 @@
+ Actual Java-generated synthetic contract fixture and hostile field/type/
+ value, duplicate inode, and suppression tests verify three groups.
+ No actual device report or network deployment.
++
++## Candidate-local 0.21 gate
++
++Reviewed exact 0.21 existing report schema is supported for **offline local
++candidate triage only**, with identical validated prior scope/fields and
++separate version grouping. 0.22/other unreviewed versions rejected. Synthetic
++0.21 Java emitter fixtures explicitly encode the local candidate; they are
++not actual device results or a bundled user benchmark corpus. No new owned
++EGL report kind accepted by these existing parsers; no Worker allowlist,
++network, signed release or server acceptance change. Actual signed-release
++Worker and plan corpus transition require separate verification.
+--- a/native-evaluation/voxel-opt/triage/STREAMING-PLAN-REPLAY.md
++++ b/native-evaluation/voxel-opt/triage/STREAMING-PLAN-REPLAY.md
+@@ -116,3 +116,14 @@
+ this offline parser is not upload authorization or device evidence.
+ 
+ The prospective 0.20 manual-feedback-only candidate retains the same read-only replay encoder and native ABI; actual synthetic Java runtime targets are tested. The Worker remains restricted to independently verified release0.18/0.19 replay until 0.20 signed release proof.
++
++## Candidate-local 0.21 gate
++
++Reviewed exact 0.21 existing report schema is supported for **offline local
++candidate triage only**, with identical validated prior scope/fields and
++separate version grouping. 0.22/other unreviewed versions rejected. Synthetic
++0.21 Java emitter fixtures explicitly encode the local candidate; they are
++not actual device results or a bundled user benchmark corpus. No new owned
++EGL report kind accepted by these existing parsers; no Worker allowlist,
++network, signed release or server acceptance change. Actual signed-release
++Worker and plan corpus transition require separate verification.
+--- /dev/null
++++ b/native-evaluation/voxel-opt/triage/Replay021LocalFixtures.java
+@@ -0,0 +1,52 @@
++package io.opencore.voxelpreview;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import static io.opencore.voxelpreview.StreamingNativeContract.*;
++
++/** Exact prospective local-only 0.21 Java types, authored fake native fixture
++ * only. No Android device, no network or production source modification. */
++final class Replay021LocalFixtures {
++    static final BenchmarkPlan.RuntimeTarget TARGET=new BenchmarkPlan.RuntimeTarget("0.21.0",BenchmarkPlan.NATIVE_VARIANT,1);
++    static BenchmarkPlan plan(String steps){
++        String s="{\"schema_version\":1,\"app_version\":\"0.21.0\",\"native_variant\":\"streaming_section_cache_gles3\",\"native_contract\":1,\"steps\":["+steps+"]}";
++        return BenchmarkPlan.parse(s.getBytes(StandardCharsets.US_ASCII),TARGET);
++    }
++    static BenchmarkPlan small(){return plan("{\"action\":\"idle\",\"ticks\":2},{\"action\":\"teleport\",\"ticks\":2,\"center_x\":0,\"center_z\":0,\"expect\":\"moved\"}");}
++    static BenchmarkPlan max(){
++        var steps=new ArrayList<String>();
++        for(int i=0;i<96;i++)steps.add("{\"action\":\"idle\",\"ticks\":47}");
++        for(int i=0;i<32;i++)steps.add("{\"action\":\"teleport\",\"ticks\":"+(i<16?47:46)+",\"center_x\":"+(i%2==0?10:-10)+",\"center_z\":0,\"expect\":\"moved\"}");
++        var p=plan(String.join(",",steps));
++        check(p.size()==128&&p.totalTicks==6000&&p.moveCount==32);return p;
++    }
++    static void check(boolean ok){if(!ok)throw new AssertionError("staged replay fixture");}
++    static void emit(BenchmarkRunner.Report r){
++        check(r!=null&&r.plan.appVersion.equals("0.21.0"));System.out.print(BenchmarkReport.json(r));
++    }
++    public static void main(String[] args){
++        check(args.length==1);String mode=args[0];
++        if(mode.startsWith("prescope-")){
++            var p=small();var r=new BenchmarkRunner(p);
++            var reason=BenchmarkRunner.Failure.valueOf(mode.substring(9).toUpperCase(java.util.Locale.ROOT));
++            if(reason==BenchmarkRunner.Failure.CLOCK)check(!r.start(null,TARGET,null,null,-1));
++            else r.abortSetup(reason);
++            var report=r.report();check(report!=null&&!report.valid&&report.reason==reason&&report.callbackTarget<0&&report.completedTicks==0&&report.verifiedSteps==0);
++            emit(report);return;
++        }
++        var p=mode.equals("max")?max():small();
++        var api=new BenchmarkAndroidContractTest.Fake();
++        var clock=new BenchmarkAndroidContractTest.TClock();
++        var s=new BenchmarkSession(api,p,TARGET,clock);
++        check(s.openWorker()==OK&&s.createGl()&&s.resize(160,120,30));s.foreground(true);
++        check(s.drawGl()&&s.runner.state()==BenchmarkRunner.Terminal.RUNNING);
++        if(mode.equals("partial")){
++            check(s.drawGl());s.cancel(BenchmarkRunner.Failure.INTERRUPTED);
++            check(s.runner.report()!=null&&!s.runner.report().valid&&s.runner.report().completedTicks==1);
++        }else{
++            int n=0;while(!s.closing()&&n++<7000)s.drawGl();
++            check(s.runner.report()!=null&&s.runner.report().valid&&s.runner.report().completedTicks==p.totalTicks);
++        }
++        emit(s.runner.report());
++        check(s.releaseGl()&&s.closeWorker());
++    }
++}
+--- /dev/null
++++ b/native-evaluation/voxel-opt/triage/Snapshot021LocalFixtures.java
+@@ -0,0 +1,16 @@
++package io.opencore.voxelpreview;
++import static io.opencore.voxelpreview.StreamingNativeContract.*;
++
++/** Actual prospective local-only encoder with explicit 0.21 version argument, synthetic
++ * native boundary only. No user/device data or version string rewrite. */
++final class Snapshot021LocalFixtures {
++    public static void main(String[] args){
++        var fake=new StreamingRouteContractTest.Fake();
++        var route=new StreamingRoute(fake);
++        if(route.openWorker()!=OK)throw new AssertionError();
++        var ctx=StreamingRouteContractTest.first(route);
++        var snapshot=StreamingSnapshot.json(route.diagnosticSnapshot(ctx),"0.21.0",30);
++        if(snapshot==null||!snapshot.contains("\"app_version\": \"0.21.0\""))throw new AssertionError();
++        System.out.print(snapshot);
++    }
++}
