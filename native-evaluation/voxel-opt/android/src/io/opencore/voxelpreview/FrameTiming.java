@@ -49,12 +49,14 @@ final class FrameTiming {
     static final class Snapshot {
         final Quantiles wall,cpu,interval;
         final boolean packed;
-        final int width,height;
-        Snapshot(Quantiles wall,Quantiles cpu,Quantiles interval,boolean packed,int width,int height){
+        final int width,height,callbackTarget;
+        Snapshot(Quantiles wall,Quantiles cpu,Quantiles interval,boolean packed,int width,int height,int callbackTarget){
             this.wall=wall;this.cpu=cpu;this.interval=interval;this.packed=packed;this.width=width;this.height=height;
+            this.callbackTarget=callbackTarget;
         }
         String display(){
-            return "回调采样 "+wall.count+"/"+CAPACITY+"（每4次取1；P50/95/99 ms）"
+            return "回调采样 "+wall.count+"/"+CAPACITY+" · "+(callbackTarget==0?"连续":callbackTarget+"Hz请求目标")
+                +"（每4次取1；P50/95/99 ms）"
                 +"\n工作墙钟 "+wall.display()+"\nGL CPU "+cpu.display()
                 +"\n相邻回调间隔 "+interval.display()+"（非呈现 FPS）";
         }
@@ -68,6 +70,9 @@ final class FrameTiming {
     }
     private long rank(int n,int percentile){return scratch[(percentile*n+99)/100-1];}
     Snapshot snapshot(boolean packed,int width,int height){
-        return new Snapshot(summarize(wall),summarize(cpu),summarize(interval),packed,width,height);
+        return snapshot(packed,width,height,0);
+    }
+    Snapshot snapshot(boolean packed,int width,int height,int callbackTarget){
+        return new Snapshot(summarize(wall),summarize(cpu),summarize(interval),packed,width,height,CallbackPacer.normalize(callbackTarget));
     }
 }

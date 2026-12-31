@@ -20,6 +20,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.AtomicFile;
 import android.view.Gravity;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -78,6 +79,10 @@ public final class MainActivity extends Activity {
     private boolean packedUi, switchPending, preparingPerformance;
     private boolean resumed;
     private volatile boolean destroyed;
+    private volatile int callbackTarget;
+    private final CallbackPacer pacer=new CallbackPacer();
+    private final Choreographer.FrameCallback pacingFrame=this::onPacingFrame;
+    private boolean pacingActive,pacingPosted;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -101,8 +106,10 @@ public final class MainActivity extends Activity {
         view.setEGLConfigChooser(8,8,8,8,16,0);
         view.setPreserveEGLContextOnPause(true);
         renderer = new GameRenderer(getFilesDir());
+        callbackTarget=PacingSettings.read(this);
+        pacer.configure(callbackTarget);
         view.setRenderer(renderer);
-        view.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        view.setRenderMode(callbackTarget==0?GLSurfaceView.RENDERMODE_CONTINUOUSLY:GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         root.addView(view,new FrameLayout.LayoutParams(-1,-1));
 
         // Reticle overlays the view without intercepting touch.
@@ -155,6 +162,12 @@ public final class MainActivity extends Activity {
         load = smallButton("读取");
         save.setEnabled(false); load.setEnabled(false);
         files.addView(save); files.addView(load);
+        Button menu=smallButton("菜单");
+        menu.setOnClickListener(v -> {
+            if(!resumed)return;
+            startActivity(new Intent(this,LauncherActivity.class));finish();
+        });
+        files.addView(menu);
         save.setOnClickListener(v -> { if (resumed) view.queueEvent(() -> renderer.save(true)); });
         load.setOnClickListener(v -> { if (resumed) {
             input.clear();
@@ -220,11 +233,19 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        int requested=PacingSettings.read(this);
+        if(requested!=callbackTarget){
+            callbackTarget=requested;pacer.configure(requested);invalidateTiming();
+            view.setRenderMode(requested==0?GLSurfaceView.RENDERMODE_CONTINUOUSLY:GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+            view.queueEvent(renderer::resetFrameClock);
+        }
         setTimingActive(hasWindowFocus());
         view.onResume();
+        updatePacing(hasWindowFocus());
     }
     @Override protected void onPause() {
         resumed=false;
+        updatePacing(false);
         setTimingActive(false);
         input.clear();
         // GLSurfaceView executes queued events on its GL thread. No separate latch or UI-thread disk I/O.
@@ -236,6 +257,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         destroyed=true;
+        updatePacing(false);
         setTimingActive(false);
         input.clear();
         super.onDestroy();
@@ -244,6 +266,7 @@ public final class MainActivity extends Activity {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) input.clear();
         setTimingActive(resumed && hasFocus);
+        updatePacing(hasFocus);
     }
     private int dp(float n) { return Math.round(getResources().getDisplayMetrics().density*n); }
     private LinearLayout row() {
@@ -292,6 +315,34 @@ public final class MainActivity extends Activity {
         });
     }
 
+    // Main-thread request pacing only. Rust still receives the measured elapsed dt of each GL callback.
+    private void updatePacing(boolean focused){
+        final boolean want=resumed&&focused&&!destroyed&&view!=null&&callbackTarget!=0;
+        if(want==pacingActive)return;
+        pacingActive=want;
+        pacer.reset();
+        if(!want){
+            if(pacingPosted)Choreographer.getInstance().removeFrameCallback(pacingFrame);
+            pacingPosted=false;
+        }else{
+            // Do not integrate the time during loss of focus/pause as world simulation.
+            view.queueEvent(renderer::resetFrameClock);
+            postPacingFrame();
+        }
+    }
+    private void postPacingFrame(){
+        if(pacingActive&&!pacingPosted){
+            pacingPosted=true;
+            Choreographer.getInstance().postFrameCallback(pacingFrame);
+        }
+    }
+    private void onPacingFrame(long frameTimeNanos){
+        pacingPosted=false;
+        if(!pacingActive||!resumed||destroyed||callbackTarget==0)return;
+        if(pacer.request(frameTimeNanos))view.requestRender();
+        postPacingFrame();
+    }
+
     private void setTimingActive(boolean active){
         if(timingActive!=active){timingActive=active;invalidateTiming();}
     }
@@ -313,7 +364,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private static final String FRAME_SCOPE="每4次连续成功前台回调采样一次，最近128个样本；最近邻秩 P50/P95/P99（少于8个样本不计算，低样本尾分位不稳定）。工作墙钟和GL线程CPU覆盖输入处理/nativeFrame调用区段（含测量开销），不含之后诊断计算、回调外EGL交换或屏幕呈现。相邻回调间隔为实际起始时间差，含期间调度、诊断及交换等等待，不是呈现FPS。失去焦点、暂停、变更画面尺寸、读写存档、更换渲染路径均重置窗口；不同手机/位置/负载不可直接比较。";
+    private static final String FRAME_SCOPE="每4次连续成功前台回调采样一次，最近128个样本；最近邻秩 P50/P95/P99（少于8个样本不计算，低样本尾分位不稳定）。工作墙钟和GL线程CPU覆盖输入处理/nativeFrame调用区段（含测量开销），不含之后诊断计算、回调外EGL交换或屏幕呈现。相邻回调间隔为实际起始时间差，含期间调度、诊断及交换等等待，不是呈现FPS。失去焦点、暂停、变更画面尺寸、读写存档、更换渲染路径或回调目标均重置窗口；不同手机/位置/负载不可直接比较。";
 
     private static JSONObject metricJson(FrameTiming.Quantiles q)throws org.json.JSONException {
         JSONObject obj=new JSONObject().put("count",q.count);
@@ -360,6 +411,8 @@ public final class MainActivity extends Activity {
         else report.put("timing_window",new JSONObject()
             .put("renderer_path",snap.packed?"packed_experimental":"original_baseline")
             .put("surface_width_px",snap.width).put("surface_height_px",snap.height)
+            .put("callback_request_target_hz",snap.callbackTarget)
+            .put("callback_pacing_mode",snap.callbackTarget==0?"continuous":"choreographer_when_dirty")
             .put("callback_work_wall",metricJson(snap.wall)).put("gl_thread_cpu",metricJson(snap.cpu))
             .put("callback_start_interval",metricJson(snap.interval)));
         // Optional text is separate from measurements; no account, saved world or device identifier.
@@ -632,6 +685,7 @@ public final class MainActivity extends Activity {
                 if(packed) sampleStats(now);
             }catch(Exception|LinkageError e){ready=false;invalidateTiming();showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
         }
+        void resetFrameClock(){lastFrame=0;}
         private long threadCpuTime(){
             try{return Debug.threadCpuTimeNanos();}
             catch(RuntimeException|LinkageError unavailable){cpuTimerAvailable=false;return -1;}
@@ -641,7 +695,7 @@ public final class MainActivity extends Activity {
             if(old!=0L&&frameStart-old<1000000000L)return;
             final long t=SystemClock.elapsedRealtimeNanos();
             if(!LAST_TIMING_UI_NS.compareAndSet(old,t))return;
-            publishTiming(timings.snapshot(packed,surfaceWidth,surfaceHeight),epoch);
+            publishTiming(timings.snapshot(packed,surfaceWidth,surfaceHeight,callbackTarget),epoch);
         }
         void setPacked(boolean desired) {
             invalidateTiming();

@@ -36,6 +36,9 @@ public class FrameFixture {
         check(eight.interval.p50==40000&&eight.interval.p95==80000&&eight.interval.p99==80000);
         check(eight.cpu.count==1&&!eight.cpu.ready()&&eight.packed&&eight.width==1920&&eight.height==1080);
         check(eight.display().contains("非呈现 FPS"));
+        FrameTiming.Snapshot capped=ring.snapshot(true,1920,1080,30);
+        check(capped.callbackTarget==30&&capped.display().contains("30Hz请求目标"));
+        check(ring.snapshot(true,1920,1080,99).callbackTarget==0);
         for(int i=9;i<=160;i++)start=frame(ring,start,i,i*100L,i*10000L);
         FrameTiming.Snapshot overwritten=ring.snapshot(true,2560,1440);
         // Last 128 samples: sample indices 33..160, nearest ranks ceil(n*p/100).
@@ -67,5 +70,5 @@ with tempfile.TemporaryDirectory() as td:
     f=t/"FrameFixture.java";f.write_text(test,encoding="utf8")
     javac=shutil.which("javac")
     compiler=[javac] if javac else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
-    subprocess.run(compiler+["-encoding","UTF-8","-d",str(t),str(source),str(f)],check=True)
+    subprocess.run(compiler+["-encoding","UTF-8","-d",str(t),str(source),str(source.with_name("CallbackPacer.java")),str(f)],check=True)
     subprocess.run(["java","-cp",str(t),"io.opencore.voxelpreview.FrameFixture"],check=True)

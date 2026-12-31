@@ -1,0 +1,110 @@
+package io.opencore.voxelpreview;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.graphics.Typeface;
+import android.widget.*;
+import android.view.View;
+
+/** Local lightweight entry screen; no game code, native loading, account or network. */
+public final class LauncherActivity extends Activity {
+    private static final int EXPORT_EXIT=186;
+    private static String pendingExit="";
+    private LinearLayout content;
+    private RadioGroup choices;
+    private TextView pacingStatus;
+    private Button play;
+    private boolean resumed,opening;
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);
+        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20),dp(20),dp(20),dp(24));scroll.addView(content);setContentView(scroll);
+        title("OpenCore Launcher",26);
+        String version=null;
+        try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+        label("原创 Rust 体素世界预览"+(version==null?"":" · "+version),16);
+        label("目前是有限大小的原创体素场景，可移动、转向、跳跃、放置和移除方块，支持单一本地存档。不是 Minecraft 正式客户端，不接入 Java/JVM、Minecraft 资源或整合包。",15);
+        play=button("继续 / 开始原创世界");
+        play.setOnClickListener(v->openWorld());
+        label("首次运行生成内置场景；已有存档尽量恢复，同一进程保留当前世界。当前只提供一个存档槽，不会自动删除旧存档。",14);
+        Button newWorld=button("新建独立世界（尚未实现）");
+        newWorld.setEnabled(false);
+        label("暂不提供覆盖、清除或重置原世界的操作。",13);
+        title("回调节奏（手动）",19);
+        label("保持连续回调是原默认。选择 30/60 后，依据系统垂直同步节奏请求渲染，可能降低设备负载；手机功耗和呈现 FPS 尚未实测，不是画面帧率保证，也不会自动降画质。快速重复点击同一动作可能在同一次回调中合并；低回调目标下建议有节奏地操作。",14);
+        choices=new RadioGroup(this);choices.setOrientation(LinearLayout.VERTICAL);
+        final int continuous=View.generateViewId(), thirty=View.generateViewId(), sixty=View.generateViewId();
+        radio(continuous,"连续（默认，不限请求节奏）");
+        radio(thirty,"30 次/秒请求目标");
+        radio(sixty,"60 次/秒请求目标");
+        final int saved=PacingSettings.read(this);
+        choices.check(saved==30?thirty:saved==60?sixty:continuous);
+        content.addView(choices);
+        pacingStatus=label("当前："+PacingSettings.describe(saved),14);
+        choices.setOnCheckedChangeListener((group,id)->{
+            int target=id==thirty?30:id==sixty?60:0;
+            try{
+                PacingSettings.write(this,target);
+                pacingStatus.setText("已选择："+PacingSettings.describe(target)+"；进入世界后应用。");
+            }catch(RuntimeException error){pacingStatus.setText("未确认保存；进入世界以实际读取为准。");}
+        });
+        title("诊断与帮助",19);
+        Button exit=button("查看本地退出诊断");exit.setOnClickListener(v->showExitReport());
+        Button perf=button("性能报告说明");perf.setOnClickListener(v->new AlertDialog.Builder(this)
+            .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。可以手动导出带可选内存/热状态/反馈的报告；不会自动上传。")
+            .setNegativeButton("关闭",null).setPositiveButton("进入世界",(d,w)->openWorld()).show());
+        Button help=button("玩法与存档说明");help.setOnClickListener(v->new AlertDialog.Builder(this)
+            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。保存记录方块状态，视角不保存。读取会使用单一本地存档；游戏内菜单返回此页，后台会尽量保存（无效旧档不会自动覆盖）。实验紧凑网格默认关闭，启用需确认。目前没有正式 Minecraft 登录、模组支持或多人联机。")
+            .setPositiveButton("知道了",null).show());
+        label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
+    }
+    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);}
+    @Override protected void onPause(){resumed=false;super.onPause();}
+    private void openWorld(){
+        if(!resumed||opening||isFinishing())return;
+        opening=true;play.setEnabled(false);
+        try{startActivity(new Intent(this,MainActivity.class));}
+        catch(RuntimeException error){opening=false;play.setEnabled(true);toast("无法打开世界");}
+    }
+    private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
+    private TextView label(String text,float size){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));content.addView(t);return t;}
+    private void title(String text,float size){label(text,size).setTypeface(Typeface.DEFAULT,Typeface.BOLD);}
+    private Button button(String text){Button b=new Button(this);b.setText(text);b.setAllCaps(false);content.addView(b);return b;}
+    private void radio(int id,String text){RadioButton b=new RadioButton(this);b.setId(id);b.setText(text);choices.addView(b);}
+    private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
+    private void showExitReport(){
+        if(!resumed||isFinishing())return;
+        VoxelApplication app=(VoxelApplication)getApplication();
+        app.requestLatest((report,failed)->{
+            if(!resumed||isFinishing()||isDestroyed())return;
+            final String scope="\n\n仅是先前前台标记未清理的本地诊断，证据不足不推断为崩溃；没有记录不等于从未崩溃。仅最近一条、7 天，无自动上传。";
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("本地退出诊断");
+            if(report==null){dialog.setMessage((failed?"本地记录无法读取。":"暂无可用记录。")+scope).setPositiveButton("关闭",null).show();return;}
+            dialog.setMessage(report.reason.label+(report.reason.matched?"\n已匹配 Android 进程退出记录。":"\n仅前台标记，原因未确认。")+scope)
+                .setNegativeButton("关闭",null)
+                .setNeutralButton("清除",(d,w)->new AlertDialog.Builder(this).setTitle("清除本地退出诊断？")
+                    .setMessage("不删除体素世界或存档。").setNegativeButton("取消",null)
+                    .setPositiveButton("清除",(x,y)->app.clearLatest(ok->{if(!isDestroyed())toast(ok?"已清除":"清除未确认");})).show())
+                .setPositiveButton("导出 JSON",(d,w)->{
+                    try{
+                        pendingExit=report.json();
+                        Intent choose=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/json").putExtra(Intent.EXTRA_TITLE,"opencore-voxel-exit.json");
+                        startActivityForResult(choose,EXPORT_EXIT);
+                    }catch(RuntimeException error){pendingExit="";toast("无法打开文件选择器");}
+                }).show();
+        });
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=EXPORT_EXIT)return;
+        String json=pendingExit;pendingExit="";
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(json.isEmpty()){toast("报告已失效，请重试");return;}
+        ((VoxelApplication)getApplication()).exportLatest(data.getData(),json,ok->{if(!isDestroyed())toast(ok?"已手动导出 JSON":"导出失败");});
+    }
+}
