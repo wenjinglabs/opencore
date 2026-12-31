@@ -1,0 +1,1 @@
+PASS 223 actual complete wire captures / 9 committed checkpoints / 97 stages / UI default, cancellation, refusal, same pose/stamps/owner/budget, exact all raw bytes captured

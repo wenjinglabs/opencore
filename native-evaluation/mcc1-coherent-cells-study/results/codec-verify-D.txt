@@ -1,0 +1,1 @@
+PASS 336 exact wire encodes / 1376256 cells each 3 decode paths, 12320 repaired/unrepaired mutation checks, all65536 raw ID codes, foreign output unchanged

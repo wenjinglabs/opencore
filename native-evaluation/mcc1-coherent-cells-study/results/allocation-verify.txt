@@ -1,0 +1,1 @@
+PASS 35 exact C/D cases: all70 allocation rows equal work, output, alloc/realloc counts, cumulative and peak requested backing, begin/end live
