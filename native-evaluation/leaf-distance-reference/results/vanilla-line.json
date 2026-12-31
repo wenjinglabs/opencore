@@ -1,0 +1,402 @@
+{
+  "closed_region_checks": [
+    {
+      "cells": 110592,
+      "distance_all_7": true,
+      "non_air": 7
+    },
+    {
+      "cells": 110592,
+      "distance_all_7": true,
+      "non_air": 7
+    }
+  ],
+  "exit_codes": [
+    0,
+    0
+  ],
+  "initial": [
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7
+  ],
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "phases": [
+    {
+      "name": "add",
+      "samples": [
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 0
+        },
+        {
+          "distance": [
+            1,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 1
+        },
+        {
+          "distance": [
+            1,
+            2,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 2
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 3
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            7,
+            7,
+            7
+          ],
+          "offset": 4
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            7
+          ],
+          "offset": 5
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 6
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 7
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 8
+        },
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 9
+        }
+      ]
+    },
+    {
+      "name": "remove",
+      "samples": [
+        {
+          "distance": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 0
+        },
+        {
+          "distance": [
+            3,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 1
+        },
+        {
+          "distance": [
+            3,
+            4,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 2
+        },
+        {
+          "distance": [
+            5,
+            4,
+            5,
+            4,
+            5,
+            6,
+            7
+          ],
+          "offset": 3
+        },
+        {
+          "distance": [
+            5,
+            6,
+            5,
+            6,
+            5,
+            6,
+            7
+          ],
+          "offset": 4
+        },
+        {
+          "distance": [
+            7,
+            6,
+            7,
+            6,
+            7,
+            6,
+            7
+          ],
+          "offset": 5
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 6
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 7
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 8
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 9
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 10
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 11
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 12
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 13
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 14
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 15
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 16
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 17
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 18
+        },
+        {
+          "distance": [
+            7,
+            7,
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "offset": 19
+        }
+      ]
+    }
+  ],
+  "scope": "authored seven persistent oak leaves, pinned vanilla 1.21.8 dedicated server, one log, randomTickSpeed=0; no players/rendering",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81"
+}
