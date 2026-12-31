@@ -1,0 +1,23 @@
+PASS Android SDK Java8 F256 typed source-only session (no Activity/APK)
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+F256 standalone exact pinned host
+libfinite3d.so: OK
+classes/io/opencore/voxelpreview/FiniteScene3DPreview.class: OK
+classes/io/opencore/voxelpreview/FiniteScene3DHostEgl.class: OK
+classes/android/content/Context.class: OK
+PASS 1941 actual JDK JNI checks, 12 exact Mesa RGBA8+D24 frames (230400 pixels), 12 accepted explicit pbuffer swaps, 4 actual crafts 3 placements 1 no-drop removal; signed seam/full paired disk reopen and actual fault gates
+PASS 111 actual immutable F256 inbound reports, 9 adjacent accepted attempt proofs, 6 adjacent paired disk proofs
+PASS 1126 reviewer F256 profile predicates, 9 exact RGBA+D24 frames, 9 accepted pbuffer swaps; all three paired saves and final color/depth bytes identical; tiny far shift refused unchanged
+PASS 65 actual immutable F256 inbound reports, 6 adjacent accepted attempt proofs, 3 adjacent paired disk proofs
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
+F256 shared exact pinned host
+libscene3shared.so: OK
+classes/io/opencore/voxelpreview/FiniteScene3DPreview.class: OK
+classes/io/opencore/voxelpreview/FiniteScene3DHostEgl.class: OK
+classes/android/content/Context.class: OK
+PASS 1941 actual JDK JNI checks, 12 exact Mesa RGBA8+D24 frames (230400 pixels), 12 accepted explicit pbuffer swaps, 4 actual crafts 3 placements 1 no-drop removal; signed seam/full paired disk reopen and actual fault gates
+PASS 111 actual immutable F256 inbound reports, 9 adjacent accepted attempt proofs, 6 adjacent paired disk proofs
+PASS 1126 reviewer F256 profile predicates, 9 exact RGBA+D24 frames, 9 accepted pbuffer swaps; all three paired saves and final color/depth bytes identical; tiny far shift refused unchanged
+PASS 65 actual immutable F256 inbound reports, 6 adjacent accepted attempt proofs, 3 adjacent paired disk proofs
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
