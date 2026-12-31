@@ -1,0 +1,38 @@
+Counted host x86_64 diagnostic build A (material_profile)
+000000000006ea40 <material_main::generator::materialized>:
+   6ea40:	55                   	push   %rbp
+   6ea41:	41 57                	push   %r15
+   6ea43:	41 56                	push   %r14
+   6ea45:	41 55                	push   %r13
+   6ea47:	41 54                	push   %r12
+   6ea49:	53                   	push   %rbx
+   6ea4a:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+   6ea51:	48 c7 04 24 00 00 00 	movq   $0x0,(%rsp)
+   6ea58:	00 
+   6ea59:	48 81 ec 00 10 00 00 	sub    $0x1000,%rsp
+   6ea60:	48 c7 04 24 00 00 00 	movq   $0x0,(%rsp)
+   6ea67:	00 
+   6ea68:	48 83 ec 48          	sub    $0x48,%rsp
+   6ea6c:	48 89 cb             	mov    %rcx,%rbx
+   6ea6f:	49 89 d6             	mov    %rdx,%r14
+Counted host x86_64 diagnostic build B (material_profile)
+000000000006ec40 <material_main::generator::materialized>:
+   6ec40:	55                   	push   %rbp
+   6ec41:	41 57                	push   %r15
+   6ec43:	41 56                	push   %r14
+   6ec45:	41 55                	push   %r13
+   6ec47:	41 54                	push   %r12
+   6ec49:	53                   	push   %rbx
+   6ec4a:	48 81 ec e8 00 00 00 	sub    $0xe8,%rsp
+   6ec51:	48 89 cd             	mov    %rcx,%rbp
+   6ec54:	48 89 54 24 38       	mov    %rdx,0x38(%rsp)
+   6ec59:	49 89 fc             	mov    %rdi,%r12
+   6ec5c:	8b 1e                	mov    (%rsi),%ebx
+   6ec5e:	44 8b 76 04          	mov    0x4(%rsi),%r14d
+   6ec62:	44 8b 6e 08          	mov    0x8(%rsi),%r13d
+   6ec66:	0f b6 05 4b fa 04 00 	movzbl 0x4fa4b(%rip),%eax        # be6b8 <material_main::material_probe::ON>
+   6ec6d:	84 c0                	test   %al,%al
+Plain, same release flags, no tracing: baseline materialized inlined, local symbols differ; no direct whole-stack comparison claimed.
+Plain A
+Plain B
+000000000006c1e0 t material_main::generator::materialized

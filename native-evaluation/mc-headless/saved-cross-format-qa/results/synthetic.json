@@ -1,0 +1,1 @@
+{"all72_supported_negative_boundary_cases": 6, "forged_legacy_response_refusals": 4, "lossless_delimiter_vs_legacy_refusal_cases": 1, "malformed_native_zero_stdout_refusals": 8, "mixed_legacy_refusal_cases": 1, "native_gameplay_activated": false, "passed": true, "scope": "authored_synthetic_cross_format_saved_nbt_only", "tests": 5}
