@@ -7,6 +7,10 @@ mod render_packed;
 mod render;
 mod typed_inspector;
 mod native_mod_inspector;
+#[allow(dead_code)]#[path="../../native-world-slots/slots.rs"] mod slots;
+#[allow(dead_code)]#[path="../../native-world-slots/store.rs"] mod store;
+#[allow(dead_code)]#[path="../../native-world-slots/android_store.rs"] mod android_store;
+#[allow(dead_code)]mod typed_runtime;
 #[path="../../typed-section-preview/preview.rs"] mod typed_preview;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::cell::{Cell,RefCell};
@@ -21,6 +25,12 @@ const SEED: u32 = 0x45a9_77c1;
 
 struct State {
     game: Game,
+    // Lazily allocated only for an explicitly activated typed slot. Legacy
+    // world stays resident unchanged; no duplicate legacy world or typed cache.
+    typed:Option<Box<typed_runtime::Active>>,
+    typed_selection:[u8;3],
+    legacy_packed_before_typed:bool,
+    game_generation:u64,
     packed_enabled: bool,
     baseline: Vec<Vertex>,
     baseline_revision: Option<u64>,
@@ -35,9 +45,18 @@ struct State {
 }
 impl State {
     fn new() -> Self {
-        Self { game: Game::new(SEED), packed_enabled:false, baseline:Vec::new(), baseline_revision:None, baseline_upload:0, width:1,height:1, chunks: std::array::from_fn(|_| Vec::new()),
+        Self { game: Game::new(SEED), typed:None,typed_selection:[1;3],legacy_packed_before_typed:false,game_generation:0,packed_enabled:false, baseline:Vec::new(), baseline_revision:None, baseline_upload:0, width:1,height:1, chunks: std::array::from_fn(|_| Vec::new()),
             mesh_revisions: [None; CHUNK_COUNT], upload_revisions: [0; CHUNK_COUNT],
             aspect: 1.0, rebuild_count: 0, last_rebuilt: 0 }
+    }
+    // One globally current game GL generation under the existing state
+    // mutex. Old still-live TLS contexts cannot edit the new active slot.
+    #[inline]fn owns_game_generation(&self)->bool{
+        let token=GAME_GENERATION.try_with(Cell::get).unwrap_or(0);
+        token!=0&&token==self.game_generation
+    }
+    fn stale_game_caller(&self)->bool{
+        GAME_THREAD_SEEN.try_with(Cell::get).unwrap_or(true)&&!self.owns_game_generation()
     }
     fn rebuild_dirty(&mut self) {
         self.last_rebuilt = 0;
@@ -53,6 +72,8 @@ impl State {
         }
     }
     fn frame(&mut self, dt: f32, strafe: f32, forward: f32, look_x: f32, look_y: f32, actions: u32) -> i32 {
+        if !self.owns_game_generation(){return 1;}
+        if self.typed.is_some(){return self.typed_frame(dt,strafe,forward,look_x,look_y,actions);}
         RENDERER.with(|cell| {
             let mut renderer = cell.borrow_mut();
             let Some(renderer) = renderer.as_mut() else { return 1 };
@@ -79,6 +100,61 @@ impl State {
             };
             if r.is_ok(){0}else{3}
         })
+    }
+    fn typed_frame(&mut self,dt:f32,strafe:f32,forward:f32,look_x:f32,look_y:f32,actions:u32)->i32{
+        RENDERER.with(|cell|{
+            let mut slot=cell.borrow_mut();
+            let Some(ActiveRenderer::Baseline(renderer))=slot.as_mut()else{return 1;};
+            let Some(active)=self.typed.as_mut()else{return 1;};
+            let clean=|v:f32|if v.is_finite(){v}else{0.};
+            if active.game.step_shared(clean(dt).clamp(0.,0.1),clean(strafe).clamp(-1.,1.),clean(forward).clamp(-1.,1.),clean(look_x).clamp(-3.142,3.142),clean(look_y).clamp(-3.142,3.142),actions&7).is_err(){return 9;}
+            let m=active.game.view_projection(self.aspect);
+            if !m.iter().all(|x|x.is_finite()){return 2;}
+            let revision=active.game.world.revision();
+            if self.baseline_revision!=Some(revision){
+                if active.mesh(&mut self.baseline).is_err(){self.baseline_revision=None;return 3;}
+                self.baseline_revision=Some(revision);self.baseline_upload=self.baseline_upload.wrapping_add(1);
+            }
+            if renderer.draw(&self.baseline,self.baseline_upload,&m).is_ok(){0}else{3}
+        })
+    }
+    fn active_slot(&self)->u8{self.typed.as_ref().map_or(0,|a|a.slot())}
+    fn invalidate_meshes_for_slot(&mut self){
+        self.baseline=Vec::new();self.baseline_revision=None;
+        self.chunks=std::array::from_fn(|_|Vec::new());self.mesh_revisions=[None;CHUNK_COUNT];
+        self.last_rebuilt=0;
+    }
+    fn activate_slot(&mut self,path:&std::path::Path,id:i32)->i32{
+        use typed_runtime::*;
+        if !(0..=3).contains(&id){return BAD_ARG;}
+        if self.active_slot()==id as u8{return 0;}
+        // Never silently discard unsaved or uncertain typed state.
+        if self.typed.as_ref().is_some_and(|active|active.dirty()){return DIRTY;}
+        if id==0{
+            if !self.set_mode(self.legacy_packed_before_typed){return INTERNAL;}
+            self.typed=None;self.invalidate_meshes_for_slot();return 0;
+        }
+        let slot=id as u8;
+        let next=match Active::load(path,slot,self.typed_selection[(slot-1)as usize]){Ok(v)=>v,Err(e)=>return e};
+        // Prepare actual float renderer first. If initialization fails, do
+        // not switch world, mode or fallback to a different slot.
+        let old_packed=self.packed_enabled;
+        if !self.set_mode(false){return INTERNAL;}
+        if self.typed.is_none(){self.legacy_packed_before_typed=old_packed;}
+        self.typed=Some(Box::new(next));self.invalidate_meshes_for_slot();0
+    }
+    fn save_typed(&mut self,path:&std::path::Path,id:i32)->i32{
+        use typed_runtime::*;
+        if !(1..=3).contains(&id){return BAD_ARG;}
+        let Some(active)=self.typed.as_mut()else{return BAD_ARG;};
+        if active.slot()!=id as u8{return BAD_ARG;}
+        active.save(path).err().unwrap_or(0)
+    }
+    fn reload_typed(&mut self,path:&std::path::Path,id:i32)->i32{
+        use typed_runtime::*;
+        if !(1..=3).contains(&id)||self.active_slot()!=id as u8{return BAD_ARG;}
+        let next=match Active::load(path,id as u8,self.typed_selection[(id-1)as usize]){Ok(v)=>v,Err(e)=>return e};
+        self.typed=Some(Box::new(next));self.invalidate_meshes_for_slot();0
     }
     fn set_mode(&mut self,enabled:bool)->bool {
         if self.packed_enabled==enabled { return true }
@@ -131,6 +207,8 @@ thread_local! {
     static RENDERER: RefCell<Option<ActiveRenderer>> = const { RefCell::new(None) };
     // Material control ownership only; never consulted by the frame hot path.
     static GAME_EGL_OWNER:Cell<Option<EglOwner>> = const { Cell::new(None) };
+    static GAME_GENERATION:Cell<u64> = const { Cell::new(0) };
+    static GAME_THREAD_SEEN:Cell<bool> = const { Cell::new(false) };
 }
 
 fn run<T: Copy>(fallback: T, f: impl FnOnce(&mut State) -> T) -> T {
@@ -145,10 +223,13 @@ pub extern "C" fn voxel_surface_created() -> i32 {
     // onSurfaceCreated is a generation boundary, including on initialization
     // failure. Never retain an old context identity for a new generation.
     GAME_EGL_OWNER.with(|owner|owner.set(None));
+    GAME_GENERATION.with(|g|g.set(0));
+    GAME_THREAD_SEEN.with(|seen|seen.set(true));
     let result=run(0, |state| RENDERER.with(|cell| {
         // Never delete obsolete GL handles in a replacement context. No GL Drop.
         *cell.borrow_mut() = None;
-        match ActiveRenderer::new(state.packed_enabled) {
+        let Some(generation)=state.game_generation.checked_add(1)else{return 0;};
+        let success=match ActiveRenderer::new(state.packed_enabled) {
             Ok(renderer) => { *cell.borrow_mut()=Some(renderer); 1 }
             Err(_) if state.packed_enabled => {
                 // Restore the original renderer if the optional path cannot initialize.
@@ -158,7 +239,14 @@ pub extern "C" fn voxel_surface_created() -> i32 {
                 }
             }
             Err(_) => 0,
+        };
+        // Failed attempts do not steal ownership from another surviving game
+        // context. Successful generation claims global State atomically.
+        if success!=0{
+            state.game_generation=generation;
+            GAME_GENERATION.with(|g|g.set(generation));
         }
+        success
     }));
     if result!=0{GAME_EGL_OWNER.with(|owner|owner.set(current_egl_owner()));}
     result
@@ -166,6 +254,7 @@ pub extern "C" fn voxel_surface_created() -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn voxel_resize(w: i32,h: i32) {
     run((),|state| {
+        if !state.owns_game_generation(){return;}
         if w > 0 && h > 0 {
             state.aspect = (w as f32/h as f32).clamp(0.1,10.0); state.width=w;state.height=h;
             RENDERER.with(|cell| { if let Some(renderer)=cell.borrow_mut().as_mut() { renderer.resize(w,h); } });
@@ -181,7 +270,7 @@ pub extern "C" fn voxel_frame(dt:f32,strafe:f32,forward:f32,lx:f32,ly:f32,action
 pub unsafe extern "C" fn voxel_stats(dst:*mut i64,count:usize)->i32 {
     if dst.is_null() || count != 5 { return 0 }
     run(0, |s| {
-        if !s.packed_enabled{return 0;}
+        if s.stale_game_caller()||!s.packed_enabled{return 0;}
         let stats=s.stats();
         unsafe{std::ptr::copy_nonoverlapping(stats.as_ptr(),dst,stats.len());}
         1
@@ -191,6 +280,7 @@ pub unsafe extern "C" fn voxel_stats(dst:*mut i64,count:usize)->i32 {
 pub unsafe extern "C" fn voxel_save(dst:*mut u8,cap:usize)->usize {
     if dst.is_null() || cap == 0 || cap > SAVE_LIMIT { return 0 }
     run(0, |s| {
+        if s.stale_game_caller()||s.typed.is_some(){return 0;}
         let data = s.game.world.save();
         if data.is_empty() || data.len()>cap { return 0 }
         unsafe { std::ptr::copy_nonoverlapping(data.as_ptr(),dst,data.len()); }
@@ -201,6 +291,7 @@ pub unsafe extern "C" fn voxel_save(dst:*mut u8,cap:usize)->usize {
 pub unsafe extern "C" fn voxel_load(src:*const u8,len:usize)->i32 {
     if src.is_null() || len==0 || len>SAVE_LIMIT { return 0 }
     run(0, |s| {
+        if s.stale_game_caller()||s.typed.is_some(){return 0;}
         let bytes=unsafe{std::slice::from_raw_parts(src,len)};
         match World::load(bytes) {
             Ok(world) => {
@@ -213,23 +304,92 @@ pub unsafe extern "C" fn voxel_load(src:*const u8,len:usize)->i32 {
     })
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn voxel_set_packed(enabled:i32)->i32{run(0,|s|if s.set_mode(enabled!=0){1}else{0})}
+pub extern "C" fn voxel_set_packed(enabled:i32)->i32{
+    if !game_gl_thread(){return 0;}
+    run(0,|s|if !s.owns_game_generation()||(s.typed.is_some()&&enabled!=0){0}else if s.set_mode(enabled!=0){1}else{0})
+}
 // Material selection runs only on the initialized game GL thread, not the
 // launcher/diagnostic viewer or UI thread. No GL call or world change in setter.
 fn game_gl_thread()->bool{
-    if !RENDERER.try_with(|r|r.try_borrow().is_ok_and(|r|r.is_some())).unwrap_or(false){return false;}
+    if GAME_GENERATION.try_with(Cell::get).unwrap_or(0)==0||!RENDERER.try_with(|r|r.try_borrow().is_ok_and(|r|r.is_some())).unwrap_or(false){return false;}
     let Some(current)=current_egl_owner()else{return false;};
     GAME_EGL_OWNER.try_with(|owner|owner.get()==Some(current)).unwrap_or(false)
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn voxel_set_material(id:i32)->i32{
-    if !(1..=i32::from(world::MAX_BLOCK)).contains(&id)||!game_gl_thread(){return 0;}
-    run(0,|s|i32::from(s.game.select_material(id)))
+    if !(1..=7).contains(&id)||!game_gl_thread(){return 0;}
+    run(0,|s|{
+        if !s.owns_game_generation(){return 0;}
+        if let Some(active)=s.typed.as_mut(){
+            if active.select(id).is_err(){return 0;}
+            s.typed_selection[(active.slot()-1)as usize]=id as u8;1
+        }else{i32::from(s.game.select_material(id))}
+    })
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn voxel_get_material()->i32{
     if !game_gl_thread(){return 0;}
-    run(0,|s|i32::from(s.game.material()))
+    run(0,|s|if !s.owns_game_generation(){0}else if let Some(active)=s.typed.as_ref(){active.selected_id()}else{i32::from(s.game.material())})
+}
+// Fixed bounded local slot operations. Worker list/create/copy are entirely
+// independent of STATE; only explicit activate/save/reload enter game GL owner.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn voxel_list_typed_slots(src:*const u8,len:usize,dst:*mut i32,count:usize)->i32{
+    if dst.is_null()||count!=3{return 0;}
+    let values=catch_unwind(||match unsafe{typed_runtime::decode_path(src,len)}{
+        Ok(path)=>typed_runtime::list(path),Err(_)=>[4;3]
+    }).unwrap_or([4;3]);
+    unsafe{std::ptr::copy_nonoverlapping(values.as_ptr(),dst,3)};
+    1
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn voxel_create_typed_slot(src:*const u8,len:usize,id:i32,seed:i32)->i32{
+    catch_unwind(||{
+        let path=match unsafe{typed_runtime::decode_path(src,len)}{Ok(v)=>v,Err(e)=>return e};
+        let slot=match typed_runtime::checked_slot(id){Ok(v)=>v,Err(e)=>return e};
+        typed_runtime::create(path,slot,seed as u32).err().unwrap_or(0)
+    }).unwrap_or(typed_runtime::INTERNAL)
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn voxel_copy_legacy_slot(src:*const u8,len:usize,id:i32,vxl:*const u8,vxl_len:usize)->i32{
+    catch_unwind(||{
+        let path=match unsafe{typed_runtime::decode_path(src,len)}{Ok(v)=>v,Err(e)=>return e};
+        let slot=match typed_runtime::checked_slot(id){Ok(v)=>v,Err(e)=>return e};
+        if vxl.is_null()||vxl_len!=slots::LEGACY_BYTES{return typed_runtime::CORRUPT;}
+        typed_runtime::copy_legacy(path,slot,unsafe{std::slice::from_raw_parts(vxl,vxl_len)}).err().unwrap_or(0)
+    }).unwrap_or(typed_runtime::INTERNAL)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn voxel_active_slot()->i32{
+    if !game_gl_thread(){return -1;}
+    run(-1,|s|if s.owns_game_generation(){i32::from(s.active_slot())}else{-1})
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn voxel_activate_slot(src:*const u8,len:usize,id:i32)->i32{
+    if !game_gl_thread(){return typed_runtime::WRONG_THREAD;}
+    run(typed_runtime::INTERNAL,|s|{
+        if !s.owns_game_generation(){return typed_runtime::WRONG_THREAD;}
+        let path=match unsafe{typed_runtime::decode_path(src,len)}{Ok(v)=>v,Err(e)=>return e};
+        s.activate_slot(path,id)
+    })
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn voxel_save_typed_slot(src:*const u8,len:usize,id:i32)->i32{
+    if !game_gl_thread(){return typed_runtime::WRONG_THREAD;}
+    run(typed_runtime::INTERNAL,|s|{
+        if !s.owns_game_generation(){return typed_runtime::WRONG_THREAD;}
+        let path=match unsafe{typed_runtime::decode_path(src,len)}{Ok(v)=>v,Err(e)=>return e};
+        s.save_typed(path,id)
+    })
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn voxel_reload_typed_slot(src:*const u8,len:usize,id:i32)->i32{
+    if !game_gl_thread(){return typed_runtime::WRONG_THREAD;}
+    run(typed_runtime::INTERNAL,|s|{
+        if !s.owns_game_generation(){return typed_runtime::WRONG_THREAD;}
+        let path=match unsafe{typed_runtime::decode_path(src,len)}{Ok(v)=>v,Err(e)=>return e};
+        s.reload_typed(path,id)
+    })
 }
 #[cfg(test)]
 mod chunk_cache_tests {

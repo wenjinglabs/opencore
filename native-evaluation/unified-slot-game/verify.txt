@@ -1,0 +1,5 @@
+PASS directed slot/catalog original mesh, approved custom place/remove/save, wrong policy/air/unapproved fail, isolation, per-slot selection, equal-revision load/switch invalidation
+sample cell backing legacy 24576 typed 49152, active cache capacity 0 bytes
+PASS replay rotating=false steps=100000 exact legacy+typed player/all cells/revisions, edits=16444, snapshots=792, exact sampled mesh vertices=1273416
+PASS replay rotating=true steps=100000 exact legacy+typed player/all cells/revisions, edits=16444, snapshots=792, exact sampled mesh vertices=1273416
+PASS unified slot controller/geometry oracle

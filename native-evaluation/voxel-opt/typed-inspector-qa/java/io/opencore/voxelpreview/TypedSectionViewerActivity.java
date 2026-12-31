@@ -12,6 +12,7 @@ public final class TypedSectionViewerActivity {
     static native boolean nativeHostStart();
     static native void nativeHostStop();
     static native boolean nativeHostForeignContext(boolean enabled);
+    static native int nativeHostCenterColor();
     private static native long[] nativeHostPixels();
     private static void check(boolean yes,String text){if(!yes)throw new AssertionError(text);}
     private static void crc(byte[] d){CRC32 c=new CRC32();c.update(d,0,4116);ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN).putInt(4116,(int)c.getValue());}

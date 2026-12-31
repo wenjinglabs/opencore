@@ -190,6 +190,47 @@ public final class VoxelApplication extends Application implements Application.A
         return true;
     }
 
+    // One process-wide typed slot worker. Native store is the authority for exact occupancy and durable creation.
+    private final ExecutorService slotWorker=Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean slotBusy=new java.util.concurrent.atomic.AtomicBoolean();
+    interface SlotList {void received(WorldSlotContract.ListResult list);}
+    interface SlotResult {void received(int status);}
+    boolean readSlotList(SlotList callback){
+        if(!slotBusy.compareAndSet(false,true))return false;
+        slotWorker.execute(() -> {
+            WorldSlotContract.ListResult result=null;
+            try{
+                boolean copy=false;
+                try{WorldBackup.Committed old=WorldBackup.readCommitted(getFilesDir());copy=old!=null&&old.info!=null;}
+                catch(IOException|RuntimeException invalid){/* invalid source is never copy-eligible */}
+                System.loadLibrary("voxelpreview");
+                result=WorldSlotContract.checkedList(LauncherActivity.nativeListTypedSlots(getFilesDir().getAbsolutePath()),copy);
+            }catch(RuntimeException|LinkageError unavailable){}
+            finally{slotBusy.set(false);}
+            final WorldSlotContract.ListResult list=result;main.post(() -> callback.received(list));
+        });return true;
+    }
+    boolean createTypedWorld(int slot,boolean copy,SlotResult callback){
+        if(!WorldSlotGate.typedSlot(slot)||!slotBusy.compareAndSet(false,true))return false;
+        slotWorker.execute(() -> {
+            int status=WorldSlotContract.INTERNAL;
+            try{
+                System.loadLibrary("voxelpreview");
+                String dir=getFilesDir().getAbsolutePath();
+                if(copy){
+                    // Recheck committed source on the worker after explicit confirmation. Never read live/native VXL here.
+                    WorldBackup.Committed old=null;boolean readOkay=false;
+                    try{old=WorldBackup.readCommitted(getFilesDir());readOkay=true;}
+                    catch(IOException|RuntimeException invalid){status=WorldSlotContract.INCOMPATIBLE;}
+                    if(readOkay)status=old==null?WorldSlotContract.MISSING:old.info==null?WorldSlotContract.INCOMPATIBLE:
+                        LauncherActivity.nativeCopyLegacySlot(dir,slot,old.bytes);
+                }else status=LauncherActivity.nativeCreateTypedSlot(dir,slot,new SecureRandom().nextInt());
+            }catch(RuntimeException|LinkageError unavailable){status=WorldSlotContract.IO;}
+            finally{slotBusy.set(false);}
+            final int result=status;main.post(() -> callback.received(result));
+        });return true;
+    }
+
     interface WorldRead {void received(WorldBackup.Committed committed,String error);}
     interface WorldInspection {void received(WorldBackup.Info info,String error);}
     void readCommittedWorld(WorldRead callback){

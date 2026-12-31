@@ -8,6 +8,11 @@ public final class MainActivity {
     static native boolean nativeSetPacked(boolean enabled);
     static native boolean nativeSetMaterial(int id);
     static native int nativeGetMaterial();
+    static native long[] nativeStats();
+    static native int nativeActiveSlot();
+    static native int nativeActivateSlot(String dir,int slot);
+    static native int nativeSaveTypedSlot(String dir,int slot);
+    static native int nativeReloadTypedSlot(String dir,int slot);
     static native byte[] nativeSave();
     static native boolean nativeLoad(byte[] bytes);
 }

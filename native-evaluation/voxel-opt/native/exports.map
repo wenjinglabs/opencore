@@ -15,5 +15,12 @@
   Java_io_opencore_voxelpreview_NativeModInspector_nativeInspectNativeMod;
   Java_io_opencore_voxelpreview_MainActivity_nativeSetMaterial;
   Java_io_opencore_voxelpreview_MainActivity_nativeGetMaterial;
+  Java_io_opencore_voxelpreview_LauncherActivity_nativeListTypedSlots;
+  Java_io_opencore_voxelpreview_LauncherActivity_nativeCreateTypedSlot;
+  Java_io_opencore_voxelpreview_LauncherActivity_nativeCopyLegacySlot;
+  Java_io_opencore_voxelpreview_MainActivity_nativeActiveSlot;
+  Java_io_opencore_voxelpreview_MainActivity_nativeActivateSlot;
+  Java_io_opencore_voxelpreview_MainActivity_nativeSaveTypedSlot;
+  Java_io_opencore_voxelpreview_MainActivity_nativeReloadTypedSlot;
  local: *;
 };

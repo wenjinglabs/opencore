@@ -1,0 +1,39 @@
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x01e6e4 0x01e6e4 R   0x4000
+  LOAD           0x01e6e4 0x00000000000226e4 0x00000000000226e4 0x07538c 0x07538c R E 0x4000
+  LOAD           0x093a70 0x000000000009ba70 0x000000000009ba70 0x002c08 0x004590 RW  0x4000
+  LOAD           0x096678 0x00000000000a2678 0x00000000000a2678 0x000b88 0x001460 RW  0x4000
+  0x0000000000000001 (NEEDED)       Shared library: [libGLESv3.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+    94: 0000000000022744    28 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeSurfaceCreated
+    95: 0000000000022760    12 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeResize
+    96: 000000000002290c   164 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeStats
+    97: 0000000000022d8c     4 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeGetMaterial
+    98: 0000000000022f30   292 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_LauncherActivity_nativeCreateTypedSlot
+    99: 0000000000023054   476 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_LauncherActivity_nativeCopyLegacySlot
+   100: 0000000000022774   188 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeSave
+   101: 0000000000022c08     4 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerRelease
+   102: 0000000000022d6c    32 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeSetMaterial
+   103: 000000000002345c   276 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeReloadTypedSlot
+   104: 00000000000229d8   328 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_TypedSectionInspector_nativeInspectTypedSection
+   105: 0000000000022b20   216 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerCreate
+   106: 0000000000022bf8    12 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerResize
+   107: 0000000000023230     4 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeActiveSlot
+   108: 000000000002276c     8 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeFrame
+   109: 0000000000022c04     4 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerDraw
+   110: 0000000000022c0c   352 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_NativeModInspector_nativeInspectNativeMod
+   111: 0000000000022d90   416 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_LauncherActivity_nativeListTypedSlots
+   112: 0000000000023234   276 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeActivateSlot
+   113: 0000000000022830   220 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeLoad
+   114: 00000000000229b0    40 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeSetPacked
+   115: 0000000000023348   276 FUNC    GLOBAL DEFAULT    13 Java_io_opencore_voxelpreview_MainActivity_nativeSaveTypedSlot
+
+Baseline 0.11 stripped: 521432 B
+Candidate stripped: 621104 B
+Delta +99672 B (+19.12%)

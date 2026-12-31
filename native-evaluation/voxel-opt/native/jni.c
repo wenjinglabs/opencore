@@ -148,3 +148,74 @@ JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeGetMater
     (JNIEnv *e,jclass c){
     (void)e;(void)c;return (jint)voxel_get_material();
 }
+
+// Typed slot directory is always framework-supplied Context.filesDir; native
+// opens a fixed private child, never a user-selected document or package path.
+#define SLOT_PATH_LIMIT 4096
+#define SLOT_LEGACY_BYTES 12304
+extern int32_t voxel_list_typed_slots(const uint8_t *src,size_t len,int32_t *dst,size_t count);
+extern int32_t voxel_create_typed_slot(const uint8_t *src,size_t len,int32_t slot,int32_t seed);
+extern int32_t voxel_copy_legacy_slot(const uint8_t *src,size_t len,int32_t slot,const uint8_t *vxl,size_t vxl_len);
+extern int32_t voxel_active_slot(void);
+extern int32_t voxel_activate_slot(const uint8_t *src,size_t len,int32_t slot);
+extern int32_t voxel_save_typed_slot(const uint8_t *src,size_t len,int32_t slot);
+extern int32_t voxel_reload_typed_slot(const uint8_t *src,size_t len,int32_t slot);
+typedef struct {const char *p;size_t n;} slot_path;
+static slot_path slot_path_read(JNIEnv *e,jstring s){
+    slot_path r={NULL,0};
+    if(!s)return r;
+    jsize n=(*e)->GetStringUTFLength(e,s);
+    if((*e)->ExceptionCheck(e)||n<=0||n>SLOT_PATH_LIMIT)return r;
+    r.p=(*e)->GetStringUTFChars(e,s,NULL);if(r.p)r.n=(size_t)n;
+    return r;
+}
+static void slot_path_done(JNIEnv *e,jstring s,slot_path p){if(p.p)(*e)->ReleaseStringUTFChars(e,s,p.p);}
+JNIEXPORT jintArray JNICALL Java_io_opencore_voxelpreview_LauncherActivity_nativeListTypedSlots
+    (JNIEnv *e,jclass c,jstring dir){
+    (void)c;slot_path p=slot_path_read(e,dir);
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return NULL;}
+    int32_t values[3]={4,4,4};
+    (void)voxel_list_typed_slots((const uint8_t*)p.p,p.n,values,3);
+    slot_path_done(e,dir,p);
+    jint out[3]={(jint)values[0],(jint)values[1],(jint)values[2]};
+    jintArray a=(*e)->NewIntArray(e,3);if(a)(*e)->SetIntArrayRegion(e,a,0,3,out);
+    return (*e)->ExceptionCheck(e)?NULL:a;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_LauncherActivity_nativeCreateTypedSlot
+    (JNIEnv *e,jclass c,jstring dir,jint slot,jint seed){
+    (void)c;slot_path p=slot_path_read(e,dir);
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 10;}
+    int32_t r=voxel_create_typed_slot((const uint8_t*)p.p,p.n,slot,seed);
+    slot_path_done(e,dir,p);return r;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_LauncherActivity_nativeCopyLegacySlot
+    (JNIEnv *e,jclass c,jstring dir,jint slot,jbyteArray data){
+    (void)c;slot_path p=slot_path_read(e,dir);
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 10;}
+    uint8_t vxl[SLOT_LEGACY_BYTES];const uint8_t *src=NULL;
+    jsize n=data?(*e)->GetArrayLength(e,data):0;
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 10;}
+    if(n==SLOT_LEGACY_BYTES){
+        (*e)->GetByteArrayRegion(e,data,0,n,(jbyte*)vxl);
+        if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 10;}
+        src=vxl;
+    }
+    int32_t r=voxel_copy_legacy_slot((const uint8_t*)p.p,p.n,slot,src,(size_t)n);
+    slot_path_done(e,dir,p);return r;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeActiveSlot(JNIEnv *e,jclass c){
+    (void)e;(void)c;return voxel_active_slot();
+}
+typedef int32_t (*slot_operation)(const uint8_t*,size_t,int32_t);
+static jint slot_call(JNIEnv *e,jstring dir,jint slot,slot_operation operation){
+    slot_path p=slot_path_read(e,dir);
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 10;}
+    int32_t r=operation((const uint8_t*)p.p,p.n,slot);
+    slot_path_done(e,dir,p);return r;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeActivateSlot
+    (JNIEnv *e,jclass c,jstring dir,jint slot){(void)c;return slot_call(e,dir,slot,voxel_activate_slot);}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSaveTypedSlot
+    (JNIEnv *e,jclass c,jstring dir,jint slot){(void)c;return slot_call(e,dir,slot,voxel_save_typed_slot);}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeReloadTypedSlot
+    (JNIEnv *e,jclass c,jstring dir,jint slot){(void)c;return slot_call(e,dir,slot,voxel_reload_typed_slot);}

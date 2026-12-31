@@ -1,0 +1,2 @@
+PASS ACTUAL production generic legacy+typed rotating=false steps=100000, edits=16444, exact pose/velocity/angles/matrix/all material cells/revisions, 792 VXL1+VXS2 snapshot comparisons
+PASS ACTUAL production generic legacy+typed rotating=true steps=100000, edits=16444, exact pose/velocity/angles/matrix/all material cells/revisions, 792 VXL1+VXS2 snapshot comparisons

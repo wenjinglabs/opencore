@@ -8,8 +8,17 @@ import android.graphics.Typeface;
 import android.widget.*;
 import android.view.View;
 
-/** Local lightweight entry screen; no game code, native loading, account or network. */
+/** Local lightweight entry; native slot storage calls run only on the application worker. */
 public final class LauncherActivity extends Activity {
+    static native int[] nativeListTypedSlots(String filesDir);
+    static native int nativeCreateTypedSlot(String filesDir,int slot,int seed);
+    static native int nativeCopyLegacySlot(String filesDir,int slot,byte[] exactVxl);
+    private final WorldSlotGate slotGate=new WorldSlotGate();
+    private WorldSlotContract.ListResult slotList;
+    private TextView slotNotice;
+    private Button refreshSlots;
+    private final TextView[] slotLabels=new TextView[4];
+    private final Button[] slotOpen=new Button[4],slotNew=new Button[4],slotCopy=new Button[4];
     private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188, INSPECT_TYPED=191,
         INSPECT_NMOD=192, EXPORT_NMOD_SAMPLE=193;
     private static String pendingExit="";
@@ -26,7 +35,7 @@ public final class LauncherActivity extends Activity {
     private RadioGroup choices;
     private TextView pacingStatus;
     private Button play;
-    private boolean resumed,opening;
+    private boolean resumed;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);
@@ -37,15 +46,25 @@ public final class LauncherActivity extends Activity {
         try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
         catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
         label("原创 Rust 体素世界预览"+(version==null?"":" · "+version),16);
-        label("目前是有限大小的原创体素场景，可移动、转向、跳跃、放置和移除方块，支持单一本地存档。不是 Minecraft 正式客户端，不接入 Java/JVM、Minecraft 资源或整合包。",15);
-        play=button("继续 / 开始原创世界");
+        label("目前是有限大小的原创体素场景，可移动、转向、跳跃、放置和移除方块，保留原始世界，并提供三个独立类型化世界。不是 Minecraft 正式客户端，不接入 Java/JVM、Minecraft 资源或整合包。",15);
+        play=button("继续 / 开始原始世界（VXL1）");
         play.setOnClickListener(v->openWorld());
-        label("首次运行生成内置场景；已有存档尽量恢复，同一进程保留当前世界。当前只提供一个存档槽，不会自动删除旧存档。",14);
-        Button newWorld=button("新建独立世界（尚未实现）");
-        newWorld.setEnabled(false);
-        label("暂不提供覆盖、清除或重置原世界的操作。",13);
+        label("保留已存在的原始 VXL1 存档及原入口。类型化操作不会自动迁移、覆盖或删除原存档。",14);
+        title("独立类型化世界（原创 VXS2）",19);
+        label("三个固定独立存档槽；只在确认空槽时新建或复制已保存的有效原始世界。类型化世界允许七种原创方块（含琥珀瓦），使用原生浮点渲染；不支持 Minecraft 模组运行、背包或正式整合包。",14);
+        slotNotice=label("等待检查本地槽位",14);
+        refreshSlots=button("刷新本地槽位状态");refreshSlots.setOnClickListener(v->refreshSlotList());
+        for(int slot=1;slot<=3;slot++){
+            final int id=slot;
+            slotLabels[id]=label(WorldSlotContract.label(id)+" · 状态未确认",16);
+            slotOpen[id]=button("打开世界 "+id);slotOpen[id].setOnClickListener(v->openSlot(id));
+            slotNew[id]=button("新建世界 "+id);slotNew[id].setOnClickListener(v->proposeSlot(WorldSlotGate.Action.CREATE,id));
+            slotCopy[id]=button("复制已保存原始世界至 "+id);slotCopy[id].setOnClickListener(v->proposeSlot(WorldSlotGate.Action.DUPLICATE,id));
+        }
+        renderSlots();
+        label("没有覆盖、删除、重置、自动恢复或任意模组安装操作。未完成事务或无效、不兼容的槽位保留原数据并锁定。",13);
         title("世界备份（手动）",19);
-        label("只读已提交的本地存档，可导出 VXL1 文件；进入世界可直接导出当前场景，不覆盖原存档。外部备份目前仅检查，暂不恢复或改写存档。",14);
+        label("只读已提交的原始 VXL1 存档，可导出 VXL1 文件；在原始世界可直接导出当前场景，不覆盖原存档。类型化 VXS2 备份导出尚未开放。外部备份目前仅检查，暂不恢复或改写存档。",14);
         Button exportSaved=button("导出已保存世界");
         exportSaved.setOnClickListener(v -> readSavedWorld());
         Button inspectBackup=button("检查 VXL1 备份（仅检查）");
@@ -86,22 +105,77 @@ public final class LauncherActivity extends Activity {
             .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。可以手动导出带可选内存/热状态/反馈的报告；不会自动上传。")
             .setNegativeButton("关闭",null).setPositiveButton("进入世界",(d,w)->openWorld()).show());
         Button help=button("玩法与存档说明");help.setOnClickListener(v->new AlertDialog.Builder(this)
-            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。底部六色面板只选择原创方块材料，原生确认后再点放置才改变世界；不是 Minecraft 的方块行为或背包。保存记录方块状态，视角不保存。读取会使用单一本地存档；游戏内菜单返回此页，后台会尽量保存（无效旧档不会自动覆盖）。实验紧凑网格默认关闭，启用需确认。目前没有正式 Minecraft 登录、模组支持或多人联机。")
+            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。底部面板选择原创方块材料，原始世界六色、类型化世界七色；原生确认后再点放置才改变世界。保存记录方块状态，视角不保存；互不覆盖。游戏内保存并返回菜单，失败可重试，类型化读取需明确确认。类型化世界需主动保存；后台不会自动保存，未保存编辑可能随进程退出丢失。原始世界后台尽量保存（无效旧档不会自动覆盖）。实验紧凑网格只用于原始世界，默认关闭。目前没有正式 Minecraft 登录、模组支持或多人联机。")
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);TypedPreviewHandoff.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
-    @Override protected void onPause(){resumed=false;super.onPause();}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
+    @Override protected void onPause(){resumed=false;slotGate.endVisit();slotList=null;super.onPause();}
     @Override protected void onDestroy(){
         if(isFinishing()){typedPickerPending=false;nativeModPicker=0;}
         if(pendingTypedInspection!=null){pendingTypedInspection.discardPreview();pendingTypedInspection=null;}
         super.onDestroy();
     }
-    private void openWorld(){
-        if(!resumed||opening||isFinishing())return;
-        opening=true;play.setEnabled(false);
-        try{startActivity(new Intent(this,MainActivity.class));}
-        catch(RuntimeException error){opening=false;play.setEnabled(true);toast("无法打开世界");}
+    private void openWorld(){openSlot(WorldSlotGate.LEGACY);}
+    private void openSlot(int slot){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        WorldSlotGate.Token token=slotGate.beginOpen(slot);
+        // No async launch preflight: real activation is verified in MainActivity before any frames or input.
+        if(token==null||!slotGate.authorizeOpen(token))return;
+        renderSlots();
+        try{startActivity(new Intent(this,MainActivity.class).putExtra(WorldSlotContract.EXTRA_SLOT,slot));}
+        catch(RuntimeException error){slotGate.launchFailed(token);renderSlots();toast("无法打开所选世界");}
+    }
+    private void renderSlots(){
+        if(play!=null)play.setEnabled(slotGate.canOpen(0));
+        if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());
+        for(int id=1;id<=3;id++){
+            if(slotLabels[id]==null)continue;
+            slotLabels[id].setText(WorldSlotContract.label(id)+" · "+WorldSlotContract.slotStatus(slotList==null?4:slotList.code(id)));
+            slotOpen[id].setEnabled(slotGate.canOpen(id));
+            slotNew[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.CREATE,id));
+            slotCopy[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.DUPLICATE,id));
+        }
+    }
+    private boolean liveLauncher(){return resumed&&!isFinishing()&&!isDestroyed();}
+    private void refreshSlotList(){
+        if(!liveLauncher())return;
+        WorldSlotGate.Token token=slotGate.beginRefresh();if(token==null)return;
+        slotList=null;slotNotice.setText("检查本地槽位及已保存 VXL1…");renderSlots();
+        boolean started=((VoxelApplication)getApplication()).readSlotList(list->{
+            boolean current=slotGate.finishRefresh(token,list==null?null:list.gate);
+            if(!liveLauncher())return;
+            if(!current){refreshSlotList();return;}
+            slotList=list;
+            slotNotice.setText(list==null?"无法确认类型化槽位。可以继续原始世界，或手动刷新。":
+                list.gate.legacyCopyEligible?"原始已保存 VXL1 校验有效，可复制至空槽。":"未找到可复制的有效已提交 VXL1；仍可新建类型化空槽。");
+            renderSlots();
+        });
+        if(!started){slotGate.finishRefresh(token,null);slotNotice.setText("已有本地槽位检查或创建；完成后手动刷新。");renderSlots();}
+    }
+    private void proposeSlot(WorldSlotGate.Action action,int slot){
+        if(!liveLauncher())return;
+        WorldSlotGate.Proposal proposal=slotGate.propose(action,slot);if(proposal==null)return;
+        final boolean copy=action==WorldSlotGate.Action.DUPLICATE;
+        new AlertDialog.Builder(this).setTitle((copy?"复制已保存原始世界至 ":"新建独立世界 ")+slot+"？")
+            .setMessage((copy?"再次读取并严格检查已提交的原始 VXL1（不含尚未保存编辑），将受支持的原创方块复制到该空槽。原始存档不会改动。":
+                "使用独立种子生成原创有限世界，保存到该空槽。")+"\n\n不会覆盖任何已有槽位，不会自动进入世界或安装模组。")
+            .setNegativeButton("取消",null).setPositiveButton(copy?"确认复制":"确认新建",(d,w)->createSlot(proposal)).show();
+    }
+    private void createSlot(WorldSlotGate.Proposal proposal){
+        if(!liveLauncher())return;
+        WorldSlotGate.Token token=slotGate.confirm(proposal);
+        if(token==null){toast("槽位信息已变化，请重新检查");return;}
+        slotList=null;slotNotice.setText("正在创建独立槽位 "+token.slot+"…");renderSlots();
+        boolean started=((VoxelApplication)getApplication()).createTypedWorld(token.slot,token.action==WorldSlotGate.Action.DUPLICATE,status->{
+            boolean current=slotGate.finishMutation(token);
+            if(!liveLauncher())return;
+            if(current)new AlertDialog.Builder(this).setTitle(status==WorldSlotContract.OK?"创建已确认":"创建未确认")
+                .setMessage(status==WorldSlotContract.OK?"独立槽位 "+token.slot+" 已完成原生保存。刷新确认后可打开。原始世界保持不变。":WorldSlotContract.error(status)+"。不会自动覆盖或清理任何候选文件；请查看刷新状态。")
+                .setPositiveButton("关闭",null).show();
+            refreshSlotList();
+        });
+        if(!started){slotGate.finishMutation(token);slotNotice.setText("本地槽位操作正在使用；请稍后刷新。");renderSlots();}
     }
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
     private TextView label(String text,float size){TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setPadding(0,dp(6),0,dp(6));content.addView(t);return t;}

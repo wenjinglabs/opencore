@@ -1,0 +1,19 @@
+generic-cpu6.csv
+idle     generic_legacy n=16, medCPU 2.308 -> 1.724 ms, paired -21.81%, wins 12/16, batch P95 -3.10%
+contact  generic_legacy n=16, medCPU 8.993 -> 9.234 ms, paired +4.24%, wins 6/16, batch P95 +19.94%
+mixed    generic_legacy n=16, medCPU 15.593 -> 13.612 ms, paired -7.08%, wins 10/16, batch P95 +11.93%
+edits    generic_legacy n=16, medCPU 0.620 -> 0.625 ms, paired +9.57%, wins 6/16, batch P95 +97.18%
+generic-cpu7.csv
+idle     generic_legacy n=16, medCPU 2.427 -> 2.244 ms, paired +1.29%, wins 8/16, batch P95 +7.55%
+contact  generic_legacy n=16, medCPU 10.891 -> 10.387 ms, paired -1.64%, wins 10/16, batch P95 +8.44%
+mixed    generic_legacy n=16, medCPU 17.704 -> 17.226 ms, paired +1.96%, wins 7/16, batch P95 +10.03%
+edits    generic_legacy n=16, medCPU 0.744 -> 0.568 ms, paired -18.61%, wins 11/16, batch P95 -17.05%
+prototype-dense-cpu7.csv
+idle     legacy         n=16, medCPU 1.577 -> 1.989 ms, paired +26.28%, wins 5/16, batch P95 -20.99%
+idle     typed          n=16, medCPU 1.410 -> 1.149 ms, paired -21.02%, wins 9/16, batch P95 +6.51%
+contact  legacy         n=16, medCPU 7.589 -> 7.857 ms, paired +6.99%, wins 6/16, batch P95 -23.87%
+contact  typed          n=16, medCPU 8.156 -> 8.751 ms, paired -4.69%, wins 10/16, batch P95 +15.05%
+mixed    legacy         n=16, medCPU 12.157 -> 12.180 ms, paired +5.94%, wins 6/16, batch P95 +8.48%
+mixed    typed          n=16, medCPU 12.106 -> 11.516 ms, paired -4.32%, wins 9/16, batch P95 -2.15%
+edits    legacy         n=16, medCPU 0.565 -> 0.641 ms, paired +6.30%, wins 6/16, batch P95 +26.60%
+edits    typed          n=16, medCPU 0.635 -> 0.605 ms, paired -1.42%, wins 9/16, batch P95 +102.30%

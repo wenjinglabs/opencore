@@ -1,0 +1,2 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+PASS shared existing GLES3 renderer 28 checked frames, 537600 pixels RGBA8+quantized depth, custom center RGB [166, 102, 34] exact original shading and restore

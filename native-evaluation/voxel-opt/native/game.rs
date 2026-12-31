@@ -12,29 +12,46 @@ const EPS: f32 = 0.0001;
 type Vec3 = [f32; 3];
 type Cell = [i32; 3];
 
-pub struct Game {
-    pub world: World,
+/// Static storage interface: legacy u8 and explicitly approved typed u16
+/// worlds compile the SAME controller, without per-cell virtual dispatch.
+pub trait PlayWorld {
+    type Material:Copy;
+    type Error;
+    fn occupied(&self,x:i32,y:i32,z:i32)->bool;
+    fn remove_block(&mut self,x:i32,y:i32,z:i32)->Result<bool,Self::Error>;
+    fn place_block(&mut self,x:i32,y:i32,z:i32,material:Self::Material)->Result<bool,Self::Error>;
+}
+impl PlayWorld for World {
+    type Material=u8;
+    type Error=std::convert::Infallible;
+    #[inline] fn occupied(&self,x:i32,y:i32,z:i32)->bool{self.get(x,y,z)!=0}
+    #[inline] fn remove_block(&mut self,x:i32,y:i32,z:i32)->Result<bool,Self::Error>{Ok(self.set(x,y,z,0))}
+    #[inline] fn place_block(&mut self,x:i32,y:i32,z:i32,material:u8)->Result<bool,Self::Error>{Ok(self.set(x,y,z,material))}
+}
+
+pub struct Game<W:PlayWorld=World> {
+    pub world: W,
     pub position: Vec3, // feet, center of player's horizontal collision box
     pub yaw: f32,
     pub pitch: f32,
     vertical: f32,
     // Process-only creative control, not part of any VXL save.
-    material: u8,
+    material: W::Material,
 }
 
 fn inside(c: Cell) -> bool {
     c[0] >= 0 && c[0] < WIDTH && c[1] >= 0 && c[1] < HEIGHT && c[2] >= 0 && c[2] < DEPTH
 }
 
-fn solid(w: &World, c: Cell) -> bool {
-    inside(c) && w.get(c[0], c[1], c[2]) != 0
+fn solid(w: &impl PlayWorld, c: Cell) -> bool {
+    inside(c) && w.occupied(c[0], c[1], c[2])
 }
 
 fn finite(x: f32) -> f32 {
     if x.is_finite() { x } else { 0.0 }
 }
 
-fn collides(w: &World, p: Vec3) -> bool {
+fn collides(w: &impl PlayWorld, p: Vec3) -> bool {
     // Walls and bottom keep the player within the finite sandbox. The sky is traversable.
     if p[0] < RADIUS || p[0] > WIDTH as f32 - RADIUS
         || p[2] < RADIUS || p[2] > DEPTH as f32 - RADIUS
@@ -70,7 +87,7 @@ fn contact_interval(axis:usize,p:f32)->[i32;2]{
     else{[(p-RADIUS+EPS).floor() as i32,(p+RADIUS-EPS).floor() as i32]}
 }
 #[inline]
-fn contact_occupied(w:&World,min:Cell,max:Cell)->bool{
+fn contact_occupied(w:&impl PlayWorld,min:Cell,max:Cell)->bool{
     // Same original cell bounds/order and same solid() predicate.
     for x in min[0]..=max[0]{for y in min[1]..=max[1]{for z in min[2]..=max[2]{
         if solid(w,[x,y,z]){return true}
@@ -79,7 +96,7 @@ fn contact_occupied(w:&World,min:Cell,max:Cell)->bool{
 }
 /// Keep the contact-only work out of the successful free-move fast path.
 #[inline(never)]
-fn contact_bisect(world:&World,base:Vec3,mut target:Vec3,i:usize,amount:f32)->f32{
+fn contact_bisect(world:&impl PlayWorld,base:Vec3,mut target:Vec3,i:usize,amount:f32)->f32{
     let (mut lo,mut hi)=(0.0f32,1.0f32);
     let mut min=[0;3];let mut max=[0;3];
     for axis in 0..3{
@@ -108,12 +125,12 @@ fn contact_bisect(world:&World,base:Vec3,mut target:Vec3,i:usize,amount:f32)->f3
     base[i]+amount*lo
 }
 
-fn standing(w: &World, mut p: Vec3) -> bool {
+fn standing(w: &impl PlayWorld, mut p: Vec3) -> bool {
     p[1] -= 0.04;
     collides(w, p)
 }
 
-fn spawn(w: &World) -> Vec3 {
+fn spawn(w: &impl PlayWorld) -> Vec3 {
     let (x,z)=(WIDTH / 2, DEPTH / 2);
     for y in (0..HEIGHT).rev() {
         if solid(w, [x,y,z]) { return [x as f32 + 0.5, y as f32 + 1.01, z as f32 + 0.5]; }
@@ -130,7 +147,7 @@ struct RayHit { block: Cell, before: Option<Cell> }
 
 // Voxel DDA with stable axis order on exact ties. Entry into a solid inside the reach is a hit;
 // the immediately previous cell is used for placement. No allocations or unbounded iteration.
-fn raycast(w: &World, origin: Vec3, dir: Vec3, reach: f32) -> Option<RayHit> {
+fn raycast(w: &impl PlayWorld, origin: Vec3, dir: Vec3, reach: f32) -> Option<RayHit> {
     let mut c = [origin[0].floor() as i32,origin[1].floor() as i32,origin[2].floor() as i32];
     let mut step = [0i32; 3];
     let (mut edge,mut delta) = ([f32::INFINITY; 3],[f32::INFINITY;3]);
@@ -163,7 +180,7 @@ fn player_overlaps_cell(p: Vec3,c: Cell)->bool {
         && p[2]+RADIUS > c[2] as f32+EPS && p[2]-RADIUS < (c[2]+1) as f32-EPS
 }
 
-impl Game {
+impl Game<World> {
     pub fn new(seed:u32)->Self {
         let world=World::new(seed);
         let position=spawn(&world);
@@ -187,6 +204,21 @@ impl Game {
         self.pitch=-0.24;
     }
 
+    /// Preserve the legacy public action/return contract.
+    #[inline]pub fn step(&mut self,dt:f32,strafe:f32,forward:f32,look_x:f32,look_y:f32,action:u32) {
+        let _=self.step_shared(dt,strafe,forward,look_x,look_y,action);
+    }
+}
+impl<W:PlayWorld> Game<W> {
+    /// This constructor is used only after a typed world and its selected
+    /// bound material have already been validated by the slot catalog.
+    pub(crate) fn from_play_world(world:W,material:W::Material)->Self {
+        let position=spawn(&world);
+        Self{world,position,yaw:0.0,pitch:-0.24,vertical:0.0,material}
+    }
+    pub(crate) fn selected(&self)->W::Material{self.material}
+    /// Caller must validate against the immutable active world's policy.
+    pub(crate) fn set_validated_selection(&mut self,material:W::Material){self.material=material;}
     fn direction(&self)->Vec3 {
         let (sy,cy)=self.yaw.sin_cos();
         let (sp,cp)=self.pitch.sin_cos();
@@ -213,7 +245,7 @@ impl Game {
 
     // Forward and strafe are normalized controls, look delta positive right/down in radians.
     // Actions are pulses: remove=1, place=2 (one block), jump=4.
-    pub fn step(&mut self,dt:f32,strafe:f32,forward:f32,look_x:f32,look_y:f32,action:u32) {
+    pub fn step_shared(&mut self,dt:f32,strafe:f32,forward:f32,look_x:f32,look_y:f32,action:u32)->Result<bool,W::Error> {
         self.yaw=(self.yaw+finite(look_x).clamp(-3.142,3.142)).rem_euclid(std::f32::consts::TAU);
         self.pitch=(self.pitch-finite(look_y).clamp(-3.142,3.142)).clamp(-1.54,1.54);
         let dt=finite(dt).clamp(0.0,0.1);
@@ -245,15 +277,16 @@ impl Game {
         if action&3!=0 {
             if let Some(hit)=raycast(&self.world,self.camera(),self.direction(),REACH) {
                 if action&1!=0 {
-                    let _=self.world.set(hit.block[0],hit.block[1],hit.block[2],0);
+                    return self.world.remove_block(hit.block[0],hit.block[1],hit.block[2]);
                 } else if let Some(c)=hit.before {
                     if !player_overlaps_cell(self.position,c) && !solid(&self.world,c) {
                         // Same deliberate placement gate; selected original opaque ID only.
-                        let _=self.world.set(c[0],c[1],c[2],self.material);
+                        return self.world.place_block(c[0],c[1],c[2],self.material);
                     }
                 }
             }
         }
+        Ok(false)
     }
 
     pub fn view_projection(&self,aspect:f32)->[f32;16] {

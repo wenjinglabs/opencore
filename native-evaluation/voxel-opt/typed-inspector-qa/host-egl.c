@@ -76,3 +76,10 @@ JNIEXPORT jlongArray JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerAct
     jlongArray out=(*env)->NewLongArray(env,2);if(out)(*env)->SetLongArrayRegion(env,out,0,2,values);
     return (*env)->ExceptionCheck(env)?NULL:out;
 }
+
+// Test-only actual center-pixel check for an approved creative material.
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeHostCenterColor(JNIEnv*env,jclass c){
+    (void)env;(void)c;uint8_t rgba[4];glReadPixels(W/2,H/2,1,1,0x1908,0x1401,rgba);
+    if(glGetError()!=0)return -1;
+    return (jint)(((uint32_t)rgba[0]<<16)|((uint32_t)rgba[1]<<8)|rgba[2]);
+}
