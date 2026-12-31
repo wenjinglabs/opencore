@@ -1,0 +1,16 @@
+case,path,boundaries,digest,switches,density_gates,no_gain,refusals,final_rep,final_backing,peak_requested,peak_boundary_requested,switch_allocs,switch_reallocs,net_after_drop
+sparse_dense_revert,flat,7,f1fabbff9c9f7a21,0,0,0,0,Flat,262144,458860,458860,0,0,0
+sparse_dense_revert,grouped,7,f1fabbff9c9f7a21,0,0,0,0,Grouped,4608,266348,266348,0,0,0
+sparse_dense_revert,adaptive,7,f1fabbff9c9f7a21,2,5,0,0,Flat,8192,266348,266348,130,0,0
+hysteresis_band,flat,14,a36312d058b8052f,0,0,0,0,Flat,16384,28780,28780,0,0,0
+hysteresis_band,grouped,14,a36312d058b8052f,0,0,0,0,Grouped,8192,20588,20588,0,0,0
+hysteresis_band,adaptive,14,a36312d058b8052f,2,11,1,0,Flat,16384,36972,36972,130,0,0
+sparse_only,flat,14,78e1759929c278d1,0,0,0,0,Flat,2048,3692,3692,0,0,0
+sparse_only,grouped,14,78e1759929c278d1,0,0,0,0,Grouped,4608,6404,6252,0,0,0
+sparse_only,adaptive,14,78e1759929c278d1,0,14,0,0,Flat,2048,3692,3692,0,0,0
+dense_first_burst,flat,3,58c4785dab26a49a,0,0,0,0,Flat,262144,458860,458860,0,0,0
+dense_first_burst,grouped,3,58c4785dab26a49a,0,0,0,0,Grouped,69632,266348,266348,0,0,0
+dense_first_burst,adaptive,3,58c4785dab26a49a,1,2,0,0,Grouped,69632,528492,528492,129,0,0
+short_wide_cycles,flat,9,d5abf0be303cbdab,0,0,0,0,Flat,16384,28780,28780,0,0,0
+short_wide_cycles,grouped,9,d5abf0be303cbdab,0,0,0,0,Grouped,8192,20588,20588,0,0,0
+short_wide_cycles,adaptive,9,d5abf0be303cbdab,8,1,0,0,Flat,2048,36972,36972,520,0,0
