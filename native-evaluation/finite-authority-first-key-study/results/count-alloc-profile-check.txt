@@ -1,0 +1,1 @@
+PASS exact 28 actual authority allocator rows, P counts/digest equal, zero allocations, full legacy/finite and signed authority oracle summaries identical

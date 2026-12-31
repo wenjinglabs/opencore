@@ -1,0 +1,15 @@
+route,ops,allocs,reallocs,frees,cumulative_requested,net_requested,peak_requested,digest
+idle,10000,0,0,0,0,0,0,2773a04716136951
+square,10000,0,0,0,0,0,0,ad57f91af8b800d8
+wall_jump,10000,0,0,0,0,0,0,ab55a0d6a2bedb8b
+mixed,10000,0,0,0,0,0,0,0ebeb71d38030239
+seam,10000,0,0,0,0,0,0,182642aeb520755c
+edited,10000,0,0,0,0,0,0,39e549df087c605e
+look_only,10000,0,0,0,0,0,0,011a827fd2ec2549
+zero_dt_jump,10000,0,0,0,0,0,0,e2d926d9aa8aed21
+diagonal,10000,0,0,0,0,0,0,d2a708424aae8a2a
+fractional,10000,0,0,0,0,0,0,75d92e0d7b516129
+nonfinite,10000,0,0,0,0,0,0,8a2efdb5a940a691
+alternating,10000,0,0,0,0,0,0,ff17760e0c18f8d0
+horizon_only,10000,0,0,0,0,0,0,6ede8d13240b69db
+stale_step,10000,0,0,0,0,0,0,907a9d9f63f3fbd4

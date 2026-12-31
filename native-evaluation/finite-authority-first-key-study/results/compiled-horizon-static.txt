@@ -1,0 +1,7 @@
+A host benchmark SHA 23117195fe86b02a0c019279af815bb0b89ff81ed3f47af1d52811382f7adbb8
+horizon symbol bytes 364
+3906a:	e8 f1 e5 01 00       	call   57660 <<core::iter::adapters::flatten::FlattenCompat<core::iter::adapters::map::Map<core::ops::range::RangeInclusive<i32>, <auth_bench::owner::Frame>::keys::{closure#0}>, core::iter::adapters::flatten::FlatMap<core::ops::range::Range<i32>, core::iter::adapters::map::Map<core::ops::range::RangeInclusive<i32>, <auth_bench::owner::Frame>::keys::{closure#0}::{closure#0}::{closure#0}>, <auth_bench::owner::Frame>::keys::{closure#0}::{closure#0}>> as core::iter::traits::iterator::Iterator>::next>
+39096:	e8 a5 df ff ff       	call   37040 <<auth_bench::owner::Window>::get>
+F host benchmark SHA b304839161e6d7f3511477883dfad8ac9019ed3d8c1a8278b2700f5d21c70a9e
+horizon symbol bytes 279
+39044:	e8 f7 df ff ff       	call   37040 <<auth_bench::owner::Window>::get>
