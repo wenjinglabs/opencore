@@ -1,0 +1,28 @@
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python snapshot expected verdicts: 1120, accepted 120
+Python replay expected verdicts: 12430, accepted 674
+Ran 9 tests in 1.044s
+OK
+PASS 533 manual draft/consent retry/enum guards
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.25 refused; no phone or network
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.25 refused; no phone or network
+PASS 95 actual corpus session checks; host only
+PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.25 refused; no phone or network
+PASS prior exact Worker denied 0.24 snapshot 1, Java replay 8, actual host replay 6, coded 14; 0.23 positive controls; exact four-version-literal diff; no network
+exact Python snapshot parity: 8960 synthetic cases, 960 accepted
+actual Java max synthetic replay body 94153 bytes (128/6000/32)
+exact Python replay parity: 12430 synthetic cases, 674 accepted
+exact actual combined prior .22/.23 + released .24 host corpus terminal reports accepted: 18
+invalid replay mutations: 49 refused
+112 actual canonical Java coded envelopes incl14 exact 0.24, exact duplicate ACKs; 81 owned EGL report envelope refusals; no network
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0

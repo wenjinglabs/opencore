@@ -74,6 +74,19 @@ report payload denials75/60. No origin/consent attestation, device, network
 or deployment claims. This is **fresh** independent local Worker/SQLite
 execution using actual authored synthetic Java and Mesa pbuffer JNI.
 
+The optional maintained `test/run-local.sh` full HOST_JNI_DIR path also
+passed freshly with the rebuilt host and exact prior schema, using
+JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -XX:+UseSerialGC' to bound
+host fixture JVM workers (not a performance comparison). An initial rerun
+stopped before host execution on a transient synthetic Java output JSON
+parse failure; no success was counted and the cause was not established.
+The complete fresh retry passed eight Worker suites, nine Python replay
+tests, all independent verdicts, and actual .22/.23/.24 corpus eighteen
+terminal reports with each95 session checks (twice each three exact plans).
+The exact old .23 validator refused all actual .24 Java/coded plus6 actual
+host replay reports; old .23 positive controls. Aggregate only in
+`results/maintained-host.txt`; no raw reports/identities retained.
+
 
 ## Optional offline simulation, separate adoption
 
