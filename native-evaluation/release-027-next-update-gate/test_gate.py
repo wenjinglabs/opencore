@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Source-only prior artifact and manifest-only probes; no .27 APK/keys."""
-import argparse,copy,json,tempfile,unittest,zipfile
+import argparse,copy,json,tempfile,types,unittest,zipfile
 from pathlib import Path
 import gate as v
 u=v.u;g=v.g;p=v.p;X=v.X;A=v.A
@@ -65,9 +65,15 @@ class Test(unittest.TestCase):
         # review, signed APK, or approval and does not enter signed().
         f.write_text(json.dumps(d));self.assertEqual(v.review(f,v.sha(f.read_bytes())),d)
         with self.assertRaises(ValueError):v.review(f,'a'*64)
+ def test_unsigned_explicit_authorization_and_review_path_required(self):
+    with self.assertRaises(ValueError):v.assemble_unsigned(types.SimpleNamespace(authorize_unsigned_build=False))
+    with tempfile.TemporaryDirectory()as d:
+        # Even the explicit switch cannot pass without the actual review.
+        with self.assertRaises(OSError):v.assemble_unsigned(types.SimpleNamespace(authorize_unsigned_build=True,review=Path(d)/'missing.json',review_sha='0'*64))
+        self.assertEqual(list(Path(d).iterdir()),[])
  def test_ingress_unchanged_and_native_rebuild_alias_refusal(self):
     g.ingress()
     with self.assertRaises(ValueError):g.dual_rebuild(self.args.native,self.args.native)
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);v.arguments(ap);ap.add_argument('--jar',required=True,type=Path);a=ap.parse_args();z,cz,d,lib=v.previous(a);Test.args=a;Test.axml=z.read('AndroidManifest.xml');Test.resources=z.read('resources.arsc');Test.old_classes=d['classes'];res=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Test));print(json.dumps({'scope':'actual_prior_026_and_manifest_only_027_probe_synthetic_hostiles_no_apk_build_or_sign','tests':res.testsRun,'passed':res.wasSuccessful(),'source_manifest_hostile':26,'actual_binary_hostile':10,'signer_hostile':10,'class_scope_hostile':9,'fake_review_field_mutations':len(v.REVIEW_KEYS),'fake_review_missing_fields':len(v.REVIEW_KEYS),'manifest_probe':getattr(Test,'proof',None),'network':False,'physical_install_tested':False,'signed':False},sort_keys=True));return 0 if res.wasSuccessful()else 1
+    ap=argparse.ArgumentParser(description=__doc__);v.arguments(ap);ap.add_argument('--jar',required=True,type=Path);a=ap.parse_args();z,cz,d,lib=v.previous(a);Test.args=a;Test.axml=z.read('AndroidManifest.xml');Test.resources=z.read('resources.arsc');Test.old_classes=d['classes'];res=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Test));print(json.dumps({'scope':'actual_prior_026_and_manifest_only_027_probe_synthetic_hostiles_no_apk_build_or_sign','tests':res.testsRun,'passed':res.wasSuccessful(),'source_manifest_hostile':26,'actual_binary_hostile':10,'signer_hostile':10,'class_scope_hostile':9,'fake_review_field_mutations':len(v.REVIEW_KEYS),'fake_review_missing_fields':len(v.REVIEW_KEYS),'manifest_probe':getattr(Test,'proof',None),'network':False,'physical_install_tested':False,'explicit_unsigned_and_missing_review_refusals':2,'signed':False},sort_keys=True));return 0 if res.wasSuccessful()else 1
 if __name__=='__main__':raise SystemExit(main())

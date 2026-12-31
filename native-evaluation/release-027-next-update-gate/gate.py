@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Source-only prospective same-package .27 Next update gate.
 Read-only exact previous, prospective source, and future signed audit gates.
-No assembly, signing, key access, install, update, migration or network.
+No signing, key access, install, migration or network. Future unsigned
+assembly source route requires exact approval and explicit authorization.
 """
-import argparse,copy,hashlib,importlib.util,json,os,re,stat,struct,subprocess,sys,types,xml.etree.ElementTree as ET,zipfile
+import argparse,copy,hashlib,importlib.util,json,os,re,stat,struct,subprocess,sys,tempfile,types,xml.etree.ElementTree as ET,zipfile
 from pathlib import Path
 H=Path(__file__).resolve().parent;N=H.parent
 # Local-only Git proof; do not trigger transport/promisor object fetch.
@@ -122,8 +123,50 @@ def preflight(a):
         x=next_manifest(g.pin(H/'previous-026-original-manifest.xml',PREV_ORIGINAL,16384),g.read(a.android/'AndroidManifest.xml',16384));java=source_shape(a.android/'src');out.update(candidate_java_count=len(java),candidate_original_manifest_sha256=ORIGINAL,staged_next_manifest_sha256=sha(x))
     return out
 
+def assemble_unsigned(a):
+    # Future source route only. Never sign, access keys or create an
+    # installable artifact. No invocation in current source-only task.
+    req(a.authorize_unsigned_build,'explicit future reviewed unsigned Next27 build authorization required')
+    g.ingress();r=review(a.review,a.review_sha);prev,cz,od,lib=previous(a);java,nextxml=verify_source_review(a,r)
+    out=a.out.resolve();req(not out.exists()and not out.is_relative_to(a.repo.resolve())and not out.is_relative_to(H),'fresh private unsigned output directory outside source repo')
+    def run(*args):subprocess.run([str(x)for x in args],check=True,timeout=300)
+    with tempfile.TemporaryDirectory(prefix='next27-unsigned-',dir=out.parent)as private:
+        t=Path(private);(t/'classes').mkdir();(t/'dex').mkdir();(t/'AndroidManifest.xml').write_bytes(nextxml)
+        files=[]
+        for n,b in sorted(java.items()):
+            f=t/'src'/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b);files.append(f)
+        run(a.javac,'-source','8','-target','8','-classpath',a.jar,'-encoding','UTF-8','-d',t/'classes',*files)
+        run(a.tools/'d8','--release','--min-api','29','--lib',a.jar,'--output',t/'dex',*sorted((t/'classes').rglob('*.class')))
+        req(list((t/'dex').iterdir())==[t/'dex/classes.dex'],'single DEX output')
+        dex=g.read(t/'dex/classes.dex',4*1024*1024);d=dex_proof(dex,od,r,a.classlist)
+        run(a.tools/'aapt2','link','-I',a.jar,'--manifest',t/'AndroidManifest.xml','-o',t/'base.zip')
+        with zipfile.ZipFile(t/'base.zip','a')as z:
+            req(set(z.namelist())=={'AndroidManifest.xml','resources.arsc'},'exact empty base package')
+            binary_manifest(prev.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'))
+            req(z.read('resources.arsc')==prev.read('resources.arsc')and sha(z.read('resources.arsc'))==RESOURCES,'exact prior resources')
+            z.write(t/'dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
+            f=t/'libvoxelpreview.so';f.write_bytes(lib);z.write(f,p.NATIVE,compress_type=zipfile.ZIP_STORED)
+            for n in sorted(p.APK_SET):
+                if n.startswith('assets/license/'):
+                    f=t/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(prev.read(n));z.write(f,n,compress_type=zipfile.ZIP_DEFLATED)
+        run(a.tools/'zipalign','-P','16','-f','4',t/'base.zip',t/'aligned.zip')
+        raw,z=p.zipcheck(t/'aligned.zip',16*1024*1024);req(set(z.namelist())==p.APK_SET and z.read('classes.dex')==dex and z.read(p.NATIVE)==lib,'one exact reviewed unsigned DEX/native')
+        for n in p.APK_SET:
+            if n.startswith('assets/license/')or n=='resources.arsc':req(z.read(n)==prev.read(n),'exact prior resources/license bytes')
+        acts=binary_manifest(prev.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'));off=p.local_native_align(raw,z)
+        req(p.cmd(a.tools/'aapt2','dump','permissions',t/'aligned.zip').decode().strip()=='package: '+PKG,'official same Next zero permissions')
+        run(a.tools/'zipalign','-c','-P','16','4',t/'aligned.zip')
+        # Read-only verifier must not accept unsigned bytes. Never sign.
+        verifier=subprocess.run([str(a.tools/'apksigner'),'verify',str(t/'aligned.zip')],capture_output=True,timeout=30)
+        req(verifier.returncode!=0,'unexpected signature verification success for unsigned stage')
+        immutable_prior(a)
+        out.mkdir(mode=0o700,parents=False);artifact=out/'OpenCoreVoxelPreviewNext-0.27.0-arm64.unsigned.apk'
+        with artifact.open('xb')as f:f.write(raw)
+        req(sha(g.read(artifact,16*1024*1024))==sha(raw),'exact output bytes after private write')
+    return {'status':'ok','scope':'unsigned_same_next_update_not_installable_not_published','package':PKG,'version':VERSION,'previous_version':'0.26.0','artifact_name':artifact.name,'sha256':sha(raw),'bytes':len(raw),'native_data_offset':off,'dex_classes':len(d['classes']),'activities':acts,'permissions':0,'same_signer_expected':True,'same_public_key_expected':True,'source_commit':r['source_commit'],'source_tree':r['source_tree'],'source_remote_commit':r['source_remote_commit'],'source_remote_tree':r['source_remote_tree'],'review_sha256':a.review_sha,'physical_install_tested':False}
+
 def signed(a):
-    # Future read-only final audit only; no build/construction/signing route.
+    # Future read-only final audit; does not modify artifact or sign.
     g.ingress();r=review(a.review,a.review_sha);prev,cz,od,lib=previous(a);java,nextxml=verify_source_review(a,r)
     req(a.apk.name=='OpenCoreVoxelPreviewNext-0.27.0-arm64.apk','exact same Next update filename');raw,z=p.zipcheck(a.apk,16*1024*1024);req(sha(raw)==a.apk_sha and a.apk_sha not in {PREV_APK,u.PREV_APK,g.OLDAPK}and set(z.namelist())==p.APK_SET,'exact final new APK hash/entries')
     for n in p.APK_SET:
@@ -133,16 +176,21 @@ def signed(a):
     req(p.cmd(a.tools/'aapt2','dump','permissions',a.apk).decode().strip()=='package: '+PKG,'same Next no permissions');req(sha(g.read(a.apk,16*1024*1024))==a.apk_sha,'final APK unchanged');immutable_prior(a)
     return {'status':'ok','scope':'same_next_signed_update_not_original_024_upgrade_not_phone','package':PKG,'version':VERSION,'previous_version':'0.26.0','apk_sha256':a.apk_sha,'signer_sha256':PREV_CERT,'min_api':29,'target_api':35,'permissions':0,'activities':acts,'exported_activities':1,'java_classes':len(d['classes']),'jni_exports':126,'native_sha256':NATIVE,'native_data_offset':off,'native_source_count':331,'all_native_source_modes_verified':True,'old_fallback_unchanged':True,'previous_next_unchanged':True,'same_next_signer':True,'previous_apk_sha256':PREV_APK,'previous_core_sha256':PREV_CORE,'data_migration':False,'network':False,'physical_install_tested':False,**g.review_binding(r,a.review_sha,z.read('AndroidManifest.xml'),PREV_KEY),'source_remote_commit':r['source_remote_commit'],'source_remote_tree':r['source_remote_tree']}
 
-def arguments(q,final=False):
+def arguments(q,final=False,assembly=False):
     for n in ('old24-apk','old24-core','prev25-apk','prev25-core','prev26-apk','prev26-core','tools','native','native-rebuild-b','native-stage'):q.add_argument('--'+n,type=Path,required=True)
     q.add_argument('--android',type=Path,required=final)
     if final:
-        for n in ('repo','remote-repo','review','java-list','apk','classlist'):q.add_argument('--'+n,type=Path,required=True)
-        for n in ('review-sha','apk-sha'):q.add_argument('--'+n,required=True)
+        for n in ('repo','remote-repo','review','java-list','classlist'):q.add_argument('--'+n,type=Path,required=True)
+        q.add_argument('--review-sha',required=True)
+        if assembly:
+            for n in ('jar','javac','out'):q.add_argument('--'+n,type=Path,required=True)
+            q.add_argument('--authorize-unsigned-build',action='store_true')
+        else:
+            q.add_argument('--apk',type=Path,required=True);q.add_argument('--apk-sha',required=True)
 
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);sub=ap.add_subparsers(dest='command',required=True);arguments(sub.add_parser('preflight'));arguments(sub.add_parser('signed'),True);a=ap.parse_args()
-    try:print(json.dumps({'preflight':preflight,'signed':signed}[a.command](a),indent=2,sort_keys=True))
+    ap=argparse.ArgumentParser(description=__doc__);sub=ap.add_subparsers(dest='command',required=True);arguments(sub.add_parser('preflight'));arguments(sub.add_parser('assemble-unsigned'),True,True);arguments(sub.add_parser('signed'),True);a=ap.parse_args()
+    try:print(json.dumps({'preflight':preflight,'assemble-unsigned':assemble_unsigned,'signed':signed}[a.command](a),indent=2,sort_keys=True))
     except(ValueError,KeyError,TypeError,OSError,UnicodeError,struct.error,ET.ParseError,zipfile.BadZipFile,subprocess.SubprocessError,StopIteration)as e:print('future Next27 gate rejected: '+type(e).__name__+': '+str(e),file=sys.stderr);return 2
     return 0
 if __name__=='__main__':raise SystemExit(main())
