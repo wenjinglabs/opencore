@@ -1,0 +1,33 @@
+
+running 9 tests
+test adversarial_fully_exposed_mesh_bound ... ok
+test deterministic_generation_and_seed_variation ... ok
+test edits_bounds_and_id_validation ... ok
+test geometry_exhaustive_lattice_oracle ... ok
+test saves_independent_format_and_mutations ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 15 tests
+test camera_projection_for_known_forward_and_invalid_aspects ... ok
+test game::tests::diagonal_speed_dt_clamp_and_wall_bounds ... ok
+test game::tests::finite_controls_matrix_and_fixed_seed ... ok
+test game::tests::matrix_points_camera_forward_to_center ... ok
+test game::tests::raycast_and_action_roundtrip ... ok
+test game::tests::wall_and_fall_jump_collisions ... ok
+test jump_lands_and_ceiling_blocks ... ok
+test load_world_replaces_state_and_spawns_on_top ... ok
+test movement_normalization_clamp_bounds_and_corner_slide ... ok
+test randomized_inputs_contact_and_no_nan ... ok
+test ray_actions_axis_reach_precedence_place_overlap ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s

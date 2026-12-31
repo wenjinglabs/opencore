@@ -1,0 +1,4 @@
+GL_RENDERER: llvmpipe (LLVM 19.1.7, 256 bits)
+GL_VERSION: OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+first-person terrain pixels: 3371/4096
+PASS original GLES3 pbuffer pixel/depth/CCW/revision/world/destroy smoke

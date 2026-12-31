@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: Apache-2.0
+#include <jni.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <stddef.h>
+#define SAVE_LIMIT 65536
+extern int32_t voxel_surface_created(void);
+extern void voxel_resize(int32_t w,int32_t h);
+extern int32_t voxel_frame(float dt,float strafe,float forward,float lx,float ly,uint32_t actions);
+extern size_t voxel_save(uint8_t *dst,size_t cap);
+extern int32_t voxel_load(const uint8_t *src,size_t len);
+JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSurfaceCreated(JNIEnv *e,jclass c){
+    (void)e;(void)c;return voxel_surface_created()!=0?JNI_TRUE:JNI_FALSE;
+}
+JNIEXPORT void JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeResize(JNIEnv *e,jclass c,jint w,jint h){
+    (void)e;(void)c;voxel_resize(w,h);
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeFrame(JNIEnv *e,jclass c,jfloat dt,jfloat strafe,jfloat forward,jfloat x,jfloat y,jint actions){
+    (void)e;(void)c;return voxel_frame(dt,strafe,forward,x,y,(uint32_t)actions);
+}
+JNIEXPORT jbyteArray JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSave(JNIEnv *e,jclass c){
+    (void)c;uint8_t *buf=malloc(SAVE_LIMIT);if(!buf)return NULL;
+    size_t n=voxel_save(buf,SAVE_LIMIT);if(n==0||n>SAVE_LIMIT){free(buf);return NULL;}
+    jbyteArray a=(*e)->NewByteArray(e,(jsize)n);
+    if(a)(*e)->SetByteArrayRegion(e,a,0,(jsize)n,(const jbyte*)buf);
+    free(buf);return (*e)->ExceptionCheck(e)?NULL:a;
+}
+JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeLoad(JNIEnv *e,jclass c,jbyteArray a){
+    (void)c;if(!a)return JNI_FALSE;jsize n=(*e)->GetArrayLength(e,a);
+    if(n<=0||n>SAVE_LIMIT)return JNI_FALSE;
+    uint8_t *buf=malloc((size_t)n);if(!buf)return JNI_FALSE;
+    (*e)->GetByteArrayRegion(e,a,0,n,(jbyte*)buf);
+    int32_t ok=0;if(!(*e)->ExceptionCheck(e))ok=voxel_load(buf,(size_t)n);
+    free(buf);return ok?JNI_TRUE:JNI_FALSE;
+}

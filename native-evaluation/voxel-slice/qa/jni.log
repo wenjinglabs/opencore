@@ -1,0 +1,1 @@
+PASS actual host Java/C JNI/Rust load+save roundtrip; invalid input preserves prior world; no EGL context used

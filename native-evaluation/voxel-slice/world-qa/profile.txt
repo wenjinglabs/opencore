@@ -1,0 +1,1 @@
+seed=0x31415926 world_cells=24576 block_bytes=24576 save_bytes=12304 vertices=23952 faces=3992 vertex_size=24 mesh_live_bytes=574848 mesh_capacity_bytes=786432 host_median_rebuild_ns=98225 host_max_rebuild_ns=417389

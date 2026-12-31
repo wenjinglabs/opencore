@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=OpenCore Original Voxel Test
+Signer #1 certificate SHA-256 digest: d7675c29f28d59e09f9185dcc945882fb328ae78d8f37bca4d4186fcf992a2e6
+Signer #1 certificate SHA-1 digest: d024910bc3d21eff79aef2044f5be4b6b501b4cf
+Signer #1 certificate MD5 digest: be79685096ccef12ce5168f6f5708728
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 749493760be99398c90ac82ff500566bec755fe1d352c274c018a45fe3f653bc
+Signer #1 public key SHA-1 digest: 27d2fc3e0885b00494fab12fe7d0d97e576a7dfe
+Signer #1 public key MD5 digest: 035f2844481d21a908bc75d54ff8f487
