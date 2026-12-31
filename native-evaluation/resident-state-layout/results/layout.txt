@@ -1,0 +1,4 @@
+A
+Registry inline object 80 bytes; &str 16 bytes; usize 8 bytes
+B
+Registry inline object 56 bytes; &str 16 bytes; usize 8 bytes
