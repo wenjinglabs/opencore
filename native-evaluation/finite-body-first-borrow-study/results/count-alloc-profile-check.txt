@@ -1,0 +1,1 @@
+PASS all14 current count and14 allocator rows exact control state/digest; zero allocations; E current-section lookup≤read
