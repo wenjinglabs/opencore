@@ -1,0 +1,3 @@
+actual controlled generated route seed 7: x delta 19.760, clear 48/48
+actual controlled generated route seed 91: x delta 21.600, clear 48/48
+PASS 384 sections / 1572864 independently checked cells per path, 4096 seam pairs, 256 overlapping path strips, 384 reverse-order exact MCC1, palette histogram {3: 1, 4: 203, 5: 180}, exact bytes 1090..2118, 2 controller routes / 96 clear-body steps
