@@ -1,0 +1,1 @@
+PASS SDK Java8 compile: 115 classes (no Android runtime)
