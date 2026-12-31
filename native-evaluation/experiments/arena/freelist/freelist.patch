@@ -1,0 +1,63 @@
+--- a/crates/horizon-client-render/src/gfx/arena.rs
++++ b/crates/horizon-client-render/src/gfx/arena.rs
+@@ -21,16 +21,30 @@
+ pub const LARGE_PAGE_BYTES: u64 = (1 << 31) - (1 << 20);
+ 
+ /// Free vertex ranges: start -> length, never adjacent.
+-#[derive(Debug, PartialEq)]
+-struct FreeList(BTreeMap<u64, u64>);
++#[derive(Debug)]
++struct FreeList(BTreeMap<u64, u64>, u64); // .1: upper bound on the longest free range.
++
++impl PartialEq for FreeList {
++    fn eq(&self, other: &Self) -> bool {
++        self.0 == other.0
++    }
++}
+ 
+ impl FreeList {
+     fn new(capacity: u64) -> Self {
+-        Self(BTreeMap::from([(0, capacity)]))
++        Self(BTreeMap::from([(0, capacity)]), capacity)
+     }
+     /// First fit.
+     fn take(&mut self, len: u64) -> Option<u64> {
+-        let (&start, &free) = self.0.iter().find(|(_, l)| **l >= len)?;
++        if len > self.1 {
++            return None;
++        }
++        let Some((&start, &free)) = self.0.iter().find(|(_, l)| **l >= len) else {
++            // A complete first-fit miss also rules out all larger requests.
++            // Learn the threshold without a second pass or work per visited range.
++            self.1 = len.saturating_sub(1);
++            return None;
++        };
+         self.0.remove(&start);
+         if free > len {
+             self.0.insert(start + len, free - len);
+@@ -49,6 +63,7 @@
+         if let Some(next_len) = self.0.remove(&(start + len)) {
+             len += next_len;
+         }
++        self.1 = self.1.max(len); // A merged hole may be larger than the old bound.
+         self.0.insert(start, len);
+     }
+     /// `give` for many ranges: one merge of the sorted ranges into the list,
+@@ -79,6 +94,8 @@
+         }
+         // Sorted: the tree is built in one pass.
+         self.0 = merged.into_iter().collect();
++        // Batch coalescing may join many old holes; learn a new bound on demand.
++        self.1 = u64::MAX;
+     }
+ }
+ 
+@@ -1684,7 +1701,7 @@
+         // `oversized` looks at the counts only: a small buffer stands in.
+         let buffer = try_create(&device, "Stand-in page", 4, wgpu::BufferUsages::VERTEX).unwrap();
+         let mut shrinks = |capacity: u64, used: u64, host: bool| {
+-            let free = FreeList(BTreeMap::from([(used, capacity - used)]));
++            let free = FreeList(BTreeMap::from([(used, capacity - used)]), capacity - used);
+             let buffer = buffer.clone();
+             arena.pages = vec![Some(Page {
+                 sources: None,

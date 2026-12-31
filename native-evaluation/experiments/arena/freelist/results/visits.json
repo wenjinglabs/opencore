@@ -1,0 +1,20 @@
+{
+  "base": [
+    "inline_size=24",
+    "repeated_miss256,5120001,be10dd5ece85e753",
+    "last_fit256,5140001,271c0af56ccb8495",
+    "dense_first_fit,120000,0000000000000000",
+    "stream_churn,1654691,85e529b36e503e2e",
+    "batch_and_descend,4032250,7f2e42c767fa2465",
+    "empty_page_miss,1,9d7585fb41f3b035"
+  ],
+  "new": [
+    "inline_size=32",
+    "repeated_miss256,1025,be10dd5ece85e753",
+    "last_fit256,5140001,271c0af56ccb8495",
+    "dense_first_fit,120000,0000000000000000",
+    "stream_churn,190763,85e529b36e503e2e",
+    "batch_and_descend,4032250,7f2e42c767fa2465",
+    "empty_page_miss,1,9d7585fb41f3b035"
+  ]
+}

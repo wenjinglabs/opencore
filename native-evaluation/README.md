@@ -7,15 +7,14 @@
 这是隔离的源码与算法评估分支，不是可玩的 APK、不代表已经移植整个游戏。
 原 Java OpenCore 历史分支保留。本目录没有 Mojang 游戏文件、模组 JAR、
 资源、音乐、账号、上游 APK 或上游完整引擎。只在测试目录获取
-明确列出的两份 Rust 源码和许可/通知；不会运行上游游戏准备脚本。
+明确列出的区块存储与渲染器 Rust 源码和许可/通知；不会运行上游游戏准备脚本。
 
 ## 底座选择
 
 先评估 [Starling 97dd365](https://github.com/starling-client/starling/tree/97dd36553a67cbd7af3038603464f7725b9efaa0)，
 历史 Horizon 26.3 + Android ARM64 Vulkan 后端的 MIT 快照。
 其根许可证和当前 Starling 的历史许可条款指明这一提交，但第三方清单记录
-历史授权纠错，**不能据此认为整仓都是无条件 MIT**。本轮只研究两份
-经路径/哈希核验的区块调色板和位存储模块，并保留许可及出处。
+历史授权纠错，**不能据此认为整仓都是无条件 MIT**。只针对经路径/哈希核验的区块调色板、位存储和 terrain arena 模块开展隔离研究，并保留许可及出处。
 
 Starling 当前 f1a187f 已迁 Sunrise 及较新 Shield+附加条款，
 竞争性分叉和商业发行有约束；不把较新代码混入商业产品。
@@ -33,6 +32,8 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [152 个精确版本的元数据清单](docs/tve-7.28-inventory.csv)
 - [最初真实 Rust 区块存储实验](experiments/palette/README.md)
 - [自适应区段构造、有界 scratch 与 GPU 分配候选机制](experiments/palette/mechanisms-2/README.md)
+- [渲染器空闲区间、扩容与压力回收实验](experiments/arena/README.md)
+- [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）
 
 ## 性能/内存约束优先

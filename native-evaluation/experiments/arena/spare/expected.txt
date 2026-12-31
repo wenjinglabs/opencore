@@ -1,0 +1,12 @@
+baseline
+default: prewarm reuse; trim/clear keep only eligible geometry; sidecar/live/spare separated
+eligibility: non-spare arenas, host pages and differently sized pages are never retained
+churn: pressure=false frames=32 logical_geom_alloc_total=4194304 handed_to_graveyard_total=0 spare_after_drain=4194304 observed_live_spare_retired_peak=4194304
+Android AArch64 mock relocatable object: OK
+candidate
+default: prewarm reuse; trim/clear keep only eligible geometry; sidecar/live/spare separated
+eligibility: non-spare arenas, host pages and differently sized pages are never retained
+churn: pressure=false frames=32 logical_geom_alloc_total=4194304 handed_to_graveyard_total=0 spare_after_drain=4194304 observed_live_spare_retired_peak=4194304
+pressure: exact spare handle returned once; normal retirement ordering; stable live geometry/sidecar; no eager recovery
+churn: pressure=true frames=32 logical_geom_alloc_total=134217728 handed_to_graveyard_total=134217728 spare_after_drain=0 observed_live_spare_retired_peak=16777216
+Android AArch64 mock relocatable object: OK

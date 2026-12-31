@@ -1,0 +1,31 @@
+--- a/crates/horizon-client-render/src/gfx/arena.rs
++++ b/crates/horizon-client-render/src/gfx/arena.rs
+@@ -414,8 +414,18 @@
+             && self.closing != Some(last as u32)
+         {
+             let current = page.capacity;
+-            let grown = self.grown(current, len);
+-            if (grown - current >= len || grown == self.ceiling())
++            let grown = self
++                .grown(current, len)
++                .next_multiple_of(GRAIN)
++                .min(self.page_limit);
++            let extra = grown - current;
++            // Existing holes did not fit. Only a free suffix can join the extension.
++            let fits =
++                extra >= len
++                    || page.free.0.last_key_value().is_some_and(|(&start, &tail)| {
++                        start + tail == current && tail >= len - extra
++                    });
++            if fits
+                 && self.grow(device, encoder, last, grown)
+                 && let Some(start) = self.pages[last].as_mut().unwrap().free.take(len)
+             {
+@@ -669,7 +679,6 @@
+         page: usize,
+         capacity: u64,
+     ) -> bool {
+-        let capacity = capacity.next_multiple_of(GRAIN).min(self.page_limit);
+         let spill = capacity * self.stride <= PAGE_BYTES;
+         let Some((buffer, host)) = self.create(device, capacity, spill) else {
+             return false;

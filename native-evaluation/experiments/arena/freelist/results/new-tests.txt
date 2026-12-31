@@ -1,0 +1,10 @@
+
+running 6 tests
+test batch_reopens_a_cached_miss ... ok
+test equality_ignores_miss_history ... ok
+test first_fit_reuses_the_lowest_hole ... ok
+test free_ranges_coalesce ... ok
+test joined_neighbors_reopen_a_cached_miss ... ok
+test many_ranges_given_at_once_coalesce_as_one_by_one ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,3 @@
+direct-source differential steps 82746, exact map and upper bound agree
+forced bulk sizes 63/64/65: [60, 60, 60]; randomized batch releases: 18037
+host FreeList size: 24 -> 32 bytes; no true allocation/GPU residency measured

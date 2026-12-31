@@ -1,0 +1,22 @@
+{
+  "p50": {
+    "base_med_ns": 6834,
+    "new_med_ns": 3640,
+    "paired_med_pct": -46.597
+  },
+  "p95": {
+    "base_med_ns": 9302,
+    "new_med_ns": 4627,
+    "paired_med_pct": -50.386
+  },
+  "p99": {
+    "base_med_ns": 326292,
+    "new_med_ns": 33069,
+    "paired_med_pct": -84.492
+  },
+  "max": {
+    "base_med_ns": 3334351,
+    "new_med_ns": 2386448,
+    "paired_med_pct": -33.586
+  }
+}

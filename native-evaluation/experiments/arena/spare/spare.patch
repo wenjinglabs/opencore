@@ -1,0 +1,65 @@
+--- a/crates/horizon-client-render/src/gfx/arena.rs
++++ b/crates/horizon-client-render/src/gfx/arena.rs
+@@ -123,6 +123,8 @@
+     /// first upload (`prewarm`). Only in arenas of `PAGE_BYTES` pages.
+     spare: Option<wgpu::Buffer>,
+     keeps_spare: bool,
++    /// External policy suppresses prewarming and retention; live pages are never touched.
++    spare_pressure: bool,
+     initial_capacity: u64,
+     usage: wgpu::BufferUsages,
+     /// A page being emptied (`Arena::close`): nothing is placed in it.
+@@ -232,6 +234,7 @@
+             growth_limit,
+             spare: None,
+             keeps_spare: page_bytes == PAGE_BYTES,
++            spare_pressure: false,
+             initial_capacity: capacity,
+             usage,
+             closing: None,
+@@ -294,6 +297,27 @@
+             .flatten()
+             .map(|p| p.capacity * self.stride + p.sources.as_ref().map_or(0, wgpu::Buffer::size))
+             .sum()
++    }
++    /// Logical capacity of the unused prewarmed/retained geometry buffer.
++    /// Not included in `bytes`; not a driver residency measurement.
++    pub fn spare_bytes(&self) -> u64 {
++        self.spare.as_ref().map_or(0, wgpu::Buffer::size)
++    }
++    /// Disable spare creation and retention while under externally reported pressure.
++    /// Hand the returned handle, if any, to the caller's usual retirement path.
++    /// Clearing pressure allows future reuse but never allocates a buffer here.
++    #[must_use = "retire a returned buffer through the normal release path"]
++    pub fn set_spare_pressure(&mut self, under_pressure: bool) -> Option<wgpu::Buffer> {
++        self.spare_pressure = under_pressure;
++        if under_pressure {
++            self.spare.take()
++        } else {
++            None
++        }
++    }
++
++    fn wants_spare(&self) -> bool {
++        self.keeps_spare && !self.spare_pressure
+     }
+     /// The most vertices a page holds.
+     pub fn page_vertices(&self) -> u64 {
+@@ -731,7 +755,7 @@
+     /// loading screen), where the arena has no page and no spare: the first
+     /// sections then do not wait for the driver to allocate it.
+     pub fn prewarm(&mut self, device: &wgpu::Device) {
+-        if !self.keeps_spare || self.spare.is_some() || self.pages.iter().any(Option::is_some) {
++        if !self.wants_spare() || self.spare.is_some() || self.pages.iter().any(Option::is_some) {
+             return;
+         }
+         if let Some((buffer, false)) = self.create(device, self.initial_capacity, false) {
+@@ -754,7 +778,7 @@
+     /// An emptied page's buffer, unless it becomes the spare (`spare`): one in
+     /// video memory of the first page's size, where none is kept yet.
+     fn keep_spare(&mut self, page: Page) -> Option<wgpu::Buffer> {
+-        if self.keeps_spare
++        if self.wants_spare()
+             && self.spare.is_none()
+             && !page.host
+             && page.capacity == self.initial_capacity

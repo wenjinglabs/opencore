@@ -1,0 +1,2 @@
+full16 -> request24 -> request8 (MiB): copies baseline 16, candidate 24; final capacity baseline 56, candidate 48
+shadow-ledger sample (MiB): grow overlap 60; ownership after swap 40, command-only 20; geometry grave 32, command-only 28; unique total never 92
