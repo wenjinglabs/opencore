@@ -1,0 +1,8 @@
+base
+49152 state transitions; latest epoch, survivor priority/FIFO and non-mesh jobs matched; pop-before-prune, unload/reload, abort/save & post-unlock prune-drop checks passed; 129 unload partitions; worker may pop save during stalled unload drop=false
+candidate
+49152 state transitions; latest epoch, survivor priority/FIFO and non-mesh jobs matched; pop-before-prune, unload/reload, abort/save & post-unlock prune-drop checks passed; 129 unload partitions; worker may pop save during stalled unload drop=false
+preflight
+49152 state transitions; latest epoch, survivor priority/FIFO and non-mesh jobs matched; pop-before-prune, unload/reload, abort/save & post-unlock prune-drop checks passed; 129 unload partitions; worker may pop save during stalled unload drop=false
+unload
+49152 state transitions; latest epoch, survivor priority/FIFO and non-mesh jobs matched; pop-before-prune, unload/reload, abort/save & post-unlock prune-drop checks passed; 129 unload partitions; worker may pop save during stalled unload drop=true

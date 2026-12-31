@@ -34,3 +34,20 @@
 核心正确性失败立即拒绝；出现新的崩溃/存档破坏或明显 P99、功耗、峰值内存退化时
 撤回候选，直到解释和复测通过。合成收益只用于筛选候选；阈值根据真机基线噪声确定，
 不承诺本轮已经达到任何设备性能目标。
+
+## 真机能效信号先做 A/A
+
+同一手机、同一已热稳定场景、同一构建先做两组 A/A，固定显示刷新率、亮度、
+帧限、画质、环境与起始热状态、网络和充电状态；验证能量信号的覆盖范围、单位、
+更新粒度和重复测量波动，再开始 A/B。测量方法不能随版本改变。
+有可信的整机能量时，记录相同时间/路线的焦耳、平均瓦特、实际显示帧/焦耳，
+同时记录 P99、未达帧预算比例、可见地形覆盖和峰值内存。
+只拿到 GPU/CPU rail 时标注为相应子系统，不能当作整机耗电；
+USB 充电时的电池电流并非放电数据，电量百分比也不足以分辨短 A/B。
+若支持 Android 剩余能量 nWh，单位换算 1 nWh = 0.0000036 J，但需先确认读数有效、
+分辨率和噪声；不支持或噪声过大时标注“功耗未测定”。
+热状态/headroom 与能量不同，设备也可能不支持，避免过于频繁轮询。
+参考官方 [Android Power Profiler](https://developer.android.com/studio/profile/power-profiler)、
+[Perfetto battery/rail counters](https://perfetto.dev/docs/data-sources/battery-counters)、
+[Android BatteryManager](https://developer.android.com/reference/android/os/BatteryManager)、
+[Android thermal guidance](https://developer.android.com/games/optimize/adpf/thermal)。

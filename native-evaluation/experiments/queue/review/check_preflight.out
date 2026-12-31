@@ -1,0 +1,2 @@
+independent heap snapshots 16384, kept 177272, removed stale 65269, scans without retirement 4341; pre-sweep pops 30618, already-popped stale meshes 3880
+payload final drops outside queue mutex; an external Arc keeps a retired region alive until its own release

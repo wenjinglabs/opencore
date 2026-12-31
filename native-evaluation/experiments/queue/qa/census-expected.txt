@@ -1,0 +1,1 @@
+512 diagnostic snapshots: mesh count, distinct section keys, stale epochs & unique outer-region identities matched independent tagged inputs; busy=None, heap order and Arc strong counts unchanged

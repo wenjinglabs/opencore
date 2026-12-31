@@ -1,0 +1,29 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -2503,15 +2503,18 @@
+         self.shared
+             .aborted
+             .store(true, std::sync::atomic::Ordering::SeqCst);
+-        if let Ok(mut queue) = self.shared.queue.lock() {
+-            let mut saves = Vec::new();
+-            for item in std::mem::take(&mut *queue).into_vec() {
+-                if matches!(item.job, Job::Save(..)) {
+-                    saves.push(item);
+-                }
+-            }
++        // Detach cancelled work and publish the save-only heap before running
++        // any payload destructor. A worker can pick up a save while a large
++        // unvisited mesh region or checked-out proto is being released.
++        let cancelled = self.shared.queue.lock().ok().map(|mut queue| {
++            let mut detached = std::mem::take(&mut *queue).into_vec();
++            let saves: Vec<_> = detached
++                .extract_if(.., |item| matches!(item.job, Job::Save(..)))
++                .collect();
+             *queue = std::collections::BinaryHeap::from(saves);
+-        }
++            detached
++        });
++        drop(cancelled);
+         self.generating.clear();
+         self.decorating = 0;
+         self.decorating_finals.clear();

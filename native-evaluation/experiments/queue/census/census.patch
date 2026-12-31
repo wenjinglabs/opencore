@@ -1,0 +1,50 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -1155,6 +1155,47 @@
+ mod dynamic_emission;
+ mod queue_census;
+ pub use queue_census::QueueCensus;
++/// Point-in-time counts from the queued mesh jobs only; no running jobs,
++/// completed meshes, upload bytes or driver memory are included.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct MeshQueueSnapshot {
++    pub jobs: usize,
++    pub section_keys: usize,
++    /// Jobs whose epoch the coordinator would no longer accept.
++    pub stale_epochs: usize,
++    /// Distinct outer region Arc allocations; not distinct chunks or bytes.
++    pub regions: usize,
++}
++
++impl Streaming {
++    /// Optional detailed diagnostic. None means the queue was busy; the
++    /// existing cheap queue_census is unchanged. Do not sample every frame.
++    pub fn try_mesh_queue_snapshot(&self) -> Option<MeshQueueSnapshot> {
++        let mut rows = Vec::new();
++        {
++            let queue = match self.shared.queue.try_lock() {
++                Ok(queue) => queue,
++                Err(std::sync::TryLockError::WouldBlock) => return None,
++                Err(std::sync::TryLockError::Poisoned(e)) => panic!("{e}"),
++            };
++            for entry in queue.iter() {
++                if let Job::Mesh(x, sy, z, region, seq, _) = &entry.job {
++                    // Capture the address as an opaque integer while the
++                    // owning Arc is live; it is never dereferenced or exposed.
++                    rows.push(((*x, *sy, *z), *seq, std::sync::Arc::as_ptr(region) as usize));
++                }
++            }
++        }
++        // No worker queue lock or extra Arc references during aggregation.
++        let jobs = rows.len();
++        let stale_epochs = rows.iter().filter(|(k, seq, _)| self.meshing.get(k) != Some(seq)).count();
++        rows.sort_unstable_by_key(|r| r.0);
++        let section_keys = usize::from(jobs != 0) + rows.windows(2).filter(|w| w[0].0 != w[1].0).count();
++        rows.sort_unstable_by_key(|r| r.2);
++        let regions = usize::from(jobs != 0) + rows.windows(2).filter(|w| w[0].2 != w[1].2).count();
++        Some(MeshQueueSnapshot { jobs, section_keys, stale_epochs, regions })
++    }
++}
+ mod forced_cover;
+ mod forced_ring;
+ mod relight_now;

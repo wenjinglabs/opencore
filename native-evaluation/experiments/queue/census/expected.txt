@@ -1,0 +1,4 @@
+hot-section: 130 total entries, 128 queued meshes, 1 key, 127 stale epochs, 1 outer region
+contended queue: returned None while held by worker; no extra Arc reference retained
+2048 seeded worlds: 120380 queued mesh instances, 61486 stale epochs: exact independent identity/key oracle, unchanged heap/Arc owners
+AArch64 Android test harness object: OK

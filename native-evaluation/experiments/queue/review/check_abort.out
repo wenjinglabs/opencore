@@ -1,0 +1,2 @@
+baseline: 512 save masks + empty + pre-poisoned guard passed; poll during blocked destructor obtains 0 saves; notify_all still not reached
+candidate: 512 save masks + empty + pre-poisoned guard passed; poll during blocked destructor obtains 2 saves; notify_all still not reached

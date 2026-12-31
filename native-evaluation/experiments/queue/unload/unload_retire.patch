@@ -1,0 +1,97 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -1403,11 +1403,16 @@
+         // `ChunkTaskPriorityQueue.release` for each of them (`ChunkTaskDispatcher`'s
+         // `release(col, true)` from the chunk's unload): the jobs still queued for a
+         // column go with it instead of running for a level they no longer belong to.
+-        if !gone.is_empty()
++        let retired = if !gone.is_empty()
+             && let Ok(mut queue) = self.shared.queue.lock()
+         {
+-            release_columns(&mut queue, gone);
+-        }
++            release_columns(&mut queue, gone)
++        } else {
++            Vec::new()
++        };
++        // A region or proto may hold its last reference; never run its
++        // destructor while another worker is waiting to pop the next job.
++        drop(retired);
+         for &(x, z) in gone {
+             self.lit.remove(&(x, z));
+             self.meshed.remove(&(x, z));
+@@ -3345,21 +3350,35 @@
+ /// `ChunkTaskPriorityQueue.release(pos, clearQueue=true)`: the jobs queued for the
+ /// `gone` columns are dropped, so a view that moved or shrank does not wait behind the
+ /// generation of the chunks it left. A job without a column (a save, meshes to free)
+-/// stays, as vanilla keeps the tasks of a chunk that is still loaded. Returns how many
+-/// jobs went.
+-fn release_columns(queue: &mut BinaryHeap<Queued>, gone: &FxHashSet<(i32, i32)>) -> usize {
++/// stays, as vanilla keeps the tasks of a chunk that is still loaded. Return
++/// ownership of released jobs so the caller drops them outside its queue lock.
++fn release_columns(queue: &mut BinaryHeap<Queued>, gone: &FxHashSet<(i32, i32)>) -> Vec<Queued> {
+     if queue.is_empty() || gone.is_empty() {
+-        return 0;
+-    }
+-    let queued = std::mem::take(queue).into_vec();
+-    let before = queued.len();
+-    let kept: Vec<Queued> = queued
+-        .into_iter()
+-        .filter(|job| !job.at.is_some_and(|at| gone.contains(&at)))
+-        .collect();
+-    let released = before - kept.len();
+-    *queue = BinaryHeap::from(kept);
+-    released
++        return Vec::new();
++    }
++    let leaves = |job: &Queued| job.at.is_some_and(|at| gone.contains(&at));
++    let n = queue.len();
++    let lost = queue.iter().filter(|q| leaves(q)).count();
++    if lost == 0 {
++        return Vec::new();
++    }
++    let mut entries = std::mem::take(queue).into_vec();
++    if lost == n {
++        return entries;
++    }
++    // The partition requires moving only the smaller side into new storage;
++    // otherwise a teleport could temporarily allocate a second full queue.
++    if lost <= n - lost {
++        let mut retired = Vec::with_capacity(lost);
++        retired.extend(entries.extract_if(.., |q| leaves(q)));
++        *queue = BinaryHeap::from(entries);
++        retired
++    } else {
++        let mut kept = Vec::with_capacity(n - lost);
++        kept.extend(entries.extract_if(.., |q| !leaves(q)));
++        *queue = BinaryHeap::from(kept);
++        entries
++    }
+ }
+ /// What `keep_unchanged_sections` found changed.
+ #[derive(Debug, Default, PartialEq)]
+@@ -4102,20 +4121,20 @@
+         };
+         // Nothing goes for a column that is still loaded, or for nothing at all.
+         let mut queue = queued();
+-        assert_eq!(release_columns(&mut queue, &FxHashSet::default()), 0);
++        assert_eq!(release_columns(&mut queue, &FxHashSet::default()).len(), 0);
+         assert_eq!(
+-            release_columns(&mut queue, &[(20, 20)].into_iter().collect()),
++            release_columns(&mut queue, &[(20, 20)].into_iter().collect()).len(),
+             0
+         );
+         assert_eq!(queue.len(), 5);
+         // Both of (0, 0)'s jobs go, its neighbour's and the save stay.
+         let gone: FxHashSet<(i32, i32)> = [(0, 0)].into_iter().collect();
+-        assert_eq!(release_columns(&mut queue, &gone), 2);
++        assert_eq!(release_columns(&mut queue, &gone).len(), 2);
+         assert_eq!(pops(queue), [None, Some((1, 0)), Some((9, 9))]);
+         // Every column leaving at once: only the jobs without one are left.
+         let mut queue = queued();
+         let all: FxHashSet<(i32, i32)> = [(0, 0), (1, 0), (9, 9)].into_iter().collect();
+-        assert_eq!(release_columns(&mut queue, &all), 4);
++        assert_eq!(release_columns(&mut queue, &all).len(), 4);
+         assert_eq!(pops(queue), [None]);
+     }
+ 

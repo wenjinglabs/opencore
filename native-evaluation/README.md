@@ -34,6 +34,8 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [自适应区段构造、有界 scratch 与 GPU 分配候选机制](experiments/palette/mechanisms-2/README.md)
 - [渲染器空闲区间、扩容与压力回收实验](experiments/arena/README.md)
 - [流式调度饱和短路、区段预算与候选缓冲](experiments/streaming/README.md)
+- [过期 Mesh 工作、锁外释放及队列诊断](experiments/queue/README.md)
+- [Android ARM64 构建条件与 A/B 真机验证计划](docs/android-ab-plan.md)
 - [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）
 

@@ -1,0 +1,10 @@
+baseline
+heap/clear/notify/repeat cases=384 cancelled_drops=60305 save_jobs=23455 cancelled_drop_observed_mutex_available=false
+while destructor gated: save accessible early=false; save executed exactly once by simulated worker
+poisoned queue left intact; coordinator clear + notification preserved
+AArch64 Android mock object verified
+candidate
+heap/clear/notify/repeat cases=384 cancelled_drops=60305 save_jobs=23455 cancelled_drop_observed_mutex_available=true
+while destructor gated: save accessible early=true; save executed exactly once by simulated worker
+poisoned queue left intact; coordinator clear + notification preserved
+AArch64 Android mock object verified

@@ -1,0 +1,118 @@
+--- a/crates/horizon-client-render/src/streaming.rs
++++ b/crates/horizon-client-render/src/streaming.rs
+@@ -578,6 +578,8 @@
+     saves_beside_final: bool,
+     lighting: FxHashMap<(i32, i32), u64>,
+     meshing: FxHashMap<(i32, i32, i32), u64>,
++    /// Superseding submissions since the last proactive queue sweep (not a live job count).
++    mesh_prune_debt: usize,
+     /// The sequence each section's latest accepted mesh was dispatched at
+     /// (`CompiledSectionMesh.compileTaskStartTimeNs`).
+     compile_started: FxHashMap<(i32, i32, i32), u64>,
+@@ -1227,6 +1229,7 @@
+             saves_beside_final: generator.decorates_beside_final(),
+             lighting: Default::default(),
+             meshing: Default::default(),
++            mesh_prune_debt: 0,
+             compile_started: Default::default(),
+             lit: Default::default(),
+             meshed: Default::default(),
+@@ -1291,6 +1294,7 @@
+     /// rebuild every loaded, lit section.
+     pub fn reload_sections(&mut self, world: &mut World) {
+         self.meshing.clear();
++        self.prune_superseded_meshes(true);
+         self.compile_started.clear();
+         Self::mark_loaded_sections_dirty(world, &self.lit);
+     }
+@@ -1430,6 +1434,25 @@
+             job,
+         });
+         self.jobs.notify();
++    }
++    /// At most one heap pass after a batch actually superseded a mesh, or on reload.
++    /// A worker may already have popped an obsolete job: its completion still uses
++    /// the normal epoch check. Drop snapshot handles after releasing the queue lock.
++    fn prune_superseded_meshes(&mut self, force: bool) {
++        if !force && self.mesh_prune_debt < 8 {
++            return;
++        }
++        let retired = {
++            let mut queue = self.shared.queue.lock().unwrap();
++            // Bound recurring scans by accumulated replacement work. Forced lifecycle
++            // sweeps are separate; debt is not a count of actual obsolete snapshots.
++            if !force && self.mesh_prune_debt < queue.len().div_ceil(8) {
++                return;
++            }
++            self.mesh_prune_debt = 0;
++            take_superseded_meshes(&mut queue, &self.meshing)
++        };
++        drop(retired);
+     }
+     /// Rank the queued jobs again when what their priorities were computed
+     /// from changed: the centre, the extra areas, the band, or the loading
+@@ -1952,7 +1975,11 @@
+             }
+             if !far.is_empty() {
+                 let far: HashSet<(i32, i32)> = far.iter().copied().collect();
++                let before = self.meshing.len();
+                 self.meshing.retain(|k, _| !far.contains(&(k.0, k.2)));
++                if self.meshing.len() != before {
++                    self.prune_superseded_meshes(true);
++                }
+                 self.compile_started
+                     .retain(|k, _| !far.contains(&(k.0, k.2)));
+                 self.waiting.retain(|k| !far.contains(&(k.0, k.2)));
+@@ -2303,6 +2330,7 @@
+         // them until the system swapped.
+         let room = (self.workers * 32).saturating_sub(self.meshing.len() + self.upload_backlog);
+         nearest_first(&mut candidates, room);
++        let mut replaced_mesh = 0usize;
+         for (_, x, z, sections) in candidates.drain(..) {
+             let Some(region) = Self::region(world, x, z) else {
+                 continue;
+@@ -2311,7 +2339,7 @@
+             for sy in sections.iter().map(|sy| sy as i32) {
+                 let first = self.meshed.insert((x, z));
+                 self.sequence += 1;
+-                self.meshing.insert((x, sy, z), self.sequence);
++                replaced_mesh += usize::from(self.meshing.insert((x, sy, z), self.sequence).is_some());
+                 self.submit(
+                     Some((x, z)),
+                     if first { 2 } else { 0 },
+@@ -2338,6 +2366,10 @@
+                 );
+             }
+         }
++        if replaced_mesh != 0 {
++            self.mesh_prune_debt = self.mesh_prune_debt.saturating_add(replaced_mesh);
++            self.prune_superseded_meshes(false);
++        }
+         self.cover_current = false;
+         self.light_scratch = light;
+         self.gone_scratch = gone;
+@@ -3327,6 +3359,24 @@
+         // `jobs` leaves the pool after this, once its running jobs are
+         // done; the jobs still queued go with the queue.
+     }
++}
++/// Remove only still-queued mesh snapshots whose epoch cannot be accepted.
++fn take_superseded_meshes(
++    queue: &mut BinaryHeap<Queued>,
++    latest: &FxHashMap<(i32, i32, i32), u64>,
++) -> Vec<Queued> {
++    let stale = |q: &Queued| match &q.job {
++        Job::Mesh(x, sy, z, _, seq, _) => latest.get(&(*x, *sy, *z)) != Some(seq),
++        _ => false,
++    };
++    // The old job may already be running: leave the heap untouched if so.
++    if !queue.iter().any(stale) {
++        return Vec::new();
++    }
++    let mut entries = std::mem::take(queue).into_vec();
++    let retired = entries.extract_if(.., |q| stale(q)).collect();
++    *queue = BinaryHeap::from(entries);
++    retired
+ }
+ /// The queued jobs' priorities computed again from each one's column
+ /// `distance` (`Streaming::submit`).

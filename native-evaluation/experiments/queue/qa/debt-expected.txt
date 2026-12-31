@@ -1,0 +1,1 @@
+285 threshold/saturating-add families; 16384 admission/pop/complete/forget/reload transitions: independent epoch/debt/heap oracle matched; one replacement alone can leave both instances queued until a future trigger

@@ -1,0 +1,98 @@
+{
+  "candidate": {
+    "hot_key": {
+      "median_paired_scheduler_cpu_pct": -14.15,
+      "faster_pairs": 10,
+      "pairs": 16
+    },
+    "dirty_wave": {
+      "median_paired_scheduler_cpu_pct": -18.82,
+      "faster_pairs": 12,
+      "pairs": 16
+    },
+    "clean_drain": {
+      "median_paired_scheduler_cpu_pct": 9.21,
+      "faster_pairs": 7,
+      "pairs": 16
+    },
+    "mixed_deep": {
+      "median_paired_scheduler_cpu_pct": 781.95,
+      "faster_pairs": 0,
+      "pairs": 16
+    },
+    "mixed_shallow": {
+      "median_paired_scheduler_cpu_pct": 42.34,
+      "faster_pairs": 4,
+      "pairs": 16
+    },
+    "worker_has_old": {
+      "median_paired_scheduler_cpu_pct": 306.4,
+      "faster_pairs": 0,
+      "pairs": 16
+    }
+  },
+  "preflight": {
+    "hot_key": {
+      "median_paired_scheduler_cpu_pct": -13.4,
+      "faster_pairs": 11,
+      "pairs": 16
+    },
+    "dirty_wave": {
+      "median_paired_scheduler_cpu_pct": -30.15,
+      "faster_pairs": 10,
+      "pairs": 16
+    },
+    "clean_drain": {
+      "median_paired_scheduler_cpu_pct": -6.28,
+      "faster_pairs": 8,
+      "pairs": 16
+    },
+    "mixed_deep": {
+      "median_paired_scheduler_cpu_pct": 458.54,
+      "faster_pairs": 0,
+      "pairs": 16
+    },
+    "mixed_shallow": {
+      "median_paired_scheduler_cpu_pct": -21.08,
+      "faster_pairs": 10,
+      "pairs": 16
+    },
+    "worker_has_old": {
+      "median_paired_scheduler_cpu_pct": 83.7,
+      "faster_pairs": 3,
+      "pairs": 16
+    }
+  },
+  "debt": {
+    "hot_key": {
+      "median_paired_scheduler_cpu_pct": -23.44,
+      "faster_pairs": 12,
+      "pairs": 16
+    },
+    "dirty_wave": {
+      "median_paired_scheduler_cpu_pct": -29.44,
+      "faster_pairs": 13,
+      "pairs": 16
+    },
+    "clean_drain": {
+      "median_paired_scheduler_cpu_pct": -6.5,
+      "faster_pairs": 9,
+      "pairs": 16
+    },
+    "mixed_deep": {
+      "median_paired_scheduler_cpu_pct": -5.69,
+      "faster_pairs": 9,
+      "pairs": 16
+    },
+    "mixed_shallow": {
+      "median_paired_scheduler_cpu_pct": 39.39,
+      "faster_pairs": 7,
+      "pairs": 16
+    },
+    "worker_has_old": {
+      "median_paired_scheduler_cpu_pct": -4.28,
+      "faster_pairs": 10,
+      "pairs": 16
+    }
+  }
+}

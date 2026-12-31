@@ -1,0 +1,4 @@
+base
+256 mixed/empty-save/all-save families with pre-pop and double abort; stalled destructor queue_try_lock=false notification_yet=false; poisoned-queue path preserved
+candidate
+256 mixed/empty-save/all-save families with pre-pop and double abort; stalled destructor queue_try_lock=true notification_yet=false; poisoned-queue path preserved

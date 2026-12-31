@@ -1,0 +1,2 @@
+oracle: 2048 cases, removed=57108, retained=89980, ordered_digest=417308cf8714bad1
+save available during paused removed payload destructor: false

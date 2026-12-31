@@ -1,0 +1,18 @@
+{
+  "all_save": {
+    "paired_elapsed_pct": -55.38,
+    "paired_held_pct": -55.55
+  },
+  "empty": {
+    "paired_elapsed_pct": 4.77,
+    "paired_held_pct": 0.91
+  },
+  "light_mix": {
+    "paired_elapsed_pct": 37.47,
+    "paired_held_pct": -26.44
+  },
+  "owned_blocks": {
+    "paired_elapsed_pct": 26.53,
+    "paired_held_pct": -97.99
+  }
+}
