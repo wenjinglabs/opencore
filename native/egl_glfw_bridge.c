@@ -21,6 +21,7 @@
 
 #define TAG "opencore-egl"
 #define FRAME_STATS_WINDOW 300
+#define FRAME_STATS_MAX_GAP_NS 5000000000LL
 
 typedef struct {
     EGLContext context;
@@ -31,6 +32,8 @@ typedef struct {
     int is_main;
     int swap_interval;
     int interval_set;
+    /* Zero when opt-in stats disabled. Immutable for this EGL lifetime. */
+    unsigned long long stats_epoch;
     OcFrameLoad load;
 } OcEglContext;
 
@@ -49,19 +52,48 @@ static int g_egl_initialized = 0;
 static int g_gl4es_wired = 0;
 static __thread OcEglContext *t_current_ctx = NULL;
 
-/* Opt-in frame pacing stats: set OPENCORE_EGL_STATS=1 in the game environment. */
-static int g_frame_stats_enabled = -1;
-static int g_frame_stats_count = 0;
-static int64_t g_frame_stats_last_ns = 0;
+/* Opt-in successful main-window submission intervals. The shared window is
+ * protected by the existing EGL lock, never touched on disabled hot paths.
+ * The environment is configured before the JVM/main context is created. */
+static pthread_once_t g_frame_stats_once = PTHREAD_ONCE_INIT;
+static int g_frame_stats_enabled;
+static unsigned long long g_frame_stats_epoch = 1;
+static const OcEglContext *g_frame_stats_owner;
+static EGLSurface g_frame_stats_surface;
+static unsigned long long g_frame_stats_generation;
+static int g_frame_stats_count;
+static int64_t g_frame_stats_last_ns;
 static int64_t g_frame_stats_samples[FRAME_STATS_WINDOW];
 
-static int frame_stats_enabled(void) {
-    if (g_frame_stats_enabled < 0) {
-        const char *value = getenv("OPENCORE_EGL_STATS");
-        g_frame_stats_enabled = value != NULL && value[0] != '\0' &&
-            strcmp(value, "0") != 0 && strcmp(value, "false") != 0 && strcmp(value, "off") != 0;
-    }
-    return g_frame_stats_enabled;
+static void frame_stats_read_env(void) {
+    const char *value = getenv("OPENCORE_EGL_STATS");
+    g_frame_stats_enabled = value != NULL && value[0] != '\0' &&
+        strcmp(value, "0") != 0 && strcmp(value, "false") != 0 && strcmp(value, "off") != 0;
+}
+
+/* Caller owns g_egl_lock. Old samples are unreachable until count refills. */
+static void frame_stats_clear_locked(void) {
+    g_frame_stats_owner = NULL;
+    g_frame_stats_surface = EGL_NO_SURFACE;
+    g_frame_stats_generation = 0;
+    g_frame_stats_count = 0;
+    g_frame_stats_last_ns = 0;
+}
+
+static void frame_stats_reset(const OcEglContext *ctx) {
+    if (ctx == NULL || ctx->stats_epoch == 0) return;
+    pthread_mutex_lock(&g_egl_lock);
+    if (g_frame_stats_owner == ctx) frame_stats_clear_locked();
+    pthread_mutex_unlock(&g_egl_lock);
+}
+
+static void frame_stats_init_context(OcEglContext *ctx) {
+    pthread_once(&g_frame_stats_once, frame_stats_read_env);
+    if (!g_frame_stats_enabled) return;
+    pthread_mutex_lock(&g_egl_lock);
+    ctx->stats_epoch = g_frame_stats_epoch;
+    if (g_frame_stats_owner == ctx) frame_stats_clear_locked();
+    pthread_mutex_unlock(&g_egl_lock);
 }
 
 static int64_t monotonic_ns(void) {
@@ -78,37 +110,63 @@ static int compare_i64(const void *lhs, const void *rhs) {
     return (left > right) - (left < right);
 }
 
-static void record_frame_stats(unsigned long swap_count) {
-    if (!frame_stats_enabled()) {
+/* Only after an accepted non-pbuffer main swap. EGL/Surface observations
+ * are opt-in and outside g_egl_lock; the existing render-owner contract still
+ * applies. A later attach/detach is observed on the next submission. */
+static void record_frame_stats(const OcEglContext *ctx, unsigned long long submitted_count,
+                               int64_t now) {
+    if (ctx->stats_epoch == 0) return;
+    if (now <= 0 || ctx != t_current_ctx || !ctx->is_main || ctx->is_pbuffer ||
+        ctx->surface == EGL_NO_SURFACE || ctx->bound_gen == 0 ||
+        eglGetCurrentContext() != ctx->context ||
+        eglGetCurrentSurface(EGL_DRAW) != ctx->surface ||
+        opencore_surface_wait(0) != ctx->bound_gen) {
+        frame_stats_reset(ctx);
         return;
     }
-    int64_t now = monotonic_ns();
-    if (now <= 0) {
+    pthread_mutex_lock(&g_egl_lock);
+    if (ctx->stats_epoch != g_frame_stats_epoch || g_display == EGL_NO_DISPLAY) {
+        if (g_frame_stats_owner == ctx) frame_stats_clear_locked();
+        pthread_mutex_unlock(&g_egl_lock);
         return;
     }
-    if (g_frame_stats_last_ns > 0 && now > g_frame_stats_last_ns) {
-        g_frame_stats_samples[g_frame_stats_count++] = now - g_frame_stats_last_ns;
-        if (g_frame_stats_count >= FRAME_STATS_WINDOW) {
-            int64_t sorted[FRAME_STATS_WINDOW];
-            memcpy(sorted, g_frame_stats_samples, sizeof(sorted));
-            qsort(sorted, FRAME_STATS_WINDOW, sizeof(sorted[0]), compare_i64);
-            int64_t total = 0;
-            for (int i = 0; i < FRAME_STATS_WINDOW; i++) {
-                total += sorted[i];
-            }
-            double avg_ms = (double)total / (double)FRAME_STATS_WINDOW / 1e6;
-            double p95_ms = (double)sorted[(FRAME_STATS_WINDOW * 95) / 100] / 1e6;
-            double min_ms = (double)sorted[0] / 1e6;
-            double max_ms = (double)sorted[FRAME_STATS_WINDOW - 1] / 1e6;
-            double fps = avg_ms > 0.0 ? 1000.0 / avg_ms : 0.0;
-            __android_log_print(
-                ANDROID_LOG_INFO, TAG,
-                "stats#%lu frames=%d avg=%.2fms p95=%.2fms min=%.2fms max=%.2fms fps=%.1f",
-                swap_count, FRAME_STATS_WINDOW, avg_ms, p95_ms, min_ms, max_ms, fps);
+    if (g_frame_stats_owner != ctx || g_frame_stats_surface != ctx->surface ||
+        g_frame_stats_generation != ctx->bound_gen) {
+        frame_stats_clear_locked();
+        g_frame_stats_owner = ctx;
+        g_frame_stats_surface = ctx->surface;
+        g_frame_stats_generation = ctx->bound_gen;
+    }
+    if (g_frame_stats_last_ns > 0) {
+        if (now <= g_frame_stats_last_ns || now - g_frame_stats_last_ns > FRAME_STATS_MAX_GAP_NS) {
+            /* A discontinuity starts a new window, not a fabricated frame. */
             g_frame_stats_count = 0;
+        } else {
+            g_frame_stats_samples[g_frame_stats_count++] = now - g_frame_stats_last_ns;
+            if (g_frame_stats_count == FRAME_STATS_WINDOW) {
+                /* Count resets after the log, so sorting in place cannot
+                 * affect a later sample and needs no second sample buffer. */
+                qsort(g_frame_stats_samples, FRAME_STATS_WINDOW,
+                      sizeof(g_frame_stats_samples[0]), compare_i64);
+                int64_t total = 0;
+                for (int i = 0; i < FRAME_STATS_WINDOW; i++) total += g_frame_stats_samples[i];
+                double avg_ms = (double)total / (double)FRAME_STATS_WINDOW / 1e6;
+                double p95_ms = (double)g_frame_stats_samples[(FRAME_STATS_WINDOW * 95 + 99) / 100 - 1] / 1e6;
+                double min_ms = (double)g_frame_stats_samples[0] / 1e6;
+                double max_ms = (double)g_frame_stats_samples[FRAME_STATS_WINDOW - 1] / 1e6;
+                double fps = avg_ms > 0.0 ? 1000.0 / avg_ms : 0.0;
+                /* Legacy log tokens: fps means successful submission rate,
+                 * not display presentation. frames is the interval count. */
+                __android_log_print(
+                    ANDROID_LOG_INFO, TAG,
+                    "stats#%llu frames=%d avg=%.2fms p95=%.2fms min=%.2fms max=%.2fms fps=%.1f",
+                    submitted_count, FRAME_STATS_WINDOW, avg_ms, p95_ms, min_ms, max_ms, fps);
+                g_frame_stats_count = 0;
+            }
         }
     }
     g_frame_stats_last_ns = now;
+    pthread_mutex_unlock(&g_egl_lock);
 }
 
 static pthread_mutex_t g_input_cb_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -262,6 +320,7 @@ static int bind_window_surface(OcEglContext *ctx) {
     int h = 0;
     ANativeWindow *win = (ANativeWindow *)opencore_surface_acquire(&gen, &w, &h);
     if (win == NULL) {
+        frame_stats_reset(ctx);
         if (ctx->surface == EGL_NO_SURFACE) {
             ctx->surface = create_pbuffer_surface(g_display, g_config, 1280, 720);
             ctx->is_pbuffer = 1;
@@ -274,6 +333,7 @@ static int bind_window_surface(OcEglContext *ctx) {
         return 1;
     }
 
+    frame_stats_reset(ctx);
     if (ctx->surface != EGL_NO_SURFACE) {
         if (t_current_ctx == ctx) {
             eglMakeCurrent(g_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -349,6 +409,7 @@ void *opencore_egl_create_context(void *share_ctx) {
     ctx->is_main = (share_ctx == NULL) ? 1 : 0;
 
     if (ctx->is_main) {
+        frame_stats_init_context(ctx);
         bind_window_surface(ctx);
     } else {
         ctx->surface = create_pbuffer_surface(g_display, g_config, 1, 1);
@@ -366,6 +427,7 @@ static void restore_swap_interval(OcEglContext *ctx) {
         !eglSwapInterval(g_display, ctx->swap_interval)) {
         __android_log_print(ANDROID_LOG_WARN, TAG, "swap interval restore failed: 0x%x", eglGetError());
         ctx->interval_set = 0;
+        frame_stats_reset(ctx);
     }
 }
 
@@ -374,6 +436,7 @@ void opencore_egl_make_current(void *handle) {
         return;
     }
     if (handle == NULL) {
+        frame_stats_reset(t_current_ctx);
         eglMakeCurrent(g_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         t_current_ctx = NULL;
         return;
@@ -382,7 +445,16 @@ void opencore_egl_make_current(void *handle) {
     if (ctx->is_main) {
         bind_window_surface(ctx);
     }
+    if (t_current_ctx != ctx) {
+        frame_stats_reset(t_current_ctx);
+        frame_stats_reset(ctx);
+    } else if (ctx->stats_epoch != 0 && (eglGetCurrentContext() != ctx->context ||
+                   eglGetCurrentSurface(EGL_DRAW) != ctx->surface)) {
+        frame_stats_reset(ctx);
+    }
     if (!eglMakeCurrent(g_display, ctx->surface, ctx->surface, ctx->context)) {
+        frame_stats_reset(t_current_ctx);
+        frame_stats_reset(ctx);
         __android_log_print(ANDROID_LOG_WARN, TAG, "eglMakeCurrent failed: 0x%x", eglGetError());
         return;
     }
@@ -454,7 +526,10 @@ void opencore_egl_swap_buffers(void *handle) {
         /* Wake immediately on attach, but keep the background wait bounded
          * so the game can process quit requests while the surface is absent. */
         unsigned long long gen = opencore_surface_wait(100);
-        if (gen == 0) return;
+        if (gen == 0) {
+            frame_stats_reset(ctx);
+            return;
+        }
         if (ctx->bound_gen != gen || ctx->is_pbuffer || ctx->surface == EGL_NO_SURFACE) {
             if (!bind_window_surface(ctx)) return;
             if (t_current_ctx == ctx &&
@@ -468,7 +543,6 @@ void opencore_egl_swap_buffers(void *handle) {
     }
     if (ctx->surface != EGL_NO_SURFACE) {
         g_swap_count++;
-        record_frame_stats(g_swap_count);
         if (g_swap_count == 1 || g_swap_count == 60) {
             EGLint sw = 0, sh = 0;
             eglQuerySurface(g_display, ctx->surface, EGL_WIDTH, &sw);
@@ -489,17 +563,27 @@ void opencore_egl_swap_buffers(void *handle) {
             swap_start = frame_load_probe(&ctx->load, monotonic_ns());
         }
         if (!eglSwapBuffers(g_display, ctx->surface)) {
+            frame_stats_reset(ctx);
             EGLint err = eglGetError();
             if (err == EGL_BAD_SURFACE || err == EGL_BAD_NATIVE_WINDOW) {
                 ctx->bound_gen = 0;
             }
         } else if (ctx->is_main && !ctx->is_pbuffer) {
+            /* One post-swap timestamp if either existing load telemetry or
+             * opt-in submission stats needs it; none on the default path. */
+            int64_t done = (swap_start || ctx->stats_epoch != 0) ? monotonic_ns() : 0;
             if (swap_start) {
-                ctx->load.swap_ns += monotonic_ns() - swap_start;
+                ctx->load.swap_ns += done - swap_start;
                 ++ctx->load.submitted;
             }
-            atomic_fetch_add_explicit(&g_submitted_frames, 1, memory_order_relaxed);
+            unsigned long long submitted_count = (unsigned long long)
+                atomic_fetch_add_explicit(&g_submitted_frames, 1, memory_order_relaxed) + 1ULL;
+            if (ctx->stats_epoch != 0) record_frame_stats(ctx, submitted_count, done);
+        } else {
+            frame_stats_reset(ctx);
         }
+    } else {
+        frame_stats_reset(ctx);
     }
 }
 
@@ -507,6 +591,7 @@ int opencore_egl_swap_interval(int interval) {
     OcEglContext *ctx = t_current_ctx;
     if (!ctx || g_display == EGL_NO_DISPLAY || interval < 0) return 0;
     if (!eglSwapInterval(g_display, interval)) return 0;
+    if (!ctx->interval_set || ctx->swap_interval != interval) frame_stats_reset(ctx);
     ctx->swap_interval = interval;
     ctx->interval_set = 1;
     return 1;
@@ -532,6 +617,8 @@ void opencore_egl_set_window_hint(int hint, int value) {
 
 void opencore_egl_terminate(void) {
     pthread_mutex_lock(&g_egl_lock);
+    frame_stats_clear_locked();
+    if (++g_frame_stats_epoch == 0) g_frame_stats_epoch = 1;
     if (g_display != EGL_NO_DISPLAY) {
         if (t_current_ctx && eglGetCurrentContext() == t_current_ctx->context)
             frame_load_discard(&t_current_ctx->load);
