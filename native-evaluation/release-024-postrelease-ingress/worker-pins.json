@@ -1,0 +1,29 @@
+{
+  "changed_paths": {
+    "native-evaluation/native-preview-telemetry/src/schema.mjs": [
+      "4734a5c30cef987cf57a198cfc25f5b41116ee04f70597cfb9780240e7faf1dd",
+      "6745e999e62511ddfec046bf3f1deb8d35c270b85d19853f2624b9577fd48cb1"
+    ],
+    "native-evaluation/native-preview-telemetry/test/replay_parity.py": [
+      "2b5e6174686077f9a737f7ba8d05674c2fc85d38d2fd97bce81c9b88c3631028",
+      "b8d8242a7ebb41481a645adfae19199d317d7a1fcf493cbad8b832f0c211fa12"
+    ],
+    "native-evaluation/native-preview-telemetry/test/run-local.sh": [
+      "62f09b8a2d9c59a5d5e48826ec0af3186ce937508049a0872cbcb154270f46fd",
+      "ac3f0bf4c125c36e3d16d88ca96007e9e6908ada91cf2cebf01eb63dafd54a94"
+    ],
+    "native-evaluation/native-preview-telemetry/test/snapshot_parity.py": [
+      "4f577dee71019028732e5c187f1d4d0729c008ea1ceb99b9181c40f199fdf17e",
+      "f224c459c9f7e9c599ba6a950a6e6654ec2932e4f397f4e069385b1081958d32"
+    ],
+    "native-evaluation/native-preview-telemetry/test/worker.test.mjs": [
+      "dff2c1b64405f225711239fcbe166f15990c228afc85cb9c62d23139e623a148",
+      "9857922b91f409af03ba99ea1565bad818a58debc8ca0f7be27200498c5a486f"
+    ]
+  },
+  "migration_unchanged": "91980b1815290c4ac585e70fdecacd3d398b72f4fb1b3709bb6210cb9cad26f3",
+  "schema_after": "6745e999e62511ddfec046bf3f1deb8d35c270b85d19853f2624b9577fd48cb1",
+  "schema_before": "4734a5c30cef987cf57a198cfc25f5b41116ee04f70597cfb9780240e7faf1dd",
+  "scope": "source_only_exact_four_version_literals_and_tests",
+  "worker_unchanged": "c19f2c2fda18906c4a5d9ff08676f34f0a34f5c94eb90f67b3ace9af563d84dc"
+}
