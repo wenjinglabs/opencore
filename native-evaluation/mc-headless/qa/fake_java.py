@@ -38,22 +38,46 @@ else:log('Done (0.001s)! For help, type "help"')
 edited=False
 world=Path('world');world.mkdir(exist_ok=True)
 saved=world/'fake-blocks.json'
+# Deliberately tiny fixture-state map, not a Minecraft implementation. It
+# checks that the runner issues explicit state predicates and that no second
+# edit hides a missing/mutated first-boot value.
+blocks=json.loads(saved.read_text()) if saved.exists() else {}
+if mode=='typed_restart_corrupt' and boots>1:blocks['5 100 1']='minecraft:oak_log[axis=y]'
+def predicate_matches(command):
+    words=command.split()
+    if not words or words[0]!='execute':return False
+    i=1;checks=0
+    while words[i:i+2]==['if','block']:
+        pos=' '.join(words[i+2:i+5]);state=words[i+5]
+        if blocks.get(pos)!=state:return False
+        i+=6;checks+=1
+    return checks>0 and words[i:i+2]==['run','say']
 for line in sys.stdin:
     command=line.strip()
     with Path('fake-commands.jsonl').open('a') as f:f.write(json.dumps({'boot':boots,'command':command})+'\n')
     if command.startswith('forceload add'):
         log('Marked chunk [0, 0] in minecraft:overworld to be force loaded')
     elif command.startswith('fill '):
+        t=command.split();a=list(map(int,t[1:4]));b=list(map(int,t[4:7]))
+        for x in range(a[0],b[0]+1):
+            for y in range(a[1],b[1]+1):
+                for z in range(a[2],b[2]+1):blocks[f'{x} {y} {z}']=t[7]
         edited=True;log('Successfully filled 9 block(s)')
     elif command.startswith('setblock '):
-        edited=True;log('Changed the block at 2, 100, 2')
+        t=command.split();pos=' '.join(t[1:4]);state=t[4];edited=True
+        if not (mode=='typed_missing_property' and state.startswith('minecraft:snow[')):
+            blocks[pos]=state
+            if state=='minecraft:snow[layers=1]' and blocks.get('6 100 3')=='minecraft:grass_block[snowy=false]':
+                blocks['6 100 3']='minecraft:grass_block[snowy=true]'
+        log('Changed the block at '+', '.join(t[1:4]))
     elif 'MCHEADLESS_EDIT_OK' in command:
         if mode=='missing_edit':
             log('Test failed')
         elif mode=='echo_edit':
             print('[Server thread/ERROR]: Unknown command: '+command,flush=True)
         elif mode=='echo_say':print('[Server thread/ERROR]: echoed [Server] MCHEADLESS_EDIT_OK',flush=True)
-        elif edited:log('[Server] MCHEADLESS_EDIT_OK')
+        elif edited and predicate_matches(command):log('[Server] MCHEADLESS_EDIT_OK')
+        else:log('Test failed')
     elif command.startswith('tick sprint'):
         if mode=='bad_tick':log('Sprint completed with an average of NaN ticks per second, or NaN ms per tick')
         elif mode=='zero_tick':log('Sprint completed with an average of 0.00 ticks per second, or 0.00 ms per tick')
@@ -63,13 +87,13 @@ for line in sys.stdin:
         else:log('Sprint completed with an average of 500.00 ticks per second, or 2.00 ms per tick')
     elif command=='save-all flush':
         if edited:
-            saved.write_text(json.dumps({'stone':True,'emerald':True}))
+            saved.write_text(json.dumps(blocks))
             (world/'level.dat').write_bytes(b'FAKE WORLD DATA')
         if mode=='missing_saved':log('Saving intentionally incomplete')
         elif mode=='echo_saved':print('[Server thread/ERROR]: echoed Saved the game',flush=True)
         else:log('Saved the game')
     elif 'MCHEADLESS_RESTART_OK' in command:
-        if mode=='persistence_fail' or not saved.exists() or boots<2:log('Test failed')
+        if mode=='persistence_fail' or not saved.exists() or boots<2 or not predicate_matches(command):log('Test failed')
         else:log('[Server] MCHEADLESS_RESTART_OK')
     elif command=='stop':
         if mode=='stop_timeout':time.sleep(15);raise SystemExit(77)

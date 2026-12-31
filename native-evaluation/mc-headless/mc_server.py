@@ -39,6 +39,42 @@ PROPS={
 }
 EDIT="execute if block 2 100 2 minecraft:emerald_block if block 1 100 1 minecraft:stone run say MCHEADLESS_EDIT_OK"
 RESTART="execute if block 2 100 2 minecraft:emerald_block if block 1 100 1 minecraft:stone run say MCHEADLESS_RESTART_OK"
+# Fixed, original test arrangement in chunk (0,0), section y=96..111.
+# All properties use explicit vanilla names and supporting blocks. The fixture
+# exercises stable saved state, not grass/leaf simulation, fluids or circuits.
+TYPED_SECTION_ORIGIN=(0,96,0)
+TYPED_EXTRA_STATES=(
+    ((5,100,1),"minecraft:oak_log[axis=x]"),
+    ((6,100,1),"minecraft:oak_log[axis=y]"),
+    ((7,100,1),"minecraft:oak_log[axis=z]"),
+    ((5,100,2),"minecraft:oak_leaves[distance=1,persistent=true,waterlogged=false]"),
+    ((5,100,3),"minecraft:grass_block[snowy=false]"),
+    ((6,100,3),"minecraft:grass_block[snowy=true]"),
+    ((6,101,3),"minecraft:snow[layers=1]"),
+    ((8,100,3),"minecraft:stone"),
+    ((8,101,3),"minecraft:lever[face=floor,facing=south,powered=false]"),
+    ((10,100,3),"minecraft:stone"),
+    ((10,101,3),"minecraft:lever[face=floor,facing=east,powered=true]"),
+    ((12,100,6),"minecraft:oak_leaves[distance=7,persistent=true,waterlogged=false]"),
+)
+TYPED_STATES=tuple(((x,100,z),"minecraft:emerald_block" if (x,z)==(2,2) else "minecraft:stone")
+                   for z in range(1,4) for x in range(1,4))+TYPED_EXTRA_STATES
+
+def state_command(position,block):
+    return "setblock "+" ".join(map(str,position))+" "+block
+
+def state_predicate(states,token):
+    return "execute "+" ".join("if block "+" ".join(map(str,p))+" "+b for p,b in states)+" run say "+token
+
+def edit_commands(target="minecraft:emerald_block",typed=False):
+    base=["fill 1 100 1 3 100 3 minecraft:stone","setblock 2 100 2 "+target]
+    if typed:
+        # Set supporting grass before its snow layer; the layer's update
+        # makes snowy=true. Then explicitly check the final grass state.
+        for p,b in TYPED_EXTRA_STATES:
+            base.append(state_command(p,b if p!=(6,100,3) else "minecraft:grass_block[snowy=false]"))
+    return base
+
 MAX_JAR_BYTES=256*1024*1024
 OFFICIAL_SHA1="6bce4ef400e4efaa63a13d5e6f6b500be969ef81"
 OFFICIAL_SIZE=57555044
@@ -158,15 +194,14 @@ class Console:
             except ProcessLookupError:pass
             self.reader.join(timeout=2)
 
-def verify_blocks(console, command, timeout, edit, target="minecraft:emerald_block"):
+def verify_blocks(console, command, timeout, edit, target="minecraft:emerald_block", typed=False):
     # Force-loading may not synchronously complete chunk generation. Retry
     # boundedly; on restart never change blocks before verification.
     until=time.monotonic()+timeout
     token="MCHEADLESS_EDIT_OK" if edit else "MCHEADLESS_RESTART_OK"
     while time.monotonic()<until:
         if edit:
-            console.send("fill 1 100 1 3 100 3 minecraft:stone")
-            console.send("setblock 2 100 2 "+target)
+            for cmd in edit_commands(target,typed):console.send(cmd)
         console.send(command)
         try:console.wait(marker(token),min(2,max(.05,until-time.monotonic())),"verify_"+token);return True
         except Failure:
@@ -207,8 +242,14 @@ def run(args, result, *, test_pin=None):
     (work/"eula.txt").write_text("eula=true\n",encoding="utf-8")
     (work/"server.properties").write_text("".join(f"{k}={v}\n" for k,v in PROPS.items()),encoding="utf-8")
     cmd=[executable,"-Xms256m",f"-Xmx{args.heap_mib}m","-Djava.awt.headless=true","-jar",str(local_jar),"nogui"]
-    target = "minecraft:dirt" if getattr(args, "fixture", "unsupported-marker") == "supported-marker" else "minecraft:emerald_block"
+    fixture=getattr(args,"fixture","unsupported-marker")
+    typed=fixture=="typed-states"
+    target="minecraft:dirt" if fixture=="supported-marker" else "minecraft:emerald_block"
     result["fixture_target_block"]=target
+    result["fixture"]=fixture
+    if typed:
+        result["fixture_expected_section_origin"]=list(TYPED_SECTION_ORIGIN)
+        result["fixture_expected_states"]=[{"position":list(p),"state":b} for p,b in TYPED_STATES]
     result["runs"]=[]
     for phase in ("first","restart"):
         stage={"phase":phase};result["runs"].append(stage)
@@ -217,7 +258,10 @@ def run(args, result, *, test_pin=None):
             stage.update(console.ready(args.ready_timeout));stage["ready"]=True
             console.send("forceload add 0 0 15 15")
             edit=phase=="first"
-            stage["blocks_verified"]=verify_blocks(console,(EDIT if edit else RESTART).replace("minecraft:emerald_block",target),args.command_timeout,edit,target)
+            token="MCHEADLESS_EDIT_OK" if edit else "MCHEADLESS_RESTART_OK"
+            predicate=state_predicate(TYPED_STATES,token) if typed else (EDIT if edit else RESTART).replace("minecraft:emerald_block",target)
+            stage["blocks_verified"]=verify_blocks(console,predicate,args.command_timeout,edit,target,typed)
+            if typed:stage["expected_state_positions_verified"]=len(TYPED_STATES)
             if edit:
                 t=time.monotonic();console.send(f"tick sprint {args.sprint_ticks}")
                 m=console.wait(SPRINT,args.command_timeout,"tick_sprint")
@@ -254,7 +298,7 @@ def main(argv=None, *, test_pin=None):
     p.add_argument("--ready-timeout",type=bounded_int(1,600),default=180)
     p.add_argument("--command-timeout",type=bounded_int(1,180),default=30)
     p.add_argument("--sprint-ticks",type=bounded_int(1,1200),default=200)
-    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker"],default="unsupported-marker",help="controlled comparison: emerald or native-ID-supported dirt marker")
+    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker","typed-states"],default="unsupported-marker",help="controlled comparison: emerald/dirt marker or 1.21.8 block property fixture")
     p.add_argument("--heap-mib",type=bounded_int(512,4096),default=1024)
     args=p.parse_args(argv);result={"schema_version":1,"status":"failed","scope":"dedicated_server_no_players_no_rendering"}
     try:run(args,result,test_pin=test_pin)

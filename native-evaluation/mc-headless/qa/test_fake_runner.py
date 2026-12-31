@@ -23,7 +23,7 @@ class FakeRunner(unittest.TestCase):
             r=subprocess.run(args,env={**os.environ,'MC_HEADLESS_QA_MODE':mode,'JAVA_TOOL_OPTIONS':'FAKE_QA_REJECT_AMBIENT'},capture_output=True,text=True,timeout=16)
             files={p.name for p in cwd.iterdir()}
             data=report(r.stdout)
-            if mode in ['startup_timeout','startup_nonzero','missing_edit','echo_edit','bad_tick','bad_tick_negative','zero_tick','missing_tick','persistence_fail','missing_saved','shutdown_nonzero','stop_timeout','missing_stopping','false_ready','echo_ready','echo_say','echo_tick','echo_saved','echo_stop','wrong_log_version']:
+            if mode in ['startup_timeout','startup_nonzero','missing_edit','echo_edit','bad_tick','bad_tick_negative','zero_tick','missing_tick','persistence_fail','missing_saved','shutdown_nonzero','stop_timeout','missing_stopping','false_ready','echo_ready','echo_say','echo_tick','echo_saved','echo_stop','wrong_log_version','typed_missing_property','typed_restart_corrupt']:
                 if (cwd/'fake-pid.txt').is_file():
                     pid=int((cwd/'fake-pid.txt').read_text());deadline=time.monotonic()+1
                     while pathlib.Path('/proc',str(pid)).exists() and time.monotonic()<deadline:time.sleep(0.01)
@@ -63,6 +63,27 @@ class FakeRunner(unittest.TestCase):
         self.assertEqual(len(actual),len(expected),actual)
         for row,(boot,prefix) in zip(actual,expected):
             self.assertEqual(row['boot'],boot);self.assertTrue(row['command'].startswith(prefix),row)
+    def test_typed_fixture_exact_predicates_and_restart(self):
+        sys.path.insert(0,str(HERE.parent))
+        import mc_server as spec
+        self.assertEqual(len(spec.TYPED_STATES),21)
+        self.assertEqual(len({p for p,_ in spec.TYPED_STATES}),21)
+        r=self.run_fake(extra=('--fixture','typed-states'))
+        self.assertEqual(r['code'],0,r)
+        stages=r['report']['runs'];self.assertEqual([s['expected_state_positions_verified'] for s in stages],[21,21])
+        self.assertEqual(r['report']['fixture_expected_section_origin'],[0,96,0])
+        self.assertEqual(r['report']['fixture_expected_states'],[{"position":list(p),"state":b} for p,b in spec.TYPED_STATES])
+        first=[x['command'] for x in r['commands'] if x['boot']==1]
+        second=[x['command'] for x in r['commands'] if x['boot']==2]
+        self.assertEqual(first,['forceload add 0 0 15 15',*spec.edit_commands(typed=True),
+            spec.state_predicate(spec.TYPED_STATES,'MCHEADLESS_EDIT_OK'),'tick sprint 20','save-all flush','stop'])
+        self.assertEqual(second,['forceload add 0 0 15 15',spec.state_predicate(spec.TYPED_STATES,'MCHEADLESS_RESTART_OK'),'stop'])
+        for mode in ('typed_missing_property','typed_restart_corrupt'):
+            with self.subTest(mode=mode):
+                x=self.run_fake(mode,extra=('--fixture','typed-states'));self.failed(x)
+                self.assertEqual(x['boots'],1 if mode=='typed_missing_property' else 2)
+                if mode=='typed_restart_corrupt':
+                    self.assertFalse(any(c['boot']==2 and (c['command'].startswith('setblock') or c['command'].startswith('fill')) for c in x['commands']))
     def test_failure_no_false_success(self):
         for mode in ['startup_timeout','startup_nonzero','missing_edit','echo_edit','bad_tick','zero_tick','bad_tick_negative','missing_tick','persistence_fail','missing_saved','shutdown_nonzero','stop_timeout','missing_stopping','false_ready','echo_ready','echo_say','echo_tick','echo_saved','echo_stop','wrong_log_version']:
             with self.subTest(mode=mode):
