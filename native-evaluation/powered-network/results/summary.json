@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "scope": "host_synthetic_powered_network",
+  "cases": [
+    {
+      "case": "locked64",
+      "pairs": 12,
+      "ticks_per_sample": 200000,
+      "a_wall_ms": 63.1288925,
+      "b_wall_ms": 2.05183,
+      "paired_wall_change_pct": -97.47051657717032,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 6.5,
+      "b_cpu_100hz_median": 0.0,
+      "a_visited": 12800000,
+      "b_visited": 0,
+      "transfers": 0,
+      "a_capacity_bytes": 5048,
+      "b_capacity_bytes": 5056
+    },
+    {
+      "case": "mostly_locked64",
+      "pairs": 12,
+      "ticks_per_sample": 200000,
+      "a_wall_ms": 109.3278275,
+      "b_wall_ms": 12.2905595,
+      "paired_wall_change_pct": -89.66283194232335,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 8.5,
+      "b_cpu_100hz_median": 1.0,
+      "a_visited": 12800000,
+      "b_visited": 365000,
+      "transfers": 40000,
+      "a_capacity_bytes": 5048,
+      "b_capacity_bytes": 5056
+    },
+    {
+      "case": "all_enabled64",
+      "pairs": 12,
+      "ticks_per_sample": 200000,
+      "a_wall_ms": 226.8178035,
+      "b_wall_ms": 205.6168225,
+      "paired_wall_change_pct": -7.700823232089943,
+      "b_wall_wins": 8,
+      "a_cpu_100hz_median": 22.5,
+      "b_cpu_100hz_median": 20.5,
+      "a_visited": 12800000,
+      "b_visited": 11680000,
+      "transfers": 1280000,
+      "a_capacity_bytes": 5048,
+      "b_capacity_bytes": 5056
+    },
+    {
+      "case": "rotating8_of32",
+      "pairs": 12,
+      "ticks_per_sample": 200000,
+      "a_wall_ms": 142.0852435,
+      "b_wall_ms": 80.6319665,
+      "paired_wall_change_pct": -48.55423522867271,
+      "b_wall_wins": 12,
+      "a_cpu_100hz_median": 13.5,
+      "b_cpu_100hz_median": 7.5,
+      "a_visited": 12800000,
+      "b_visited": 2920000,
+      "transfers": 320000,
+      "a_capacity_bytes": 5048,
+      "b_capacity_bytes": 5056
+    }
+  ]
+}
