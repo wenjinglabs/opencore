@@ -1,0 +1,1 @@
+PASS JVM fake EGL owner lifecycle/queue/authority checks=5389; exact single-thread attach/commands/release/destroy/lost ordering, no stale/timeout/replacement, no screen

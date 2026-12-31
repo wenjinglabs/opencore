@@ -1,0 +1,1 @@
+PASS actual JDK/Mesa owner-thread JNI pbuffer seam checks=97 swaps=2 exactPreSwapPixels=38400; pending retained, stale refused, GL fault actual known loss; no Android window/display
