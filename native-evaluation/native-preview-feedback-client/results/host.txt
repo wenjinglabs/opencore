@@ -1,2 +1,2 @@
-PASS 154 manual draft/consent retry/enum guards
-PASS 28 actual Java manual event envelopes and 112 hostile mutants checked by exact offline Worker schema; no network
+PASS 281 manual draft/consent retry/enum guards
+PASS 42 released Java envelopes and 168 hostile mutants; 14 exact prospective local 0.20 shape drafts, all rejected by unchanged pre-release Worker ingress; no network

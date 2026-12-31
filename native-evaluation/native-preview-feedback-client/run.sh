@@ -7,13 +7,24 @@ java -cp "$out" io.opencore.voxelpreview.ManualFeedbackTest > "$out/events.jsonl
 node --input-type=module - "$here/../native-preview-telemetry/src/schema.mjs" "$out/events.jsonl" <<'JS'
 import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url';
 const {strictJSON,validate,canonical}=await import(pathToFileURL(process.argv[2]).href);
-const rows=readFileSync(process.argv[3],'utf8').trim().split('\n');let n=0;
-let rejected=0;
+const rows=readFileSync(process.argv[3],'utf8').trim().split('\n');let n=0,prospective=0,rejected=0;
+function denied(e){try{validate(e);return false;}catch(_){return true;}}
 for(const row of rows){
- const parsed=validate(strictJSON(row));if(canonical(parsed)!==canonical(validate(strictJSON(row))))throw Error('parity');n++;
- for(const mutation of [r=>r.app_version='0.19.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
-   const copy=JSON.parse(row);mutation(copy);let failed=false;try{validate(strictJSON(JSON.stringify(copy)));}catch(_){failed=true;}if(!failed)throw Error('hostile accepted');rejected++;
+ const original=strictJSON(row);
+ if(original.app_version==='0.20.0'){
+   if(!denied(original))throw Error('unreleased ingress opened before verification');
+   // Shape oracle only: test a separate synthetic fixture against the
+   // existing released contract, never rewrite the actual local draft.
+   const shape=JSON.parse(row);shape.app_version='0.19.0';validate(strictJSON(JSON.stringify(shape)));
+   if(original.app_version!=='0.20.0')throw Error('emitter version changed');
+   prospective++;
+   continue;
  }
-}if(rejected!==112)throw Error('hostile count');
-if(n!==28)throw Error('count');console.log('PASS 28 actual Java manual event envelopes and 112 hostile mutants checked by exact offline Worker schema; no network');
+ const parsed=validate(original);if(canonical(parsed)!==canonical(validate(strictJSON(row))))throw Error('parity');n++;
+ for(const mutation of [r=>r.app_version='0.20.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
+   const copy=JSON.parse(row);mutation(copy);if(!denied(strictJSON(JSON.stringify(copy))))throw Error('hostile accepted');rejected++;
+ }
+}
+if(n!==42||rejected!==168||prospective!==14)throw Error('count '+n+' '+rejected+' '+prospective);
+console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact prospective local 0.20 shape drafts, all rejected by unchanged pre-release Worker ingress; no network');
 JS

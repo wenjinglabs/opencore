@@ -44,6 +44,7 @@ public final class LauncherActivity extends Activity {
     private BenchmarkImportGate.Ticket benchmarkPicker;
     private BenchmarkPlanDocuments.Callback benchmarkReadCallback;
     private String benchmarkNotice="尚未导入测试方案";
+    private FeedbackPanel feedbackPanel;
     private boolean resumed;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -136,6 +137,7 @@ public final class LauncherActivity extends Activity {
             }catch(RuntimeException error){pacingStatus.setText("未确认保存；进入世界以实际读取为准。");}
         });
         title("诊断与帮助",19);
+        feedbackPanel=new FeedbackPanel(this);content.addView(feedbackPanel.view());
         Button exit=button("查看本地退出诊断");exit.setOnClickListener(v->showExitReport());
         Button perf=button("性能报告说明");perf.setOnClickListener(v->new AlertDialog.Builder(this)
             .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。也可在游戏中主动开启“持续测量”，连续记录 30/60/120 秒采样、手动停止并查看/导出测量报告；失焦或切换环境会使测量无效。可选内存与热状态采样默认关闭。所有报告手动导出，不会自动上传。")
@@ -145,13 +147,18 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshBenchmark();refreshEditable();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshBenchmark();refreshEditable();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
+    @Override public void onWindowFocusChanged(boolean focus){
+        super.onWindowFocusChanged(focus);if(feedbackPanel!=null)feedbackPanel.foreground(resumed&&focus&&!isFinishing()&&!isDestroyed());
+    }
     @Override protected void onPause(){
+        if(feedbackPanel!=null)feedbackPanel.foreground(false);
         resumed=false;slotGate.endVisit();slotList=null;
         if(benchmarkPicker==null&&(benchmarkGate.busy()||benchmarkGate.ready()!=null))benchmarkNotice="离开启动器，未启动方案已取消";
         benchmarkGate.pause();if(benchmarkPicker==null)benchmarkReadCallback=null;super.onPause();
     }
     @Override protected void onDestroy(){
+        if(feedbackPanel!=null)feedbackPanel.destroy();
         benchmarkGate.destroy();benchmarkPicker=null;benchmarkReadCallback=null;
         if(isFinishing()){typedPickerPending=false;nativeModPicker=0;}
         if(pendingTypedInspection!=null){pendingTypedInspection.discardPreview();pendingTypedInspection=null;}

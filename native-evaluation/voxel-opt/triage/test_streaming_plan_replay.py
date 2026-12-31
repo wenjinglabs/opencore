@@ -21,7 +21,7 @@ class ReplayTest(unittest.TestCase):
     def setUpClass(cls):
         global FIXTURE_DIR
         external=os.environ.get("NATIVE_PREVIEW_SYNTHETIC_FIXTURES")
-        if external and (Path(external)/"replay019-valid.json").is_file():
+        if external and (Path(external)/"replay019-valid.json").is_file() and (Path(external)/"replay020-valid.json").is_file():
             FIXTURE_DIR=Path(external)
             return
         # Self-contained trusted repository source compilation. No staged
@@ -45,7 +45,7 @@ class ReplayTest(unittest.TestCase):
         compiler=[javac] if javac else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
         subprocess.run([*compiler,"-encoding","UTF-8","-d",str(classes),
                         *(str(src/f) for f in files),str(prod/"StreamingNativeContract.java"),
-                        str(tests),str(fixture),str(fixture.with_name("Replay019Fixtures.java"))],check=True,timeout=90)
+                        str(tests),str(fixture),str(fixture.with_name("Replay019Fixtures.java")),str(fixture.with_name("Replay020Fixtures.java"))],check=True,timeout=90)
         for mode in MODES:
             run=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay018Fixtures",mode],
                                check=True,timeout=30,stdout=subprocess.PIPE)
@@ -55,6 +55,10 @@ class ReplayTest(unittest.TestCase):
                                check=True,timeout=30,stdout=subprocess.PIPE)
             assert 0<len(run19.stdout)<=MAX_FILE_BYTES
             (FIXTURE_DIR/f"replay019-{mode}.json").write_bytes(run19.stdout)
+            run20=subprocess.run(["java","-cp",str(classes),"io.opencore.voxelpreview.Replay020Fixtures",mode],
+                               check=True,timeout=30,stdout=subprocess.PIPE)
+            assert 0<len(run20.stdout)<=MAX_FILE_BYTES
+            (FIXTURE_DIR/f"replay020-{mode}.json").write_bytes(run20.stdout)
     def test_exact_018_java_encoder_and_prescope(self):
         for mode in MODES:
             r=source(mode);x=parse(strict_json(json.dumps(r).encode()))
@@ -69,6 +73,13 @@ class ReplayTest(unittest.TestCase):
             self.assertEqual(x19.key[0],"0.19.0")
             self.assertEqual((x19.valid,x19.reason,x19.frames,x19.verified),(parse(source(mode)).valid,parse(source(mode)).reason,parse(source(mode)).frames,parse(source(mode)).verified))
             self.assertNotEqual(x19.key,parse(source(mode)).key)
+    def test_exact_020_java_encoder_separate_prospective_version_scope(self):
+        for mode in MODES:
+            r20=json.loads((FIXTURE_DIR/f"replay020-{mode}.json").read_text())
+            x20=parse(strict_json(json.dumps(r20).encode()))
+            self.assertEqual(x20.key[0],"0.20.0")
+            self.assertEqual((x20.valid,x20.reason,x20.frames,x20.verified),(parse(source(mode)).valid,parse(source(mode)).reason,parse(source(mode)).frames,parse(source(mode)).verified))
+            self.assertNotEqual(x20.key,parse(source(mode)).key)
     def test_exact_shape_group_and_invalid_never_timing(self):
         r=source("valid")
         with tempfile.TemporaryDirectory() as d:

@@ -5,7 +5,8 @@ final class ManualFeedbackTest{
     static void check(boolean b){checks++;if(!b)throw new AssertionError("manual event "+checks);}
     public static void main(String[]args)throws Exception{
         Set<UUID> ids=new HashSet<>();
-        for(String version:new String[]{"0.17.0","0.18.0"}){
+        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0"}){
+            check(ManualFeedback.supportsLocalVersion(version));check(ManualFeedback.prospectiveLocalVersion(version)==version.equals("0.20.0"));
             for(ManualFeedback.Feedback code:ManualFeedback.Feedback.values()){
                 ManualFeedback.Draft d=ManualFeedback.feedback(version,code);check(!d.preview().contains("event_id"));
                 ManualFeedback.Event a=d.confirm();check(a==d.confirm());check(ids.add(a.id));check(a.copyJson().contains(a.id.toString()));
@@ -17,7 +18,7 @@ final class ManualFeedbackTest{
                 check(a==d.confirm());check(ids.add(a.id));check(a.copyJson().contains("\"fatal\":"+e.fatal));System.out.println(a.copyJson());
             }
         }
-        for(String v:new String[]{"0.19.0","0.18.0\n","",null})try{ManualFeedback.feedback(v,ManualFeedback.Feedback.OTHER);throw new AssertionError("unknown version");}catch(IllegalArgumentException expected){checks++;}
+        for(String v:new String[]{"0.21.0","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","",null})try{ManualFeedback.feedback(v,ManualFeedback.Feedback.OTHER);throw new AssertionError("unknown version");}catch(IllegalArgumentException expected){checks++;}
         ManualFeedback.Draft cancelled=ManualFeedback.feedback("0.18.0",ManualFeedback.Feedback.OTHER);cancelled.cancel();check(cancelled.confirm()==null);
         ManualFeedback.Draft concurrent=ManualFeedback.feedback("0.18.0",ManualFeedback.Feedback.OTHER);
         final ManualFeedback.Event[] a=new ManualFeedback.Event[32];Thread[] workers=new Thread[a.length];

@@ -7,7 +7,7 @@ root=Path(sys.argv[1])
 cases=[]
 def add(x):
     raw=x if type(x) is str else json.dumps(x,separators=(",",":"))
-    try:parse(strict_json(raw.encode("utf-8")));yes=True
+    try:yes=parse(strict_json(raw.encode("utf-8"))).key[0] in ("0.18.0","0.19.0")
     except (Invalid,ValueError,TypeError,OverflowError,UnicodeError,RecursionError,KeyError):yes=False
     cases.append({"input":raw,"accepted":yes})
 files=sorted(root.glob("replay018-*.json"))+sorted(root.glob("replay019-*.json"))

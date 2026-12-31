@@ -26,8 +26,14 @@ final class ManualFeedback {
         final String code;final boolean fatal;
         CrashEvidence(String c,boolean f){code=c;fatal=f;}
     }
+    // Local emitting-version policy, NOT server ingress authorization.
+    // 0.20.0 is the explicitly reviewed prospective local-only candidate.
+    static boolean prospectiveLocalVersion(String v){return "0.20.0".equals(v);}
+    static boolean supportsLocalVersion(String v){
+        return "0.17.0".equals(v)||"0.18.0".equals(v)||"0.19.0".equals(v)||prospectiveLocalVersion(v);
+    }
     private static String version(String v){
-        if(!"0.17.0".equals(v)&&!"0.18.0".equals(v))throw new IllegalArgumentException("released version only");
+        if(!supportsLocalVersion(v))throw new IllegalArgumentException("reviewed local emitting version only");
         return v;
     }
     static Draft feedback(String v,Feedback f){

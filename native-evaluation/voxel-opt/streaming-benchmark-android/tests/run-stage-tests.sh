@@ -17,15 +17,15 @@ python3 - "$android" <<'PYTEST'
 import pathlib,sys,re,xml.etree.ElementTree as E
 p=pathlib.Path(sys.argv[1]);m=E.parse(p/'AndroidManifest.xml').getroot();a='{http://schemas.android.com/apk/res/android}'
 version=(m.get(a+'versionCode'),m.get(a+'versionName'))
-assert version in (('17','0.17.0'),('18','0.18.0'),('19','0.19.0')) and not m.findall('uses-permission')
+assert version in (('17','0.17.0'),('18','0.18.0'),('19','0.19.0'),('20','0.20.0')) and not m.findall('uses-permission')
 items=m.findall('application/activity');names={x.get(a+'name') for x in items}
 expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity'}
 if '.EditableStreamingActivity' in names:
-    assert version in (('18','0.18.0'),('19','0.19.0'))
+    assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'))
     expected.add('.EditableStreamingActivity')
     e=[x for x in items if x.get(a+'name')=='.EditableStreamingActivity'][0]
     assert e.get(a+'exported')=='false' and not e.findall('intent-filter')
-else:assert version!=('19','0.19.0')
+else:assert version not in (('19','0.19.0'),('20','0.20.0'))
 assert len(items)==len(expected) and names==expected and [x.get(a+'name') for x in items if x.get(a+'exported')=='true']==['.LauncherActivity']
 b=[x for x in items if x.get(a+'name')=='.StreamingBenchmarkActivity'][0];assert b.get(a+'exported')=='false' and not b.findall('intent-filter')
 s=p/'src/io/opencore/voxelpreview';l=(s/'LauncherActivity.java').read_text();d=(s/'BenchmarkPlanDocuments.java').read_text();x=(s/'StreamingBenchmarkActivity.java').read_text();r=(s/'StreamingPreviewActivity.java').read_text()
