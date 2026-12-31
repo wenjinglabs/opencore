@@ -1,0 +1,111 @@
+--- a/crates/horizon-threads/src/jobs.rs
++++ b/crates/horizon-threads/src/jobs.rs
+@@ -20,6 +20,7 @@
+ //! A worker asks the sources for their next rank under the pool's read lock
+ //! of its sources and nothing else, so a source may call [`Pool::notify`]
+ //! anywhere, its queue's lock held or not; a notify never waits for a worker.
++use std::cell::Cell;
+ use std::panic::{AssertUnwindSafe, catch_unwind};
+ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+ use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, RwLock};
+@@ -68,6 +69,45 @@
+     /// What a heap-census build tags its jobs' allocations (`crate::heap_tag`).
+     fn label(&self) -> &'static str {
+         std::any::type_name::<Self>()
++    }
++}
++
++// Fixed cold-path registration table: no allocation or source ownership.
++// Empty outside the process-pool worker loop. The current callers register
++// one static function each from their own TLS initializer. If the table fills,
++// the extra optional cache keeps its existing lifetime; correctness is unchanged.
++type IdleHook = fn();
++const IDLE_HOOK_SLOTS: usize = 8;
++thread_local! {
++    static IDLE_HOOKS: Cell<Option<[Option<IdleHook>; IDLE_HOOK_SLOTS]>> =
++        const { Cell::new(None) };
++}
++
++/// Register a non-capturing thread-local scratch release hook once, from
++/// that scratch's TLS initializer. Returns false outside a pool worker or
++/// if the cold-path registry is full. No other thread can run the hook;
++/// worker timeout does, even if its original job source has unregistered.
++/// Hooks must be idempotent and run only on the calling physical thread.
++pub fn register_current_worker_idle_cleanup(cleanup: fn()) -> bool {
++    IDLE_HOOKS.with(|hooks| {
++        let Some(mut registered) = hooks.get() else { return false };
++        let Some(slot) = registered.iter_mut().find(|slot| slot.is_none()) else {
++            return false;
++        };
++        *slot = Some(cleanup);
++        hooks.set(Some(registered));
++        true
++    })
++}
++
++fn release_current_worker_tls() {
++    // Copy snapshot before calling code; registration by a hook is safe
++    // and will become visible at the next timeout.
++    let registered = IDLE_HOOKS.with(Cell::get);
++    if let Some(registered) = registered {
++        for cleanup in registered.into_iter().flatten() {
++            let _ = catch_unwind(AssertUnwindSafe(cleanup));
++        }
+     }
+ }
+ 
+@@ -432,6 +472,7 @@
+ }
+ 
+ fn work(inner: &Inner, worker: usize) {
++    IDLE_HOOKS.with(|hooks| hooks.set(Some([None; IDLE_HOOK_SLOTS])));
+     let mut released = false;
+     // When this worker last ran a job. A wake that finds no job for it (another
+     // worker took it, or a source woke the pool for nothing) doesn't restart its
+@@ -510,6 +551,9 @@
+                 let _ = catch_unwind(AssertUnwindSafe(|| source.all_idle()));
+             }
+         }
++        // TLS follows the calling physical worker, not any registered source.
++        // This also runs after the final meshing source has been retired.
++        release_current_worker_tls();
+         // The allocator keeps freed pages until memory runs short: hand back
+         // what this worker just freed (its own heap), and the shared arenas'
+         // once every worker has.
+--- a/crates/horizon-client-render/src/mesher/sides.rs
++++ b/crates/horizon-client-render/src/mesher/sides.rs
+@@ -284,7 +284,14 @@
+     sources: Vec<TerrainSource>,
+ }
+ thread_local! {
+-    static SORT_SCRATCH: std::cell::RefCell<SortScratch> = Default::default();
++    static SORT_SCRATCH: std::cell::RefCell<SortScratch> = {
++        let _ = horizon_threads::jobs::register_current_worker_idle_cleanup(release_worker_scratch);
++        Default::default()
++    };
++}
++
++fn release_worker_scratch() {
++    SORT_SCRATCH.with_borrow_mut(|scratch| *scratch = SortScratch::default());
+ }
+ 
+ /// `f32::total_cmp`'s order as an unsigned integer's.
+--- a/crates/horizon-client-render/src/mesher/packed.rs
++++ b/crates/horizon-client-render/src/mesher/packed.rs
+@@ -221,8 +221,14 @@
+ }
+ 
+ thread_local! {
+-    static RECORDS_SCRATCH: std::cell::RefCell<Vec<Option<[u32; 6]>>> =
+-        const { std::cell::RefCell::new(Vec::new()) };
++    static RECORDS_SCRATCH: std::cell::RefCell<Vec<Option<[u32; 6]>>> = {
++        let _ = horizon_threads::jobs::register_current_worker_idle_cleanup(release_worker_scratch);
++        std::cell::RefCell::new(Vec::new())
++    };
++}
++
++fn release_worker_scratch() {
++    RECORDS_SCRATCH.with_borrow_mut(|records| *records = Vec::new());
+ }
+ 
+ /// The compact layout of sorted solid quads with their tints (`SectionMesh::packed`), or

@@ -1,0 +1,35 @@
+--- a/crates/horizon-client-render/src/mesher/sides.rs
++++ b/crates/horizon-client-render/src/mesher/sides.rs
+@@ -171,6 +171,32 @@
+ 
+     /// Calls `draw` for each run of `part`'s quads in the buckets `seen` keeps.
+     fn runs(&self, seen: impl Fn(usize) -> bool, part: Part, mut draw: impl FnMut(u32, u32)) {
++        if !self.grouped && (part == Part::All || !self.split) {
++            let mut start = 0;
++            let mut run = None;
++            // Both material slots of a bucket agree on visibility. Concrete bucket
++            // indices also let `visible_from` select an eye component without a lookup.
++            let mut bucket = |i: usize| {
++                let end = self.ends[2 * i + 1];
++                if end == start && self.ends[2 * i] == start {
++                    return;
++                }
++                match (seen(i), run) {
++                    (true, None) => run = Some(start),
++                    (false, Some(first)) => {
++                        draw(first, start - first);
++                        run = None;
++                    }
++                    _ => {}
++                }
++                start = end;
++            };
++            bucket(0); bucket(1); bucket(2); bucket(3); bucket(4); bucket(5); bucket(6);
++            if let Some(first) = run {
++                draw(first, start - first);
++            }
++            return;
++        }
+         let mut start = 0;
+         let mut run: Option<u32> = None;
+         for (n, &end) in self.ends.iter().enumerate() {

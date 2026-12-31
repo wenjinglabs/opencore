@@ -1,0 +1,51 @@
+--- a/crates/horizon-client-render/src/mesher.rs
++++ b/crates/horizon-client-render/src/mesher.rs
+@@ -1444,7 +1444,7 @@
+                     .then(|| &own[(y << 8 | z << 4) as usize..][..16]);
+                 let at = |x: i32| crate::chunk::index(x, wy, z);
+                 let [w, m, e] = &sources[rz];
+-                let edge = (center, wy, z);
++                let edge = (&sources[1][1], wy, z);
+                 fill_run(west, west_light, w, None, at(-B), -B, edge);
+                 fill_run(middle, middle_light, m, own_row, at(0), 0, edge);
+                 fill_run(east, east_light, e, None, at(16), 16, edge);
+@@ -1470,7 +1470,7 @@
+     own: Option<&[u32]>,
+     at: usize,
+     x0: i32,
+-    (center, wy, z): (Option<&Chunk>, i32, i32),
++    (center, wy, z): (&Source, i32, i32),
+ ) {
+     match source {
+         Source::Section(section) => {
+@@ -1489,15 +1489,23 @@
+         // both sides), a light sheet in the water where far terrain carries
+         // on. Vanilla draws no chunk without its neighbours.
+         Source::Missing => match center {
+-            Some(c) => {
+-                let ez = z.clamp(0, 15);
+-                for (k, (block, light)) in blocks.iter_mut().zip(light.iter_mut()).enumerate() {
+-                    let ex = (x0 + k as i32).clamp(0, 15);
+-                    *block = c.get(ex, wy, ez);
+-                    *light = c.light(ex, wy, ez);
++            Source::Section(section) => {
++                let at = crate::chunk::index(x0.clamp(0, 15), wy, z.clamp(0, 15));
++                if x0 == 0 {
++                    // The middle run is exactly the whole clamped edge row.
++                    section.blocks.get_run(at, blocks);
++                    section.light.copy_run(at, light);
++                } else {
++                    // The entire west/east run clamps to a single centre cell.
++                    blocks.fill(section.get(at));
++                    light.fill(section.light(at));
+                 }
+             }
+-            None => {
++            Source::Outside(v) => {
++                blocks.fill(0);
++                light.fill(*v);
++            }
++            Source::Missing => {
+                 blocks.fill(0);
+                 light.fill(0xF0);
+             }

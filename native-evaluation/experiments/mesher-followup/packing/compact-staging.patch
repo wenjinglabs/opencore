@@ -1,0 +1,152 @@
+--- a/crates/horizon-client-render/src/mesher/packed.rs
++++ b/crates/horizon-client-render/src/mesher/packed.rs
+@@ -221,7 +221,7 @@
+ }
+ 
+ thread_local! {
+-    static RECORDS_SCRATCH: std::cell::RefCell<Vec<Option<[u32; 6]>>> =
++    static RECORDS_SCRATCH: std::cell::RefCell<Vec<[u32; 6]>> =
+         const { std::cell::RefCell::new(Vec::new()) };
+ }
+ 
+@@ -233,16 +233,132 @@
+     out
+ }
+ 
+-/// Writes the compact layout of sorted solid quads with their tints into `out`,
+-/// reusing `out`'s allocation and a thread-local record scratch buffer.
++/// A worker may retain at most this many compact staging records (96 KiB).
++/// Exceptional large inputs use bounded prefix staging before committing output.
++const SCRATCH_QUADS: usize = 4096;
++const SPILL: [u32; 6] = [0, 0, 0, 0, 0, FULL];
++
++/// Stage each observed record once, with no Option tag: pack_quad never sets FULL.
++/// A rejected prefix can't get profitable again, even if all remaining records fit.
++fn stage(
++    quads: &[[TerrainVertex; 4]],
++    tints: &[u32],
++    records: &mut Vec<[u32; 6]>,
++    max_full: usize,
++    mut full: usize,
++) -> Option<usize> {
++    records.clear();
++    // A chunk's exact iterator length allows Vec's exact-length bulk extension.
++    // Count the FULL tags in the written chunk, rather than branch at every append.
++    // No speculative reservation: the caller has capacity for every staged record.
++    let m = quads.len().min(tints.len());
++    for base in (0..m).step_by(256) {
++        let end = (base + 256).min(m);
++        records.extend(quads[base..end].iter().zip(&tints[base..end])
++            .map(|(q, &t)| pack_quad(q, t).unwrap_or(SPILL)));
++        full += records[base..end].iter().filter(|r| r[5] & FULL != 0).count();
++        if full > max_full {
++            records.clear();
++            return None;
++        }
++    }
++    Some(full)
++}
++
++/// Complete a profitable layout from the records already in its output header.
++fn finish(quads: &[[TerrainVertex; 4]], out: &mut Vec<[u32; 6]>, head: usize) {
++    let m = out.len();
++    out.resize(head, [0; 6]);
++    for (i, q) in quads[..m].iter().enumerate() {
++        if out[i][5] & FULL != 0 {
++            out[i][0] = (out.len() - i) as u32;
++            out.extend(q.iter().map(|v| bytemuck::cast::<TerrainVertex, [u32; 6]>(*v)));
++        }
++    }
++}
++
++/// Writes the compact layout of sorted solid quads with their tints into `out`.
++/// Reuse the output itself when it can already hold the header; otherwise stage in
++/// bounded per-worker scratch. No fresh speculative output allocations on rejection.
+ pub fn layout_into(solid: &[TerrainVertex], tints: &[u32], out: &mut Vec<[u32; 6]>) {
++    out.clear();
+     let quads = solid.as_chunks::<4>().0;
+-    RECORDS_SCRATCH.with(|cell| {
+-        let mut records = cell.borrow_mut();
+-        records.clear();
+-        records.extend(quads.iter().zip(tints).map(|(q, &t)| pack_quad(q, t)));
+-        place_into(&records, quads, out);
+-    });
++    let n = quads.len();
++    let head = n.next_multiple_of(4);
++    if head >= 4 * n {
++        return;
++    }
++    let max_full = (4 * n - head - 1) / 4;
++    let m = n.min(tints.len());
++    let missing = n - m;
++    if missing > max_full {
++        return;
++    }
++    if out.capacity() >= head {
++        if let Some(full) = stage(quads, tints, out, max_full, missing) {
++            out.reserve(head + 4 * (full - missing) - out.len());
++            finish(quads, out, head);
++        }
++    } else if m <= SCRATCH_QUADS {
++        RECORDS_SCRATCH.with(|cell| {
++            let mut records = cell.borrow_mut();
++            records.clear();
++            // reserve_exact avoids geometric growth past the retention budget.
++            if records.capacity() < m {
++                let cap = records.capacity().saturating_mul(2).max(m).min(SCRATCH_QUADS);
++                records.reserve_exact(cap);
++            }
++            if let Some(full) = stage(quads, tints, &mut records, max_full, missing) {
++                out.reserve(head + 4 * (full - missing));
++                out.extend_from_slice(&records);
++                finish(quads, out, head);
++            }
++        });
++    } else {
++        // Bound staging even for exceptionally large modded meshes. Once enough
++        // records fit to prove the result is worthwhile, reserve the header and
++        // finish in-place. Only a long uncertain prefix beyond the scratch limit
++        // needs to be packed twice. No output allocation for an unprofitable input.
++        RECORDS_SCRATCH.with(|cell| {
++            let mut records = cell.borrow_mut();
++            records.clear();
++            records.reserve_exact(SCRATCH_QUADS);
++            let mut full = missing;
++            let mut need = n - max_full;
++            for (i, (q, &tint)) in quads.iter().zip(tints).enumerate() {
++                let record = pack_quad(q, tint).unwrap_or(SPILL);
++                if record[5] & FULL != 0 {
++                    full += 1;
++                    if full > max_full {
++                        return;
++                    }
++                } else {
++                    need -= 1;
++                }
++                if records.len() < SCRATCH_QUADS {
++                    records.push(record);
++                }
++                if need == 0 {
++                    // Every possible suffix is now profitable.
++                    // Amortize growth of an existing pooled output across calls.
++                    out.reserve(head);
++                    out.extend_from_slice(&records);
++                    out.extend(quads[records.len()..i + 1].iter().zip(&tints[records.len()..i + 1])
++                        .map(|(q, &t)| pack_quad(q, t).unwrap_or(SPILL)));
++                    for (q, &t) in quads[i + 1..].iter().zip(&tints[i + 1..]) {
++                        let r = pack_quad(q, t).unwrap_or(SPILL);
++                        full += usize::from(r[5] & FULL != 0);
++                        out.push(r);
++                    }
++                    // The first reserve deliberately committed only the header.
++                    // Fit the tail exactly, avoiding doubling the header for one spill.
++                    out.reserve_exact(head + 4 * (full - missing) - out.len());
++                    finish(quads, out, head);
++                    return;
++                }
++            }
++        });
++    }
+ }
+ 
+ /// A mesh's solid range from a record per quad, `None` where no record fits:
