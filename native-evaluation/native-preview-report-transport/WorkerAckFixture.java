@@ -10,7 +10,7 @@ import static io.opencore.voxelpreview.ManualReportTransport.*;
 final class WorkerAckFixture {
     public static void main(String[] args)throws Exception{
         if(args.length==1&&args[0].equals("emit")){
-            for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0"}){
+            for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"}){
                 System.out.println(ManualFeedback.feedback(v,ManualFeedback.Feedback.RENDER_INCORRECT).confirm().copyJson());
                 System.out.println(ManualFeedback.crash(v,ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm().copyJson());
             }
@@ -28,7 +28,7 @@ final class WorkerAckFixture {
             if(actual==Outcome.ACCEPTED)accepted++;else if(actual==Outcome.DUPLICATE)duplicate++;else if(actual==Outcome.CONFLICT)conflict++;
             else if(actual==Outcome.RETRYABLE)retry++;else if(actual==Outcome.REJECTED)rejected++;
         }
-        if(n!=42||accepted!=10||duplicate!=10||conflict!=10||retry!=10||rejected!=2)throw new AssertionError("actual local Worker fixture count");
+        if(n!=50||accepted!=12||duplicate!=12||conflict!=12||retry!=12||rejected!=2)throw new AssertionError("actual local Worker fixture count");
         System.out.println("PASS "+n+" actual in-memory local Worker ACK/error bodies: "+accepted+" accepted, "+duplicate+" duplicate, "+conflict+" conflict, "+retry+" disabled/retryable, "+rejected+" unreviewed version/kind rejects; no network");
     }
 }

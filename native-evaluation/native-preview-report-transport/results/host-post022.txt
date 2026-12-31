@@ -1,0 +1,2 @@
+PASS 41619 offline endpoint/consent/same-UUID/ACK/deadline/worker/lifecycle/hostile assertions, 418 synthetic exchanges, 316 permitted fake POSTs; no network
+PASS 50 actual in-memory local Worker ACK/error bodies: 12 accepted, 12 duplicate, 12 conflict, 12 disabled/retryable, 2 unreviewed version/kind rejects; no network

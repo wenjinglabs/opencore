@@ -56,8 +56,8 @@ final class ManualReportTransportTest {
         check(!Policy.offlineFixture(false,DEST,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://other.invalid"+PATH,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://www.example.com"+PATH,"0.19.0").configured());
-        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0"})check(policy(version).configured());
-        for(String version:new String[]{null,"","0.22.0","0.21","0.21.0-beta","0.21.0\n","0.17.0 "})check(!policy(version).configured());
+        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"})check(policy(version).configured());
+        for(String version:new String[]{null,"","0.23.0","0.22","0.22.0-beta","0.22.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
         TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");
         for(Policy p:new Policy[]{Policy.disabled(),null,policy("0.18.0")}){
             ManualReportTransport g=new ManualReportTransport(p,"0.19.0",t);g.foreground(true);
@@ -92,8 +92,28 @@ final class ManualReportTransportTest {
         ManualReportTransport denied21=new ManualReportTransport(policy("0.21.0"),"0.22.0",t);denied21.foreground(true);
         check(!denied21.enabled()&&!denied21.select(current)&&denied21.preview()==null);
         ManualFeedback.Event candidate22=feedback("0.22.0");
-        check(!policy("0.22.0").configured()&&!denied21.select(candidate22)&&!g21.select(candidate22)&&denied21.preview()==null);
-        check(!denied21.enabled()&&denied21.submit(null)==null&&denied21.execute(null,k->{throw new AssertionError("no prospective transport");})==null);
+        check(policy("0.22.0").configured()&&!denied21.select(candidate22)&&!g21.select(candidate22)&&denied21.preview()==null);
+        check(!denied21.enabled()&&denied21.submit(null)==null&&denied21.execute(null,k->{throw new AssertionError("no cross-version transport");})==null);
+        // Exact released 0.22 is still a simulated reviewed server policy,
+        // never an enabled runtime path. Actual signed encoder remains local.
+        check(!Policy.offlineFixture(false,DEST,"0.22.0").configured());
+        ManualReportTransport off22=new ManualReportTransport(Policy.disabled(),"0.22.0",t);off22.foreground(true);
+        check(!off22.enabled()&&!off22.select(candidate22)&&off22.preview()==null);
+        ManualReportTransport g22=new ManualReportTransport(policy("0.22.0"),"0.22.0",t);
+        check(g22.enabled()&&!g22.select(candidate22));g22.foreground(true);
+        check(!g22.select(current)&&!g22.select(latest));
+        check(!g22.select(ManualFeedback.crash("0.22.0",ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.JAVA_UNCAUGHT).confirm()));
+        check(!g22.select(ManualFeedback.crash("0.22.0",ManualFeedback.Component.LAUNCHER,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm()));
+        for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values())check(g22.select(ManualFeedback.feedback("0.22.0",f).confirm()));
+        check(g22.select(candidate22));
+        outcome(g22,exchange(g22,queue(g22,candidate22),candidate22,ackResponse(candidate22,"accepted")),Outcome.ACCEPTED);
+        check(!g22.select(candidate22));
+        ManualFeedback.Event next22=marker("0.22.0");check(g22.select(next22));
+        outcome(g22,exchange(g22,queue(g22,next22),next22,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
+        check(g22.hasRetryDraft());outcome(g22,exchange(g22,queue(g22,next22),next22,ackResponse(next22,"duplicate")),Outcome.DUPLICATE);
+        check(!g22.select(next22));
+        ManualReportTransport denied23=new ManualReportTransport(policy("0.22.0"),"0.23.0",t);denied23.foreground(true);
+        check(!denied23.enabled()&&!denied23.select(next22)&&denied23.preview()==null&&denied23.submit(null)==null);
     }
     static void receipts(){
         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";
