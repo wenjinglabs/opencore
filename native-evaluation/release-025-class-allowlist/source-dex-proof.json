@@ -1,0 +1,13 @@
+{
+  "added_classlist_sha256": "a8b8e9b66f519e80277e98845747f0ac4d9a4e6fa1e54cec56a26d29b6010b64",
+  "dex_bytes": 798804,
+  "dex_class_count": 724,
+  "dex_classlist_sha256": "530e6ee9d394402809edf8c6ff760e7b8deb83d40bd359dd1aca59a2142e222e",
+  "dex_sha256": "27d151747072563d92b7bc2d7375af06ae7aa3ab02b4c343731bb9f346178d07",
+  "java_list_sha256": "2d09a9f81e8bee731d1be4f7478875ff62a5471d1ae2315853dbe4ca2c716308",
+  "native_declarations": 126,
+  "native_descriptors_sha256": "25797578f772638e8e309e7e7071f4197d51d28e15ce39d11359c10bed6f55dc",
+  "removed_classlist_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "independent prospective .25 source and DEX only; not approved committed tree or APK",
+  "source_manifest_sha256": "9934ea07bcecb91ea5c7fc206cae3420dd2f243563079e95f75dcd1c53271701"
+}
