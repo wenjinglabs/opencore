@@ -215,7 +215,7 @@ public final class FiniteScene3DManualActivity extends Activity {
         interactiveStatus=text("未开始连续交互。",12);root.addView(interactiveStatus);
         r=row();startInteractive=button("开始交互 · 30Hz 仿真",this::startPlaying);stopInteractive=button("停止交互",()->stopPlaying(FiniteScene3DInteractiveTicker.Stop.USER));
         add(r,startInteractive);add(r,stopInteractive);root.addView(r);
-        try{actualVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException unavailable){actualVersion=null;}
+        try{actualVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException unavailable){actualVersion=null;}
         note(root,"可选本地测试：记录本次连续交互从绘制请求到对应 EGL 接受收据的主线程端到端耗时（含排队、JNI 和收据处理）。不测 GPU、CPU、实际屏幕 FPS 或功耗；最多 120 秒，需停止在一帧完成后。普通开始不收集。",12);
         r=row();startMeasured=button("开始交互＋本地测量",()->startPlaying(true));add(r,startMeasured);root.addView(r);
         r=row();previewMeasured=button("预览本次测量 JSON",this::previewMeasurement);copyMeasured=button("复制已预览 JSON",this::copyMeasurement);add(r,previewMeasured);add(r,copyMeasured);root.addView(r);

@@ -65,6 +65,7 @@ final class FiniteContinuousMetrics {
             long wall=now-start,slots=wall/STEP_NS+1;
             if(drawStart!=-1)fail(Invalid.IN_FLIGHT);
             else if(count==0)fail(Invalid.NO_FRAME);
+            else if(wall==0||sum==0)fail(Invalid.CLOCK); // no measurable elapsed interval
             else if(chains!=count||completed!=count||accepted!=count||draws!=count||steps<0||steps>chains||looks<0||looks>chains||
                     acquires<0||acquires>1||missed<0||missed>slots-chains||dropped<0||dropped>wall/STEP_NS-steps||sum>wall)fail(Invalid.INCONSISTENT);
             else{

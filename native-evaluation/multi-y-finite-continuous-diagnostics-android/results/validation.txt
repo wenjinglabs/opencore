@@ -1,0 +1,38 @@
+PASS exact 88 Java + .26 manifest; optional stage 89 Java, two changed + one new local diagnostics only
+PASS 24 exact source lifecycle, opt-in measurement/read-only/clipboard/native route boundaries
+PASS 3 hostile rebase denials
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+4 warnings
+PASS exact 89 Java roots SDK35 / D8 release 828600B; source-only no APK/signing
+77c56d8166380d3c3345c629cea24641813eb2e9acb8c2a45237a370408ee273  classes.dex
+libvoxelpreview.so: OK
+classes/io/opencore/voxelpreview/FiniteScene3DHostEgl.class: OK
+classes/android/content/Context.class: OK
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+PASS 23144 pure explicit signed form, one-shot frame/receipt/stale-scope and bounded stage-intent checks
+PASS 396 isolated finite paced interactive assertions; synthetic F256/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt
+PASS 28855 exact metrics bounds, randomized ranks, immutable terminal and lifecycle/counter adversarial checks
+PASS 42 measured finite ticker consent/cap/drop/late/lifecycle actual route-model assertions
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=876455421 process_cpu_ns=850000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 23 actual measured route assertions; 40 JNI calls, 1/1 EGL lifetimes, 11 draws, 11 accepted pbuffer swaps; actual measured wall samples only, no phone claims
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=824307272 process_cpu_ns=700000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 23 actual measured route assertions; 40 JNI calls, 1/1 EGL lifetimes, 11 draws, 11 accepted pbuffer swaps; actual measured wall samples only, no phone claims
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=1175348786 process_cpu_ns=1340000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 23 actual measured route assertions; 40 JNI calls, 1/1 EGL lifetimes, 11 draws, 11 accepted pbuffer swaps; actual measured wall samples only, no phone claims
+PASS 71 actual restored finite form/one-shot flow, 4 bounded refreshes, 3 explicit craft/edit clicks, 18 explicit stages, 5 private draws / 4 accepted pbuffer swaps; no Android runtime
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
+PASS exact local-only schema 9 valid, 19 invalid no partial metrics, 3 real selected126 host sample(s), 1368 hostile shape/privacy/version rejects
+migrations/0001_native_preview.sql: OK
+src/schema.mjs: OK
+src/worker.mjs: OK
+PASS 308 actual emitted local reports + wrapper/relabel hostile tests denied HTTP400 / zero SQLite rows by unchanged current Worker (in-process only)
+PASS source-only finite continuous diagnostics with current Worker unchanged, no physical phone or timing claim
