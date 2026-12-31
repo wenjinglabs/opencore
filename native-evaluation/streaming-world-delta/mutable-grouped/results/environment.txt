@@ -1,0 +1,3 @@
+Linux x86_64 Rust1.97 -O overflow-checks=yes CPU5 & CPU8 paired thread CPU clock and wall. CPU7 separate requested allocator and cap prefix.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+ARM64 Android object compile-only; exact approved ab8bf1d source dependency hashes pinned by generator.
