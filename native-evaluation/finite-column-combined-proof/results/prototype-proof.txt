@@ -1,0 +1,4 @@
+PASS actual .27 javac -h exactly126 native prototypes
+PASS six actual ARM JNI C wrappers typecheck against all126 current .27 Java headers: A
+PASS six actual ARM JNI C wrappers typecheck against all126 current .27 Java headers: C1
+PASS six actual ARM JNI C wrappers typecheck against all126 current .27 Java headers: C2

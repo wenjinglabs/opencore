@@ -1,0 +1,1 @@
+Actual new A smoke: PASS selective distinct held-out authored legacy, D224 and finite cache/diagnostic full work/save/actual pixels; CPU/wall only. 135 expected rows including new D224 old-control explicit remove/save/reopen and distinct F256 seed/action sequence. Smoke timings discarded, no held-out profile training.

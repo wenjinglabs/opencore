@@ -1,0 +1,22 @@
+ // Distinct old SWD2 authored control: all its archive bytes stay A in S.
+ static final int DSEED=-8123,DX=-11,DY=-2,DZ=-7;
+ static long[] dInfo(long s){long[] a=EditableScene3DPreview.nativeEditable3DInfo(s);ok(a!=null&&a.length==224&&a[0]==2&&a[1]==s&&a[112]==1&&a[132]==1&&a[205]==DSEED&&a[41]==18);return a;}
+ static Path dPrimary(Path p){return p.resolve("opencore-swd-private-v2-3d/streaming-world-delta-v2-3d/world.swd2");}
+ static long dOpen(Path p,boolean create){return EditableScene3DPreview.nativeEditable3DOpen(new Context(p.toFile()),create,DSEED,DX,DY,DZ,8.2f,16.001f,12.2f,0);}
+ static void dEvent(String stage,long c,long w,long c1,long w1,long s,Path p)throws Exception{row("editable-3d-old",stage,0,c1-c,w1-w,c1-c,w1-w,"none",longs(dInfo(s)),hash(Files.readAllBytes(dPrimary(p))));}
+ static long dRenderer(long s,long g){ok(EditableScene3DHostEgl.create(false,W,H));eq(EditableScene3DPreview.nativeEditable3DRendererCreate(s,g,W,H),0);long route=EditableScene3DPreview.nativeEditable3DDefaultAcquire(s,g,W,H);ok(route>0);return route;}
+ static void dRetire(long s,long g,long route){eq(EditableScene3DPreview.nativeEditable3DDefaultRetire(s,g,route),0);eq(EditableScene3DPreview.nativeEditable3DRelease(s,g),0);ok(EditableScene3DHostEgl.destroy());long[] a=dInfo(s);eq(a[2],0);eq(EditableScene3DPreview.nativeEditable3DClose(s,a[6],a[133],a[135]),0);ok(EditableScene3DPreview.nativeEditable3DInfo(s)==null);}
+ static void dFrame(String label,int i,long s,long g,long route,Path p,boolean control)throws Exception{
+  long c0=cpu(),w0=System.nanoTime();if(control){long[]a=dInfo(s);if(i%3==0)eq(EditableScene3DPreview.nativeEditable3DControl(s,g,a[6],a[133],a[135],0,1f/30f,0.045f,0.11f,0,0),0);else eq(EditableScene3DPreview.nativeEditable3DControl(s,g,a[6],a[133],a[135],1,0,0,0,(i&1)==0?0.019f:-0.019f,0),0);}
+  long[] a=dInfo(s);long c=cpu(),w=System.nanoTime();int rc=EditableScene3DPreview.nativeEditable3DDraw(s,g,a[6],a[133],a[135],a[151]);long w1=System.nanoTime(),c1=cpu();eq(rc,0);long[] f=dInfo(s);eq(f[61],18);eq(f[108],1);
+  eq(EditableScene3DHostEgl.inject(s,g,0,false),0);eq(EditableScene3DPreview.nativeEditable3DPresentDefault(s,g,f[6],f[133],f[135],f[151],f[56],route,f[130]),0);long w2=System.nanoTime(),c2=cpu();long[] b=dInfo(s);eq(b[152],1);
+  byte[] pix=EditableScene3DHostEgl.snapshot(s,g,0),ref=EditableScene3DHostEgl.snapshot(s,g,1);ok(pix!=null&&pix.length==W*H*8);equal(pix,ref);equal(Arrays.copyOf(pix,W*H*4),EditableScene3DHostEgl.snapshot(s,g,2));row("editable-3d-old",label,i,c1-c,w1-w,c2-c0,w2-w0,hash(pix),longs(b),hash(Files.readAllBytes(dPrimary(p))));
+ }
+ static void d224(Path root)throws Exception{
+  Path p=dir(root,"editable-3d-old");long c=cpu(),w=System.nanoTime();long s=dOpen(p,true);long w1=System.nanoTime(),c1=cpu();ok(s>0);dEvent("open",c,w,c1,w1,s,p);byte[] initial=Files.readAllBytes(dPrimary(p));long g=5,route=dRenderer(s,g);dFrame("cold",0,s,g,route,p,false);
+  for(int i=0;i<N;i++)dFrame("controls",i,s,g,route,p,true);
+  long[]a=dInfo(s);eq(EditableScene3DPreview.nativeEditable3DTeleportCurrent(s,g,a[6],a[133],a[135],8.2f,16.001f,12.2f),0);a=dInfo(s);float yaw=Float.intBitsToFloat((int)a[25]),pitch=Float.intBitsToFloat((int)a[26]),diff=(float)(1.5*Math.PI)-yaw;if(diff>Math.PI)diff-=(float)(2*Math.PI);if(diff< -Math.PI)diff+=(float)(2*Math.PI);eq(EditableScene3DPreview.nativeEditable3DControl(s,g,a[6],a[133],a[135],1,0,0,0,diff,pitch+0.9f),0);
+  dFrame("before-remove",0,s,g,route,p,false);a=dInfo(s);eq(EditableScene3DPreview.nativeEditable3DEdit(s,g,a[6],a[133],a[135],a[151],(int)a[150],a[56],a[114],a[130],a[153],1),0);long[] b=dInfo(s);eq(b[169],1);eq(b[175],0);eq(b[138],1);eq(b[133],a[133]+1);dFrame("removed",0,s,g,route,p,false);equal(Files.readAllBytes(dPrimary(p)),initial);
+  a=dInfo(s);c=cpu();w=System.nanoTime();eq(EditableScene3DPreview.nativeEditable3DSave(s,g,a[6],a[133],a[135],Editable3DHostTest.digest(a,142)),0);w1=System.nanoTime();c1=cpu();dEvent("save",c,w,c1,w1,s,p);byte[] saved=Files.readAllBytes(dPrimary(p));crc(saved);ByteBuffer q=ByteBuffer.wrap(saved).order(ByteOrder.LITTLE_ENDIAN);eq(q.getInt(0),0x32445753);eq(q.getInt(8),DSEED);eq(q.getLong(92),2);eq(q.getInt(100),1);dRetire(s,g,route);
+  c=cpu();w=System.nanoTime();s=dOpen(p,false);w1=System.nanoTime();c1=cpu();ok(s>0);dEvent("reopen",c,w,c1,w1,s,p);equal(saved,Files.readAllBytes(dPrimary(p)));route=dRenderer(s,g+1);dFrame("reopen-frame",0,s,g+1,route,p,false);dRetire(s,g+1,route);
+ }

@@ -1,0 +1,72 @@
+===== A =====
+PASS exact selected .27 native331 content/modes and separately allowlisted49 helper/proof leaves, no native source modified
+PASS normal combined ARM126 exact previous old100+finite26/4x16KiB/NX/six dependencies 1873544 bytes SHA256=8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643
+6fe7244bb7bfe8abf020cdf4979afce78c33a8ab76443019930f6d0b872fdb81  libvoxelpreview.a
+7d59cd5da2340d17454b0db592d18bc0e76865eb25fa25d39f9aa5ea5f328f75  libstreaming_preview.a
+92550992c908949f4b500ee97eec766602064323beb4320bd3ee61bef12604a7  libeditable_streaming.a
+0dcc083a940a50665bd7d5058804a2ca1e1027b894f3c4ea34f788ae22d9bd73  libscene3_preview.a
+57b7bfb1b5b6b7854720174cb9b14eb0a1cd9707898cd78f0a6b917b45dd4b32  libeditable_scene3d.a
+a39d8a81cb81a7b26fad2f8becaec4b4e0158d94fd0cd819bac9d7e9d81c40fa  libfinite_scene3d.a
+8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643  libvoxelpreview.so
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0593cc 0x0593cc R   0x4000
+  LOAD           0x0593cc 0x000000000005d3cc 0x000000000005d3cc 0x161bc4 0x161bc4 R E 0x4000
+  LOAD           0x1baf90 0x00000000001c2f90 0x00000000001c2f90 0x00a048 0x00d070 RW  0x4000
+  LOAD           0x1c4fd8 0x00000000001d0fd8 0x00000000001d0fd8 0x003e80 0x004770 RW  0x4000
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  0x0000000000000001 (NEEDED)       Shared library: [libGLESv3.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+===== C1 =====
+PASS exact selected .27 native331 content/modes and separately allowlisted49 helper/proof leaves, no native source modified
+PASS normal combined ARM126 exact previous old100+finite26/4x16KiB/NX/six dependencies 1874864 bytes SHA256=17b14577127a1644fcbd504f261dffe618567c118f8a84ffaf374e657579c7e0
+6fe7244bb7bfe8abf020cdf4979afce78c33a8ab76443019930f6d0b872fdb81  libvoxelpreview.a
+7d59cd5da2340d17454b0db592d18bc0e76865eb25fa25d39f9aa5ea5f328f75  libstreaming_preview.a
+92550992c908949f4b500ee97eec766602064323beb4320bd3ee61bef12604a7  libeditable_streaming.a
+0dcc083a940a50665bd7d5058804a2ca1e1027b894f3c4ea34f788ae22d9bd73  libscene3_preview.a
+57b7bfb1b5b6b7854720174cb9b14eb0a1cd9707898cd78f0a6b917b45dd4b32  libeditable_scene3d.a
+50b1d39de00191068c0a8f088fce9b98372c79dd64b3f0e92da84aef8674c782  libfinite_scene3d.a
+17b14577127a1644fcbd504f261dffe618567c118f8a84ffaf374e657579c7e0  libvoxelpreview.so
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x059414 0x059414 R   0x4000
+  LOAD           0x059414 0x000000000005d414 0x000000000005d414 0x16205c 0x16205c R E 0x4000
+  LOAD           0x1bb470 0x00000000001c3470 0x00000000001c3470 0x00a090 0x00cb90 RW  0x4000
+  LOAD           0x1c5500 0x00000000001d1500 0x00000000001d1500 0x003e80 0x004770 RW  0x4000
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  0x0000000000000001 (NEEDED)       Shared library: [libGLESv3.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+===== C2 =====
+PASS exact selected .27 native331 content/modes and separately allowlisted49 helper/proof leaves, no native source modified
+PASS normal combined ARM126 exact previous old100+finite26/4x16KiB/NX/six dependencies 1874864 bytes SHA256=17b14577127a1644fcbd504f261dffe618567c118f8a84ffaf374e657579c7e0
+6fe7244bb7bfe8abf020cdf4979afce78c33a8ab76443019930f6d0b872fdb81  libvoxelpreview.a
+7d59cd5da2340d17454b0db592d18bc0e76865eb25fa25d39f9aa5ea5f328f75  libstreaming_preview.a
+92550992c908949f4b500ee97eec766602064323beb4320bd3ee61bef12604a7  libeditable_streaming.a
+0dcc083a940a50665bd7d5058804a2ca1e1027b894f3c4ea34f788ae22d9bd73  libscene3_preview.a
+57b7bfb1b5b6b7854720174cb9b14eb0a1cd9707898cd78f0a6b917b45dd4b32  libeditable_scene3d.a
+50b1d39de00191068c0a8f088fce9b98372c79dd64b3f0e92da84aef8674c782  libfinite_scene3d.a
+17b14577127a1644fcbd504f261dffe618567c118f8a84ffaf374e657579c7e0  libvoxelpreview.so
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x059414 0x059414 R   0x4000
+  LOAD           0x059414 0x000000000005d414 0x000000000005d414 0x16205c 0x16205c R E 0x4000
+  LOAD           0x1bb470 0x00000000001c3470 0x00000000001c3470 0x00a090 0x00cb90 RW  0x4000
+  LOAD           0x1c5500 0x00000000001d1500 0x00000000001d1500 0x003e80 0x004770 RW  0x4000
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  0x0000000000000001 (NEEDED)       Shared library: [libGLESv3.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]

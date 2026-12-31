@@ -1,0 +1,41 @@
+{
+  "A": {
+    "file_bytes": 6501216,
+    "jni_exports": 153,
+    "profile_runtime": false,
+    "selected_sections": {
+      ".bss": 200,
+      ".data": 15928,
+      ".data.rel.ro": 42688,
+      ".rodata": 104144,
+      ".text": 1777441
+    },
+    "sha256": "db6a11c48ac9852b5fc0648ed0ec35b8a3b86daf5e310890c6c204e0aa29532b"
+  },
+  "F": {
+    "file_bytes": 6446312,
+    "jni_exports": 153,
+    "profile_runtime": false,
+    "selected_sections": {
+      ".bss": 200,
+      ".data": 15928,
+      ".data.rel.ro": 45440,
+      ".rodata": 102328,
+      ".text": 1802904
+    },
+    "sha256": "08d9db1dd5a7fdbbb6332238c9fa94098e9a9885d2b2dbd023cbbdd52cfed06a"
+  },
+  "S": {
+    "file_bytes": 6464584,
+    "jni_exports": 153,
+    "profile_runtime": false,
+    "selected_sections": {
+      ".bss": 200,
+      ".data": 15928,
+      ".data.rel.ro": 42952,
+      ".rodata": 103808,
+      ".text": 1768424
+    },
+    "sha256": "f55f03672a44daa8ae340484540cb8119c7160b3349488b89e44a3201d636e4e"
+  }
+}
