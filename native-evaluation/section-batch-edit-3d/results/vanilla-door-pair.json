@@ -1,0 +1,257 @@
+{
+  "closed_region_checks": [
+    {
+      "all_closed_unpowered": true,
+      "cells": 110592,
+      "non_air": 6,
+      "pairs": 2
+    },
+    {
+      "all_closed_unpowered": true,
+      "cells": 110592,
+      "non_air": 6,
+      "pairs": 2
+    }
+  ],
+  "exit_codes": [
+    0,
+    0
+  ],
+  "initial": [
+    [
+      {
+        "open": false,
+        "powered": false
+      },
+      {
+        "open": false,
+        "powered": false
+      }
+    ],
+    [
+      {
+        "open": false,
+        "powered": false
+      },
+      {
+        "open": false,
+        "powered": false
+      }
+    ]
+  ],
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "phases": [
+    {
+      "name": "power",
+      "samples": [
+        {
+          "doors": [
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ],
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ]
+          ],
+          "offset": 0
+        },
+        {
+          "doors": [
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ],
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ]
+          ],
+          "offset": 1
+        },
+        {
+          "doors": [
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ],
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ]
+          ],
+          "offset": 2
+        },
+        {
+          "doors": [
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ],
+            [
+              {
+                "open": true,
+                "powered": true
+              },
+              {
+                "open": true,
+                "powered": true
+              }
+            ]
+          ],
+          "offset": 3
+        }
+      ]
+    },
+    {
+      "name": "remove",
+      "samples": [
+        {
+          "doors": [
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ],
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ]
+          ],
+          "offset": 0
+        },
+        {
+          "doors": [
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ],
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ]
+          ],
+          "offset": 1
+        },
+        {
+          "doors": [
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ],
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ]
+          ],
+          "offset": 2
+        },
+        {
+          "doors": [
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ],
+            [
+              {
+                "open": false,
+                "powered": false
+              },
+              {
+                "open": false,
+                "powered": false
+              }
+            ]
+          ],
+          "offset": 3
+        }
+      ]
+    }
+  ],
+  "scope": "two authored iron doors, lower y207/upper y208 across vertical section seam, direct adjacent redstone to separate lower and upper, strict initial placement; pinned 1.21.8 dedicated server, no players/rendering",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81"
+}
