@@ -1,0 +1,1 @@
+PASS actual JDK/EGL streaming JNI checks=14696 initialDigest=7267711485458944797 farDigest=2542378429575985619 signed move, readonly movement, exact context generations, foreign/stale and concurrent guards
