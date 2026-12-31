@@ -1,0 +1,10 @@
+Native source: .25 final Core archive manifest exact 331 leaves, 44 executable, prior leaf hashes and modes; isolated D224 and F256 generated diagnostic.rs changed only.
+Baseline diagnostic.rs: f14dcf819653a04ad170f40c93c065057c50c15f383fa3b0cda2086cb32b0bdb
+Candidate diagnostic.rs: df9334d2894f02df853b43a3c7f2f0142afa477af96cb2a17d5beb843714a91b
+Host baseline libvoxelpreview.so SHA256 eb8ec04253988a3bb0ca1e242363aa5b703cf7a6ba5995b8d72d2f5a501bd6dd
+Host candidate libvoxelpreview.so SHA256 1c094f7cb5fa3bea0f0452734e03d0ab4b40aeb45ebed653dc7997fb54b5d233 (observed build, not a generic relocation-reproducibility claim)
+Host actual one DSO, exact 126 JNI +27 host-only helpers (153 exports).
+ARM64 .25 selected prior separate baseline 1,873,544 bytes SHA256 8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643
+ARM64 isolated separate candidate 1,873,624 bytes (+80 bytes) SHA256 51c1bab284c2d957f13f9aa860e2c720591636355d3556da1b262643e120899c
+Actual locked rustc 1.97; NDK r27c Android29 aarch64; 126 JNI exports; ELF64 AArch64 4 PT_LOAD with p_align=0x4000; nonexecute RW GNU_STACK; no W+E LOAD, TEXTREL, RPATH or RUNPATH; exactly libGLESv3.so libEGL.so liblog.so libdl.so libm.so libc.so.
+Only on-disk shared-library byte size, not phone process RSS/PSS/graphics memory. No ARM device/time or production APK.

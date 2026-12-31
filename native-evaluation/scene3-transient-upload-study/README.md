@@ -40,6 +40,72 @@ not a general cross-frame GL state-cache permission or a claim about
 Adreno/Mali physical driver costs. No physical mobile GPU/FPS/memory/
 power conclusion from Mesa llvmpipe.
 
-Actual candidate host/ARM builds currently in progress. Exact candidate
-call trace, full fault/authority/pixel tests, paired CPU/wall/tails and
-ARM64 compile proof pending. No performance result claimed yet.
+## Actual gated results before timing
+
+Both isolated candidate routes compiled into a real combined host JNI DSO
+and ARM64 API29 DSO (exact 126 exports, four 16KiB segments, exact
+shared dependencies and no executable stack). ARM shared-library bytes
+1,873,544 → 1,873,624 (+80); not mobile working memory. See
+`results/build-proof.txt`.
+
+Exact observed A/B call trace `results/{baseline,candidate}-profile.csv`:
+all twenty actual F256 private RGBA+D24 renders and accepted swaps, all
+cache rows unchanged. In every diagnostic row, 17 redundant binds
+removed (170 across ten frames). All other traced GL calls, upload bytes,
+receipt work and exact pixel digest identical. `verify-profile.py` checks
+this. Cold diagnostic has 20→3 ARRAY_BUFFER binds (initial VAO setup),
+steady 18→1. No upload bandwidth or VBO capacity improvement claimed.
+
+Full actual selected separate D224/F256 host candidate suites (old 3D,
+SWD2, F256, exact authority, typed inventory/craft/fault/save and cross-
+route isolation) pass. See `results/regression-proof.txt`; inherited
+"shared/common module DSO" labels refer to one combined DSO, not to
+merged Rust archives. Extra actual `run-disturb.sh` generates two
+otherwise exact old 3D verifier trees and binds an unrelated valid
+16-byte VBO immediately before every diagnostic draw; verifies its
+size remains unchanged and exact independent RGBA+D24. Both A and B
+43+1 =44 frame/844,800-pixel proofs byte-identical, including nonempty→
+empty old-buffer clear, actual vertical seam, bounds, pending/stale and
+wrong-current-context cases (`results/disturb-proof.txt`).
+
+## Reproduction and timing scope
+
+All paths in commands are caller-provided scratch locations. `SOURCE`
+means separately extracted actual final .25 Core archive `/source`,
+not a checked-out mutable project. `OLD_ARM` means separately rebuilt
+postpack ARM exact artifacts; `HOST` means exact selected .25 proof
+host archives/classes. Use verified rustc 1.97/NDK r27c/API29, JDK21,
+Mesa EGL/GLES (software pbuffer only). No credentials/remote/phone.
+
+```
+python3 -B prepare.py "$SOURCE" "$FRESH_PREFLIGHT"
+./build-host.sh "$SOURCE" "$HOST" "$B_HOST"
+./build-arm.sh "$SOURCE" "$OLD_ARM" "$B_ARM"
+./run-profile.sh "$HOST" "$A_TRACE"
+./run-profile.sh "$HOST" "$B_TRACE" "$B_HOST"
+python3 verify-profile.py "$A_TRACE/profile.csv" "$B_TRACE/profile.csv"
+./run-regression.sh "$HOST" "$B_HOST" "$REGRESSION"
+./run-disturb.sh "$SOURCE" "$DISTURB"
+./run-pairs.py "$HOST" "$B_HOST" 0,5 "$TIMING"
+```
+
+Paired complete timing protocol: two distinct CPU affinities, two profile
+paths (cache control and diagnostic), stationary and alternating small
+look workloads. Four AB/BA-balanced pairs per group (2/2) ×2 affinities
+×2 profiles ×2 workloads =64 fresh JNI/JVM runs, eight discarded warm
+frames and 32 measured frames each. Exact per-frame private/reference
+RGBA+D24 and default pre-swap copies, work and selected owner/pose/
+revision receipt digests compared outside timed ranges. CPU thread and
+elapsed wall intervals include actual native draw and explicit default
+present, total span includes intermediate Info/injection. No tracing
+hooks during timing. Each pin worker sequential internally; two run
+concurrently on disjoint pinned CPUs, shared host effects retained as
+noise. Nearest-rank P95/P99 (P99 is max of each 32-frame sample), paired
+medians and worst pairs; no phone GPU or power inference.
+
+An initially longer serial 8-pair-per-group pilot was stopped after the
+first five completed **cached-control-only** pairs because full-color and
+depth readbacks made the protocol too slow. No timing values inspected
+before deciding to use the balanced 4-pair parallel protocol above;
+pilot rows not mixed into formal results. Final complete paired CPU/wall
+proof still running. No performance recommendation claimed yet.
