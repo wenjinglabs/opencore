@@ -1,0 +1,18 @@
+
+running 13 tests
+test codec::registry::v1::tests::exact_properties ... ok
+test codec::registry::v1::tests::exhaustive_registry_bijection ... ok
+test codec::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test codec::registry::v1::tests::exact_checked_save ... ok
+test tests::atomic_refusals ... ok
+test tests::exact_bijection_signed_extreme ... ok
+test owner_tests::current_stamp_registry_pin_and_exact_save_readback ... ok
+test owner_tests::capacity_supersession_and_early_failure_preserves_authority ... ok
+test owner_tests::incomplete_foreign_crc_and_origin_stage_atomic ... ok
+test tests::randomized_exact_moves_and_identity ... ok
+test owner_tests::actual_mcc1_all_shapes_and_signed_seams ... ok
+test owner_tests::randomized_3d_owner_exact_payload_and_retained_stamps ... ok
+test codec::crc::tests::selected_known_all_lengths_alignment_and_fallback ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+
