@@ -98,32 +98,32 @@ pub fn compile_launch_plan(inputs: &LaunchInputs) -> Result<LaunchPlan, LaunchPl
     }
 
     let classpath_arg = inputs.classpath.join(":");
-    let mut vars: BTreeMap<&str, String> = BTreeMap::new();
-    vars.insert("auth_player_name", inputs.account.username.clone());
-    vars.insert("auth_uuid", inputs.account.uuid.clone());
-    vars.insert("auth_access_token", inputs.account.access_token.clone());
-    vars.insert("auth_session", inputs.account.access_token.clone());
-    vars.insert("user_type", inputs.account.account_type.clone());
-    vars.insert("user_properties", "{}".to_string());
-    vars.insert("clientid", String::new());
-    vars.insert("auth_xuid", String::new());
-    vars.insert("version_name", inputs.version_name.clone());
-    vars.insert("version_type", inputs.version_type.clone());
-    vars.insert("game_directory", inputs.game_directory.clone());
-    vars.insert("assets_root", inputs.assets_root.clone());
-    vars.insert("assets_index_name", inputs.assets_index_name.clone());
-    vars.insert("natives_directory", inputs.natives_directory.clone());
-    vars.insert("launcher_name", inputs.launcher_name.clone());
-    vars.insert("launcher_version", inputs.launcher_version.clone());
-    vars.insert("classpath", classpath_arg.clone());
-    vars.insert("classpath_separator", ":".to_string());
-    vars.insert("library_directory", inputs.libraries_directory.clone());
+    let mut vars: BTreeMap<&str, &str> = BTreeMap::new();
+    vars.insert("auth_player_name", inputs.account.username.as_str());
+    vars.insert("auth_uuid", inputs.account.uuid.as_str());
+    vars.insert("auth_access_token", inputs.account.access_token.as_str());
+    vars.insert("auth_session", inputs.account.access_token.as_str());
+    vars.insert("user_type", inputs.account.account_type.as_str());
+    vars.insert("user_properties", "{}");
+    vars.insert("clientid", "");
+    vars.insert("auth_xuid", "");
+    vars.insert("version_name", inputs.version_name.as_str());
+    vars.insert("version_type", inputs.version_type.as_str());
+    vars.insert("game_directory", inputs.game_directory.as_str());
+    vars.insert("assets_root", inputs.assets_root.as_str());
+    vars.insert("assets_index_name", inputs.assets_index_name.as_str());
+    vars.insert("natives_directory", inputs.natives_directory.as_str());
+    vars.insert("launcher_name", inputs.launcher_name.as_str());
+    vars.insert("launcher_version", inputs.launcher_version.as_str());
+    vars.insert("classpath", classpath_arg.as_str());
+    vars.insert("classpath_separator", ":");
+    vars.insert("library_directory", inputs.libraries_directory.as_str());
     let (width, height) = inputs
         .resolution
         .map(|(width, height)| (width.to_string(), height.to_string()))
         .unwrap_or_default();
-    vars.insert("resolution_width", width);
-    vars.insert("resolution_height", height);
+    vars.insert("resolution_width", width.as_str());
+    vars.insert("resolution_height", height.as_str());
 
     let mut jvm_args = Vec::new();
     let has_explicit_max = inputs
@@ -185,7 +185,7 @@ pub fn compile_launch_plan(inputs: &LaunchInputs) -> Result<LaunchPlan, LaunchPl
 
 fn expand_placeholders(
     template: &str,
-    vars: &BTreeMap<&str, String>,
+    vars: &BTreeMap<&str, &str>,
 ) -> Result<String, LaunchPlanError> {
     let mut out = String::with_capacity(template.len());
     let mut rest = template;
