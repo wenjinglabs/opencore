@@ -1,0 +1,20 @@
+
+running 15 tests
+test hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::registry::v1::tests::exact_checked_save ... ok
+test manifest::registry::v1::tests::exact_properties ... ok
+test manifest::registry::v1::tests::exhaustive_registry_bijection ... ok
+test raw_tests::actual_entire_max_registry_and_stable_raw_domain ... ok
+test raw_tests::actual_hostile_wires_and_error_order_exact ... ok
+test raw_tests::all_valid_gaps_boundary_source_lookup ... ok
+test raw_tests::randomized_full_derived_state_identity ... ok
+test tests::actual_inventory_dryrun_commit_stale_and_same_scope ... ok
+test tests::actual_mcs2_section_all_cells_origin_and_missing_reject ... ok
+test tests::exact_canonical_plan_identity_reorder_and_unmapped_report ... ok
+test tests::exact_refusals_no_partial_migration ... ok
+test tests::maximum_rows_and_random_actual_inventory_oracle ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
