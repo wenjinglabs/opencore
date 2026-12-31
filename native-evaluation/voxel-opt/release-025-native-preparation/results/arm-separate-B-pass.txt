@@ -1,0 +1,1 @@
+PASS separate independent B relink: verified independent old four common-B source archives exact, independent D224/F256 archives exact and full JNI link byte-identical

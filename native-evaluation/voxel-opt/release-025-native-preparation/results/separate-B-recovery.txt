@@ -1,0 +1,9 @@
+Actual original Separate B empty-scratch run independently compiled both route archives.
+Actual D224 archive 57b7bfb1b5b6b7854720174cb9b14eb0a1cd9707898cd78f0a6b917b45dd4b32 exact A.
+Actual F256 archive a39d8a81cb81a7b26fad2f8becaec4b4e0158d94fd0cd819bac9d7e9d81c40fa exact A.
+First strict finish source comparison stopped before link: erroneous expected two changed leaves between variants (builder and map).
+Correct exact actual source delta is one builder leaf; both modes intentionally share same exact126 map.
+Updated finish helper requires exact full331 set/byte closure on both and exactly one builder delta; no relaxed pin.
+Actual rerelink used the retained independently compiled B archive bytes (not re-copying A) and fresh generated C wrappers, plus actual independently rebuilt Common B old4 exact pinned archives.
+Actual final Separate B DSO CMP A passes, 1873544 B SHA256 8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643.
+Build-separate-B full script corrected to call this exact finish after source rebuild.

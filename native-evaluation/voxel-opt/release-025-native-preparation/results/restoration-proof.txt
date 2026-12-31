@@ -1,4 +1,4 @@
-Actual Dot-cloud restoration checkpoint (source-only; new126 build pending):
+Actual Dot-cloud restoration checkpoint (historical interim; final proof in README and final results):
 Authorized released Core SHA256: 7cbdb3dc96cfecca995b4a9bf0ca22128b64045c1c6fa7879b01d2cf68ad9834.
 Old closed native source leaves: 272 exact.
 Exact source staging after D224 full manifest and F256 three manifests: 331 leaves.

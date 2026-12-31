@@ -1,96 +1,176 @@
-# WIP isolated .25 F256 native integration preparation (source-only)
+# Isolated 0.25 F256 native integration preparation (selected separate archives)
 
-The previous .24 native Core was recovered exactly from the authorized
-Library ZIP, SHA-256 7cbdb3dc… and shipped preview 8fc74158… old100.
-Its 272 native source leaves exactly match the old frozen manifest. The
-cloud scratch reset removed unpublished intermediate build artifacts;
-they will be rebuilt from exact source, not treated as retained binaries.
+Source-only experiment and actual native integration proof. The existing
+0.24 release remains unchanged. This is not an APK, Android Activity,
+signed update, account/telemetry or general Minecraft Java/modpack
+compatibility. Only original authored native content and synthetic
+private worlds were used. All actual builds and tests were on Dot cloud
+x86_64; ARM64 was cross-linked with the pinned toolchain, not measured on
+a phone.
 
-prepare.py takes that exact extracted .24 Core source directory and
-an empty external scratch destination, plus common or separate. It
-checks every old native leaf and exact frozen F256 three manifests plus the full frozen D224 manifest;
-copies 59 additional bounded source leaves (331 total), changes only
-the staged native builder and JNI export map, appends exact26 finite
-JNI names and retains previous100 byte-for-byte. Both static closure
-variants and exact export set are recorded. No production edits, APK,
-signing, native link or performance/compatibility claim yet.
+## Exact restored inputs, source closure and modes
 
-Common variant compiles the previously audited D224/F256 shared52
-engine crate (same original controller/renderer, separate exact
-per-route native states). The previous RO3D stays separately compiled
-because the attempted RO3D+D224 common layout showed cold/tail
-regressions. Separate control retains every old100 archive and adds
-one F256 archive. Actual full ARM/host regression and paired code-path
-measurements are still pending. Shared process mode gate/UI already
-separately reviewed, but no new Activity integrated from this WIP.
+The cloud scratch reset removed previous unpublished artifacts. The
+authorized released 0.24 Core ZIP was recovered exactly:
+SHA256 `7cbdb3dc96cfecca995b4a9bf0ca22128b64045c1c6fa7879b01d2cf68ad9834`.
+Its 272 native source leaves match the original frozen manifest and
+shipped old100 ARM64 DSO SHA `8fc741581c7c91e31797b8091a76c6796f6a03f3e156ab8247fcfc76629ba1c1`.
 
-After restoring the omitted exact D224 manifest closure (18 leaves), the
-actual common generator now passes all 22 explicit and 18 nested engine
-module comparisons after scratch-only #[path] rebasing. The existing
-D224 manifest and every leaf hash remain unchanged. NDK/JNI headers use
-the official locked r27c extraction. The independent ARM build script
-rebuilds old five archives, checks original hashes and re-links exact
-old100; then actual Common A and B compare byte-for-byte. No such link
-success is asserted until that script finishes.
+`prepare.py` verifies the exact old source set and bytes, the complete
+frozen D224 manifest (including 18 omitted immutable proof/support
+leaves), and three F256 manifests (41 leaves). It stages **331** source
+leaves, changes only the old native builder and JNI map, and adds exactly
+26 finite exports to the previous100. Separate and common variants differ
+only in the staged builder; their 126-name JNI map is identical. Both
+generated actual common source comparisons pass 22 explicit and 18
+nested engine modules after scratch #[path] rebasing only. The read-only
+RO3D archive remains separate; the earlier RO3D+D224 common attempt was
+not adopted. No frozen source pins were relaxed.
 
-The source-only host reconstruction uses the exact previous native flags,
-the byte-identical old NDK JNI header, existing legacy test source and
-the frozen F256 fixtures. It emits a separate old100 actual host121
-(with 21 host-only helpers) checkpoint, then actual 126 JNI/27 helper
-separate and common variants against the same old four host archives.
-It runs both old Rust test sets and all prior Java native suite groups,
-then finite same-JVM isolation/independent three-profile gates. Host
-binary addresses and scratch paths are not release proof. A separate
-CPU pair harness compares explicitly scoped hot control and cold 18-slot
-teleport routes. Timings only count actual equal-work host JDK operations;
-no physical ARM or mobile performance claim.
+Source permissions are independently checked: exact ZIP metadata gives
+32 executable/240 regular old native leaves; 59 newly added tracked
+frozen leaves give 12 executable/47 regular. The pinned
+`results/source-331.modes` is applied only to new staging directories:
+44 executable, 287 regular. Byte manifest unchanged. The original
+extraction/build had lost executable bits on 31 old scripts (all tools
+were invoked through explicit interpreters); fresh mode-correct staging
+fixes packaging source permissions without touching any active build
+or changing bytes. Mode audit is distinct from ELF/source byte proof.
+No private worlds, raw logs, binaries or test helpers packaged here.
 
-An optional separate-B proof reconstructs D224 and F256 independently
-from a freshly verified separate331 source tree; it links the four
-actual source-rebuilt Common B legacy archives only after checking their
-exact original canonical hashes and byte-equivalence of all 329 unchanged
-staged leaves. The two new/rebuilt route archives and whole linked DSO
-must compare byte-for-byte with separate A. This covers independent
-builds of every archive without compiling the unchanged old four a
-third time. No acceptance if missing/wrong input or bytes diverge.
+## Actual native integration
 
-### Actual interim evidence and conservative selection
+Rust 1.97.0 / official locked NDK r27c (27.2.12479018, clang18.0.3),
+Android API29, actual AArch64 DSO. Old five rebuilt static archives
+match the previous canonical 0.24 archive pins byte-for-byte and actual
+old100 relink compares exactly to the released DSO.
 
-The recovered .24 old100 is byte-identical after independently rebuilding
-its exact five ARM archives. Actual separate126 is 1,873,544 B; actual
-Common A/B both 1,696,480 B, independently source-built and byte-identical.
-Common saves 177,064 B (9.45%) of code file versus separate, while both
-keep 4×16KiB LOAD alignment, nonexec stack, exact six dependencies and
-all old100 JNI names. The common gate is experimental only.
+| Actual ARM DSO | Bytes | SHA256 prefix | JNI |
+|---|---:|---|---:|
+| Rebuilt released 0.24 | 1,456,488 | 8fc74158 | 100 |
+| Separate A/B | **1,873,544** | **8e4e1144** | **126** |
+| Common52 A/B | 1,696,480 | 0db66a49 | 126 |
 
-128 actual paired JDK route runs (64 AB/BA pairs, two affinities) compare
-one active route at a time. Hot = 512 authoritative look/move + Info
-requests; cold = eight full signed disjoint teleports, each 18 exactly
-staged sections + commit. Fixed seed/pose, actual Mesa pbuffer setup,
-bounded warmup omitted from timings, no draw in timer, no world/inventory
-mutation or save. All paired state/counter digests match. D224 common hot
-median paired CPU +20.4% / −8.9%, cold −0.1% / −18.7%; F256 common hot
-−31.0% / −16.5%, cold −38.8% / −38.2% (CPU0/1 respectively).
-Concurrent shared cloud compilation/test work and JDK checks produce
-strong noise, particularly adverse D224 individual tails. Eight samples
-per group mean nearest-rank p95 is only the observed maximum. Raw and
-summary CSVs retained, no physical phone or universal performance claim.
-Preserve separate by default for the new candidate: old D224 code archive
-stays exact instead of changing its code layout for file-size savings.
+Both separate and common A/B independently rebuilt link outputs are
+byte-identical within variant. Four PT_LOAD aligned 16KiB, GNU_STACK RW
+non-executable, no TEXTREL, same six dynamic dependencies
+(GLESv3/EGL/log/dl/m/c), exact expected scoped JNI exports, host-only
+helpers excluded. Full artifact hashes and expected exports retained.
 
-Fresh exact F256 controller re-run against both actual combined host DSOs
-passed SDK Java8, 32,249 semantic and 40 fake authority checks, plus each
-283 actual main-session assertions / 70 JNI / 4+4 actual EGL / 10 draws /
-10 accepted pbuffer swaps / 6 craft / 1 paid placement / 1 no-drop remove.
-This remains no Activity or Android device proof.
+Separate retains the **exact old five archive bytes** and adds the
+isolated F256 static archive, linked into **one** actual DSO. Common
+shares D224/F256 engine modules in one crate, retains exact other four
+archives, and separately stores per-route state. No additional active
+owner/lease is granted in either case. The independent Common B full
+build rebuilds all four retained old archives from the exact equivalent
+staged source. Separate B independently rebuilds the two D224/F256
+archives from its own fresh stage, checks all six archive bytes, then
+actual C relink compares exact to Separate A. Reusing the independently
+rebuilt Common B old four here avoids a third identical compilation;
+each of the six final input archives is independently source-rebuilt.
+The first B finish checker erroneously expected common and separate
+export-map bytes to differ; it correctly stopped before link. Both
+maps intentionally match; the corrected strict checker requires
+exactly one different builder leaf, identical file set and all hashes,
+then freshly regenerates only C wrappers and relinks from the retained
+independently compiled B archives. Their exact bytes were not replaced
+or re-created by copying A. This corrected actual finish passed.
 
-Mode audit: previous ZIP exact 32 executable/240 regular native leaves;
-new frozen tracked59 add12 executable/47 regular. Generator now applies a
-pinned separate mode manifest exclusively to fresh stages (44 executable,
-287 regular); exact same byte closure331 validated. Actual prior active
-build stages were left untouched. Use mode-correct fresh stage for future
-Core source packaging; no binary content or source leaf hash changed.
+## Full actual host regression and exact Java controller
 
-Independent separate B and full Java native regression still pending
-until their actual proof scripts complete. Do not sign/package on interim
-results.
+The rebuilt old100 host is path-specific, not the shipped ARM binary.
+The NDK JNI header, old host export map, both legacy EGL test helpers,
+and all29 pinned previous Java class-file bytes match the old archived
+pins. Old100 host exact121 exports = 100 actual JNI +21 host-only
+helpers. Each combined126 host exact153 =126 actual JNI +27
+explicitly host-only helpers. No helper in Android export map.
+
+All three actual host native suites (old100, separate126, common126)
+completed with exit0. Original Rust core36/36 and streaming31/31.
+Each legacy group includes typed inspection72 states, typed viewer and
+VXL, palette/typed slots, NMOD1, streaming14,696, durable SWD1 1,830 +
+second JVM281, independent88, original finite NWP1 actual two-JVM,
+read-only3D 74,158 +184, default pbuffer2,709, and exact same-JVM
+old-path isolation. Prior D224 actual37,912 checks/24 exact
+RGBA+D24 frames/20 accepted swaps, independent profile41,946 checks
+(57,600 exact pixels), and parked SWD1/RO3D/VXL unchanged. In each
+combined variant F256 actual1,941 JNI checks, 12 exact RGBA8+D24
+frames (230,400 pixels), 12 accepted explicit pbuffer swaps,
+4 crafts/3 paid placements/1 no-drop removal, signed seams and
+actual pair faults/reopen. Sequential D224→F256 in the same single
+DSO preserves 12 old complete SWD2 primary files byte-for-byte; the
+inherited test message says "shared-module DSO" for both experimental
+variants, referring to one DSO, not the common52 Rust archive layout.
+F256 independent1,126 predicates, nine exact frames/swaps across
+three profiles, identical paired saves/final color/depth and tiny
+far-shift unchanged refusal. No native JNI warning/assertion/exception
+line. No Android display or device claim.
+
+An additional run regenerates the exact committed F256 typed Java
+controller, verifies its pinned bytes, compiles SDK Java8, passes
+32,249 semantic and 40 fake authority checks. Each actual combined
+host runs283 session assertions /70 JNI /4+4 EGL creates/destroys /
+10 draws /10 accepted pbuffer swaps /6 deliberate crafts /1 paid
+placement /1 no-drop removal. Still no Activity/manifest or real
+Android execution proof.
+
+## Measured choice: separate, not common default
+
+Common saves 177,064 bytes (9.45%) of native code-file size versus
+separate, not process RSS, heap, phone power or frame rate. 128
+actual paired JDK route runs (64 balanced AB/BA pairs, two CPU
+affinities) compare one active synthetic route at a time. Hot = 512
+authoritative look/move + exact Info requests. Cold = eight full
+signed disjoint teleports, each exactly18 staged sections and commit.
+Actual Mesa pbuffer initialization, fixed seed/pose, bounded warmup
+outside timer, no draw in timer, no world/inventory mutation or save.
+All paired state/counter digests exact. Thread CPU includes JNI
+and caller Info cost, not pure native function latency. Wall includes
+scheduling. JDK checks and concurrent shared-cloud compilation/tests
+induce strong noise; eight samples/group mean nearest-rank p95 is
+only the observed maximum, not a stable tail estimate.
+
+Paired median thread CPU change common vs separate:
+
+| Route | CPU0 | CPU1 |
+|---|---:|---:|
+| D224 hot | +20.4% | −8.9% |
+| D224 cold | −0.1% | −18.7% |
+| F256 hot | −31.0% | −16.5% |
+| F256 cold | −38.8% | −38.2% |
+
+D224 has mixed direction and strongly adverse noisy individual pairs
+(including +142% and +1363% hot paired CPU extremes), not robust
+nonregression. F256 gains in this scoped host test do not establish
+all-path or on-device improvement. Preserve **separate archives** as
+the candidate selection: maintain exact previous D224 layout instead
+of changing it for file-size savings. Common remains an experimental
+comparison, not selected production default. Raw128 and summary16
+timing rows included; no performance comparison with Minecraft Java,
+FCL, real-game GPU, physical RAM, heat or battery.
+
+## Reproduce in isolated scratch
+
+Use the exact authorized 0.24 Core ZIP and its extracted source/native
+DSO (bounded regular member extraction; no user save), pinned Rust /
+NDK / JDK / SDK. All output directories must be external new scratch.
+
+```sh
+python3 -B prepare.py EXACT_024_CORE_EXTRACT/source MODE_CORRECT separate
+python3 -B tests/verify-mode-closure.py EXACT_024_CORE_ZIP MODE_CORRECT
+python3 -B tests/closure-negative.py EXACT_024_CORE_EXTRACT/source OTHER_SCRATCH
+
+RUSTC=... NDK=... bash build-arm.sh EXACT_024_CORE_EXTRACT ARM_PROOF
+RUSTC=... NDK=... bash build-separate-B.sh EXACT_024_CORE_EXTRACT ARM_PROOF SEPARATE_B_PROOF
+
+RUSTC=... NDK=... JAVAC=... bash build-host.sh EXACT_024_CORE_EXTRACT HOST_PROOF
+JAVAC=... ANDROID_JAR=... bash run-f256-session-host.sh HOST_PROOF SESSION_PROOF
+JAVAC=... python3 -B run-cpu-pairs.py HOST_PROOF 0,1 CPU_PROOF
+```
+
+Select allowed distinct affinity IDs available on the test host. The
+finish-only recovery helper verifies bytes but does not itself establish
+independent Rust compilation; invoke `build-separate-B.sh` from empty
+scratch for that provenance. Actual package/sign/install/update and
+the separate finite Activity's strict shared-entry gate still require
+their own review. No production source edits made by this study.

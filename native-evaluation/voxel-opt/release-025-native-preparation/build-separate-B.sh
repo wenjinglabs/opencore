@@ -25,28 +25,7 @@ flags=(--edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo
 "$RUSTC" "${remap[@]}" "--remap-path-prefix=$f=/OpenCoreFinite3" "${flags[@]}" --crate-name finite_scene3d "$f/lib.rs" -o "$dest/libfinite_scene3d.a"
 cmp "$dest/libeditable_scene3d.a" "$prior/separate/libeditable_scene3d.a"
 cmp "$dest/libfinite_scene3d.a" "$prior/separate/libfinite_scene3d.a"
-# Exact common-B actual source set proven. Old four independent rebuilds
-# must already exist and match old signed-release canonical archive pins.
-python3 - "$src" "$prior/common-B-source" <<'PY'
-from pathlib import Path
-import hashlib,sys
-a,b=map(Path,sys.argv[1:])
-def check(root):
- rows={}
- for line in (root/'source-closure.sha256').read_text().splitlines():
-  d,n=line.split(maxsplit=1);assert hashlib.sha256((root/n).read_bytes()).hexdigest()==d;rows[n]=d
- return rows
-x,y=check(a),check(b);assert x.keys()==y.keys() and len(x)==331
-assert {n for n in x if x[n]!=y[n]}=={'native-evaluation/voxel-opt/native/build.sh','native-evaluation/voxel-opt/native/exports.map'}
-PY
-for f in libvoxelpreview.a libstreaming_preview.a libeditable_streaming.a libscene3_preview.a;do
- hash=$(awk -v n="arm/$f" '$2==n{print $1}' "$h/results/old-stage-artifacts.sha256")
- [[ -n "$hash" && "$(sha256sum "$prior/common-B/$f"|cut -d' ' -f1)" == "$hash" ]]
-done
-llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$src=/OpenCore" "-ffile-prefix-map=$dest=/OpenCoreBuild" "$native/jni.c" "$streaming/jni.c" "$edit/jni.c" "-ffile-prefix-map=$ro=/OpenCoreScene3" "$ro/jni.c" "$edit3/native/jni.c" "-ffile-prefix-map=$f=/OpenCoreFinite3" "$f/jni.c" "$prior/common-B/libvoxelpreview.a" "$prior/common-B/libstreaming_preview.a" "$prior/common-B/libeditable_streaming.a" "$prior/common-B/libscene3_preview.a" "$dest/libeditable_scene3d.a" "$dest/libfinite_scene3d.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$native/exports.map" -o "$dest/libvoxelpreview.so"
-"$llvm/llvm-strip" --strip-unneeded "$dest/libvoxelpreview.so"
-cmp "$dest/libvoxelpreview.so" "$prior/separate/libvoxelpreview.so"
-(cd "$src" && sha256sum -c source-closure.sha256 >/dev/null)
-sha256sum "$dest/libvoxelpreview.so"
-echo 'PASS separate independent B: independent old four common-B source archives exact, independent D224/F256 rebuild and full JNI link byte-identical'
+# Actual independent archive creation is complete; separate finish uses
+# verified bytes and fresh C wrappers. This also permits recovery from a
+# relink/check failure without falsely rerunning the expensive Rust compiles.
+bash "$h/finish-separate-B.sh" "$prior" "$out"
