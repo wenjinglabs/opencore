@@ -1,0 +1,48 @@
+{
+  "closed_region_checks": [
+    {
+      "cells": 110592,
+      "level1_contact": "cobblestone",
+      "non_air": 24,
+      "source_contact": "obsidian",
+      "water_sources": 2
+    },
+    {
+      "cells": 110592,
+      "level1_contact": "cobblestone",
+      "non_air": 24,
+      "source_contact": "obsidian",
+      "water_sources": 2
+    }
+  ],
+  "exit_codes": [
+    0,
+    0
+  ],
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "observations": [
+    {
+      "offset": 0,
+      "states": [
+        "product",
+        "product"
+      ]
+    },
+    {
+      "offset": 1,
+      "states": [
+        "product",
+        "product"
+      ]
+    },
+    {
+      "offset": 2,
+      "states": [
+        "product",
+        "product"
+      ]
+    }
+  ],
+  "scope": "two isolated sealed horizontal basins, exact source water east of explicitly placed lava level0 or level1; pinned vanilla 1.21.8; no random ticks, UI or players",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81"
+}
