@@ -1,18 +1,16 @@
-# Staged local coded feedback UI (prospective 0.20 candidate)
+# Local coded feedback UI (0.20 released; prospective 0.21 local candidate)
 
 Independent source/staged Android only. No production Android code, manifest,
 version, native, network, signing, deployment, automatic crash collection,
-free text or executable/code update. Root verified released signed 0.19,
-then explicitly authorized canonical encoder and exact local Worker allowlist
-to support 0.17.0/0.18.0/0.19.0. Root now also approved prospective local-only
-0.20.0 emitting drafts for the next signed candidate, with unchanged
-pre-release Worker ingress still **rejecting 0.20.0**. This is not server
-acceptance or permission to send. All other/unreviewed versions remain
-disabled (actual installed PackageInfo version; never substitute a previous
-version). Canonical ManualFeedback.java copied byte-for-byte from
-native-preview-feedback-client. The existing 0.19 APK does not contain this
-staged UI. Stage keeps actual manifest version 0.19; root alone builds/bump
-and verifies new APK before separately considering ingress authorization.
+free text or executable/code update. Verified signed 0.20 release and
+previous 0.17/18/19 retain exact local encoder behavior. Root approved
+prospective local-only 0.21.0 emitting drafts for a separately staged next
+candidate, while unchanged exact Worker ingress **rejects 0.21.0**. All
+other unreviewed versions (including 0.22) remain disabled; actual installed
+PackageInfo version, never substitute a previous version. Canonical encoder
+copied byte-for-byte into template and staged APK. This historical template
+recipe originally staged 0.19 before 0.20 integration; current 0.21 version
+preparation is separate, no real report sent or deployment.
 
 ## Explicit local user flow
 
@@ -109,3 +107,19 @@ Post-release 0.20 exact Worker schema parity (local only): the same 9
 release gate; future 0.21 rejects. All 48 older version envelopes and
 192 hostile tests still pass. The shipped app source remains unchanged,
 clipboard only, no deployed receiver or automatic upload.
+
+## Prospective 0.21 isolated preparation (current)
+
+Updated exact local encoder allowlist only: released 0.17–0.20 plus prospective
+0.21, label reflects 0.21 local-only candidate and old 0.20 no longer called
+prospective. All three staged copies identical. Current stage consent gate
+741 assertions, 57 released synthetic envelopes incl 25 nonfatal markers
+accepted by unchanged exact Worker, 285 hostile mutations incl 0.21/0.22
+version rejects, 9 additional prospective local 0.21 drafts incl one marker
+denied at ingress; a test-only separate 0.20 projection checks payload shape.
+Canonical344/56/280 plus14 prospective denied. No actual user report, no
+transmission, no server or production modification. The previous 0.20 proof
+above is historical. Exact seventh Activity .OriginalScene3DManualActivity
+manifest-only candidate gate separately checks no permission, no external
+export/filter, legacy six unchanged. This preparation does not supply the
+new Activity source or claim a runnable 0.21 APK.

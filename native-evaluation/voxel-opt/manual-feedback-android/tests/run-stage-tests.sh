@@ -17,26 +17,33 @@ function denied(e){try{validate(e);return false;}catch(_){return true;}}
 for(const row of rows){
   const event=strictJSON(row);
   if(event.kind==='crash'){if(event.payload.error_code!=='prior_run_unclean'||event.payload.fatal!==false||event.payload.component!=='diagnostics')throw Error('misattribution');}
-  if(event.app_version==='0.20.0'){
-    validate(event);canonical(event);
-    const future=JSON.parse(row);future.app_version='0.21.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
-    if(event.app_version!=='0.20.0')throw Error('emitter version changed');
+  if(event.app_version==='0.21.0'){
+    if(!denied(event))throw Error('prospective ingress opened before signed release verification');
+    // Separate test-only shape oracle, not used to rewrite emitted drafts.
+    const shape=JSON.parse(row);shape.app_version='0.20.0';validate(strictJSON(JSON.stringify(shape)));
+    const future=JSON.parse(row);future.app_version='0.22.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
+    if(event.app_version!=='0.21.0')throw Error('emitter version changed');
     prospective++;if(event.kind==='crash')prospectiveMarker++;
     continue;
   }
   validate(event);canonical(event);seen++;if(event.kind==='crash')marker++;
-  for(const mutate of [r=>r.app_version='0.21.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=true;}]) {
+  for(const mutate of [r=>r.app_version='0.21.0',r=>r.app_version='0.22.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=true;}]) {
     const q=JSON.parse(row);mutate(q);if(!denied(strictJSON(JSON.stringify(q))))throw Error('hostile accepted');bad++;
   }
 }
-if(seen!==48||marker!==24||bad!==192||prospective!==9||prospectiveMarker!==1)throw Error('count '+seen+' '+marker+' '+bad+' '+prospective+' '+prospectiveMarker);
-console.log('PASS '+seen+' released synthetic draft envelopes including '+marker+' nonfatal marker codes, rejected '+bad+' hostile mutants; '+prospective+' exact released local 0.20 drafts including '+prospectiveMarker+' nonfatal marker, accepted by exact post-release local Worker schema, future0.21 rejected; no network');
+if(seen!==57||marker!==25||bad!==285||prospective!==9||prospectiveMarker!==1)throw Error('count '+seen+' '+marker+' '+bad+' '+prospective+' '+prospectiveMarker);
+console.log('PASS '+seen+' released synthetic draft envelopes including '+marker+' nonfatal marker codes, rejected '+bad+' hostile mutants; '+prospective+' exact prospective local 0.21 shape drafts including '+prospectiveMarker+' nonfatal marker, ALL denied by unchanged release Worker, future0.22 rejected; no network');
 JS
 python3 - "$android" "$here/../../../native-preview-feedback-client/ManualFeedback.java" <<'PYTEST'
 import pathlib,sys,re,xml.etree.ElementTree as E
 p=pathlib.Path(sys.argv[1]);src=p/'src/io/opencore/voxelpreview';ns='{http://schemas.android.com/apk/res/android}';m=E.parse(p/'AndroidManifest.xml').getroot()
-assert (m.get(ns+'versionCode'),m.get(ns+'versionName')) in (('19','0.19.0'),('20','0.20.0')) and not m.findall('uses-permission')
-assert len(m.findall('application/activity'))==6 and len([i for i in m.findall('application/activity') if i.get(ns+'exported')=='true'])==1
+version=(m.get(ns+'versionCode'),m.get(ns+'versionName'))
+assert version in (('19','0.19.0'),('20','0.20.0'),('21','0.21.0')) and not m.findall('uses-permission')
+activities=m.findall('application/activity');expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity','.EditableStreamingActivity'}
+if version==('21','0.21.0'):expected.add('.OriginalScene3DManualActivity')
+assert len(activities)==len(expected) and {x.get(ns+'name') for x in activities}==expected
+assert [x.get(ns+'name') for x in activities if x.get(ns+'exported')=='true']==['.LauncherActivity']
+assert all(x.get(ns+'exported')=='false' and not x.findall('intent-filter') for x in activities if x.get(ns+'name')!='.LauncherActivity')
 assert (src/'ManualFeedback.java').read_bytes()==pathlib.Path(sys.argv[2]).read_bytes()
 l=(src/'LauncherActivity.java').read_text();j=(src/'FeedbackPanel.java').read_text();g=(src/'FeedbackGate.java').read_text()
 assert 'feedbackPanel=new FeedbackPanel(this);content.addView(feedbackPanel.view())' in l
@@ -49,9 +56,9 @@ for token in ['java.net','HttpURLConnection','INTERNET','getTrace','getProcessNa
     assert token not in j+g
 encoder=(src/'ManualFeedback.java').read_text()
 assert 'ManualFeedback.supportsLocalVersion(version)' in g and 'ManualFeedback.prospectiveLocalVersion(version)' in g
-assert all('"'+v+'".equals(v)' in encoder for v in ['0.17.0','0.18.0','0.19.0','0.20.0'])
-assert 'else if(gate.prospective())' in j and '0.20.0 本地候选封包' in j and '本应用不发送' in j
+assert all('"'+v+'".equals(v)' in encoder for v in ['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0'])
+assert 'else if(gate.prospective())' in j and '0.21.0 本地候选封包' in j and '本应用不发送' in j
 assert 'getPackageInfo(c.getPackageName(),0).versionName' in j
-assert '"0.21.0".equals(v)' not in encoder
+assert '"0.22.0".equals(v)' not in encoder
 print('PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact prospective local version source gates')
 PYTEST

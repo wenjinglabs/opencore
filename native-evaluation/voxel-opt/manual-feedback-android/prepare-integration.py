@@ -27,4 +27,4 @@ l=once(l,'    @Override protected void onDestroy(){\n        benchmarkGate.destr
 # Manifest read-only. No version changes; narrow staged Launcher and three additions.
 launcher.write_text(l,encoding='utf8')
 for f in files:shutil.copyfile(f,pkg/f.name)
-print("Staged inline manual coded feedback UI; manifest/version/native/permissions unchanged; exact 0.17/18/19 and prospective local 0.20 encoding enabled; no server approval or version bump.")
+print("Staged inline manual coded feedback UI; manifest/version/native/permissions unchanged; historical 0.19 baseline; encoder supports exact released 0.17–0.20 and prospective local 0.21; no server approval or version bump.")

@@ -2,7 +2,7 @@ package io.opencore.voxelpreview;
 
 /** One explicit launcher handoff. No Intent/Bundle path, seed or old session state accepted. */
 final class StreamingEntryGate {
-    enum Mode { ROAM,BENCHMARK,EDITABLE }
+    enum Mode { ROAM,BENCHMARK,EDITABLE,SCENE3D }
     static final class Entry {private final StreamingEntryGate owner;private final Mode mode;private Entry(StreamingEntryGate owner,Mode mode){this.owner=owner;this.mode=mode;}}
     private Entry pending,active;
     synchronized Entry offer(){return offer(Mode.ROAM);}

@@ -36,7 +36,7 @@ public final class LauncherActivity extends Activity {
     private LinearLayout content;
     private RadioGroup choices;
     private TextView pacingStatus;
-    private Button play,streamingPreview,benchmarkStart,benchmarkImport;
+    private Button play,streamingPreview,scene3DPreview,benchmarkStart,benchmarkImport;
     private TextView editableStatus;private EditText editableCenterX,editableCenterZ;
     private Button editableResume;
     private TextView benchmarkStatus;
@@ -45,7 +45,7 @@ public final class LauncherActivity extends Activity {
     private BenchmarkPlanDocuments.Callback benchmarkReadCallback;
     private String benchmarkNotice="尚未导入测试方案";
     private FeedbackPanel feedbackPanel;
-    private boolean resumed;
+    private boolean resumed,scene3DResumeOffered;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);
@@ -83,6 +83,10 @@ public final class LauncherActivity extends Activity {
         label("独立原生生成的有界 3×3 区块 / 一层，可步行、转向、明确尝试移动窗口或传送当前窗中心。不会打开、编辑、导入或保存任何已有世界；未知边界暂缓，不支持状态为阻挡。不是 Minecraft 客户端。",14);
         streamingPreview=button("打开原创区块漫游（只读）");
         streamingPreview.setOnClickListener(v->openStreamingPreview());renderSlots();
+        title("原创多高度区块漫游（只读实验）",19);
+        label("独立原生生成的多高度区块，可移动、转向、跳跃及明确尝试切换有界窗口。手动选择固定测试缓冲区；不编辑或保存、不读取已有世界。不运行 Minecraft Java 客户端或模组。",14);
+        scene3DPreview=button("打开多高度区块漫游（只读）");
+        scene3DPreview.setOnClickListener(v->launchScene3D());refreshScene3D();
         title("原创可编辑区块世界（独立实验）",19);
         label("固定一个独立本地原创世界；新建仅在确认空存档时发生，打开不自动新建。可放置/移除原创方块，必须主动保存；未知边界为阻挡。有未保存更改不移动窗口，不自动回退、覆盖或删除已有存档。不是 Minecraft 导入或整合包。",14);
         editableStatus=label("尚未打开独立编辑世界",13);
@@ -147,7 +151,7 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshBenchmark();refreshEditable();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();OriginalScene3DManualActivity.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshScene3D();refreshBenchmark();refreshEditable();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
     @Override public void onWindowFocusChanged(boolean focus){
         super.onWindowFocusChanged(focus);if(feedbackPanel!=null)feedbackPanel.foreground(resumed&&focus&&!isFinishing()&&!isDestroyed());
     }
@@ -208,8 +212,29 @@ public final class LauncherActivity extends Activity {
         try{startActivity(new Intent(this,MainActivity.class).putExtra(WorldSlotContract.EXTRA_SLOT,slot));}
         catch(RuntimeException error){slotGate.launchFailed(token);renderSlots();toast("无法打开所选世界");}
     }
+    private void launchScene3D(){
+        boolean resume=scene3DResumeOffered;
+        if(resume!=OriginalScene3DManualActivity.hasLease()||(resume&&!OriginalScene3DManualActivity.canResume())){
+            refreshScene3D();toast("多高度会话状态已变化，请重新选择。");return;
+        }
+        WorldSlotGate.Token token=slotGate.beginOpenPreview();
+        if(token==null||!slotGate.authorizeOpen(token))return;
+        renderSlots();
+        boolean started=resume?OriginalScene3DManualActivity.resume(this):OriginalScene3DManualActivity.open(this);
+        if(!started){
+            slotGate.launchFailed(token);renderSlots();toast("已有原生会话使用中，或多高度会话未完成退场，请稍后重试。");
+        }
+    }
+    private void refreshScene3D(){
+        if(scene3DPreview==null)return;
+        boolean retained=OriginalScene3DManualActivity.hasLease();
+        boolean resumable=retained&&OriginalScene3DManualActivity.canResume();
+        scene3DResumeOffered=resumable;
+        scene3DPreview.setText(resumable?"查看 / 继续保留的多高度会话":retained?"多高度会话未完成退场":"打开多高度区块漫游（只读）");
+        scene3DPreview.setEnabled(slotGate.canOpenPreview()&&(!retained||resumable));
+    }
     private void renderSlots(){
-        refreshBenchmark();refreshEditable();
+        refreshBenchmark();refreshEditable();refreshScene3D();
         if(play!=null)play.setEnabled(slotGate.canOpen(0));
         if(streamingPreview!=null)streamingPreview.setEnabled(slotGate.canOpenPreview());
         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());

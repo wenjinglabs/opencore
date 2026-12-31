@@ -21,8 +21,15 @@ editable="$root/../../streaming-editable-android/native"
 # Mechanical source child attachment is checked against frozen hashes.
 python3 "$editable/generate.py"
 "$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_streaming --crate-type staticlib "$editable/lib.rs" -o "$out/libeditable_streaming.a"
+# Reviewed original 3D CPU scene + explicit EGL default-surface extension.
+scene="$root/../../original-scene-present-jni-3d"
+scene_tmp="$(mktemp -d "$out/scene3.XXXXXXXX")"
+trap 'rm -rf "$scene_tmp"' EXIT
+scene_gen="$scene_tmp/generated"
+python3 "$scene/prepare.py" "$scene_gen"
+"$RUSTC" "${remap[@]}" "--remap-path-prefix=$scene_gen=/OpenCoreScene3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
 llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
 "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
 "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
 sha256sum "$out/libvoxelpreview.so"

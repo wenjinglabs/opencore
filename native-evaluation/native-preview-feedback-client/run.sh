@@ -11,18 +11,21 @@ const rows=readFileSync(process.argv[3],'utf8').trim().split('\n');let n=0,prosp
 function denied(e){try{validate(e);return false;}catch(_){return true;}}
 for(const row of rows){
  const original=strictJSON(row);
- if(original.app_version==='0.20.0'){
-   validate(original);canonical(original);
-   const future=JSON.parse(row);future.app_version='0.21.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
-   if(original.app_version!=='0.20.0')throw Error('emitter version changed');
+ if(original.app_version==='0.21.0'){
+   if(!denied(original))throw Error('prospective ingress opened before signed release verification');
+   // Separate test-only shape oracle against the current released payload
+   // contract. Never alter the actual local event or the ingress allowlist.
+   const shape=JSON.parse(row);shape.app_version='0.20.0';validate(strictJSON(JSON.stringify(shape)));
+   const future=JSON.parse(row);future.app_version='0.22.0';if(!denied(strictJSON(JSON.stringify(future))))throw Error('future ingress');
+   if(original.app_version!=='0.21.0')throw Error('emitter version changed');
    prospective++;
    continue;
  }
  const parsed=validate(original);if(canonical(parsed)!==canonical(validate(strictJSON(row))))throw Error('parity');n++;
- for(const mutation of [r=>r.app_version='0.21.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
+ for(const mutation of [r=>r.app_version='0.21.0',r=>r.app_version='0.22.0',r=>r.payload.note='private',r=>r.event_id='00000000-0000-0000-0000-000000000000',r=>{if(r.kind==='feedback')r.payload.code='unknown';else r.payload.fatal=!r.payload.fatal;}]){
    const copy=JSON.parse(row);mutation(copy);if(!denied(strictJSON(JSON.stringify(copy))))throw Error('hostile accepted');rejected++;
  }
 }
-if(n!==42||rejected!==168||prospective!==14)throw Error('count '+n+' '+rejected+' '+prospective);
-console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact released local 0.20 drafts accepted, future0.21 denied; no network');
+if(n!==56||rejected!==280||prospective!==14)throw Error('count '+n+' '+rejected+' '+prospective);
+console.log('PASS '+n+' released Java envelopes and '+rejected+' hostile mutants; '+prospective+' exact prospective local 0.21 shape drafts ALL denied by unchanged release Worker, future0.22 denied; no network');
 JS

@@ -34,3 +34,14 @@ no FPS/timing/power/crash-rate claim. Offline and manual only, no upload.
 Actual Java-generated synthetic contract fixture and hostile field/type/
 value, duplicate inode, and suppression tests verify three groups.
 No actual device report or network deployment.
+
+## Candidate-local 0.21 gate
+
+Reviewed exact 0.21 existing report schema is supported for **offline local
+candidate triage only**, with identical validated prior scope/fields and
+separate version grouping. 0.22/other unreviewed versions rejected. Synthetic
+0.21 Java emitter fixtures explicitly encode the local candidate; they are
+not actual device results or a bundled user benchmark corpus. No new owned
+EGL report kind accepted by these existing parsers; no Worker allowlist,
+network, signed release or server acceptance change. Actual signed-release
+Worker and plan corpus transition require separate verification.

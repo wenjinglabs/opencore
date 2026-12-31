@@ -16,8 +16,13 @@ fi
 python3 - "$android" "$here/../../../streaming-editable-android/tests/io/opencore/voxelpreview/EditableStreamingActivity.java" <<'PYTEST'
 import pathlib,sys,re,xml.etree.ElementTree as E
 p=pathlib.Path(sys.argv[1]);a='{http://schemas.android.com/apk/res/android}';m=E.parse(p/'AndroidManifest.xml').getroot()
-assert (m.get(a+'versionCode'),m.get(a+'versionName')) in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0')) and not m.findall('uses-permission')
-activities=m.findall('application/activity');assert len(activities)==6 and [x.get(a+'name') for x in activities if x.get(a+'exported')=='true']==['.LauncherActivity']
+version=(m.get(a+'versionCode'),m.get(a+'versionName'))
+assert version in (('18','0.18.0'),('19','0.19.0'),('20','0.20.0'),('21','0.21.0')) and not m.findall('uses-permission')
+activities=m.findall('application/activity');expected={'.LauncherActivity','.MainActivity','.TypedSectionViewerActivity','.StreamingPreviewActivity','.StreamingBenchmarkActivity','.EditableStreamingActivity'}
+if version==('21','0.21.0'):expected.add('.OriginalScene3DManualActivity')
+assert len(activities)==len(expected) and {x.get(a+'name') for x in activities}==expected
+assert [x.get(a+'name') for x in activities if x.get(a+'exported')=='true']==['.LauncherActivity']
+assert all(x.get(a+'exported')=='false' and not x.findall('intent-filter') for x in activities if x.get(a+'name')!='.LauncherActivity')
 editable=[x for x in activities if x.get(a+'name')=='.EditableStreamingActivity'][0];assert editable.get(a+'exported')=='false' and not editable.findall('intent-filter')
 s=p/'src/io/opencore/voxelpreview';x=(s/'EditableStreamingActivity.java').read_text();l=(s/'LauncherActivity.java').read_text()
 pat=r'\bstatic native\s+([\w\[\]]+)\s+(nativeEditable\w+)\(([^)]*)\);'

@@ -10,6 +10,6 @@ final class EditableEntryGateTest {
       check(g.claim(mode)==t&&g.offer()==null&&!other.finish(t)&&g.finish(t)&&!g.busy());
     }
     StreamingEntryGate.Entry e=g.offer(StreamingEntryGate.Mode.EDITABLE);check(g.claim()==null);g.cancel(e);check(!g.busy());
-    System.out.println("PASS "+checks+" typed ROAM/BENCHMARK/EDITABLE exact shared handoff checks");
+    System.out.println("PASS "+checks+" typed "+java.util.Arrays.toString(StreamingEntryGate.Mode.values())+" exact shared handoff checks");
   }
 }

@@ -1,2 +1,2 @@
-PASS 281 manual draft/consent retry/enum guards
-PASS 42 released Java envelopes and 168 hostile mutants; 14 exact prospective local 0.20 shape drafts, all rejected by unchanged pre-release Worker ingress; no network
+PASS 344 manual draft/consent retry/enum guards
+PASS 56 released Java envelopes and 280 hostile mutants; 14 exact prospective local 0.21 shape drafts ALL denied by unchanged release Worker, future0.22 denied; no network

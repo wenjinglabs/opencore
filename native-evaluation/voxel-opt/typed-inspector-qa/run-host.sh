@@ -22,8 +22,15 @@ link=(--extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$ou
 "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name streaming_preview --crate-type staticlib "$streaming/native/lib.rs" -o "$out/libstreaming_preview.a"
 python3 "$editable/native/generate.py"
 "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name editable_streaming --crate-type staticlib "$editable/native/lib.rs" -o "$out/libeditable_streaming.a"
-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" \
- -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
+# Host-only exact reviewed 3D bridge, linked into the same production-shaped DSO.
+scene="$root/../original-scene-present-jni-3d"; scene_base="$root/../original-scene-jni-3d"
+scene_tmp="$(mktemp -d "$out/scene3-source.XXXXXXXX")"; scene_gen="$scene_tmp/generated"
+python3 "$scene/prepare.py" "$scene_gen"
+"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --cfg service_fault --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
+# Host-only test helpers exposed only by the expanded host map; Android map stays exact74.
+python3 "$scene/tests/host-map.py" "$native/exports.map" "$out/scene3-host.map"
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -DSCENE_HOST_TEST -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$scene_gen/jni.c" "$scene_base/tests/host-egl.c" "$scene/tests/present-egl.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" \
+ -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$out/scene3-host.map" -o "$out/libvoxelpreview.so"
 "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
 "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
 
@@ -50,3 +57,11 @@ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CA
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.EditableHostTest phase1 "$(mktemp -d "$out/editable-fixture.XXXXXXXX")" 0
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedEditableIsolationTest "$(mktemp -d "$out/editable-isolation.XXXXXXXX")"
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.Independent "$(mktemp -d "$out/editable-independent.XXXXXXXX")"
+
+# Exact original offscreen and default-pbuffer scene tests against combined DSO.
+python3 "$scene/tests/extend-tests.py" "$out/scene3-java" voxelpreview
+"$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$out/scene3-java/"*.java
+for name in Scene3DHostTest Scene3DIndependent Scene3DPresentHostTest; do
+ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" "io.opencore.voxelpreview.$name"
+done
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedSceneIsolationTest "$(mktemp -d "$out/scene3-isolation.XXXXXXXX")"

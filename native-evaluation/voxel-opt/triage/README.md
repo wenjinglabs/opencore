@@ -206,3 +206,14 @@ designs (5..32 pairs), 504 exact rational bracket/threshold recomputations,
 18 hostile mismatch/identity/JSON cases, all passed. No real devices.
 
 The distinct manual original streaming scene snapshot is handled by [STREAMING-SNAPSHOT.md](STREAMING-SNAPSHOT.md); never classify it as a rolling callback or sustained report.
+
+## Candidate-local 0.21 gate
+
+Reviewed exact 0.21 existing report schema is supported for **offline local
+candidate triage only**, with identical validated prior scope/fields and
+separate version grouping. 0.22/other unreviewed versions rejected. Synthetic
+0.21 Java emitter fixtures explicitly encode the local candidate; they are
+not actual device results or a bundled user benchmark corpus. No new owned
+EGL report kind accepted by these existing parsers; no Worker allowlist,
+network, signed release or server acceptance change. Actual signed-release
+Worker and plan corpus transition require separate verification.

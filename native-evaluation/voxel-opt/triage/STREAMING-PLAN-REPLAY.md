@@ -116,3 +116,14 @@ Worker ingress remains pinned to separately verified released versions;
 this offline parser is not upload authorization or device evidence.
 
 The prospective 0.20 manual-feedback-only candidate retains the same read-only replay encoder and native ABI; actual synthetic Java runtime targets are tested. The Worker remains restricted to independently verified release0.18/0.19 replay until 0.20 signed release proof.
+
+## Candidate-local 0.21 gate
+
+Reviewed exact 0.21 existing report schema is supported for **offline local
+candidate triage only**, with identical validated prior scope/fields and
+separate version grouping. 0.22/other unreviewed versions rejected. Synthetic
+0.21 Java emitter fixtures explicitly encode the local candidate; they are
+not actual device results or a bundled user benchmark corpus. No new owned
+EGL report kind accepted by these existing parsers; no Worker allowlist,
+network, signed release or server acceptance change. Actual signed-release
+Worker and plan corpus transition require separate verification.
