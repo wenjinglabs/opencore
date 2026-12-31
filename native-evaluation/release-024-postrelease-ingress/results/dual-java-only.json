@@ -1,0 +1,47 @@
+{
+  "status": "ok",
+  "scope": "actual_signed_024_java_encoder_only_local_worker_dual_schema",
+  "exact_schema_literal_additions": 4,
+  "worker_unchanged": true,
+  "fixture_counts_per_version": {
+    "snapshot": 1,
+    "java_replay": 8,
+    "host_replay": 0,
+    "coded": 14,
+    "total": 23
+  },
+  "states": [
+    {
+      "state": "candidate",
+      "accepted": 23,
+      "duplicate": 23,
+      "denied": 413,
+      "actual024_denied": 23,
+      "future025_denied": 23,
+      "version_mismatch_or_malformed_denied": 87,
+      "owned_actual_report_envelopes_denied": 252,
+      "phone_process_synthetic_envelopes_denied": 28,
+      "direct_report_payload_denials": 45,
+      "denied_db_operations": 0,
+      "disabled_status": 503
+    },
+    {
+      "state": "released",
+      "accepted": 46,
+      "duplicate": 46,
+      "denied": 390,
+      "actual024_denied": 0,
+      "future025_denied": 23,
+      "version_mismatch_or_malformed_denied": 87,
+      "owned_actual_report_envelopes_denied": 252,
+      "phone_process_synthetic_envelopes_denied": 28,
+      "direct_report_payload_denials": 36,
+      "denied_db_operations": 0,
+      "disabled_status": 503
+    }
+  ],
+  "host_profile": "none_java_fixture_only",
+  "network": false,
+  "deployed": false,
+  "physical_device": false
+}

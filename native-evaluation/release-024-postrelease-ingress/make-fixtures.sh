@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-here=$(cd "$(dirname "$0")"&&pwd);n=$(dirname "$here");[[ $# == 3 && ! -e "$3" ]]||{ echo 'usage: make-fixtures.sh REVIEWED_024_STAGE VERIFIED_023_HOST NEW_OUT (host provenance pinned via EXPECTED_HOST_SHA)' >&2;exit 2; }
-root=$(realpath "$1")/native-evaluation;host=$(realpath "$2");mkdir "$3";out=$(realpath "$3")
-[[ "${EXPECTED_HOST_SHA:-}" =~ ^[0-9a-f]{64}$ && "$(sha256sum "$host/libvoxelpreview.so"|cut -d' ' -f1)" == "$EXPECTED_HOST_SHA" ]]
+here=$(cd "$(dirname "$0")"&&pwd);n=$(dirname "$here");[[ $# == 3 && ! -e "$3" ]]||{ echo 'usage: make-fixtures.sh REVIEWED_024_STAGE VERIFIED_023_HOST_OR_JAVA_ONLY NEW_OUT (host provenance pinned via EXPECTED_HOST_SHA)' >&2;exit 2; }
+root=$(realpath "$1")/native-evaluation;host=""; if [[ "$2" != "--java-only" ]]; then host=$(realpath "$2");fi; mkdir "$3";out=$(realpath "$3")
+if [[ -n "$host" ]]; then [[ "${EXPECTED_HOST_SHA:-}" =~ ^[0-9a-f]{64}$ && "$(sha256sum "$host/libvoxelpreview.so"|cut -d' ' -f1)" == "$EXPECTED_HOST_SHA" ]]; fi
 (cd "$root/native-preview-telemetry";sha256sum -c - <<'PINS'
 4734a5c30cef987cf57a198cfc25f5b41116ee04f70597cfb9780240e7faf1dd  src/schema.mjs
 c19f2c2fda18906c4a5d9ff08676f34f0a34f5c94eb90f67b3ace9af563d84dc  src/worker.mjs
@@ -27,6 +27,7 @@ javac -d "$out/feedback" "$prod/ManualFeedback.java" "$root/native-preview-feedb
 javac -d "$out/phone" "$n/phone-process-boundary-probe/PhoneProcessBoundary.java" "$n/phone-process-boundary-probe/PhoneProcessBoundaryTest.java"
 java -cp "$out/phone" io.opencore.voxelpreview.PhoneProcessBoundaryTest > "$out/phone-proof.txt";tail -1 "$out/phone-proof.txt" > "$out/phone-other-report.json"
 python3 -B "$n/phone-process-boundary-probe/test_parser.py" "$out/phone-other-report.json"
+if [[ -z "$host" ]]; then exit 0;fi
 javac -cp "$host/classes" -d "$out/corpus" "$prod/BenchmarkPlan.java" "$prod/BenchmarkRunner.java" "$prod/BenchmarkReport.java" "$prod/BenchmarkSession.java" "$prod/StreamingNativeContract.java" "$corpus/CorpusTest.java"
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true
 for ver in 023 024;do version="0.$((10#$ver)).0";java -Xcheck:jni -Djava.library.path="$host" -cp "$out/corpus:$host/classes" io.opencore.voxelpreview.CorpusTest "$version" "$out/corpus-$ver" "$corpus/plans-$ver/"*.json

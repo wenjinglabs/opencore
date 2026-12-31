@@ -46,7 +46,13 @@ runs both handlers locally with entirely ephemeral SQLite, exact
 accepted/duplicate/rejected responses, denied zero DB operations, disabled
 503. Raw fixtures remain private scratch; source-only aggregate evidence here.
 No physical device, presentation, frame rate or client attestation claims.
-Fresh host rebuild and dual-state evidence pending separately.
+The explicit `--java-only` mode of both scripts excludes all host fixtures
+without silently downgrading a full run. Fresh Java-only dual-state passed with
+23 actual canonical events per version: old accepts23+23 duplicates, denies
+all23 .24; proposed accepts46+46 duplicates. Both deny future23, malformed/
+mismatch87, owned252 and phone28 (all synthetic/host historical, no device).
+Zero denied DB operations, disabled503 in both. Results in
+`results/dual-java-only.json`. Fresh full host rebuild/dual-state pending.
 
 ## Optional offline simulation, separate adoption
 
