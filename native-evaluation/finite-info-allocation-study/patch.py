@@ -21,7 +21,7 @@ def info(s):
         return durable(a)&&cpu(a,expected)&&rendering(a)?new FiniteScene3DInfo(a):null;
     }
     /**
-     * One-use, same-thread transfer solely from the actual native reader.
+     * One-use, exact receiver/phase, same-thread transfer solely from actual native reader.
      * JNI allocates and returns a fresh Java long[]; the array is never
      * returned or accepted through this API. Arbitrary caller arrays still
      * use checked(raw,expected) and its defensive copy.
@@ -29,26 +29,28 @@ def info(s):
     static final class NativeRead {
         private final Thread owner=Thread.currentThread();
         private final long lease;
+        private final Object receiver;
+        private final boolean recovery;
         private long[] owned;
         private boolean consumed;
-        private NativeRead(long lease,long[] owned){this.lease=lease;this.owned=owned;}
-        boolean available(long expected){return Thread.currentThread()==owner&&expected==lease&&!consumed;}
-        boolean present(long expected){return available(expected)&&owned!=null;}
-        FiniteScene3DInfo take(long expected){
-            if(!available(expected))return null;
+        private NativeRead(long lease,Object receiver,boolean recovery,long[] owned){this.lease=lease;this.receiver=receiver;this.recovery=recovery;this.owned=owned;}
+        boolean available(long expected,Object exact,boolean readback){return Thread.currentThread()==owner&&expected==lease&&receiver==exact&&recovery==readback&&!consumed;}
+        boolean present(long expected,Object exact,boolean readback){return available(expected,exact,readback)&&owned!=null;}
+        FiniteScene3DInfo take(long expected,Object exact,boolean readback){
+            if(!available(expected,exact,readback))return null;
             consumed=true;long[] a=owned;owned=null;
             return checkedOwned(a,expected);
         }
     }
-    static NativeRead readNative(long exactLease){
-        if(exactLease<=0)throw new IllegalArgumentException("native read lease");
-        return new NativeRead(exactLease,FiniteScene3DPreview.nativeFinite3DInfo(exactLease));
+    static NativeRead readNative(long exactLease,Object exactReceiver,boolean readback){
+        if(exactLease<=0||exactReceiver==null)throw new IllegalArgumentException("native read scope");
+        return new NativeRead(exactLease,exactReceiver,readback,FiniteScene3DPreview.nativeFinite3DInfo(exactLease));
     }'''
  return rep(s,a,b)
 patch('FiniteScene3DInfo',info)
 def calls(s):
  a='    @Override public long[] info(long exactLease){return nativeFinite3DInfo(exactLease);}'
- return rep(s,a,a+'\n    FiniteScene3DInfo.NativeRead readNative(long exactLease){return FiniteScene3DInfo.readNative(exactLease);}')
+ return rep(s,a,a+'\n    FiniteScene3DInfo.NativeRead readNative(long exactLease,Dispatch exact,boolean readback){return FiniteScene3DInfo.readNative(exactLease,exact,readback);}')
 patch('FiniteScene3DJniCalls',calls)
 def route(s):
  a='''        FiniteScene3DInfo a=raw==null?null:checked(raw,id);
@@ -59,9 +61,9 @@ def route(s):
     synchronized Completion settleNative(Dispatch d,long status,NativeRead read){
         if(d==null||d.route!=this||inFlight!=d||Thread.currentThread()!=d.thread)return null;
         Command c=d.command;long id=c.kind==Kind.OPEN&&status>0?status:lease;
-        boolean mismatch=read!=null&&!read.available(id);
-        boolean present=read!=null&&read.present(id);
-        FiniteScene3DInfo a=read==null||mismatch?null:read.take(id);
+        boolean mismatch=read!=null&&!read.available(id,d,false);
+        boolean present=read!=null&&read.present(id,d,false);
+        FiniteScene3DInfo a=read==null||mismatch?null:read.take(id,d,false);
         return settleChecked(d,status,a,mismatch||present&&a==null);
     }
     private Completion settleChecked(Dispatch d,long status,FiniteScene3DInfo a,boolean invalid){
@@ -76,9 +78,9 @@ def route(s):
     synchronized boolean readbackNative(Dispatch d,NativeRead read){
         if(d==null||unresolved!=d||knownStatus==null||Thread.currentThread()!=d.thread||quarantined)return false;
         long s=knownStatus;
-        boolean mismatch=read!=null&&!read.available(lease);
-        boolean present=read!=null&&read.present(lease);
-        FiniteScene3DInfo a=read==null||mismatch?null:read.take(lease);
+        boolean mismatch=read!=null&&!read.available(lease,d,true);
+        boolean present=read!=null&&read.present(lease,d,true);
+        FiniteScene3DInfo a=read==null||mismatch?null:read.take(lease,d,true);
         return readbackChecked(d,s,a,mismatch||present&&a==null);
     }
     private boolean readbackChecked(Dispatch d,long s,FiniteScene3DInfo a,boolean invalid){
@@ -91,7 +93,7 @@ def exec_(s):
  b='''        Completion completion;
         if(calls instanceof FiniteScene3DJniCalls){
             FiniteScene3DInfo.NativeRead read=null;
-            if(lease>0)try{read=((FiniteScene3DJniCalls)calls).readNative(lease);}catch(Throwable failure){/* known native status, missing observation */}
+            if(lease>0)try{read=((FiniteScene3DJniCalls)calls).readNative(lease,d,false);}catch(Throwable failure){/* known native status, missing observation */}
             completion=route.settleNative(d,status,read);
         }else{
             long[] raw=null;if(lease>0)try{raw=calls.info(lease);}catch(Throwable failure){/* known native status, missing observation */}
@@ -102,7 +104,7 @@ def exec_(s):
         return route.readback(d,raw);'''
  b='''        if(calls instanceof FiniteScene3DJniCalls){
             FiniteScene3DInfo.NativeRead read;
-            try{read=((FiniteScene3DJniCalls)calls).readNative(lease);}catch(Throwable failed){return false;}
+            try{read=((FiniteScene3DJniCalls)calls).readNative(lease,d,true);}catch(Throwable failed){return false;}
             return route.readbackNative(d,read);
         }
         long[] raw;try{raw=calls.info(lease);}catch(Throwable failed){return false;}

@@ -13,7 +13,7 @@ public final class InfoAllocationBench {
  static final String[] CASES={"raw_info","checked_raw","checked_native","mixed_native","route_mixed"};
  static final int W=160,H=120;static final long G=1;
  static void ok(boolean x,String m){if(!x)throw new AssertionError(m);}
- static void eq(long a,long b,String m){ok(a==b,m+" "+a+" != "+b);}
+ static void eq(long a,long b,String m){if(a!=b)throw new AssertionError(m+" "+a+" != "+b);}
  static long cpu(){return AuthorityJniBench.cpu();}
  static long alloc(){return AuthorityJniBench.alloc();}
  static long mix(long h,long x){return AuthorityJniBench.mix(h,x);}

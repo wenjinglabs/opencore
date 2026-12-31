@@ -40,7 +40,7 @@ for arm in ('A','B'):
  # Only selected JNI binding library name differs from app; exact same DSO
  # both arms (normal A, NOT previous first-key experiment F).
  if arm=='B':subprocess.run([sys.executable,str(here/'patch.py'),str(p)],check=True)
- reader='package io.opencore.voxelpreview; final class InfoReader { static FiniteScene3DInfo read(long lease){ return '+('FiniteScene3DInfo.checked(FiniteScene3DPreview.nativeFinite3DInfo(lease),lease)' if arm=='A' else 'FiniteScene3DInfo.readNative(lease).take(lease)')+'; }}\n'
+ reader='package io.opencore.voxelpreview; final class InfoReader { '+('' if arm=='A' else 'private static final Object DIRECT=new Object(); ')+'static FiniteScene3DInfo read(long lease){ return '+('FiniteScene3DInfo.checked(FiniteScene3DPreview.nativeFinite3DInfo(lease),lease)' if arm=='A' else 'FiniteScene3DInfo.readNative(lease,DIRECT,false).take(lease,DIRECT,false)')+'; }}\n'
  (p/'InfoReader.java').write_text(reader)
  print(arm,'strict generated-only selected .26 Java')
  for n in names:print(sha((p/(n+'.java')).read_bytes()),arm,n+'.java')
