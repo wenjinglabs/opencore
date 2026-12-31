@@ -95,7 +95,7 @@ function gpuCheck(cached,scratch,faces){
  check(cached%144===0&&scratch%24===0);
 }
 export function validateSnapshot(r){
- exact(r,SNAP);check(r.schema_version===1&&r.kind==='streaming_preview_snapshot'&&['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0'].includes(r.app_version)&&r.scope==='original_generated_read_only'&&r.renderer===VARIANT&&r.metric_scope==='last_completed_native_draw_at_user_request'&&r.frame_valid===true);
+ exact(r,SNAP);check(r.schema_version===1&&r.kind==='streaming_preview_snapshot'&&['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0'].includes(r.app_version)&&r.scope==='original_generated_read_only'&&r.renderer===VARIANT&&r.metric_scope==='last_completed_native_draw_at_user_request'&&r.frame_valid===true);
  target(r.callback_target_hz);check(r.radius===1&&r.layer===0&&r.resident_sections===SECTIONS);
  counter(r.window_revision);counter(r.session_completed_native_draws);
  const d=r.last_draw,m=r.logical_bytes;exact(d,DRAW);exact(m,MEM);drawCheck(d);
@@ -118,7 +118,7 @@ const FAIL=['start_proof','interrupted','deadline','clock','target_bound','nativ
 export function validateReplay(r){
  const valid=r?.report_valid===true,hasTarget=r!==null&&typeof r==='object'&&Object.hasOwn(r,'callback_target_hz');
  exact(r,PLAN_BASE+(hasTarget?' callback_target_hz':'')+(valid?' clock elapsed_wall_ns steps':''));
- check(r.schema_version===1&&r.kind==='streaming_plan_replay'&&['0.18.0','0.19.0','0.20.0','0.21.0','0.22.0'].includes(r.app_version)&&r.native_variant===VARIANT&&r.native_contract===1&&r.scope==='original_generated_read_only_fixed_tick'&&typeof r.plan_sha256==='string'&&r.plan_sha256.length===64&&SHA.test(r.plan_sha256)&&r.tick_ms===20);
+ check(r.schema_version===1&&r.kind==='streaming_plan_replay'&&['0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0'].includes(r.app_version)&&r.native_variant===VARIANT&&r.native_contract===1&&r.scope==='original_generated_read_only_fixed_tick'&&typeof r.plan_sha256==='string'&&r.plan_sha256.length===64&&SHA.test(r.plan_sha256)&&r.tick_ms===20);
  const ticks=integer(r.planned_ticks,1,6000),steps=integer(r.planned_steps,1,128),moves=integer(r.planned_window_calls,0,Math.min(32,steps));
  check(ticks>=steps&&ticks<=steps*500);
  const frames=integer(r.observed_ok_frame_calls,0,ticks),verified=integer(r.verified_steps,0,steps);
@@ -163,12 +163,12 @@ export function validate(e){
  case 'streaming_plan_replay':validateReplay(p);break;
  case 'feedback':
   // Deliberately coded only: no free-text or attachments in this ingress.
-  check(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0'].includes(e.app_version));exact(p,'category code');
+  check(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0'].includes(e.app_version));exact(p,'category code');
   one(p.category,['bug','performance','other']);
   one(p.code,({bug:['render_incorrect','controls_issue','window_move_failed'],performance:['slow_render','stutter','memory_pressure','startup_slow'],other:['other']})[p.category]);
   return e;
  case 'crash':
-  check(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0'].includes(e.app_version));exact(p,'component error_code fatal');
+  check(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0'].includes(e.app_version));exact(p,'component error_code fatal');
   one(p.component,['launcher','diagnostics','streaming_preview']);
   one(p.error_code,['java_uncaught','prior_run_unclean']);
   check(p.fatal===(p.error_code==='java_uncaught'));return e;
