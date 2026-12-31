@@ -1,0 +1,37 @@
+{
+  "server_version": "1.21.8",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81",
+  "mode": "authored_block_based_gametest",
+  "runs": [
+    {
+      "batch": "positive",
+      "exit": 0,
+      "expected_outcomes": {
+        "adjacent_accept": 0
+      },
+      "wall_seconds": 42.737
+    },
+    {
+      "batch": "negative",
+      "exit": 1,
+      "expected_outcomes": {
+        "disconnected_control": 1
+      },
+      "wall_seconds": 42.04
+    },
+    {
+      "batch": "circuits",
+      "exit": 3,
+      "expected_outcomes": {
+        "circuit_wire1": 0,
+        "circuit_wire15": 0,
+        "circuit_repeater_west": 0,
+        "circuit_gap": 1,
+        "circuit_repeater_east": 1,
+        "circuit_wire16": 1
+      },
+      "wall_seconds": 45.008
+    }
+  ],
+  "status": "all_expected_outcomes"
+}
