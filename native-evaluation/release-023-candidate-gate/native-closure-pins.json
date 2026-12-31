@@ -1,0 +1,172 @@
+{
+  "added": [
+    {
+      "bytes": 10477,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/README.md",
+      "sha256": "f65c9fdd57fd28bd755767917492a0cc6502e6fdeff561e4917620a937ca4ad5"
+    },
+    {
+      "bytes": 934,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/arm.rs",
+      "sha256": "dab0191909af64b29b1e096d42cee8203cebed80b70d01299b671f8d51e6bfce"
+    },
+    {
+      "bytes": 11737,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/durable.rs",
+      "sha256": "d21f450fcec6580240460297e8a0aa198337d2dcd717d98bc3730b80e432ebe8"
+    },
+    {
+      "bytes": 3043,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/editable_scene.rs",
+      "sha256": "adc9ad2345298c4d7fe3eb2472274a7e0fb0bd048981b38c7d1b70cf5e2b8dbb"
+    },
+    {
+      "bytes": 6065,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/editor.rs",
+      "sha256": "17e1e739947de6782338afac84295e2d4e25c82d1f3cb5098c36169960cca0a7"
+    },
+    {
+      "bytes": 1786,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/generator.rs",
+      "sha256": "6d3baedf42c57670e05329ed53ca355aad9e66a1a9148567edb73b913b5eb2a3"
+    },
+    {
+      "bytes": 6918,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/independent.rs",
+      "sha256": "609530fd4a28fe2f4ae46116e2de80838d9e030e0c7db807d422548642e731b1"
+    },
+    {
+      "bytes": 501,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/main.rs",
+      "sha256": "3af923fe5ae4152a5e2bf75ef62b71cf474396b0af279beb45d23084806952e6"
+    },
+    {
+      "bytes": 8722,
+      "mode": "0o755",
+      "path": "native-evaluation/multi-y-durable-edit/prepare.py",
+      "sha256": "09926cf71d3d642cf3c3bfc2e0f78dd09e743862edfa925e5355060ec55d459a"
+    },
+    {
+      "bytes": 1395,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/results/SHA256SUMS",
+      "sha256": "0c424ea26303385d8ade898a74c3746dfb7b576e706ce75e83e0a35fa9b0db21"
+    },
+    {
+      "bytes": 1168,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/results/generated.sha256",
+      "sha256": "e0d9bc02483e698d9efb47da98918964e0c4e12a3fd349f75b94e682cf6ce779"
+    },
+    {
+      "bytes": 1476,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/results/pinned-sources.sha256",
+      "sha256": "6bc53fbe072a6f4e5f51cc501bcf360730bf732e541e576f90608c207c5e559a"
+    },
+    {
+      "bytes": 3214,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/results/proof.txt",
+      "sha256": "e5c685ffab9f14e65808b3edd0d8e88c0b9182b41f4cecbfaf7fce3e4b390e1c"
+    },
+    {
+      "bytes": 1427,
+      "mode": "0o755",
+      "path": "native-evaluation/multi-y-durable-edit/run-arm.sh",
+      "sha256": "aef52e6bb0a4c530e6124af84054cf0f12ebec596309a07925230eff2fb42330"
+    },
+    {
+      "bytes": 770,
+      "mode": "0o755",
+      "path": "native-evaluation/multi-y-durable-edit/run-independent.sh",
+      "sha256": "ccfae557f8b862b46ca72bf6beb5b50418a4abefa9e8948363f44c4a94124116"
+    },
+    {
+      "bytes": 1242,
+      "mode": "0o755",
+      "path": "native-evaluation/multi-y-durable-edit/run.sh",
+      "sha256": "62d0ce2730e10be8d9c484de25ecd4b7053d5e1e995df1c28970b1baff17100b"
+    },
+    {
+      "bytes": 1020,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/store-resync.rs",
+      "sha256": "73172a008edb5720c48fb7c6b365fd19f635668ff7d67a06438c47afc446bf2a"
+    },
+    {
+      "bytes": 22393,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-durable-edit/verify.rs",
+      "sha256": "d4c9b4f1dcaaa9ffc980a7dc3f516eaa7be9924daa0ab575d7122dad995ba201"
+    },
+    {
+      "bytes": 4870,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-editable-jni/native/abi.rs",
+      "sha256": "e1884cdb9b1a0c6f6eaf2e6f31ff73a3eda3b2d4dd9edb65cfca11d55938fde2"
+    },
+    {
+      "bytes": 40787,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-editable-jni/native/bridge.rs",
+      "sha256": "adbf5c500bd2ce068a52cf52b4d3d2b1cd67ab24239f49e8c12598659a827350"
+    },
+    {
+      "bytes": 1207,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-editable-jni/native/edit-surface.rs",
+      "sha256": "06f1941b8c32db600258294456824cd2c1d79ff8a4802e0c1b83d3018fc9db96"
+    },
+    {
+      "bytes": 8963,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-editable-jni/native/jni.c",
+      "sha256": "97770f43d1bc8cf510c40958c3868d299230d3ea78f3e4eb553d6095ce119c60"
+    },
+    {
+      "bytes": 515,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-editable-jni/native/lib.rs",
+      "sha256": "1ee0f5a3f83364016506df538635cc730edabb661409d36b088d68520f9aa501"
+    },
+    {
+      "bytes": 2427,
+      "mode": "0o644",
+      "path": "native-evaluation/multi-y-editable-jni/prepare.py",
+      "sha256": "8371686519a9a64d4652e8d149b5efdd1b8c4ab3b18723b039b3fe121cf80499"
+    },
+    {
+      "bytes": 19253,
+      "mode": "0o644",
+      "path": "native-evaluation/streaming-world-delta-store/src/store_tests.rs",
+      "sha256": "3b3d6d4b25ac3a0dac9b51733b4ffffc82a96f91539a78c974c7c63c6f06e7df"
+    }
+  ],
+  "baseline_core_sha256": "2f8623b1551b8c7588f7be7da0c991a8a1c4f92a06f1d11f56bd4eaacc531b61",
+  "changed": [
+    {
+      "bytes": 4189,
+      "mode": "0o755",
+      "path": "native-evaluation/voxel-opt/native/build.sh",
+      "sha256": "bbbcc868f0ab718045da7a71306cf8d5883f9b1c85ca82fc9118ff63982666e1"
+    },
+    {
+      "bytes": 7703,
+      "mode": "0o644",
+      "path": "native-evaluation/voxel-opt/native/exports.map",
+      "sha256": "6e4bd255f8f7cc42c2e6d7759c5226d85cac4035d0c9f485ae24d11dd60cbbb7"
+    }
+  ],
+  "native_sha256": "8fc741581c7c91e31797b8091a76c6796f6a03f3e156ab8247fcfc76629ba1c1",
+  "native_source_count": 272,
+  "schema_version": 1
+}

@@ -1,0 +1,21 @@
+{
+  "candidate_binder_sha256": "14622d09371a4daacb8f7f9bc9d8493a8d16ef266c28904befefc3e7a6251e22",
+  "native_added_sources": 25,
+  "native_bytes": 1456488,
+  "native_changed_sources": 2,
+  "native_jni": 100,
+  "native_sha256": "8fc741581c7c91e31797b8091a76c6796f6a03f3e156ab8247fcfc76629ba1c1",
+  "native_source_count": 272,
+  "native_source_text_bytes": 1807149,
+  "native_unchanged_sources": 245,
+  "new_jni": 26,
+  "old_apk_sha256": "944be8dcc2bec22cd6a13c7ce09b44b8bace1b22b92485a2c9cfa1fce37a7c14",
+  "old_classes": 535,
+  "old_core_sha256": "2f8623b1551b8c7588f7be7da0c991a8a1c4f92a06f1d11f56bd4eaacc531b61",
+  "old_jni": 74,
+  "physical_install_tested": false,
+  "pt_load_16k": 4,
+  "scope": "source_and_existing_native_candidate_only_not_apk",
+  "status": "ok",
+  "worker_release_gate_unchanged": true
+}

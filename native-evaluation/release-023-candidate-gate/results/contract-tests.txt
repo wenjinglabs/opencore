@@ -1,0 +1,11 @@
+test_actual_binary_manifest (__main__.Gate.test_actual_binary_manifest) ... ok
+test_actual_native_and_binder (__main__.Gate.test_actual_native_and_binder) ... ok
+test_closure_hostile (__main__.Gate.test_closure_hostile) ... ok
+test_dex_binder_contract (__main__.Gate.test_dex_binder_contract) ... ok
+test_hostile_typed_manifest (__main__.Gate.test_hostile_typed_manifest) ... ok
+test_symbol_and_segment (__main__.Gate.test_symbol_and_segment) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.082s
+
+OK
