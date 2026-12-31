@@ -104,10 +104,17 @@ def main():
         m=json.loads(prev.read("manifest.json"));typed=prev.read(TYPED)
         require(m.get("typed_core_lib_sha256")==digest(typed) and
                 re.fullmatch(r"[0-9a-f]{40}",m.get("typed_core_remote_commit","")),"typed library provenance")
-        for path,(data,_) in sources.items():
+        def typed_dependency(path):
+            if not path.startswith(PREF):return False
             rel=path[len(PREF):]
-            if (rel.startswith(TYPED_ROOTS) and pathlib.PurePosixPath(rel).suffix in {".rs",".c",".h",".toml",".lock",".sh"}) or rel in TYPED_EXACT:
-                require(prev.read("source/"+path)==data,"standalone typed-control source changed; rebuild required")
+            return ((rel.startswith(TYPED_ROOTS) and pathlib.PurePosixPath(rel).suffix in
+                     {".rs",".c",".h",".toml",".lock",".sh"}) or rel in TYPED_EXACT)
+        current_deps={path for path in sources if typed_dependency(path)}
+        previous_deps={path[7:] for path in prev.namelist() if path.startswith("source/") and typed_dependency(path[7:])}
+        require(current_deps==previous_deps and bool(current_deps),
+                "standalone typed-control dependency set changed; rebuild required")
+        for path in current_deps:
+            require(prev.read("source/"+path)==sources[path][0],"standalone typed-control source changed; rebuild required")
         licenses={n:prev.read("licenses/"+n) for n in LICENSES}
     manifest={"version":version,"abi":"arm64-v8a","android_min_api":29,
       "apk_sha256":digest(apk),"preview_lib_sha256":digest(native),"typed_core_lib_sha256":digest(typed),
