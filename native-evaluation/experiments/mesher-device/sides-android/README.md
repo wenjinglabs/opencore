@@ -31,3 +31,26 @@ For full report use committed `native-evaluation/experiments/mesher-followup/sid
 oracle,mask_triples,2315264,view_and_every_triples,98304
 mixed fixture triple checks,14000
 ```
+
+## Handoff compatibility (32-cycle quick profile)
+
+The delivered MeshBench ZIP Chinese instructions used `bench 32 6`, while
+the original quick reference used `bench 16 6`. Both are valid: 42 rows,
+64,000 or 32,000 queries per row respectively. The newly generated
+`host-quick-32.csv` uses the same pinned three-arm harness (SHA256
+`c2b9cd15ad27ff8f969a50ddf0ed942f1a9edeaecebd28deeee01f1e8c6f20cf`)
+and Rust 1.97.0, executed on the x86_64 Dot host with `bench 32 6`.
+Existing phone reports do not need to be repeated. The validator selects
+the matching profile (16×6, 32×6, 256×24) automatically when no explicit
+reference is passed:
+
+```sh
+python3 validate.py sides-report.csv
+# or pass the exact corresponding host CSV as the second argument.
+```
+
+It rejects malformed CSV, inconsistent profiles, duplicates, nonpositive or
+out-of-range timings, and changed deterministic fields even under Python -O.
+Host reference times are not a phone measurement. It validates deterministic
+trace and input identity, not timing authenticity or actual phone execution.
+The shipped CLI only has A/B/C, not the later host-only four-arm D candidate.

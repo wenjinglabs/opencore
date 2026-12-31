@@ -27,7 +27,8 @@ OpenCore ARM64 CPU 微基准测试包
 
 5. 把 padding-report.json、sides-oracle.txt 和 sides-report.csv 发给 Dot。
    Padding 校验器只能查报告结构及一致性，不是设备身份认证。
-   Sides CSV 需要后续对照原始数据，并非自动验证的报告。
+   Sides CSV 可用仓库 mesher-device/sides-android/validate.py 校验；
+   已支持本说明的 bench 32 6，也支持 16 6 和 256 24；无需重复测试已有结果。
 
 本包已在 Dot 云端针对 Android ARM64 交叉链接，两个 ELF 均为 PIE、
 4 个 PT_LOAD 对齐为 0x4000；未在真实手机运行。CPU 微基准不代表 FPS、
