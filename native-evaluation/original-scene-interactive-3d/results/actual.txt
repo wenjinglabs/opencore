@@ -1,0 +1,2 @@
+actual idle fixedSteps=7 draws=2 accepted=2 noWorkPaceSlots=7 exactSameVisualSkipped=6; previous private pixels equal fresh draw at new revision
+PASS actual interactive/manual JDK Mesa checks=366 exact controls=71 fixedSteps=22 acceptedEach=23 test captured swaps=49 exactPreSwapPixels=940800; exact final RGBA+D24 and pose, pause drain, not physical FPS

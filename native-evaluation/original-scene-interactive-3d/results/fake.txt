@@ -1,0 +1,6 @@
+fake HZ30 motion=false fixedSteps=30 accepted=1 sameVisualSkip=30 noWorkPace=0 missed=0 dropped=0
+fake HZ60 motion=false fixedSteps=30 accepted=1 sameVisualSkip=30 noWorkPace=30 missed=0 dropped=0
+fake HZ30 motion=true fixedSteps=30 accepted=31 sameVisualSkip=0 noWorkPace=0 missed=0 dropped=0
+fake HZ60 motion=true fixedSteps=30 accepted=31 sameVisualSkip=0 noWorkPace=30 missed=0 dropped=0
+fake overload missedPace=32 late=2 maxLateNs=483333334 droppedSteps=14 completedSteps=2 clampedLook=1 coalescedJump=1
+PASS controlled-clock interactive checks=707; fixed30Hz simulation both pacing caps, unchanged-pose skip, bounded catchup/input, single chain, fault/stale/timeout no retry; not FPS

@@ -1,0 +1,1 @@
+PASS shared SCENE3D/ROAM/BENCHMARK/EDITABLE gate checks=39; explicit offer/claim/resume/cancel, no concurrent parked owner
