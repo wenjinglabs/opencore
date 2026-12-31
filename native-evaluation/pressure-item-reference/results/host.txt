@@ -1,0 +1,1 @@
+PASS exact authored 24 item plate observations (initial+10+13); 52224 synthetic item edits, 4476928 exact plate checks, no general entity or Minecraft scheduler claim
