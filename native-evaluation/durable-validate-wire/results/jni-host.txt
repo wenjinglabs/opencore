@@ -1,0 +1,8 @@
+editable B actual existing JDK -Xcheck:jni:
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 4034 checks
+7adc7d9b74f1d34fe15b47294cc5db9450c92569995e888abcc281ad9f57c18e  libeditable3d.so
+finite B actual existing JDK -Xcheck:jni:
+PASS 1941 actual JDK JNI checks, 12 exact Mesa RGBA8+D24 frames (230400 pixels), 12 accepted explicit pbuffer swaps, 4 actual crafts 3 placements 1 no-drop removal; signed seam/full paired disk reopen and actual fault gates
+PASS 1126 reviewer F256 profile predicates, 9 exact RGBA+D24 frames, 9 accepted pbuffer swaps; all three paired saves and final color/depth bytes identical; tiny far shift refused unchanged
+b8d686891f8973496785b4f8839fe6e3a83848c85300dfa174129d6c4a0a380a  libfinite3d.so

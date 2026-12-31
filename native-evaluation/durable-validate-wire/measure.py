@@ -9,6 +9,11 @@ assert groups>=2 and groups%2==0 and 1<=repeat<=8 and mode in ('counted','plain'
 cases=[(kind,op,n if op!='save-edit' or n<16384 else 16383)
  for kind in ('swd2','nwp2') for n in (2,4096,16384)
  for op in ('load','open','save-noop','save-edit')]
+if len(sys.argv)==9:
+ assert sys.argv[8]=='io'
+ # Smaller block-backed fsync/load slice; report separately from tmpfs.
+ cases=[c for c in cases if c[1] in ('load','save-edit') and c[2]>=4096]
+else:assert len(sys.argv)==8
 out=output.resolve()
 if out.exists():raise SystemExit('refuse overwrite raw output')
 out.parent.mkdir(parents=True,exist_ok=True)
