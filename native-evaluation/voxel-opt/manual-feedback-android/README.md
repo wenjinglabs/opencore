@@ -1,16 +1,14 @@
-# Local coded feedback UI (0.20 released; prospective 0.21 local candidate)
+# Local coded feedback UI (0.21 verified release)
 
-Independent source/staged Android only. No production Android code, manifest,
-version, native, network, signing, deployment, automatic crash collection,
-free text or executable/code update. Verified signed 0.20 release and
-previous 0.17/18/19 retain exact local encoder behavior. Root approved
-prospective local-only 0.21.0 emitting drafts for a separately staged next
-candidate, while unchanged exact Worker ingress **rejects 0.21.0**. All
-other unreviewed versions (including 0.22) remain disabled; actual installed
-PackageInfo version, never substitute a previous version. Canonical encoder
-copied byte-for-byte into template and staged APK. This historical template
-recipe originally staged 0.19 before 0.20 integration; current 0.21 version
-preparation is separate, no real report sent or deployment.
+Independent source/candidate recipe; the signed 0.21 production Android
+source/manifest/version/native library is unchanged by the post-release
+local Worker schema review. Exact prior 0.17–0.20 and now verified 0.21
+local encoder behavior retained. The signed app still shows the frozen
+0.21 build-time candidate notice, and reads actual installed PackageInfo
+version; there is no deployed receiver, network, automatic crash
+collection, free text or executable/code update. Other unreviewed versions
+(including 0.22) remain disabled. All canonical encoder copies remain
+byte-for-byte identical. No actual report sent.
 
 ## Explicit local user flow
 
@@ -108,7 +106,7 @@ release gate; future 0.21 rejects. All 48 older version envelopes and
 192 hostile tests still pass. The shipped app source remains unchanged,
 clipboard only, no deployed receiver or automatic upload.
 
-## Prospective 0.21 isolated preparation (current)
+## Prospective 0.21 isolated preparation (historical gate)
 
 Updated exact local encoder allowlist only: released 0.17–0.20 plus prospective
 0.21, label reflects 0.21 local-only candidate and old 0.20 no longer called
@@ -123,3 +121,14 @@ above is historical. Exact seventh Activity .OriginalScene3DManualActivity
 manifest-only candidate gate separately checks no permission, no external
 export/filter, legacy six unchanged. This preparation does not supply the
 new Activity source or claim a runnable 0.21 APK.
+
+## Post-release 0.21 local parity
+
+After full signed APK/Core/independent audit and dual-build verification,
+the unchanged actual encoder output is accepted by the separate local
+Worker schema. 741 Java lifecycle/consent/marker assertions, 66 actual
+synthetic UI draft envelopes including 26 nonfatal marker codes, 9 exact
+0.21 (including one marker), 330 hostile mutants refused including future
+0.22/prerelease labels. Exact signed source and seven-activity manifest
+remain unchanged, no new permissions or network. Source test verifies
+local-only framing, actual emitting PackageInfo, no inferred Java crash.

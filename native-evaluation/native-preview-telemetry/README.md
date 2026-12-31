@@ -24,15 +24,15 @@ new UUID 429, disabled 503. Unknown route/method rejected, no public read
 route, no request details in rejected responses. Controller must never
 interpret ACK as verified gameplay, performance, crash rate or user consent.
 
-- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0 and 0.20.0 only,
+- **streaming_preview_snapshot**: released versions 0.17.0, 0.18.0, 0.19.0, 0.20.0 and 0.21.0 only,
   exact same reviewed schema-1 StreamingSnapshot.java and offline streaming_snapshot.py
-  shape (0.18 through 0.20 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
+  shape (0.18 through 0.21 production source byte-identical to reviewed 0.17 encoder and native Info contract), positive signed i64 revision and completed-native-draw counters
   (not identity or frame rate), fixed 9 resident sections, last draw
   counters/cache consistency, bounded logical byte fields. Unknown or
   unreleased versions rejected by ingress even if offline tooling can
   describe them. This is a point-in-time snapshot, not FPS, time, scene
   matching, thermal, RSS or physical GPU bytes.
-- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0 and 0.20.0 only,
+- **streaming_plan_replay**: reviewed released versions 0.18.0, 0.19.0, 0.20.0 and 0.21.0 only,
   exact schema-1 BenchmarkReport.java shape under
   original_generated_read_only_fixed_tick. SHA-256 refers to selected exact
   manifest bytes, not account/device/session; the server does not receive
@@ -49,12 +49,12 @@ interpret ACK as verified gameplay, performance, crash rate or user consent.
   progress and one of clock/start_proof/interrupted/deadline/native_status
   (the staged Android adapter may abort before runner.start). Ingress cannot attest that
   submitted counts, timings, hash, scope or version came from a particular
-  app or device. The 0.19 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
-- **feedback**: 0.17.0, 0.18.0, 0.19.0 or 0.20.0, exact category and code, no free text.
+  app or device. The 0.19–0.21 read-only replay retains the exact reviewed encoder and report schema; future versions require explicit revalidation.
+- **feedback**: 0.17.0, 0.18.0, 0.19.0, 0.20.0 or 0.21.0, exact category and code, no free text.
   bug: render_incorrect, controls_issue, window_move_failed;
   performance: slow_render, stutter, memory_pressure, startup_slow;
   other: other. No attachments or free-text contact.
-- **crash**: 0.17.0, 0.18.0, 0.19.0 or 0.20.0, exact component/error_code/fatal;
+- **crash**: 0.17.0, 0.18.0, 0.19.0, 0.20.0 or 0.21.0, exact component/error_code/fatal;
   component launcher, diagnostics, streaming_preview; error_code
   java_uncaught (fatal true) or prior_run_unclean (fatal false).
   No stack trace, exception message, user content or device/installation
@@ -135,14 +135,14 @@ with actual declared target 0.18.0, synthetic native API: valid, partial,
 max, all five prescope reasons (8 reports). This is original staged Java
 encoder contract evidence, not an installed 0.18 device run or attestation.
 
-Optional existing canonical combined 0.17 host JNI/EGL proof:
+Optional exact verified combined 0.21 host JNI/EGL proof:
 
-    HOST_JNI_DIR=/path/to/combined/host-out ./test/run-local.sh
+    HOST_JNI_DIR=/path/to/verified-0.21-host ./test/run-local.sh
 
 Runs existing actual host replay fixture with isolated test-only report
 capture insertion (no production source edit), real Java -Xcheck:jni and
 Mesa software GLES3 pbuffer then exercises identical version-transform
-test contract. No raw report persists; private temp is removed. Host
+test contract. Also runs the exact production 0.21 read-only corpus twice with actual combined JNI/EGL, with its six terminal reports validated and inserted into local in-memory SQL only. Requires plans-021 corpus source. No raw report persists; private temp is removed. Host
 protocol acceptance is not device performance evidence.
 
 Local Node Request/Response Worker with in-memory SQLite adapting the actual
@@ -160,4 +160,28 @@ performance verification.
 
 0.19 version allowlist extends only the exact old read-only snapshot, replay and coded feedback/crash shapes after the signed APK and Core have been independently verified. It does not accept editable-world state, lease, paths, identifiers, raw crash stacks or new report fields. Synthetic actual Java 0.19 encoder output and offline Python parity are rechecked; no Worker deployment, report upload or automatic telemetry is enabled.
 
-0.20 exact allowlist added only after independently verified actual signed APK and two native Core reproducibility builds. Same prior read-only and coded shapes; local manual feedback UI never sends. Future 0.21 remains rejected, no Worker deployed.
+0.20 exact allowlist added only after independently verified actual signed APK and two native Core reproducibility builds. Same prior read-only and coded shapes; local manual feedback UI never sends. At that release gate, future 0.21 was rejected; no Worker deployed.
+
+## Verified 0.21 post-release local gates
+
+After independently verified signed 0.21 APK/Core, direct source/remote
+tree audit and dual native reproducibility, extend only four exact version
+allowlists for the unchanged original read-only snapshot/replay and coded
+feedback/crash schema. Prior four supported app versions are unchanged
+(replay never admitted 0.17). Version 0.22, partial/prerelease labels,
+unknown fields, and the new separate owned_egl_operation_window report
+kind remain rejected. No edited world/scene, lease, device/path, arbitrary
+message or raw crash trace accepted. The APK retains the original local
+draft/copy source (including its build-time candidate notice), no send.
+
+Eight offline SQLite-adapted Worker suites pass. Five actual Java snapshot
+versions with independent Python parity: 5,585 cases, 585 accepted. Four
+exact versioned replay fixture sets (8 each, including pre-scope/partial/
+max) plus 7,129 Python parity cases (416 accepted). The actual verified
+combined 0.21 host produces six genuine production-format corpus terminal
+reports, each accepted locally; this is not physical phone evidence.
+All 70 canonical typed Java coded envelopes (14 per exact version, including
+0.21) produce exact local accepted/duplicate ACK, hostile 0.22/partial/
+prerelease labels refused, 54 owned-EGL envelopes made from retained
+synthetic actual host reports refused. Raw synthetic IDs/timings are
+discarded. Cloudflare runtime/network/remote DB are not tested/deployed.
