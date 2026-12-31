@@ -5,10 +5,8 @@ import sustained_triage as s
 from triage import Invalid
 
 ROOT=Path(__file__).resolve().parent.parent
-P=ROOT/"android/src/io/opencore/voxelpreview"
-# Before the reviewed integration commit, the isolated exact encoder is
-# the source fixture; the production path is preferred when available.
-if not (P/"SustainedReport.java").is_file():P=ROOT/"sustained-feedback-prototype"
+P=ROOT/"sustained-feedback-prototype"
+PROD=ROOT/"android/src/io/opencore/voxelpreview"
 JAVA=r'''
 package io.opencore.voxelpreview;
 import io.opencore.voxelpreview.SustainedTiming.*;
@@ -37,11 +35,17 @@ final class TriageFixture {
 class Sustained(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with tempfile.TemporaryDirectory()as td:
-            p=Path(td);f=p/"TriageFixture.java";f.write_text(JAVA)
-            compiler=[shutil.which("javac")]if shutil.which("javac")else["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
-            subprocess.run(compiler+["-d",str(p),str(f)]+[str(P/n)for n in("SustainedTiming.java","ResourceWindow.java","SustainedReport.java")],check=True,capture_output=True)
-            cls.rows=list(map(json.loads,subprocess.check_output(["java","-cp",str(p),"io.opencore.voxelpreview.TriageFixture"],text=True).splitlines()))
+        def encode(source,java):
+            with tempfile.TemporaryDirectory()as td:
+                p=Path(td);f=p/"TriageFixture.java";f.write_text(java)
+                compiler=[shutil.which("javac")]if shutil.which("javac")else["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
+                subprocess.run(compiler+["-d",str(p),str(f)]+[str(source/n)for n in("SustainedTiming.java","ResourceWindow.java","SustainedReport.java")],check=True,capture_output=True)
+                return list(map(json.loads,subprocess.check_output(["java","-cp",str(p),"io.opencore.voxelpreview.TriageFixture"],text=True).splitlines()))
+        cls.rows=encode(P,JAVA)
+        cls.finite_rows=None
+        if (PROD/"SustainedTiming.java").is_file() and "FINITE_NWP1" in (PROD/"SustainedTiming.java").read_text():
+            cls.finite_rows=encode(PROD,JAVA.replace("0.14.0","0.15.0").replace(
+                "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
     def test_actual_encoder(self):
         a,b,c,d=map(s.parse,self.rows)
         self.assertTrue(a.valid);self.assertEqual(a.callback_count,900);self.assertEqual(a.metrics[0][0],225)
@@ -49,6 +53,20 @@ class Sustained(unittest.TestCase):
         self.assertIsNone(a.metrics[1][3]);self.assertEqual(a.resource,(2,2,1,2,512))
         self.assertFalse(b.valid);self.assertIsNone(b.metrics);self.assertEqual(c.reason,"invalid_clock");self.assertIsNone(c.elapsed)
         self.assertTrue(d.valid);self.assertEqual(d.reason,"user_stopped");self.assertEqual(d.elapsed,31*s.SECOND)
+    def test_finite_schema2(self):
+        if self.finite_rows is not None:
+            a=self.finite_rows[0];self.assertEqual(a["report_schema_version"],2)
+            self.assertEqual(a["app_version"],"0.15.0")
+            self.assertFalse(s.parse(self.finite_rows[1]).valid)
+            self.assertEqual(s.parse(self.finite_rows[3]).reason,"user_stopped")
+        else:
+            a=copy.deepcopy(self.rows[0]);a.update(app_version="0.15.0",report_schema_version=2)
+            a["scope"].update(world_storage="finite_nwp1",renderer_path="finite_baseline")
+        self.assertEqual(s.parse(a).key[:3],("0.15.0","finite_nwp1","finite_baseline"))
+        for b in [dict(a,report_schema_version=1),dict(a,app_version="0.14.0")]:
+            with self.assertRaises(Invalid):s.parse(b)
+        b=copy.deepcopy(a);b["scope"]["renderer_path"]="typed_baseline"
+        with self.assertRaises(Invalid):s.parse(b)
     def test_invalid_mutations(self):
         changes=[
             lambda r:r.update(app_version="PRIVATE_USER"),

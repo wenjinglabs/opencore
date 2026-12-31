@@ -5,7 +5,7 @@ import shutil,tempfile,subprocess,json
 root=Path(__file__).resolve().parents[1];src=root/'src/io/opencore/voxelpreview'
 main=(src/'MainActivity.java').read_text(encoding='utf8');app=(src/'VoxelApplication.java').read_text(encoding='utf8')
 assert 'durations.check(ids[0])' in main and 'resources.setChecked(false)' in main
-assert 'if(hasFocus)maybeDispatchSustained()' in main
+assert 'if(hasFocus){if(finiteSlot()&&!finiteGate.pending()&&!finiteKnown())requestFiniteSync();maybeDispatchSustained();}' in main
 assert main.index('if(!active)interruptSustained(')<main.index('timingActive=active;invalidateTiming(null,false)')
 assert 'voxelApp().abandonSustained(sustainedOwner);' in main
 assert 'if(sustained!=null)observeSustained(now,timingEpoch.get(),eligible&&timingActive,sample,wallDelta,cpuDelta)' in main
@@ -40,12 +40,14 @@ final class MainActivity {
  final VoxelApplication application=new VoxelApplication();final GameRenderer renderer=new GameRenderer();
  boolean destroyed,resumed=true,leaving,loadingWorld,timingActive=true;
  int requestedSlot=0,callbackTarget=30;boolean nativeActive=true;
+ static final int ACTION_PLACE=2,ACTION_REMOVE=1;final FiniteInventoryGate finiteGate=new FiniteInventoryGate();
  int nextNativeStatus=0,resourceStarts,updates;long cpuClock;
  final FakeLabel sustainedStatus=new FakeLabel();final FakeInput input=new FakeInput();final FakeMaterials materialGate=new FakeMaterials();
  static final class FakeLabel{void setText(String s){}}
  static final class FakeInput{void consume(float[] a,int[] b){}}
  static final class FakeMaterials{long pollSync(){return 0;}}
- VoxelApplication voxelApp(){return application;}boolean typedSlot(){return requestedSlot!=0;}
+ VoxelApplication voxelApp(){return application;}boolean typedSlot(){return WorldSlotGate.typedSlot(requestedSlot);}boolean finiteSlot(){return requestedSlot==4;}
+ void publishFinite(FiniteInventoryGate.Publication p){if(p!=null)finiteGate.accept(p);}
  void runOnUiThread(Runnable r){r.run();}void updateSustainedControls(){updates++;}
  void startResourceTicks(SustainedRunGate.Token t){if(t.resources)resourceStarts++;}void stopResourceTicks(SustainedRunGate.Token token){}
  int nativeFrame(float dt,float a,float b,float c,float d,int actions){return nextNativeStatus;}
@@ -58,7 +60,8 @@ final class MainActivity {
    boolean ready=true,sized=true,packed,cpuTimerAvailable=true;int surfaceWidth=1280,surfaceHeight=720;
    long lastFrame,seenTimingEpoch=-1,sustainedStartNs;
    final float[] controls=new float[4];final int[] action=new int[1];final FrameTiming timings=new FrameTiming();
-   SustainedTiming sustained;SustainedRunGate.Token sustainedToken;
+   SustainedTiming sustained;SustainedRunGate.Token sustainedToken;FiniteDemoContract.Info lastFiniteNative;
+   FiniteDemoContract.Info readFiniteNative(){throw new AssertionError("idle finite getter");}
    boolean activeConfirmed(){return nativeActive;}
    long threadCpuTime(){return cpuClock+=500;}
    void maybePublishTiming(long now,long epoch){}void sampleStats(long now){}void syncMaterial(long token){}
@@ -100,9 +103,12 @@ fixture+=r'''
     Result abandoned=a.application.sustainedGate.reserveAbandon(t,start+131*S);check(a.application.finishSustained(t,abandoned));invalid(a.application.sustainedGate.latest(),Reason.INTERRUPTED);
     SustainedRunGate.Token old=t;t=a.start(30,false,start+140*S);check(t.phase==SustainedRunGate.Phase.RUNNING);a.renderer.finishInterruptedSustained(old);check(a.renderer.sustainedToken==t);
     a.draws(start+140*S,10);a.nextNativeStatus=8;SystemClock.at(start+141*S);a.renderer.onDrawFrame(null);a.renderer.finishInterruptedSustained(t);invalid(a.application.sustainedGate.latest(),Reason.FRAME_FAILED);
-    System.out.println("PASS "+checks+" actual GL route/start/stop/focus/native failure/typed resource/abandon assertions");
-    System.out.println(SustainedReport.encode("0.14.0",completed.timing,completed.resources));
-    System.out.println(SustainedReport.encode("0.14.0",a.application.sustainedGate.latest().timing,null));
+    MainActivity finite=new MainActivity();finite.requestedSlot=4;SustainedRunGate.Token f=finite.start(30,false,start);check(f.phase==SustainedRunGate.Phase.RUNNING);finite.draws(start,3000);SystemClock.at(start+30*S);finite.renderer.onDrawFrame(null);
+    SustainedRunGate.Terminal fr=finite.application.sustainedGate.latest();check(fr.timing.valid&&fr.timing.scope.storage==Storage.FINITE_NWP1&&fr.timing.scope.renderer==Renderer.FINITE_BASELINE);
+    System.out.println("PASS "+checks+" actual GL route/start/stop/focus/native failure/typed resource/abandon/finite scope assertions");
+    System.out.println(SustainedReport.encode("0.15.0",completed.timing,completed.resources));
+    System.out.println(SustainedReport.encode("0.15.0",a.application.sustainedGate.latest().timing,null));
+    System.out.println(SustainedReport.encode("0.15.0",fr.timing,null));
  }
 }
 final class VoxelApplication {
@@ -115,10 +121,11 @@ final class VoxelApplication {
 with tempfile.TemporaryDirectory() as td:
  p=Path(td);f=p/'MainActivity.java';f.write_text(fixture,encoding='utf8')
  compiler=[shutil.which('javac')] if shutil.which('javac') else ['java','-m','jdk.compiler/com.sun.tools.javac.Main']
- subprocess.run(compiler+['-encoding','UTF-8','-d',str(p),str(f),str(root/'tests/SustainedTimingTest.java'),str(root/'tests/SustainedRunGateTest.java')]+[str(src/n) for n in ('SustainedTiming.java','ResourceWindow.java','SustainedReport.java','SustainedRunGate.java','WorldSlotGate.java','FrameTiming.java','CallbackPacer.java')],check=True)
+ subprocess.run(compiler+['-encoding','UTF-8','-d',str(p),str(f),str(root/'tests/SustainedTimingTest.java'),str(root/'tests/SustainedRunGateTest.java')]+[str(src/n) for n in ('SustainedTiming.java','ResourceWindow.java','SustainedReport.java','SustainedRunGate.java','WorldSlotGate.java','FiniteDemoContract.java','FiniteInventoryGate.java','FrameTiming.java','CallbackPacer.java')],check=True)
  subprocess.run(['java','-cp',str(p),'io.opencore.voxelpreview.SustainedTimingTest'],check=True)
  subprocess.run(['java','-cp',str(p),'io.opencore.voxelpreview.SustainedRunGateTest'],check=True)
  lines=subprocess.check_output(['java','-cp',str(p),'io.opencore.voxelpreview.MainActivity'],text=True).splitlines()
- print(lines[0]);a,b=map(json.loads,lines[1:]);assert a['report_valid'] and a['scope']['world_storage']=='typed_vxs2' and a['resource_observations']['max_observed_process_pss_kib']==123
+ print(lines[0]);a,b,c=map(json.loads,lines[1:]);assert a['report_valid'] and a['scope']['world_storage']=='typed_vxs2' and a['resource_observations']['max_observed_process_pss_kib']==123
  assert not b['report_valid'] and b['reason']=='frame_failed' and b['timing'] is None and b['resource_observations'] is None
+ assert a['report_schema_version']==b['report_schema_version']==c['report_schema_version']==2 and c['report_valid'] and c['scope']['world_storage']=='finite_nwp1' and c['scope']['renderer_path']=='finite_baseline'
  print('PASS production manual sustained JSON valid and invalid terminal route')

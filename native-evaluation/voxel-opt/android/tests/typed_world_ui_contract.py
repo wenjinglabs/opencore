@@ -14,7 +14,7 @@ assert launcher.index('slotGate.authorizeOpen(token)')<launcher.index('startActi
 assert main.index('nativeActivateSlot(filesDirPath,requestedSlot)')<main.index('confirmedActive(requestedSlot,activation,actual)')<main.index('activated=true;ready=true')
 assert 'if(requestedSlot==0&&!leaving&&!WORLD_DOCUMENT.suppressAutosave(backupPreparing)&&pendingSustainedExport.isEmpty())' in main
 assert 'if(!ready||!sized||leaving||loadingWorld||destroyed)return;' in main
-assert 'if(typedSlot()||!canInput()||backupPreparing' in main
+assert 'if(modernSlot()||!canInput()||backupPreparing' in main
 assert app.index('WorldBackup.Committed old=null;boolean readOkay=false')<app.index('LauncherActivity.nativeCopyLegacySlot(dir,slot,old.bytes)')
 assert 'if(!slotBusy.compareAndSet(false,true))return false;' in app
 
@@ -36,7 +36,7 @@ public final class SlotUiFixture {
     static void check(boolean ok){if(!ok)throw new AssertionError("check "+checks);checks++;}
     int requestedSlot=1, actual=1, nativeResult=0, saves,reloads,legacyCalls,returns;
     boolean activated=true,ready=true,sized=true,resumed=true,destroyed,leaving,loadingWorld,backupPreparing,autoSaveBlocked;
-    long lastFrame;String loadNotice,status,filesDirPath="/private/files";
+    long lastFrame;String loadNotice,status,filesDirPath="/private/files";final FiniteInventoryGate finiteGate=new FiniteInventoryGate();
     final SlotUiFixture renderer=this;
     final FakeFile worldFile=new FakeFile();
     final FakeInput input=new FakeInput();
@@ -56,11 +56,12 @@ public final class SlotUiFixture {
         Builder setNegativeButton(String s,Click c){return this;}Builder setPositiveButton(String s,Click c){return this;}void show(){}
     }}
     static final class Toast {static final int LENGTH_LONG=1,LENGTH_SHORT=0;static Toast makeText(Object o,String t,int len){return new Toast();}void show(){}}
-    boolean isFinishing(){return false;}boolean typedSlot(){return WorldSlotGate.typedSlot(requestedSlot);}
+    boolean isFinishing(){return false;}boolean typedSlot(){return WorldSlotGate.typedSlot(requestedSlot);}boolean finiteSlot(){return requestedSlot==4;}
     void returnToLauncher(){returns++;}void updateWorldButtons(){}void renderMaterial(){}void invalidateTiming(){}void requestMaterialSync(){}
     void runOnUiThread(Runnable r){r.run();}void showStatus(String text,boolean usable){status=text;}
     int nativeActiveSlot(){return actual;}int nativeSaveTypedSlot(String dir,int requested){check(dir.equals(filesDirPath)&&requested==requestedSlot);saves++;return nativeResult;}
     int nativeReloadTypedSlot(String dir,int requested){check(dir.equals(filesDirPath)&&requested==requestedSlot);reloads++;return nativeResult;}
+    FiniteDemoContract.Info readFiniteNative(){throw new AssertionError("typed routed to finite read");}int nativeSaveFiniteDemo(){throw new AssertionError("typed routed to finite save");}int nativeReloadFiniteDemo(boolean yes){throw new AssertionError("typed routed to finite reload");}void publishFiniteState(FiniteDemoContract.Info i,String s){throw new AssertionError("typed routed to finite publish");}
     byte[] nativeSave(){legacyCalls++;throw new AssertionError("typed reached nativeSave");}
     boolean nativeLoad(byte[] b){legacyCalls++;throw new AssertionError("typed reached nativeLoad");}
     byte[] readSnapshot(){throw new AssertionError("typed reached readSnapshot");}
@@ -81,7 +82,7 @@ public final class SlotUiFixture {
         }
         for(int[] bad:new int[][]{null,{}, {0},{0,0},{0,0,0,0}})check(WorldSlotContract.checkedList(bad,true)==null);
         for(int req=-2;req<=5;req++)for(int status=-1;status<=11;status++)for(int actual=-2;actual<=5;actual++)
-            check(WorldSlotContract.confirmedActive(req,status,actual)==(req>=0&&req<=3&&status==0&&req==actual));
+            check(WorldSlotContract.confirmedActive(req,status,actual)==(req>=0&&req<=4&&status==0&&req==actual));
         for(int id=-1;id<=8;id++)for(boolean typed:new boolean[]{false,true}){
             check(CreativeMaterials.valid(id,typed)==(id>=1&&id<=(typed?7:6)));
             for(int actual=-1;actual<=8;actual++)for(boolean setter:new boolean[]{false,true})
@@ -112,5 +113,5 @@ fixture += '\n'.join(method(x) for x in ('private boolean activeConfirmed()', 'b
 with tempfile.TemporaryDirectory() as td:
     t=Path(td);f=t/'SlotUiFixture.java';f.write_text(fixture,encoding='utf8')
     compiler=[shutil.which('javac')] if shutil.which('javac') else ['java','-m','jdk.compiler/com.sun.tools.javac.Main']
-    subprocess.run(compiler+['-encoding','UTF-8','-d',str(t),str(f)]+[str(src/n) for n in ('WorldSlotContract.java','WorldSlotGate.java','CreativeMaterials.java','WorldBackup.java')],check=True)
+    subprocess.run(compiler+['-encoding','UTF-8','-d',str(t),str(f)]+[str(src/n) for n in ('WorldSlotContract.java','WorldSlotGate.java','CreativeMaterials.java','WorldBackup.java','FiniteDemoContract.java','FiniteInventoryGate.java')],check=True)
     subprocess.run(['java','-cp',str(t),'io.opencore.voxelpreview.SlotUiFixture'],check=True)

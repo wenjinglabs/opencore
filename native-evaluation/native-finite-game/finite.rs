@@ -15,7 +15,7 @@ const POLICY:[Approval;2]=[
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum Error{
     Manifest(manifest::Error),World(slots::Error),Inventory(crafting::Error),Pair(pair::Error),
-    Store(pair_store::Error),Selection,NeedsReopen,
+    Store(pair_store::Error),Selection,InvalidDemoStock,Dirty,NeedsReopen,
 }
 type R<T>=Result<T,Error>;
 impl From<manifest::Error> for Error{fn from(e:manifest::Error)->Self{Self::Manifest(e)}}
@@ -28,6 +28,21 @@ pub enum Step{Unchanged,Changed,NoStock}
 pub(crate) fn demo_pack()->R<Pack>{Ok(manifest::assemble(&[DEMO])?)}
 pub(crate) fn demo_catalog(pack:&Pack)->R<Catalog>{Ok(Catalog::new(pack,&POLICY)?)}
 fn item(pack:&Pack,name:&str)->R<BoundItem>{pack.item_by_name(name).ok_or(Error::Selection)}
+/// Fixed demo conservation check, only at creation/reopen/list, never
+/// on the hot frame. Count BOTH remaining stock and placed custom cubes.
+pub(crate) fn validate_demo(pack:&Pack,s:&Session)->R<()>{
+    if s.inventory().len()!=4{return Err(Error::InvalidDemoStock)}
+    let amber=item(pack,AMBER)?;let slate=item(pack,SLATE)?;
+    let cat=s.world().catalog();
+    let ar=cat.bind_item(pack,amber)?.raw();let sr=cat.bind_item(pack,slate)?.raw();
+    let a=u32::from(s.inventory().total(pack,amber)?)+s.world().cells().iter().filter(|&&x|x==ar).count()as u32;
+    let b=u32::from(s.inventory().total(pack,slate)?)+s.world().cells().iter().filter(|&&x|x==sr).count()as u32;
+    if b+2*a>4{return Err(Error::InvalidDemoStock)}Ok(())
+}
+pub(crate) fn validate_ready(store:&PairStore,slot:u8)->R<()>{
+    let p=demo_pack()?;let c=demo_catalog(&p)?;let bytes=store.load(slot,&p,&c)?;
+    let session=Session::load(slot,&p,c,&bytes)?;validate_demo(&p,&session)
+}
 /// Static PlayWorld adapter. The existing controller performs actual movement,
 /// reach ray, overlap/empty target gates. No alternate controller or raycast.
 pub(crate) struct FiniteWorld{pack:Pack,session:Session}
@@ -58,7 +73,7 @@ impl PlayWorld for FiniteWorld{
 /// Local playable session owns the exact pair CAS bytes AND dedicated Store
 /// with its retained directory lock; cannot accidentally save to another
 /// store. Player position/camera/selection process-local, not persisted.
-pub struct FiniteGame{game:Game<FiniteWorld>,store:PairStore,expected:Box<[u8]>,stale:bool}
+pub struct FiniteGame{game:Game<FiniteWorld>,store:PairStore,expected:Box<[u8]>,stale:bool,selection:u8}
 impl FiniteGame{
     /// Explicit new independent native typed slot, finite starter slate4,
     /// no free amber or automatic crafting. Uses original terrain builder.
@@ -73,17 +88,18 @@ impl FiniteGame{
     /// Same path for the isolated host fixture. Private test/bench caller;
     /// not a UI to import arbitrary externally supplied world/player state.
     pub(crate) fn create_from_session(mut store:PairStore,pack:Pack,session:Session)->R<Self>{
+        validate_demo(&pack,&session)?;
         let w=FiniteWorld::new(pack,session)?;let selected=w.selected_item(AMBER)?;
         let bytes=w.session.save()?;
         store.create(w.session.slot(),&bytes,&w.pack,w.session.world().catalog())?;
-        Ok(Self{game:Game::from_play_world(w,selected),store,expected:bytes.into_boxed_slice(),stale:false})
+        Ok(Self{game:Game::from_play_world(w,selected),store,expected:bytes.into_boxed_slice(),stale:false,selection:2})
     }
     pub fn reopen_demo(store:PairStore,slot:u8)->R<Self>{
         let pack=demo_pack()?;let catalog=demo_catalog(&pack)?;
         let bytes=store.load(slot,&pack,&catalog)?;
-        let session=Session::load(slot,&pack,catalog,&bytes)?;
+        let session=Session::load(slot,&pack,catalog,&bytes)?;validate_demo(&pack,&session)?;
         let w=FiniteWorld::new(pack,session)?;let selected=w.selected_item(AMBER)?;
-        Ok(Self{game:Game::from_play_world(w,selected),store,expected:bytes.into_boxed_slice(),stale:false})
+        Ok(Self{game:Game::from_play_world(w,selected),store,expected:bytes.into_boxed_slice(),stale:false,selection:2})
     }
     pub fn session(&self)->&Session{self.game.world.session()}
     pub fn position(&self)->[f32;3]{self.game.position}
@@ -92,7 +108,7 @@ impl FiniteGame{
     pub fn select(&mut self,name:&str)->R<()>{
         if name!=AMBER&&name!=SLATE{return Err(Error::Selection)}
         let b=self.game.world.selected_item(name)?;
-        self.game.set_validated_selection(b);Ok(())
+        self.game.set_validated_selection(b);self.selection=if name==SLATE{1}else{2};Ok(())
     }
     pub fn craft_amber(&mut self)->R<crafting::CraftResult>{
         if self.stale{return Err(Error::NeedsReopen)}
@@ -108,7 +124,8 @@ impl FiniteGame{
             Err(e)=>Err(Error::Pair(e)),
         }
     }
-    /// Explicit off-render-thread save only; no per-frame filesystem I/O.
+    /// Explicit synchronous save only; no per-frame filesystem I/O.
+    /// Production GL-owner queue pauses timing while this operation runs.
     /// On any persistence error preserve in-memory pair but block further
     /// durable-state actions until explicit inspection/reopen, no blind retry.
     pub fn save(&mut self)->R<bool>{
@@ -120,6 +137,20 @@ impl FiniteGame{
         }
     }
     pub fn needs_reopen(&self)->bool{self.stale}
+    pub fn dirty(&self)->bool{self.stale||self.session().generation()!=u64::from_le_bytes(self.expected[8..16].try_into().unwrap())}
+    pub fn selection(&self)->u8{self.selection}
+    /// Explicit same-primary reload only. Dirty/uncertain session requires
+    /// caller's confirmed discard; invalid/recovery-blocked primary keeps old
+    /// in-memory pair and ticket. No new starter stock or fallback.
+    pub fn reload(&mut self,confirmed_discard:bool)->R<()>{
+        if self.dirty()&&!confirmed_discard{return Err(Error::Dirty)}
+        let slot=self.session().slot();let p=demo_pack()?;let c=demo_catalog(&p)?;
+        let bytes=self.store.load(slot,&p,&c)?;
+        let session=Session::load(slot,&p,c,&bytes)?;validate_demo(&p,&session)?;
+        let w=FiniteWorld::new(p,session)?;let selected=w.selected_item(AMBER)?;
+        self.game=Game::from_play_world(w,selected);self.expected=bytes.into_boxed_slice();
+        self.stale=false;self.selection=2;Ok(())
+    }
     #[cfg(test)]pub(crate) fn pose(&mut self,p:[f32;3],yaw:f32,pitch:f32){self.game.position=p;self.game.yaw=yaw;self.game.pitch=pitch}
     #[cfg(test)]pub(crate) fn inject_save(&mut self,phase:&str){self.store.inject(phase,false)}
 }

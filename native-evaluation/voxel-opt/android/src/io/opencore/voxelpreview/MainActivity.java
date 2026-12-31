@@ -56,6 +56,11 @@ public final class MainActivity extends Activity {
     static native int nativeActivateSlot(String filesDir,int slot);
     static native int nativeSaveTypedSlot(String filesDir,int slot);
     static native int nativeReloadTypedSlot(String filesDir,int slot);
+    static native int[] nativeFiniteInfo();
+    static native int nativeFiniteSelect(int id);
+    static native int nativeCraftFinite();
+    static native int nativeSaveFiniteDemo();
+    static native int nativeReloadFiniteDemo(boolean confirmedDiscard);
 
     private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185, WORLD_EXPORT=189, WORLD_INSPECT=190, SUSTAINED_EXPORT=194;
     private static String pendingExitExport = "", pendingPerfExport = "", pendingSustainedExport="";
@@ -93,7 +98,12 @@ public final class MainActivity extends Activity {
     private GameView view;
     private GameRenderer renderer;
     private TextView status, diagnostics, timingLabel;
-    private Button save, load, packedToggle, placeAction, menu;
+    private Button save, load, packedToggle, placeAction, removeAction, menu;
+    private Button craftButton;
+    private final FiniteInventoryGate finiteGate=new FiniteInventoryGate();
+    private FiniteDemoContract.Info finiteInfo;
+    private long finiteInfoEpoch;
+    private String finiteNotice="等待原生库存同步";
     private int requestedSlot;
     private String filesDirPath;
     private volatile boolean worldUsable,activated,leaving,loadingWorld;
@@ -207,13 +217,13 @@ public final class MainActivity extends Activity {
         packedToggle.setEnabled(false);
         LinearLayout worldTools=row();
         worldTools.addView(packedToggle);
-        Button worldBackup=smallButton(typedSlot()?"VXS2 备份未开放":"世界备份");
-        worldBackup.setEnabled(!typedSlot());
+        Button worldBackup=smallButton(modernSlot()?"备份未开放":"世界备份");
+        worldBackup.setEnabled(!modernSlot());
         worldBackup.setOnClickListener(v -> showWorldBackup());
         worldTools.addView(worldBackup);
         rightTop.addView(worldTools);
         packedToggle.setOnClickListener(v -> {
-            if(!resumed || typedSlot() || switchPending || leaving || loadingWorld) return;
+            if(!resumed || modernSlot() || switchPending || leaving || loadingWorld) return;
             if(packedUi) requestPacked(false);
             else new android.app.AlertDialog.Builder(this)
                 .setTitle("开启实验紧凑网格？")
@@ -257,8 +267,8 @@ public final class MainActivity extends Activity {
         hint.setText("拖动空白画面转向\n用十字准星进行编辑");
         actions.addView(hint);
         actions.addView(action("跳跃",ACTION_JUMP));
-        actions.addView(action("移除方块",ACTION_REMOVE));
-        placeAction=action("放置方块",ACTION_PLACE);
+        removeAction=action(finiteSlot()?"销毁·无掉落":"移除方块",ACTION_REMOVE);actions.addView(removeAction);
+        placeAction=action(finiteSlot()?"放置·扣库存":"放置方块",ACTION_PLACE);
         actions.addView(placeAction);
         FrameLayout.LayoutParams actionPos = new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
         actionPos.setMargins(0,0,dp(10),dp(10));
@@ -269,7 +279,7 @@ public final class MainActivity extends Activity {
         palette.setPadding(dp(3),dp(2),dp(3),dp(2));palette.setBackgroundColor(0xA0000000);
         materialLabel=new TextView(this);materialLabel.setTextColor(Color.WHITE);
         materialLabel.setTextSize(12);materialLabel.setGravity(Gravity.CENTER);
-        materialLabel.setOnClickListener(v -> {if(resumed&&!materialPending)requestMaterialSync();});
+        materialLabel.setOnClickListener(v -> {if(resumed&&(finiteSlot()?!finiteGate.pending():!materialPending))requestMaterialSync();});
         palette.addView(materialLabel,new LinearLayout.LayoutParams(-2,-2));
         for(int start=1;start<=materialLast();start+=typedSlot()?4:3){
             LinearLayout swatches=row();
@@ -278,12 +288,15 @@ public final class MainActivity extends Activity {
                 Button swatch=new Button(this);
                 swatch.setAllCaps(false);swatch.setTextSize(11);swatch.setPadding(0,0,0,0);
                 swatch.setMinWidth(0);swatch.setMinimumWidth(0);swatch.setMinHeight(0);swatch.setMinimumHeight(0);
-                swatch.setOnClickListener(v -> chooseMaterial(chosen));
-                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(dp(52),dp(42));
+                swatch.setOnClickListener(v -> {if(finiteSlot())chooseFinite(chosen);else chooseMaterial(chosen);});
+                LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(dp(finiteSlot()?84:52),dp(42));
                 cell.setMargins(dp(1),dp(1),dp(1),dp(1));swatches.addView(swatch,cell);
                 materialSwatches[id]=swatch;
             }
             palette.addView(swatches);
+        }
+        if(finiteSlot()){
+            craftButton=smallButton("合成 2 板岩 → 1 琥珀瓦");craftButton.setOnClickListener(v->craftFinite());palette.addView(craftButton);
         }
         FrameLayout.LayoutParams palettePos=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         palettePos.setMargins(0,0,0,dp(5));root.addView(palette,palettePos);
@@ -345,7 +358,7 @@ public final class MainActivity extends Activity {
         if (!hasFocus) input.clear();
         setTimingActive(resumed && hasFocus);
         updatePacing(hasFocus);
-        if(hasFocus)maybeDispatchSustained();
+        if(hasFocus){if(finiteSlot()&&!finiteGate.pending()&&!finiteKnown())requestFiniteSync();maybeDispatchSustained();}
         updateSustainedControls();
     }
     private int dp(float n) { return Math.round(getResources().getDisplayMetrics().density*n); }
@@ -382,12 +395,13 @@ public final class MainActivity extends Activity {
     private Button action(String text,int flag) {
         Button b=smallButton(text);
         b.setOnClickListener(v -> {
-            if(canInput() && (flag!=ACTION_PLACE || (materialHostReady&&!materialPending&&validMaterial(materialSelected))))
+            if(canInput() && (finiteSlot()?finiteActionAllowed(flag):(flag!=ACTION_PLACE || (materialHostReady&&!materialPending&&validMaterial(materialSelected)))))
                 input.pulse(flag);
         });
         return b;
     }
     private void requestMaterialSync(){
+        if(finiteSlot()){requestFiniteSync();return;}
         final long token=materialGate.requestSync();
         runOnUiThread(() -> {
             if(destroyed||!materialGate.current(token))return;
@@ -421,6 +435,7 @@ public final class MainActivity extends Activity {
     }
     private void renderMaterial(){
         if(materialLabel==null)return;
+        if(finiteSlot()){renderFinite();return;}
         boolean known=validMaterial(materialSelected);
         String title=known?"放置："+CreativeMaterials.label(materialSelected,typedSlot()):"放置材质未确认";
         if(materialPending)title+="（确认 "+CreativeMaterials.label(materialRequested,typedSlot())+"…）";
@@ -447,6 +462,66 @@ public final class MainActivity extends Activity {
         if(placeAction!=null)placeAction.setEnabled(canInput()&&materialHostReady&&known&&!materialPending);
     }
 
+    private boolean finiteKnown(){return finiteInfo!=null&&finiteGate.usable(finiteInfoEpoch);}
+    private boolean finiteActionAllowed(int flag){
+        if(flag==ACTION_JUMP)return true;
+        return finiteKnown()&&(flag==ACTION_PLACE?finiteInfo.canPlace():finiteInfo.canEdit());
+    }
+    private void requestFiniteSync(){
+        final long token=finiteGate.requestSync();
+        runOnUiThread(()->{
+            if(destroyed||!finiteGate.current(token))return;
+            finiteInfo=null;finiteInfoEpoch=0;finiteNotice="等待原生库存同步";renderFinite();
+        });
+    }
+    private void publishFinite(FiniteInventoryGate.Publication update){
+        if(update==null)return;
+        runOnUiThread(()->{
+            if(destroyed||!finiteGate.accept(update))return;
+            finiteInfo=update.info;finiteInfoEpoch=update.epoch;finiteNotice=update.notice;renderFinite();
+        });
+    }
+    private boolean finiteCommandReady(){return canInput()&&finiteKnown()&&finiteInfo.canEdit();}
+    private void chooseFinite(int desired){
+        if(!finiteCommandReady()||!FiniteDemoContract.validItem(desired)||finiteInfo.selected==desired)return;
+        beginFiniteCommand(false,desired);
+    }
+    private void craftFinite(){
+        if(!finiteCommandReady()||!finiteInfo.canCraft())return;
+        beginFiniteCommand(true,0);
+    }
+    private void beginFiniteCommand(boolean crafting,int id){
+        if(input.hasPending(ACTION_PLACE|ACTION_REMOVE)){
+            Toast.makeText(this,"先等待上一编辑请求处理，再操作库存",Toast.LENGTH_SHORT).show();return;
+        }
+        final long token=finiteGate.beginCommand();if(token==0)return;
+        finiteNotice=crafting?"合成确认中…":"选择确认中…";renderFinite();
+        try{view.queueEvent(()->renderer.finiteCommand(token,crafting,id));}
+        catch(RuntimeException unavailable){publishFinite(finiteGate.publication(token,true,null,"库存操作未开始，点击同步"));}
+    }
+    private void renderFinite(){
+        if(materialLabel==null||!finiteSlot())return;
+        boolean known=finiteKnown(),pending=finiteGate.pending();FiniteDemoContract.Info info=known?finiteInfo:null;
+        String selected=known?FiniteDemoContract.name(info.selected):"未确认";
+        String text="有限库存 · 选择 "+selected;
+        if(known)text+=info.needsReopen?" · 需重新读取":info.dirty?" · 未保存":" · 已保存";
+        if(finiteNotice!=null&&!finiteNotice.isEmpty())text+="\n"+finiteNotice;
+        materialLabel.setText(text);materialLabel.setContentDescription(text+"，点击同步库存");
+        for(int id=1;id<=2;id++){
+            Button b=materialSwatches[id];if(b==null)continue;
+            boolean chosen=known&&info.selected==id;
+            b.setText((chosen?"✓":"")+FiniteDemoContract.name(id)+" ×"+(known?Integer.toString(info.count(id)):"?"));
+            b.setContentDescription(FiniteDemoContract.name(id)+(known?" 库存 "+info.count(id):" 库存未确认")+(chosen?"，原生选中":""));
+            GradientDrawable bg=new GradientDrawable();bg.setColor(0xff000000|FiniteDemoContract.rgb(id));bg.setCornerRadius(dp(4));bg.setStroke(dp(chosen?3:1),chosen?Color.WHITE:0xff252525);
+            b.setBackgroundTintList(null);b.setBackground(bg);b.setTextColor(id==FiniteDemoContract.AMBER?Color.BLACK:Color.WHITE);b.setSelected(chosen);
+            b.setEnabled(canInput()&&known&&info.canEdit()&&!pending);
+        }
+        if(craftButton!=null)craftButton.setEnabled(canInput()&&known&&info.canCraft()&&!pending);
+        if(placeAction!=null){placeAction.setText(known?"放置·余 "+info.count(info.selected):"放置·扣库存");placeAction.setEnabled(canInput()&&known&&info.canPlace()&&!pending);}
+        if(removeAction!=null)removeAction.setEnabled(canInput()&&known&&info.canEdit()&&!pending);
+        updateWorldButtons();
+    }
+
     private void showStatus(String text, boolean usable) {
         final long epoch=worldEpoch.get();
         runOnUiThread(() -> {
@@ -465,15 +540,17 @@ public final class MainActivity extends Activity {
         }catch(RuntimeException invalid){return -1;}
     }
     private boolean typedSlot(){return WorldSlotGate.typedSlot(requestedSlot);}
-    private int materialLast(){return typedSlot()?CreativeMaterials.TYPED_LAST:CreativeMaterials.LAST;}
+    private boolean finiteSlot(){return requestedSlot==FiniteDemoContract.SLOT;}
+    private boolean modernSlot(){return typedSlot()||finiteSlot();}
+    private int materialLast(){return finiteSlot()?2:typedSlot()?CreativeMaterials.TYPED_LAST:CreativeMaterials.LAST;}
     private boolean validMaterial(int id){return CreativeMaterials.valid(id,typedSlot());}
     private boolean canInput(){return resumed&&worldUsable&&!leaving&&!loadingWorld&&!destroyed;}
     private void updateWorldButtons(){
-        boolean usable=resumed&&worldUsable&&!leaving&&!loadingWorld;
+        boolean usable=resumed&&worldUsable&&!leaving&&!loadingWorld&&(!finiteSlot()||!finiteGate.pending());
         if(save!=null)save.setEnabled(usable);
         if(load!=null)load.setEnabled(usable);
-        if(menu!=null){menu.setEnabled(resumed&&!leaving&&!loadingWorld);menu.setText(leaving?"保存中…":activated?"保存并返回":"返回菜单");}
-        if(packedToggle!=null)packedToggle.setEnabled(usable&&!typedSlot()&&!switchPending);
+        if(menu!=null){menu.setEnabled(resumed&&!leaving&&!loadingWorld&&(!finiteSlot()||!finiteGate.pending()));menu.setText(leaving?"保存中…":activated?"保存并返回":"返回菜单");}
+        if(packedToggle!=null)packedToggle.setEnabled(usable&&!modernSlot()&&!switchPending);
     }
     @Override public void onBackPressed(){requestMenu();}
     @Override protected void onNewIntent(Intent intent){
@@ -490,6 +567,7 @@ public final class MainActivity extends Activity {
     }
     private void requestMenu(){
         if(!resumed||destroyed||leaving||loadingWorld||isFinishing()||backupPreparing||WORLD_DOCUMENT.busy())return;
+        if(finiteSlot()&&finiteGate.pending()){Toast.makeText(this,"请等当前库存操作确认后保存并返回",Toast.LENGTH_SHORT).show();return;}
         if(!activated){
             new AlertDialog.Builder(this).setTitle("当前场景未确认")
                 .setMessage("返回菜单不会保存或打开其他世界。若进程中仍有未保存编辑，退出进程可能丢失。")
@@ -508,7 +586,7 @@ public final class MainActivity extends Activity {
                 }).show();return;
         }
         leaving=true;input.clear();invalidateTiming();updateWorldButtons();renderMaterial();
-        view.queueEvent(() -> {
+        try{view.queueEvent(() -> {
             boolean saved=renderer.saveConfirmed(true,false);
             runOnUiThread(() -> {
                 if(destroyed||isFinishing())return;
@@ -516,10 +594,10 @@ public final class MainActivity extends Activity {
                 leaving=false;updateWorldButtons();renderMaterial();
                 if(!saved&&resumed)Toast.makeText(this,"保存未确认，保留当前世界，请查看状态并重试。",Toast.LENGTH_LONG).show();
             });
-        });
+        });}catch(RuntimeException unavailable){leaving=false;updateWorldButtons();renderMaterial();Toast.makeText(this,"保存请求未确认入队，未返回菜单",Toast.LENGTH_LONG).show();}
     }
     private void requestSave(){
-        if(!canInput())return;
+        if(!canInput()||(finiteSlot()&&finiteGate.pending()))return;
         if(requestedSlot==0&&autoSaveBlocked){
             new AlertDialog.Builder(this).setTitle("替换无效原始存档？")
                 .setMessage("原始旧档未通过校验。请先备份原始数据；此明确保存会用当前场景替换旧档。")
@@ -529,19 +607,19 @@ public final class MainActivity extends Activity {
         }else runWorldOperation(true,false);
     }
     private void requestReload(){
-        if(!canInput())return;
+        if(!canInput()||(finiteSlot()&&finiteGate.pending()))return;
         new AlertDialog.Builder(this).setTitle("读取 "+WorldSlotContract.label(requestedSlot)+"？")
-            .setMessage("只读取本槽已保存状态。成功读取会放弃当前未保存方块编辑，并重置视角。失败时保留现有场景，不切换槽位。")
+            .setMessage(finiteSlot()?"只读取本演示已提交的世界＋库存配对。成功读取会放弃未保存的方块、库存和合成变化，并重置视角及默认琥珀瓦选择。失败保留当前场景，不补充库存、不切换槽位。":"只读取本槽已保存状态。成功读取会放弃当前未保存方块编辑，并重置视角。失败时保留现有场景，不切换槽位。")
             .setNegativeButton("取消",null).setPositiveButton("确认读取",(d,w)->{
                 if(canInput())runWorldOperation(false,false);
             }).show();
     }
     private void runWorldOperation(boolean writing,boolean allowBadLegacy){
         loadingWorld=true;input.clear();invalidateTiming();updateWorldButtons();renderMaterial();
-        view.queueEvent(() -> {
+        try{view.queueEvent(() -> {
             if(writing)renderer.saveConfirmed(true,allowBadLegacy);else renderer.load(true);
             runOnUiThread(() -> {if(!destroyed){loadingWorld=false;updateWorldButtons();renderMaterial();}});
-        });
+        });}catch(RuntimeException unavailable){loadingWorld=false;updateWorldButtons();renderMaterial();Toast.makeText(this,"存档请求未确认入队",Toast.LENGTH_SHORT).show();}
     }
 
     // Main-thread request pacing only. Rust still receives the measured elapsed dt of each GL callback.
@@ -740,14 +818,14 @@ public final class MainActivity extends Activity {
         obj.put("p99_ns",q.ready()?Long.valueOf(q.p99):JSONObject.NULL);
         return obj;
     }
-    private static JSONObject performanceJson(Context app,FrameTiming.Snapshot snap,String feedback,boolean includeDevice,boolean includeMemory,boolean typed)throws Exception{
+    private static JSONObject performanceJson(Context app,FrameTiming.Snapshot snap,String feedback,boolean includeDevice,boolean includeMemory,int slot)throws Exception{
         String version=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
         JSONObject report=new JSONObject()
-            .put("report_schema_version",1).put("kind","voxel_gl_callback_diagnostics")
+            .put("report_schema_version",2).put("kind","voxel_gl_callback_diagnostics")
             .put("app_version",version==null?"unknown":version)
             .put("sample_stride",FrameTiming.STRIDE).put("window_capacity",FrameTiming.CAPACITY)
             .put("min_samples_for_quantiles",FrameTiming.MIN_SAMPLES)
-            .put("scope",FRAME_SCOPE).put("world_storage",typed?"typed_vxs2":"legacy_vxl1");
+            .put("scope",FRAME_SCOPE).put("world_storage",slot==FiniteDemoContract.SLOT?"finite_nwp1":WorldSlotGate.typedSlot(slot)?"typed_vxs2":"legacy_vxl1");
         Object device=JSONObject.NULL, thermal=JSONObject.NULL;
         if(includeDevice){
             device=new JSONObject().put("manufacturer",Build.MANUFACTURER)
@@ -776,7 +854,7 @@ public final class MainActivity extends Activity {
         report.put("memory_at_export",memory);
         if(snap==null)report.put("timing_window",JSONObject.NULL);
         else report.put("timing_window",new JSONObject()
-            .put("renderer_path",typed?"typed_baseline":snap.packed?"packed_experimental":"original_baseline")
+            .put("renderer_path",slot==FiniteDemoContract.SLOT?"finite_baseline":WorldSlotGate.typedSlot(slot)?"typed_baseline":snap.packed?"packed_experimental":"original_baseline")
             .put("surface_width_px",snap.width).put("surface_height_px",snap.height)
             .put("callback_request_target_hz",snap.callbackTarget)
             .put("callback_pacing_mode",snap.callbackTarget==0?"continuous":"choreographer_when_dirty")
@@ -788,7 +866,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showWorldBackup(){
-        if(typedSlot()||!canInput()||backupPreparing||inspectingWorld||WORLD_DOCUMENT.busy())return;
+        if(modernSlot()||!canInput()||backupPreparing||inspectingWorld||WORLD_DOCUMENT.busy())return;
         new AlertDialog.Builder(this).setTitle("世界备份（不写原存档）")
             .setItems(new String[]{"导出当前世界（包含未保存方块）","检查 VXL1 备份（仅检查，不恢复）"},(d,which)->{
                 if(which==0)new AlertDialog.Builder(this).setTitle("导出当前世界？")
@@ -800,7 +878,7 @@ public final class MainActivity extends Activity {
             }).setNegativeButton("关闭",null).show();
     }
     private void beginLiveBackup(){
-        if(typedSlot()||!canInput()||backupPreparing||WORLD_DOCUMENT.busy())return;
+        if(modernSlot()||!canInput()||backupPreparing||WORLD_DOCUMENT.busy())return;
         backupPreparing=true;
         view.queueEvent(() -> {
             byte[] result=renderer.liveBackup();
@@ -821,7 +899,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void chooseWorldInspection(){
-        if(typedSlot()||!canInput()||WORLD_DOCUMENT.busy())return;
+        if(modernSlot()||!canInput()||WORLD_DOCUMENT.busy())return;
         try{
             if(!WORLD_DOCUMENT.startInspection())return;
             Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -840,13 +918,14 @@ public final class MainActivity extends Activity {
 
     private void showPerformanceReport() {
         if(!resumed||destroyed)return;
+        if(finiteSlot()&&!activated){Toast.makeText(this,"有限演示原生场景未确认，不能生成该模式报告",Toast.LENGTH_SHORT).show();return;}
         if(preparingPerformance){Toast.makeText(this,"正在准备报告",Toast.LENGTH_SHORT).show();return;}
         final FrameTiming.Snapshot snapshot=timingActive&&latestTimingEpoch==timingEpoch.get()?latestTiming:null;
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(16),dp(8),dp(16),dp(8));
         TextView text=new TextView(this);
         text.setText((snapshot==null?"当前窗口暂无可用统计；可仅导出反馈。":
-            (typedSlot()?"类型化浮点路径":snapshot.packed?"实验紧凑路径":"原始对照路径")+" · "+snapshot.width+"×"+snapshot.height+"\n"+snapshot.display())
+            (finiteSlot()?"有限演示浮点路径":typedSlot()?"类型化浮点路径":snapshot.packed?"实验紧凑路径":"原始对照路径")+" · "+snapshot.width+"×"+snapshot.height+"\n"+snapshot.display())
             +"\n\n"+FRAME_SCOPE+"\n\n只手动保存 JSON，设备与热状态信息可选，无唯一设备标识。应用不联网或自动发送；你选中的文档提供方可能同步文件。");
         panel.addView(text);
         EditText feedback=new EditText(this);
@@ -870,7 +949,7 @@ public final class MainActivity extends Activity {
                 final boolean withDevice=includeDevice.isChecked(), withMemory=includeMemory.isChecked();
                 final VoxelApplication app=(VoxelApplication)getApplication();
                 preparingPerformance=true;
-                app.preparePerformance(() -> performanceJson(app,snapshot,message,withDevice,withMemory,typedSlot()).toString(2),json -> {
+                app.preparePerformance(() -> performanceJson(app,snapshot,message,withDevice,withMemory,requestedSlot).toString(2),json -> {
                     preparingPerformance=false;
                     if(!resumed||destroyed||isFinishing())return;
                     if(json==null){Toast.makeText(this,"无法准备性能报告",Toast.LENGTH_SHORT).show();return;}
@@ -975,7 +1054,7 @@ public final class MainActivity extends Activity {
     }
 
     private void requestPacked(boolean desired) {
-        if(typedSlot()||!canInput()||switchPending||packedToggle==null||!packedToggle.isEnabled())return;
+        if(modernSlot()||!canInput()||switchPending||packedToggle==null||!packedToggle.isEnabled())return;
         switchPending=true;interruptSustained(SustainedTiming.Reason.SCOPE_CHANGED,true);
         packedToggle.setEnabled(false);
         packedToggle.setText("切换渲染路径…");
@@ -986,9 +1065,9 @@ public final class MainActivity extends Activity {
         runOnUiThread(() -> {
             if(destroyed || packedToggle==null||epoch!=worldEpoch.get())return;
             packedUi=packed;switchPending=false;
-            packedToggle.setText(typedSlot()?"类型化浮点渲染":"实验紧凑网格：" + (packed?"开启":"关闭"));
-            packedToggle.setEnabled(usable&&!typedSlot()&&canInput());
-            diagnostics.setText(typedSlot()?"类型化原生浮点路径（不提供紧凑网格统计）":packed?"实验路径：等待真实网格诊断":"原始对照路径（非紧凑网格）");
+            packedToggle.setText(finiteSlot()?"有限演示浮点渲染":typedSlot()?"类型化浮点渲染":"实验紧凑网格：" + (packed?"开启":"关闭"));
+            packedToggle.setEnabled(usable&&!modernSlot()&&canInput());
+            diagnostics.setText(finiteSlot()?"有限演示原生浮点路径（不提供紧凑网格统计）":typedSlot()?"类型化原生浮点路径（不提供紧凑网格统计）":packed?"实验路径：等待真实网格诊断":"原始对照路径（非紧凑网格）");
             if(!switched) status.setText("渲染路径切换未成功，保留原路径");
         });
     }
@@ -1069,6 +1148,7 @@ public final class MainActivity extends Activity {
         private final float[] controls=new float[4];
         private final int[] action=new int[1];
         private final FrameTiming timings=new FrameTiming();
+        private FiniteDemoContract.Info lastFiniteNative;
         // GL thread only; allocate histogram on explicit accepted Start, not ordinary game launch.
         private SustainedTiming sustained;
         private SustainedRunGate.Token sustainedToken;
@@ -1080,7 +1160,7 @@ public final class MainActivity extends Activity {
         private String loadNotice;
         GameRenderer(File dir){worldFile=new AtomicFile(new File(dir,"voxel-world.bin"));}
         @Override public void onSurfaceCreated(GL10 gl,EGLConfig config) {
-            worldEpoch.incrementAndGet();ready=false;sized=false;packed=false;activated=false;worldUsable=false;lastFrame=0;loadNotice=null;input.clear();
+            worldEpoch.incrementAndGet();ready=false;sized=false;packed=false;activated=false;worldUsable=false;lastFrame=0;loadNotice=null;lastFiniteNative=null;input.clear();
             requestMaterialSync();
             invalidateTiming();
             try {
@@ -1094,7 +1174,7 @@ public final class MainActivity extends Activity {
                     showStatus("未打开 "+WorldSlotContract.label(requestedSlot)+"："+WorldSlotContract.error(activation==0?WorldSlotContract.INACTIVE:activation)+"；未切换到其他世界。",false);return;
                 }
                 boolean restoreFailed=false;
-                if(!typedSlot()) {
+                if(!modernSlot()) {
                     boolean desired=packedOptIn;
                     boolean modeConfirmed=nativeSetPacked(desired);
                     packed=desired&&modeConfirmed;
@@ -1111,7 +1191,7 @@ public final class MainActivity extends Activity {
                     else if(autoSaveBlocked) loadNotice="旧存档未通过校验，自动覆盖仍已禁用。";
                 }else {
                     activated=true;ready=true;
-                    loadNotice=WorldSlotContract.label(requestedSlot)+" · 已激活；请主动保存，后台不自动保存。";
+                    loadNotice=WorldSlotContract.label(requestedSlot)+(finiteSlot()?" · 有限库存/合成测试，不是完整生存；主动保存。":" · 已激活；请主动保存，后台不自动保存。");
                 }
                 publishMode(packed,false,!restoreFailed);
                 showStatus("原生世界已激活，等待画面尺寸",false);
@@ -1142,8 +1222,8 @@ public final class MainActivity extends Activity {
             }
             Object preparedIdentity=null;boolean activatedRun=false;
             try{
-                SustainedTiming.Scope scope=new SustainedTiming.Scope(typedSlot()?SustainedTiming.Storage.TYPED_VXS2:SustainedTiming.Storage.LEGACY_VXL1,
-                    typedSlot()?SustainedTiming.Renderer.TYPED_BASELINE:packed?SustainedTiming.Renderer.PACKED_EXPERIMENTAL:SustainedTiming.Renderer.ORIGINAL_BASELINE,
+                SustainedTiming.Scope scope=new SustainedTiming.Scope(finiteSlot()?SustainedTiming.Storage.FINITE_NWP1:typedSlot()?SustainedTiming.Storage.TYPED_VXS2:SustainedTiming.Storage.LEGACY_VXL1,
+                    finiteSlot()?SustainedTiming.Renderer.FINITE_BASELINE:typedSlot()?SustainedTiming.Renderer.TYPED_BASELINE:packed?SustainedTiming.Renderer.PACKED_EXPERIMENTAL:SustainedTiming.Renderer.ORIGINAL_BASELINE,
                     surfaceWidth,surfaceHeight,callbackTarget);
                 long now=SystemClock.elapsedRealtimeNanos();SustainedTiming model=new SustainedTiming();
                 if(!model.start(now,dispatchEpoch,scope,token.seconds)){cancelSustainedStart(token);return;}
@@ -1216,6 +1296,8 @@ public final class MainActivity extends Activity {
             float dt=lastFrame==0?0f:Math.max(0f,Math.min(0.05f,(float)((now-lastFrame)/1e9)));
             lastFrame=now;
             input.consume(controls,action);
+            final boolean finite=finiteSlot();
+            final long finiteActionEpoch=finite&&(action[0]&(ACTION_PLACE|ACTION_REMOVE))!=0?finiteGate.currentEpoch():0;
             try{
                 int result=nativeFrame(dt,controls[0],controls[1],controls[2],controls[3],action[0]);
                 if(result!=0){ready=false;invalidateTiming(SustainedTiming.Reason.FRAME_FAILED,true);showStatus("原生帧执行错误："+result,false);return;}
@@ -1236,9 +1318,49 @@ public final class MainActivity extends Activity {
                 if(packed) sampleStats(now);
                 // Query only requested synchronization after successful game work; preserve the
                 // existing callback-start clock and timing-work boundary.
-                final long materialToken=materialGate.pollSync();
-                if(materialToken!=0)syncMaterial(materialToken);
+                if(finite){
+                    final long syncToken=finiteGate.pollSync();
+                    if(finiteActionEpoch!=0){
+                        FiniteDemoContract.Info before=lastFiniteNative,after=readFiniteNative();
+                        publishFinite(finiteGate.publication(finiteActionEpoch,false,after,FiniteDemoContract.actionLabel(action[0],before,after)));
+                        if(syncToken!=0&&syncToken!=finiteActionEpoch)publishFinite(finiteGate.publication(syncToken,false,after,after==null?"库存未确认，点击同步":""));
+                    }else if(syncToken!=0){
+                        FiniteDemoContract.Info after=readFiniteNative();publishFinite(finiteGate.publication(syncToken,false,after,after==null?"库存未确认，点击同步":""));
+                    }
+                }else{
+                    final long materialToken=materialGate.pollSync();
+                    if(materialToken!=0)syncMaterial(materialToken);
+                }
             }catch(Exception|LinkageError e){ready=false;invalidateTiming(SustainedTiming.Reason.FRAME_FAILED,true);showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
+        }
+        private FiniteDemoContract.Info readFiniteNative(){
+            FiniteDemoContract.Info info=null;
+            if(finiteSlot())try{info=FiniteDemoContract.checkedInfo(nativeFiniteInfo());}catch(RuntimeException|LinkageError unavailable){}
+            lastFiniteNative=info;return info;
+        }
+        void finiteCommand(long token,boolean crafting,int id){
+            if(!finiteGate.current(token))return;
+            if(!finiteSlot()||!ready||!sized||destroyed||leaving||loadingWorld||!timingActive||!activeConfirmed()){
+                publishFinite(finiteGate.publication(token,true,null,"有限场景未确认"));return;
+            }
+            FiniteDemoContract.Info before=readFiniteNative();
+            if(!finiteGate.current(token))return;
+            if(!timingActive||destroyed||leaving||loadingWorld){publishFinite(finiteGate.publication(token,true,before,"前台变化，库存操作未执行"));return;}
+            int result=WorldSlotContract.INTERNAL;
+            if(before==null)result=WorldSlotContract.INCOMPATIBLE;
+            else if(before.needsReopen)result=FiniteDemoContract.NEEDS_REOPEN;
+            else if(crafting&&!before.canCraft())result=FiniteDemoContract.INSUFFICIENT;
+            else if(!crafting&&!FiniteDemoContract.validItem(id))result=WorldSlotContract.INVALID;
+            else try{result=crafting?nativeCraftFinite():nativeFiniteSelect(id);}catch(RuntimeException|LinkageError unavailable){}
+            FiniteDemoContract.Info after=readFiniteNative();
+            boolean confirmed=crafting?FiniteDemoContract.craftConfirmed(result,before,after):FiniteDemoContract.selectionConfirmed(result,id,before,after);
+            String notice=confirmed?(crafting?"合成已确认：2 板岩 → 1 琥珀瓦":"原生选择已确认"):
+                result==0?"操作返回成功，但库存变化未确认，请同步":"操作未确认："+WorldSlotContract.error(result);
+            publishFinite(finiteGate.publication(token,true,after,notice));
+        }
+        private void publishFiniteState(FiniteDemoContract.Info actual,String notice){
+            long token=finiteGate.requestSync();finiteGate.consumeSync(token);
+            publishFinite(finiteGate.publication(token,false,actual,notice));
         }
         private int getConfirmedMaterial(){
             try{return CreativeMaterials.confirmed(nativeGetMaterial(),typedSlot());}
@@ -1275,7 +1397,7 @@ public final class MainActivity extends Activity {
         }
         void setPacked(boolean desired) {
             invalidateTiming();
-            if(typedSlot()||!ready||!sized) { publishMode(packed,false,false); return; }
+            if(modernSlot()||!ready||!sized) { publishMode(packed,false,false); return; }
             try {
                 boolean ok=nativeSetPacked(desired);
                 if(ok) { packed=desired;packedOptIn=desired; }
@@ -1286,7 +1408,7 @@ public final class MainActivity extends Activity {
         }
         byte[] liveBackup(){
             invalidateTiming();
-            if(!ready||typedSlot()||!activeConfirmed())return null;
+            if(!ready||modernSlot()||!activeConfirmed())return null;
             try{
                 byte[] snapshot=nativeSave();
                 WorldBackup.inspect(snapshot);
@@ -1316,6 +1438,17 @@ public final class MainActivity extends Activity {
         boolean saveConfirmed(boolean manual,boolean allowBadLegacy){
             invalidateTiming();lastFrame=0;
             if(!activeConfirmed()){if(manual)showStatus("当前槽位未确认，未写入任何存档",false);return false;}
+            if(finiteSlot()){
+                if(!manual)return false;
+                FiniteDemoContract.Info before=readFiniteNative();int result=WorldSlotContract.INTERNAL;
+                if(before==null)result=WorldSlotContract.INCOMPATIBLE;
+                else if(before.needsReopen)result=FiniteDemoContract.NEEDS_REOPEN;
+                else try{result=nativeSaveFiniteDemo();}catch(RuntimeException|LinkageError unavailable){result=WorldSlotContract.IO;}
+                FiniteDemoContract.Info after=readFiniteNative();boolean saved=FiniteDemoContract.saveConfirmed(result,before,after);
+                publishFiniteState(after,saved?"世界和库存配对已保存":result==0?"保存返回成功，库存未确认":"保存未确认："+WorldSlotContract.error(result));
+                showStatus(saved?"有限演示配对已保存；视角不保存":"有限演示保存未确认："+(result==0?"库存状态未确认":WorldSlotContract.error(result))+"。保留当前场景，不自动切换。",ready&&sized);
+                return saved;
+            }
             if(typedSlot()){
                 if(!manual)return false; // typed saves require explicit user action.
                 int result;
@@ -1360,6 +1493,15 @@ public final class MainActivity extends Activity {
         private void load(boolean manual){
             invalidateTiming();lastFrame=0;
             if(!ready||!activeConfirmed()){if(manual)showStatus("当前槽位未确认，无法读取",false);return;}
+            if(finiteSlot()){
+                if(!manual)return;
+                int result;
+                try{result=nativeReloadFiniteDemo(true);}catch(RuntimeException|LinkageError unavailable){result=WorldSlotContract.IO;}
+                FiniteDemoContract.Info after=readFiniteNative();boolean loaded=FiniteDemoContract.reloadConfirmed(result,after);
+                if(loaded){input.clear();lastFrame=0;loadNotice="有限演示已读取配对；视角及选择重置";}
+                String notice=loaded?loadNotice:result==0?"读取返回成功，但库存未确认，请同步":"配对读取未确认："+WorldSlotContract.error(result)+"；当前场景保留。";
+                publishFiniteState(after,notice);showStatus(notice,sized);return;
+            }
             if(typedSlot()){
                 if(!manual)return; // activation handles first load; never reload typed state on context recreation.
                 int result;

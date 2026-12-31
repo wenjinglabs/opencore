@@ -22,7 +22,11 @@ final class SustainedRunGateTest {
     }
     public static void main(String[] args)throws Exception{
         SustainedRunGate gate=new SustainedRunGate();Object owner=new Object();
-        check(gate.arm(owner,30,false,4,30,false,1)==null&&gate.arm(owner,30,false,1,30,true,1)==null);
+        check(gate.arm(owner,30,false,5,30,false,1)==null&&gate.arm(owner,30,false,1,30,true,1)==null);
+        SustainedRunGate.Token finite=gate.arm(owner,30,false,4,30,false,1);check(finite!=null&&gate.dispatch(finite));
+        check(!gate.activate(finite,START,17,SCOPE,new Object()));
+        Scope finiteScope=new Scope(Storage.FINITE_NWP1,Renderer.FINITE_BASELINE,960,720,30);
+        check(gate.activate(finite,START,17,finiteScope,new Object()));Result abandonedFinite=gate.reserveAbandon(finite,START+1);check(gate.publish(finite,abandonedFinite,null));
         SustainedRunGate.Token old=gate.arm(owner,60,true,1,60,false,1);check(old!=null);
         check(gate.interrupt(owner,START,Reason.FOCUS_LOST,false)==null&&gate.current()==old); // modal focus recovery
         check(gate.dispatch(old));gate.interrupt(owner,START,Reason.FOCUS_LOST,false);check(gate.current()==null&&old.phase==SustainedRunGate.Phase.CANCELLED);

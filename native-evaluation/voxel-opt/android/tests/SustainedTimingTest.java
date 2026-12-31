@@ -74,7 +74,7 @@ final class SustainedTimingTest {
         for(int i=1;i<=SustainedTiming.MAX_SAMPLES+2;i++)cap.successfulCallback(START+i,EPOCH,true,1,1);
         invalid(cap.result(),Reason.LIMIT);
         for(Renderer renderer:Renderer.values())for(Storage storage:Storage.values())for(int hz:new int[]{0,30,60,120}){
-            boolean good=(storage==Storage.TYPED_VXS2)==(renderer==Renderer.TYPED_BASELINE)&&(hz==0||hz==30||hz==60);
+            boolean good=(storage==Storage.LEGACY_VXL1&&(renderer==Renderer.ORIGINAL_BASELINE||renderer==Renderer.PACKED_EXPERIMENTAL)||storage==Storage.TYPED_VXS2&&renderer==Renderer.TYPED_BASELINE||storage==Storage.FINITE_NWP1&&renderer==Renderer.FINITE_BASELINE)&&(hz==0||hz==30||hz==60);
             try{new Scope(storage,renderer,1,32768,hz);check(good);}catch(IllegalArgumentException e){check(!good);}
         }
     }

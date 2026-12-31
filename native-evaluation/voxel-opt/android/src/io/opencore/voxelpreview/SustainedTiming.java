@@ -8,8 +8,8 @@ final class SustainedTiming {
     static final int SUB_BITS=4, SUB=1<<SUB_BITS, BINS=(64-Long.numberOfLeadingZeros(MAX_NS))*SUB;
     static final int LOGICAL_HISTOGRAM_BYTES=3*BINS*Integer.BYTES;
     static final int MIN_SAMPLES=8, MAX_SAMPLES=1_000_000, MAX_CALLBACKS=4*MAX_SAMPLES;
-    enum Storage { LEGACY_VXL1, TYPED_VXS2 }
-    enum Renderer { ORIGINAL_BASELINE, PACKED_EXPERIMENTAL, TYPED_BASELINE }
+    enum Storage { LEGACY_VXL1, TYPED_VXS2, FINITE_NWP1 }
+    enum Renderer { ORIGINAL_BASELINE, PACKED_EXPERIMENTAL, TYPED_BASELINE, FINITE_BASELINE }
     enum Reason { TARGET_REACHED, USER_STOPPED, TOO_SHORT, SCOPE_CHANGED, FOCUS_LOST,
         FRAME_FAILED, INTERRUPTED, INVALID_CLOCK, INVALID_SAMPLE, INSUFFICIENT_SAMPLES, LIMIT }
 
@@ -19,7 +19,7 @@ final class SustainedTiming {
         Scope(Storage storage,Renderer renderer,int width,int height,int callbackTargetHz){
             if(storage==null||renderer==null||width<=0||width>32768||height<=0||height>32768||
                 (callbackTargetHz!=0&&callbackTargetHz!=30&&callbackTargetHz!=60)||
-                ((storage==Storage.TYPED_VXS2)!=(renderer==Renderer.TYPED_BASELINE)))throw new IllegalArgumentException("scope");
+                !(storage==Storage.LEGACY_VXL1&&(renderer==Renderer.ORIGINAL_BASELINE||renderer==Renderer.PACKED_EXPERIMENTAL)||storage==Storage.TYPED_VXS2&&renderer==Renderer.TYPED_BASELINE||storage==Storage.FINITE_NWP1&&renderer==Renderer.FINITE_BASELINE))throw new IllegalArgumentException("scope");
             this.storage=storage;this.renderer=renderer;this.width=width;this.height=height;this.callbackTargetHz=callbackTargetHz;
         }
     }

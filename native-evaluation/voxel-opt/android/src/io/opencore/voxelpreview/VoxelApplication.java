@@ -204,20 +204,25 @@ public final class VoxelApplication extends Application implements Application.A
                 try{WorldBackup.Committed old=WorldBackup.readCommitted(getFilesDir());copy=old!=null&&old.info!=null;}
                 catch(IOException|RuntimeException invalid){/* invalid source is never copy-eligible */}
                 System.loadLibrary("voxelpreview");
-                result=WorldSlotContract.checkedList(LauncherActivity.nativeListTypedSlots(getFilesDir().getAbsolutePath()),copy);
+                String dir=getFilesDir().getAbsolutePath();int[] typed=null;int finite=FiniteDemoContract.UNAVAILABLE;
+                try{typed=LauncherActivity.nativeListTypedSlots(dir);}catch(RuntimeException|LinkageError unavailable){}
+                try{finite=LauncherActivity.nativeFiniteStatus(dir);}catch(RuntimeException|LinkageError unavailable){}
+                result=WorldSlotContract.combinedList(typed,copy,finite);
             }catch(RuntimeException|LinkageError unavailable){}
             finally{slotBusy.set(false);}
             final WorldSlotContract.ListResult list=result;main.post(() -> callback.received(list));
         });return true;
     }
     boolean createTypedWorld(int slot,boolean copy,SlotResult callback){
-        if(!WorldSlotGate.typedSlot(slot)||!slotBusy.compareAndSet(false,true))return false;
+        if((!WorldSlotGate.typedSlot(slot)&&(slot!=FiniteDemoContract.SLOT||copy))||!slotBusy.compareAndSet(false,true))return false;
         slotWorker.execute(() -> {
             int status=WorldSlotContract.INTERNAL;
             try{
                 System.loadLibrary("voxelpreview");
                 String dir=getFilesDir().getAbsolutePath();
-                if(copy){
+                if(slot==FiniteDemoContract.SLOT){
+                    status=LauncherActivity.nativeCreateFiniteDemo(dir,new SecureRandom().nextInt());
+                }else if(copy){
                     // Recheck committed source on the worker after explicit confirmation. Never read live/native VXL here.
                     WorldBackup.Committed old=null;boolean readOkay=false;
                     try{old=WorldBackup.readCommitted(getFilesDir());readOkay=true;}

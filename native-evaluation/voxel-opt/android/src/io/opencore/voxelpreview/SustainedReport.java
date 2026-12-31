@@ -12,7 +12,7 @@ final class SustainedReport {
         String version=appVersion!=null&&appVersion.length()<=11&&appVersion.matches("[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}")?appVersion:"unknown";
         Scope scope=r.scope;
         StringBuilder out=new StringBuilder(2048);
-        out.append("{\"report_schema_version\":1,\"kind\":\"voxel_sustained_callback_session\",\"app_version\":\"").append(version)
+        out.append("{\"report_schema_version\":2,\"kind\":\"voxel_sustained_callback_session\",\"app_version\":\"").append(version)
             .append("\",\"report_valid\":").append(r.valid).append(",\"reason\":\"").append(r.reason.name().toLowerCase(Locale.ROOT))
             .append("\",\"target_seconds\":").append(r.targetSeconds).append(",\"elapsed_ns\":");nullable(out,r.elapsedNs);
         out.append(",\"sample_stride\":4,\"histogram\":{\"subdivisions_per_octave\":").append(SustainedTiming.SUB)

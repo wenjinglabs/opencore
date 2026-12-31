@@ -13,8 +13,11 @@ Supported production schemas:
   report_schema_version1; exact released 0.11.0 shape (source commit
   5500eef: NO world_storage key, fixed legacy paths) and 0.12.0 shape
   (source commit 88aafca, required world_storage field and typed path).
-  0.13.0 (d69eaf1) and 0.14.0 preserve the exact 0.12 rolling shape; other future
-  versions still rejected unless their export contract is audited.
+  0.13.0 (d69eaf1) and 0.14.0 preserve the exact 0.12 rolling shape.
+  0.15.0 uses schema version 2 with the same fields and a new exact
+  finite_nwp1/finite_baseline storage/renderer pair. Legacy and typed
+  pairs retain their semantics; never infer finite from legacy/typed.
+  Other future versions rejected until their export contract is audited.
   Literal unknown version is kept separate; either exact known shape
   accepted, missing storage labeled legacy_schema_unversioned rather
   than attributed to a release. No typed path from an implicit missing
@@ -132,7 +135,8 @@ tested. No server/deployment permission needed for the offline tool.
 
 `sustained_triage.py` accepts only the explicit
 `voxel_sustained_callback_session` v1 schema from the reviewed 0.14
-foreground test, or a literal unknown version. Use it separately from
+foreground test, 0.15 v2 (same fields, explicit finite storage/path
+pair), or a literal unknown version with an exact audited schema shape. Use it separately from
 rolling callback/exit reports:
 
     python3 -B sustained_triage.py <explicit-local-sustained-exports...>
@@ -160,8 +164,8 @@ actual quantile values; they are not exact frame quantiles and no raw
 samples are pooled. No presented FPS or crash rate, unique user/device
 or reliable thermal-history inference.
 
-Test uses actual production Java Timing/Resource/Report encoder with
-synthetic successful, interrupted and early-stop sessions, strict
+Test uses the frozen schema1 Java encoder and actual production schema2 Java
+Timing/Resource/Report encoder with synthetic successful, interrupted and early-stop sessions, strict
 malformed input and privacy tests. Independent Java generator 90 synthetic
 records varied phase, early stop, scopes and optional resources; exact
 aggregate oracle and 14 hostile cases passed. No actual device export

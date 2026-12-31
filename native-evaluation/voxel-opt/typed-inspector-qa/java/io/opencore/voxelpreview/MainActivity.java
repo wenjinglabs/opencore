@@ -13,6 +13,11 @@ public final class MainActivity {
     static native int nativeActivateSlot(String dir,int slot);
     static native int nativeSaveTypedSlot(String dir,int slot);
     static native int nativeReloadTypedSlot(String dir,int slot);
+    static native int[] nativeFiniteInfo();
+    static native int nativeFiniteSelect(int id);
+    static native int nativeCraftFinite();
+    static native int nativeSaveFiniteDemo();
+    static native int nativeReloadFiniteDemo(boolean confirmedDiscard);
     static native byte[] nativeSave();
     static native boolean nativeLoad(byte[] bytes);
 }

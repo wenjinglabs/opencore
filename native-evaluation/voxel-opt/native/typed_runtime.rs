@@ -140,9 +140,14 @@ impl Active{
     /// body is also the benchmark/reference oracle.
     #[inline(never)]
     pub(crate) fn mesh_reference(&self,out:&mut Vec<Vertex>)->R<()>{
+        mesh_world_reference(&self.game.world,out)
+    }
+}
+/// Same exact reference mesh across creative typed and fixed finite demo.
+pub(crate) fn mesh_world_reference(w:&PlayableTypedWorld,out:&mut Vec<Vertex>)->R<()>{
         // Same original float vertices, face order, shading, winding and GL
         // renderer. Only the validated bound catalog supplies the base color.
-        let w=&self.game.world;out.clear();
+        out.clear();
         for y in 0..HEIGHT{for z in 0..DEPTH{for x in 0..WIDTH{
             if !w.solid(x,y,z){continue}
             let id=w.get(x,y,z).ok_or(CORRUPT)?;
@@ -157,7 +162,6 @@ impl Active{
             }
         }}}
         Ok(())
-    }
 }
 /// Synchronous bounded path argument. JNI only passes the framework's private
 /// getFilesDir absolute path. It is not user/mod-selected.

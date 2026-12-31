@@ -22,5 +22,12 @@
   Java_io_opencore_voxelpreview_MainActivity_nativeActivateSlot;
   Java_io_opencore_voxelpreview_MainActivity_nativeSaveTypedSlot;
   Java_io_opencore_voxelpreview_MainActivity_nativeReloadTypedSlot;
+  Java_io_opencore_voxelpreview_LauncherActivity_nativeFiniteStatus;
+  Java_io_opencore_voxelpreview_LauncherActivity_nativeCreateFiniteDemo;
+  Java_io_opencore_voxelpreview_MainActivity_nativeFiniteInfo;
+  Java_io_opencore_voxelpreview_MainActivity_nativeFiniteSelect;
+  Java_io_opencore_voxelpreview_MainActivity_nativeCraftFinite;
+  Java_io_opencore_voxelpreview_MainActivity_nativeSaveFiniteDemo;
+  Java_io_opencore_voxelpreview_MainActivity_nativeReloadFiniteDemo;
  local: *;
 };

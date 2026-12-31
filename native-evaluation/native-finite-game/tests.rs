@@ -67,14 +67,14 @@ fn test_game(t:&Tmp,slot:u8,amber:u8,slate:u8)->FiniteGame{
  assert_eq!(g.session().save().unwrap(),saved);assert_eq!(g.session().generation(),6);assert_eq!(g.total(SLATE),Ok(0));assert_eq!(g.total(AMBER),Ok(0));assert!(g.session().world().solid(16,2,14));
 }
 #[test]fn actual_geometry_invalid_and_defensive_occupied_leave_pair(){
- let t=Tmp::new();let mut g=test_game(&t,1,2,2);let before=g.session().save().unwrap();
+ let t=Tmp::new();let mut g=test_game(&t,1,1,2);let before=g.session().save().unwrap();
  // No hit within reach; actual controller geometry, not synthetic rejection.
  g.pose([5.5,1.,16.5],0.,0.);assert_eq!(g.step(0.,0.,0.,0.,0.,2),Ok(Step::Unchanged));
  // Existing support 1 ahead -> before cell overlaps player; no placement.
  g.pose([6.5,1.,16.5],0.,0.);assert_eq!(g.step(0.,0.,0.,0.,0.,2),Ok(Step::Unchanged));
  // Sky/no reach.
  g.pose([16.5,1.,16.5],0.,1.54);assert_eq!(g.step(0.,0.,0.,0.,0.,2),Ok(Step::Unchanged));
- assert_eq!(g.session().save().unwrap(),before);assert_eq!(g.total(AMBER),Ok(2));assert_eq!(g.session().generation(),1);
+ assert_eq!(g.session().save().unwrap(),before);assert_eq!(g.total(AMBER),Ok(1));assert_eq!(g.session().generation(),1);
  // Adapter's defensive second gate in isolation (not a raycast).
  let p=demo_pack().unwrap();let s=make_session(&p,2,2,2);let mut w=FiniteWorld::new(p,s).unwrap();let b=w.selected_item(AMBER).unwrap();let snapshot=w.session().save().unwrap();
  assert_eq!(w.place_block(16,2,13,b),Err(pair::Error::Occupied));assert_eq!(w.session().save().unwrap(),snapshot);

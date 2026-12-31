@@ -49,8 +49,8 @@ final class SustainedRunGate {
         if(token==null||token!=current||token.phase!=Phase.DISPATCHED||scope==null||runIdentity==null||
             start<=0||epoch<0||start>Long.MAX_VALUE-token.seconds*SustainedTiming.SECOND||
             scope.callbackTargetHz!=token.pacing||
-            scope.storage!=(token.slot==0?Storage.LEGACY_VXL1:Storage.TYPED_VXS2)||
-            scope.renderer!=(token.slot==0?(token.packed?Renderer.PACKED_EXPERIMENTAL:Renderer.ORIGINAL_BASELINE):Renderer.TYPED_BASELINE))return false;
+            scope.storage!=(token.slot==0?Storage.LEGACY_VXL1:token.slot==FiniteDemoContract.SLOT?Storage.FINITE_NWP1:Storage.TYPED_VXS2)||
+            scope.renderer!=(token.slot==0?(token.packed?Renderer.PACKED_EXPERIMENTAL:Renderer.ORIGINAL_BASELINE):token.slot==FiniteDemoContract.SLOT?Renderer.FINITE_BASELINE:Renderer.TYPED_BASELINE))return false;
         token.startNs=start;token.scopeEpoch=epoch;token.scope=scope;token.runIdentity=runIdentity;token.phase=Phase.RUNNING;return true;
     }
     synchronized boolean requestStop(Token token){

@@ -17,7 +17,7 @@ public final class SlotGateFixture {
     }
     public static void main(String[] args){
         final int[] slots={Integer.MIN_VALUE,-1,0,1,2,3,4,Integer.MAX_VALUE};
-        for(int slot:slots){check(WorldSlotGate.validSlot(slot)==(slot>=0&&slot<=3));check(WorldSlotGate.typedSlot(slot)==(slot>=1&&slot<=3));}
+        for(int slot:slots){check(WorldSlotGate.validSlot(slot)==(slot>=0&&slot<=4));check(WorldSlotGate.typedSlot(slot)==(slot>=1&&slot<=3));}
         try{new Snapshot(null,State.READY,State.EMPTY,true);throw new AssertionError("null allowed");}catch(IllegalArgumentException expected){checks++;}
         for(State a:State.values())for(State b:State.values())for(State c:State.values())for(boolean copy:new boolean[]{false,true}){
             Snapshot list=new Snapshot(a,b,c,copy);
@@ -61,6 +61,11 @@ public final class SlotGateFixture {
                     }else check(m.confirm(p)==null);
                 }
             }
+        }
+        for(State finite:State.values())for(boolean copy:new boolean[]{false,true}){
+            WorldSlotGate q=ready(new Snapshot(State.EMPTY,State.READY,State.BLOCKED,finite,copy));
+            check(q.canOpen(4)==(finite==State.READY));check(q.propose(Action.CREATE,4)!=null==(finite==State.EMPTY));
+            check(q.propose(Action.DUPLICATE,4)==null&&q.canOpen(2)&&!q.canOpen(3));
         }
         Snapshot empty=new Snapshot(State.EMPTY,State.EMPTY,State.EMPTY,true);
         WorldSlotGate g=new WorldSlotGate();check(g.beginRefresh()==null&&g.beginOpen(0)==null);

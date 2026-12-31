@@ -1,0 +1,9 @@
+PASS actual Java-JNI-Rust typed inspection: all72 states, exact independent exposed faces, invalid input, parallel isolation, old VXL ABI
+PASS integrated Java-JNI-EGL typed viewer: no-context/length/CRC/unsupported/NaN, nonempty pixels=16, zoom=31, context recreation, thread isolation, deferred sky and VXL unchanged
+PASS actual Java-JNI-Rust NMOD1 original demo, exact 65536-byte input/600 items, 512 parallel inspections, errors/missing dep/canonical identity and VXL isolation
+PASS creative palette actual Java-JNI-EGL: 6 selected IDs, 54 invalid IDs, default1, exact VXL placement/remove/reload, both renderer modes, wrong-thread/foreign-context/no-context and failed init rejection, context recreation keeps selection
+PASS production JNI typed slots: explicit create/copy, actual amber RGB/ID256, durable VXS2/CAS/previous, dirty switch and stale/failed GL generations, independent slots, explicit reload, recovery/corrupt blocked, original VXL+packed exact
+PASS actual native finite JNI/EGL phase1: stock cap, craft+place+destroy, renderer, dirty and confirmed reload, pair CAS, cross JVM busy, foreign/stale owner, legacy and typed unchanged
+PASS second actual JVM exact finite pair/no refill
+
+36 native Rust unit tests passed. Host native DSO sha256: 60727ba1833b0d1759d9616f29f7cfc043a77caaa153aaace08eeab202f6f126

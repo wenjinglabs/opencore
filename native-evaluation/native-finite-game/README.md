@@ -151,3 +151,32 @@ PT_LOAD alignment; no ARM/device execution. No physical crash/power proof
 beyond earlier reviewed store tests.
 
 Run `RUSTC=<rustc> CPU=4 ARM64=1 LINKER=<NDK aarch64-linux-android29-clang> ./run.sh`.
+
+## Narrow production integration after 0.14.0
+
+The subsequent production bridge uses this same controller/storage module
+for explicit external slot4, internal NWP1 slot1 only, separate private
+parent under trusted framework filesDir. Actual user UI and save paths
+remain separate from all VXL1 and VXS2 slots. FiniteGame now checks fixed
+4-slot demo stock on create/reopen: slate + 2×amber across both remaining
+inventory and placed custom world cubes ≤4. This rejects otherwise
+codec-valid overstock, no automatic stock refill. Explicit confirmed
+same-primary reload is the only discard path; old in-memory state retained
+on bad/recovery/foreign/invalid stock. Dirty/uncertain must save or confirmed
+reload before switching; in-process same active slot resumes existing
+state rather than reload. See ../voxel-opt/finite-qa/README.md for actual
+JDK/EGL regression and ARM build evidence; API29 crossbuild only, no
+physical phone test. Synchronous explicit native save/craft/reload on GL
+owner queue, timing excluded/reset, never per-frame I/O.
+
+Movement-only benchmark (movement.rs, movement.csv), 10,000 input steps
+each idle/continuous wall-contact/mixed seed route (30,000 exact pose,
+yaw, pitch and all16 matrix floats bit-identical across creative/finite
+before timing; exact cells and stock/generation unchanged), 24 alternating
+paired CPU/wall measurements per route. Median creative→finite idle
+59.7→60.0 ns (paired +2.1%), contact164.6→168.4ns (paired -3.1%, noisy),
+mixed767.7→824.9ns (paired +6.2%,2/24 wins, absolute +57 ns/step).
+No claim faster movement; same static generic Game occupancy directly
+uses dense cells, no per-frame inventory getter. Bench covers no GL,
+file operations, JNI or real phone. Current reference float renderer and
+extra finite EGL ownership checks are not claimed optimized by this result.

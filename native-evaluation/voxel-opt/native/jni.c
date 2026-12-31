@@ -219,3 +219,33 @@ JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSaveType
     (JNIEnv *e,jclass c,jstring dir,jint slot){(void)c;return slot_call(e,dir,slot,voxel_save_typed_slot);}
 JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeReloadTypedSlot
     (JNIEnv *e,jclass c,jstring dir,jint slot){(void)c;return slot_call(e,dir,slot,voxel_reload_typed_slot);}
+
+// Fixed separate finite original crafting demo (external slot4).
+extern int32_t voxel_finite_status(const uint8_t *src,size_t len);
+extern int32_t voxel_create_finite_demo(const uint8_t *src,size_t len,int32_t seed);
+extern int32_t voxel_finite_info(int32_t *dst,size_t count);
+extern int32_t voxel_finite_select(int32_t id);
+extern int32_t voxel_finite_craft(void);
+extern int32_t voxel_finite_save(void);
+extern int32_t voxel_finite_reload(int32_t confirmed);
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_LauncherActivity_nativeFiniteStatus(JNIEnv *e,jclass c,jstring dir){
+    (void)c;slot_path p=slot_path_read(e,dir);
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 4;}
+    int32_t r=voxel_finite_status((const uint8_t*)p.p,p.n);slot_path_done(e,dir,p);return r;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_LauncherActivity_nativeCreateFiniteDemo(JNIEnv *e,jclass c,jstring dir,jint seed){
+    (void)c;slot_path p=slot_path_read(e,dir);
+    if((*e)->ExceptionCheck(e)){slot_path_done(e,dir,p);return 10;}
+    int32_t r=voxel_create_finite_demo((const uint8_t*)p.p,p.n,seed);slot_path_done(e,dir,p);return r;
+}
+JNIEXPORT jintArray JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeFiniteInfo(JNIEnv *e,jclass c){
+    (void)c;int32_t values[6];if(!voxel_finite_info(values,6))return NULL;
+    jint out[6];for(size_t i=0;i<6;i++)out[i]=(jint)values[i];
+    jintArray a=(*e)->NewIntArray(e,6);
+    if(a)(*e)->SetIntArrayRegion(e,a,0,6,out);
+    return (*e)->ExceptionCheck(e)?NULL:a;
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeFiniteSelect(JNIEnv *e,jclass c,jint id){(void)e;(void)c;return voxel_finite_select(id);}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeCraftFinite(JNIEnv *e,jclass c){(void)e;(void)c;return voxel_finite_craft();}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSaveFiniteDemo(JNIEnv *e,jclass c){(void)e;(void)c;return voxel_finite_save();}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeReloadFiniteDemo(JNIEnv *e,jclass c,jboolean confirmed){(void)e;(void)c;return voxel_finite_reload(confirmed==JNI_TRUE?1:0);}

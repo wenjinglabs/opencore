@@ -5,19 +5,23 @@ package io.opencore.voxelpreview;
  * A process-wide worker and native store must enforce their own serialization.
  */
 final class WorldSlotGate {
-    static final int LEGACY = 0, FIRST_TYPED = 1, LAST_TYPED = 3;
+    static final int LEGACY = 0, FIRST_TYPED = 1, LAST_TYPED = 3, FINITE=4;
     enum State { UNKNOWN, EMPTY, READY, BLOCKED }
     enum Action { REFRESH, OPEN, CREATE, DUPLICATE }
 
     /** Immutable adapter output, populated only from checked native/legacy status. */
     static final class Snapshot {
         private final State[] typed;
+        private final State finite;
         final boolean legacyCopyEligible;
         Snapshot(State first, State second, State third, boolean legacyCopyEligible) {
-            if(first==null||second==null||third==null)throw new IllegalArgumentException("unknown slot state");
-            typed=new State[]{first,second,third};this.legacyCopyEligible=legacyCopyEligible;
+            this(first,second,third,State.UNKNOWN,legacyCopyEligible);
         }
-        State state(int slot){return typedSlot(slot)?typed[slot-FIRST_TYPED]:State.UNKNOWN;}
+        Snapshot(State first, State second, State third, State finite, boolean legacyCopyEligible) {
+            if(first==null||second==null||third==null||finite==null)throw new IllegalArgumentException("unknown slot state");
+            typed=new State[]{first,second,third};this.finite=finite;this.legacyCopyEligible=legacyCopyEligible;
+        }
+        State state(int slot){return typedSlot(slot)?typed[slot-FIRST_TYPED]:slot==FINITE?finite:State.UNKNOWN;}
     }
     /** A dialog proposal is not permission to act. Only confirmation in the same visit/list qualifies. */
     static final class Proposal {
@@ -42,7 +46,7 @@ final class WorldSlotGate {
     private Token launchReserved;
 
     static boolean typedSlot(int slot){return slot>=FIRST_TYPED&&slot<=LAST_TYPED;}
-    static boolean validSlot(int slot){return slot==LEGACY||typedSlot(slot);}
+    static boolean validSlot(int slot){return slot==LEGACY||typedSlot(slot)||slot==FINITE;}
     private void invalidateList(){snapshot=null;checkedRefresh=null;}
     void beginVisit(){if(visit==null){visit=new Object();invalidateList();launchReserved=null;}}
     void endVisit(){visit=null;invalidateList();launchReserved=null;/* pending work must still complete */}
@@ -54,8 +58,8 @@ final class WorldSlotGate {
         return validSlot(slot)&&canRefresh()&&(slot==LEGACY||state(slot)==State.READY);
     }
     boolean canPropose(Action action,int slot){
-        return canRefresh()&&typedSlot(slot)&&state(slot)==State.EMPTY&&
-            (action==Action.CREATE||(action==Action.DUPLICATE&&snapshot.legacyCopyEligible));
+        return canRefresh()&&(typedSlot(slot)||slot==FINITE)&&state(slot)==State.EMPTY&&
+            (action==Action.CREATE||(typedSlot(slot)&&action==Action.DUPLICATE&&snapshot.legacyCopyEligible));
     }
     private Token start(Action action,int slot){pending=new Token(action,slot,visit);return pending;}
     Token beginRefresh(){if(!canRefresh())return null;invalidateList();return start(Action.REFRESH,-1);}

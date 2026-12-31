@@ -21,7 +21,7 @@ MAX_DIMENSION=32768
 MAX_NS=24*60*60*1_000_000_000  # conservative triage bound, not Android limit
 MAX_MEMORY_BYTES=1<<40
 MAX_PSS_KIB=1<<30
-VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","unknown"))
+VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","0.15.0","unknown"))
 STRIDE=4
 WINDOW=128
 MIN_QUANTILES=8
@@ -99,13 +99,15 @@ def parse_perf(r)->Perf:
     # path; 0.12–0.14 have the explicit storage field.
     # Unknown version accepts either exact shape, without attributing
     # implicit legacy storage to a known release.
-    explicit=version in ("0.12.0","0.13.0","0.14.0") or (version=="unknown" and "world_storage" in r)
+    schema=r.get("report_schema_version")
+    need(equal_int(schema,2) if version=="0.15.0" else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
+    explicit=version in ("0.12.0","0.13.0","0.14.0","0.15.0") or (version=="unknown" and ("world_storage" in r or schema==2))
     exact(r,(*legacy_fields,"world_storage") if explicit else legacy_fields)
-    need(equal_int(r["report_schema_version"],1) and r["kind"]==PERF_KIND and
+    need(r["kind"]==PERF_KIND and
          equal_int(r["sample_stride"],STRIDE) and equal_int(r["window_capacity"],WINDOW) and
          equal_int(r["min_samples_for_quantiles"],MIN_QUANTILES) and r["scope"]==FRAME_SCOPE)
     if explicit:
-        storage=r["world_storage"];need(storage in ("legacy_vxl1","typed_vxs2"))
+        storage=r["world_storage"];need(storage in (("legacy_vxl1","typed_vxs2","finite_nwp1") if schema==2 else ("legacy_vxl1","typed_vxs2")))
     else:storage="legacy_vxl1" if version=="0.11.0" else "legacy_schema_unversioned"
     dev=r["device"];thermal=r["thermal_status_at_export"]
     if dev is None:need(thermal is None)
@@ -130,7 +132,7 @@ def parse_perf(r)->Perf:
         return Perf((r["app_version"],storage,"not_sampled",0,0,-1,temp),False,None,memory)
     exact(w,("renderer_path","surface_width_px","surface_height_px","callback_request_target_hz","callback_pacing_mode",*METRICS))
     path=w["renderer_path"]
-    need(path=="typed_baseline" if storage=="typed_vxs2" else path in ("original_baseline","packed_experimental"))
+    need(path=="typed_baseline" if storage=="typed_vxs2" else path=="finite_baseline" if storage=="finite_nwp1" else path in ("original_baseline","packed_experimental"))
     width=w["surface_width_px"];height=w["surface_height_px"];target=w["callback_request_target_hz"]
     need(integer(width,1,MAX_DIMENSION) and integer(height,1,MAX_DIMENSION) and type(target) is int and target in (0,30,60))
     need(w["callback_pacing_mode"]==("continuous" if target==0 else "choreographer_when_dirty"))

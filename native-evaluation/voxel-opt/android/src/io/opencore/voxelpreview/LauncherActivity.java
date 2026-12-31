@@ -13,12 +13,14 @@ public final class LauncherActivity extends Activity {
     static native int[] nativeListTypedSlots(String filesDir);
     static native int nativeCreateTypedSlot(String filesDir,int slot,int seed);
     static native int nativeCopyLegacySlot(String filesDir,int slot,byte[] exactVxl);
+    static native int nativeFiniteStatus(String filesDir);
+    static native int nativeCreateFiniteDemo(String filesDir,int seed);
     private final WorldSlotGate slotGate=new WorldSlotGate();
     private WorldSlotContract.ListResult slotList;
     private TextView slotNotice;
     private Button refreshSlots;
-    private final TextView[] slotLabels=new TextView[4];
-    private final Button[] slotOpen=new Button[4],slotNew=new Button[4],slotCopy=new Button[4];
+    private final TextView[] slotLabels=new TextView[5];
+    private final Button[] slotOpen=new Button[5],slotNew=new Button[5],slotCopy=new Button[5];
     private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188, INSPECT_TYPED=191,
         INSPECT_NMOD=192, EXPORT_NMOD_SAMPLE=193;
     private static String pendingExit="";
@@ -46,7 +48,7 @@ public final class LauncherActivity extends Activity {
         try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
         catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
         label("原创 Rust 体素世界预览"+(version==null?"":" · "+version),16);
-        label("目前是有限大小的原创体素场景，可移动、转向、跳跃、放置和移除方块，保留原始世界，并提供三个独立类型化世界。不是 Minecraft 正式客户端，不接入 Java/JVM、Minecraft 资源或整合包。",15);
+        label("目前是有限大小的原创体素场景，可移动、转向、跳跃、放置和移除方块，保留原始世界、三个独立类型化世界及一个有限合成演示。不是 Minecraft 正式客户端，不接入 Java/JVM、Minecraft 资源或整合包。",15);
         play=button("继续 / 开始原始世界（VXL1）");
         play.setOnClickListener(v->openWorld());
         label("保留已存在的原始 VXL1 存档及原入口。类型化操作不会自动迁移、覆盖或删除原存档。",14);
@@ -61,6 +63,12 @@ public final class LauncherActivity extends Activity {
             slotNew[id]=button("新建世界 "+id);slotNew[id].setOnClickListener(v->proposeSlot(WorldSlotGate.Action.CREATE,id));
             slotCopy[id]=button("复制已保存原始世界至 "+id);slotCopy[id].setOnClickListener(v->proposeSlot(WorldSlotGate.Action.DUPLICATE,id));
         }
+        title("有限库存 / 合成测试（原创）",19);
+        label("固定独立演示，初始 4 板岩、0 琥珀瓦；2 板岩合成 1 琥珀瓦。放置扣库存，销毁不掉落、不返还；库存耗尽不会补充。世界和库存配对保存。不是完整生存或 Minecraft 模组。",14);
+        final int finite=FiniteDemoContract.SLOT;
+        slotLabels[finite]=label(WorldSlotContract.label(finite)+" · 状态未确认",16);
+        slotOpen[finite]=button("打开有限合成演示");slotOpen[finite].setOnClickListener(v->openSlot(finite));
+        slotNew[finite]=button("新建有限合成演示");slotNew[finite].setOnClickListener(v->proposeSlot(WorldSlotGate.Action.CREATE,finite));
         renderSlots();
         label("没有覆盖、删除、重置、自动恢复或任意模组安装操作。未完成事务或无效、不兼容的槽位保留原数据并锁定。",13);
         title("世界备份（手动）",19);
@@ -105,7 +113,7 @@ public final class LauncherActivity extends Activity {
             .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。也可在游戏中主动开启“持续测量”，连续记录 30/60/120 秒采样、手动停止并查看/导出测量报告；失焦或切换环境会使测量无效。可选内存与热状态采样默认关闭。所有报告手动导出，不会自动上传。")
             .setNegativeButton("关闭",null).setPositiveButton("进入世界",(d,w)->openWorld()).show());
         Button help=button("玩法与存档说明");help.setOnClickListener(v->new AlertDialog.Builder(this)
-            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。底部面板选择原创方块材料，原始世界六色、类型化世界七色；原生确认后再点放置才改变世界。保存记录方块状态，视角不保存；互不覆盖。游戏内保存并返回菜单，失败可重试，类型化读取需明确确认。类型化世界需主动保存；后台不会自动保存，未保存编辑可能随进程退出丢失。原始世界后台尽量保存（无效旧档不会自动覆盖）。实验紧凑网格只用于原始世界，默认关闭。目前没有正式 Minecraft 登录、模组支持或多人联机。")
+            .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。底部面板选择原创方块材料，原始世界六色、类型化世界七色；有限合成演示仅板岩/琥珀瓦，合成与放置消耗库存、销毁无掉落。原生确认后再点放置才改变世界。保存记录方块状态，视角不保存；互不覆盖。游戏内保存并返回菜单，失败可重试，类型化读取需明确确认。类型化及有限演示需主动保存；后台不会自动保存，未保存编辑可能随进程退出丢失。原始世界后台尽量保存（无效旧档不会自动覆盖）。实验紧凑网格只用于原始世界，默认关闭。目前没有正式 Minecraft 登录、模组支持或多人联机。")
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
@@ -129,12 +137,13 @@ public final class LauncherActivity extends Activity {
     private void renderSlots(){
         if(play!=null)play.setEnabled(slotGate.canOpen(0));
         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());
-        for(int id=1;id<=3;id++){
+        for(int id=1;id<=FiniteDemoContract.SLOT;id++){
             if(slotLabels[id]==null)continue;
-            slotLabels[id].setText(WorldSlotContract.label(id)+" · "+WorldSlotContract.slotStatus(slotList==null?4:slotList.code(id)));
+            String state=id==FiniteDemoContract.SLOT?FiniteDemoContract.statusLabel(slotList==null?4:slotList.finiteCode):WorldSlotContract.slotStatus(slotList==null?4:slotList.code(id));
+            slotLabels[id].setText(WorldSlotContract.label(id)+" · "+state);
             slotOpen[id].setEnabled(slotGate.canOpen(id));
             slotNew[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.CREATE,id));
-            slotCopy[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.DUPLICATE,id));
+            if(slotCopy[id]!=null)slotCopy[id].setEnabled(slotGate.canPropose(WorldSlotGate.Action.DUPLICATE,id));
         }
     }
     private boolean liveLauncher(){return resumed&&!isFinishing()&&!isDestroyed();}
@@ -157,8 +166,9 @@ public final class LauncherActivity extends Activity {
         if(!liveLauncher())return;
         WorldSlotGate.Proposal proposal=slotGate.propose(action,slot);if(proposal==null)return;
         final boolean copy=action==WorldSlotGate.Action.DUPLICATE;
-        new AlertDialog.Builder(this).setTitle((copy?"复制已保存原始世界至 ":"新建独立世界 ")+slot+"？")
-            .setMessage((copy?"再次读取并严格检查已提交的原始 VXL1（不含尚未保存编辑），将受支持的原创方块复制到该空槽。原始存档不会改动。":
+        final boolean finite=slot==FiniteDemoContract.SLOT;
+        new AlertDialog.Builder(this).setTitle(finite?"新建有限合成演示？":(copy?"复制已保存原始世界至 ":"新建独立世界 ")+slot+"？")
+            .setMessage((finite?"一次性创建独立原创配对世界，初始 4 板岩、0 琥珀瓦。合成消耗 2 板岩得 1 琥珀瓦；库存不会自动补充，销毁无掉落。不是完整生存。":copy?"再次读取并严格检查已提交的原始 VXL1（不含尚未保存编辑），将受支持的原创方块复制到该空槽。原始存档不会改动。":
                 "使用独立种子生成原创有限世界，保存到该空槽。")+"\n\n不会覆盖任何已有槽位，不会自动进入世界或安装模组。")
             .setNegativeButton("取消",null).setPositiveButton(copy?"确认复制":"确认新建",(d,w)->createSlot(proposal)).show();
     }

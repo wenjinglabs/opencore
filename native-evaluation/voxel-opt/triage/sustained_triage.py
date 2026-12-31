@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from triage import (Parser,Invalid,need,exact,integer,equal_int,read_report,MAX_FILES,
                     MAX_NS,MAX_DIMENSION,MAX_PSS_KIB,MIN_GROUP_REPORTS,MIN_METRIC_REPORTS,rank)
 KIND="voxel_sustained_callback_session"
-VERSIONS=frozenset(("0.14.0","unknown"))
+VERSIONS=frozenset(("0.14.0","0.15.0","unknown"))
 SECOND=1_000_000_000
 LIMIT=120*SECOND
 PERIOD=10*SECOND
@@ -64,15 +64,17 @@ class Session:
 
 def parse(r):
     exact(r,KEYS)
-    need(equal_int(r["report_schema_version"],1) and r["kind"]==KIND and
-         type(r["app_version"])is str and r["app_version"] in VERSIONS and
+    version=r["app_version"];schema=r["report_schema_version"]
+    need(type(version)is str and version in VERSIONS)
+    need(equal_int(schema,2) if version=="0.15.0" else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
+    need(r["kind"]==KIND and
          type(r["report_valid"])is bool and type(r["reason"])is str and r["reason"]in REASONS and
          type(r["target_seconds"])is int and r["target_seconds"]in(30,60,120) and equal_int(r["sample_stride"],4))
     h=r["histogram"];exact(h,HIST);need(all(equal_int(h[k],v)for k,v in HIST.items()))
     s=r["scope"];exact(s,("world_storage","renderer_path","surface_width_px","surface_height_px","callback_request_target_hz"))
     storage,path=s["world_storage"],s["renderer_path"]
-    need(type(storage)is str and storage in("legacy_vxl1","typed_vxs2") and type(path)is str and
-         (path=="typed_baseline" if storage=="typed_vxs2" else path in("original_baseline","packed_experimental")))
+    need(type(storage)is str and storage in(("legacy_vxl1","typed_vxs2","finite_nwp1")if schema==2 else ("legacy_vxl1","typed_vxs2")) and type(path)is str and
+         (path=="typed_baseline" if storage=="typed_vxs2" else path=="finite_baseline" if storage=="finite_nwp1" else path in("original_baseline","packed_experimental")))
     need(integer(s["surface_width_px"],1,MAX_DIMENSION)and integer(s["surface_height_px"],1,MAX_DIMENSION)and
          type(s["callback_request_target_hz"])is int and s["callback_request_target_hz"]in(0,30,60))
     key=(r["app_version"],storage,path,s["surface_width_px"],s["surface_height_px"],s["callback_request_target_hz"],r["target_seconds"])
