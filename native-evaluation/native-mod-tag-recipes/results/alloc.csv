@@ -1,0 +1,11 @@
+case,path,logical_count,expanded_count,registry_bytes,name_bytes,rule_bytes,tag_record_bytes,tag_member_bytes,index_or_mapping_bytes,retained_requested,peak_requested,build_allocs,build_reallocs,lookup_allocs,lookup_reallocs,net_after_drop
+small,expanded,3,6,692,6,24,0,0,12,734,4690,97,34,0,0,0
+small,compact,3,6,316,12,72,96,8,16,520,4690,97,34,0,0,0
+shared_product,expanded,50,770,90652,288,1152,0,0,1540,93632,281740,4350,4443,0,0,0
+shared_product,compact,50,770,316,300,3456,192,32,384,4680,281740,4350,4443,0,0,0
+wide_max,expanded,8,1024,96256,48,192,0,0,2048,98544,333088,5595,5930,0,0,0
+wide_max,compact,8,1024,0,144,576,768,384,512,2384,333088,5595,5930,0,0,0
+overlap_anchor,expanded,66,258,42524,384,1536,0,0,516,44960,133200,2111,1465,0,0,0
+overlap_anchor,compact,66,258,316,768,4608,3072,512,512,9788,133200,2111,1465,0,0,0
+exactish,expanded,66,66,10652,384,1536,0,0,132,12704,50064,989,423,0,0,0
+exactish,compact,66,66,316,768,4608,3072,128,512,9404,50064,989,423,0,0,0
