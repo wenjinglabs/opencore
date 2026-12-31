@@ -1,0 +1,205 @@
+--- OriginalScene3DManualActivity.java
++++ OriginalScene3DManualActivity.java
+@@ -3,6 +3,8 @@
+ 
+ import android.app.Activity;
+ import android.content.Intent;
++import android.content.ClipData;
++import android.content.ClipboardManager;
+ import android.widget.Toast;
+ import android.os.Bundle;
+ import android.os.Handler;
+@@ -20,6 +22,7 @@
+ import android.widget.ScrollView;
+ import android.widget.TextView;
+ import java.util.ArrayList;
++import java.lang.ref.WeakReference;
+ import java.util.Locale;
+ import java.util.concurrent.Executor;
+ import java.util.concurrent.RejectedExecutionException;
+@@ -62,6 +65,11 @@
+     private final Handler ui=new Handler(Looper.getMainLooper());
+     private boolean resumed,focused,live,refreshing,destroyed,pollPosted;private int pollBudget;
+     private TextView status,report,buffer,interactiveStatus;
++    private PhoneProcessBoundaryFlow metrics;private Object metricScope;
++    private Scene3DPresentInfo metricBaseline;
++    private TextView metricStatus,metricPreview;private Button metricStart,metricEnd,metricCancel,metricReveal,metricCopy;
++    private PhoneProcessBoundaryFlow.Phase lastMetricPhase;private PhoneProcessBoundaryFlow.Failure lastMetricFailure;
++    private String shownMetricJson;
+     private Scene3DInteractiveTicker ticker;private Scene3DTouchInput touch;private SurfaceView lookSurface;
+     private boolean manualPresentPending,manualCurrent;private long manualAcceptedBefore,manualGeneration,manualRoute;
+     private Button start30,start60,stopInteractive,jumpInteractive,stopOverlay;private LinearLayout overlayPad,overlayRight;private final ArrayList<Button> held=new ArrayList<>();
+@@ -98,7 +106,10 @@
+         }l.addView(r);
+         RatioSurface surface=new RatioSurface(this);
+         bridge=new SurfaceHolderEglBridge(surface.getHolder(),scene.loop,3000,new SurfaceHolderEglBridge.LifecycleListener(){
+-            public void onRevoking(SurfaceLease<Surface> lease){clearManualReceipt();stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);if(visit!=null)scene.onRevoking(lease);}
++            public void onRevoking(SurfaceLease<Surface> lease){
++                try{revokeMetrics();}
++                finally{try{clearManualReceipt();stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);}finally{if(visit!=null)scene.onRevoking(lease);}}
++            }
+             public void onRetired(SurfaceLease<Surface> lease,Retirement result){if(visit!=null)scene.onRetired(lease,result);}
+         }); // callback duration is diagnostic constructor field, never destruction timeout
+         FrameLayout frame=new FrameLayout(this);frame.setMotionEventSplittingEnabled(true);frame.addView(surface,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));l.addView(frame,new LinearLayout.LayoutParams(-1,-2));
+@@ -122,6 +133,7 @@
+         r=row();start30=button("开始漫游·30档",()->startPlaying(Scene3DInteractive.Target.HZ30));start60=button("开始漫游·60档",()->startPlaying(Scene3DInteractive.Target.HZ60));stopInteractive=button("停止漫游",()->stopPlaying(Scene3DInteractive.Stop.USER));
+         add(r,start30);add(r,start60);add(r,stopInteractive);l.addView(r);
+         l.addView(text("画面内按住方向移动，可组合两键；拖动画面调整视角。右侧跳跃/停止。逻辑缓冲不变，4:3画面区域按屏幕空间显示。停止后可精确手动切换区块。",12));
++        buildMetrics(l);
+         l.addView(text("手动运动：每次固定 100 ms，不自动绘制或提交。",12));
+         r=row();for(Action a:new Action[]{Action.step(.10f,0,1,false),Action.step(.10f,-1,0,false),Action.step(.10f,1,0,false),Action.step(.10f,0,-1,false),Action.step(.10f,0,0,true)}){
+             String name=motion.size()==0?"前":motion.size()==1?"左":motion.size()==2?"右":motion.size()==3?"后":"跳";Button b=actionButton(name,a);motion.add(b);add(r,b);
+@@ -139,6 +151,79 @@
+         r=row();add(r,button("核对当前状态",this::refresh));add(r,button("返回（保留 CPU）",this::finish));l.addView(r);
+         l.addView(text("EGL 接受收据仅证明一次原生提交调用获接受，不证明可见屏幕、刷新率、耗电或 FPS。退出 EGL 会等待实际旧所有者停止；驱动若挂起可能 ANR，不假报清理。",12));
+         setContentView(scroll);
++    }
++    /** No native calls, identifiers or profile/coordinates serialized.
++     * Require one exact healthy, foreground native generation and
++     * existing default route/window. Pose/frame counters may evolve. */
++    private Object currentMetricScope(){
++        Scene3DPresentInfo b=live&&!destroyed&&visit!=null&&scene.currentGl(visit)&&!scene.blocked(visit)?scene.snapshot(visit):null;
++        if(b==null||b.fault()!=0||b.pending()||!b.routePresent()||b.generation()<=0){metricBaseline=null;metricScope=null;return null;}
++        if(metricScope==null||metricBaseline==null||!metricBaseline.sameIdentity(b)||!metricBaseline.sameGeneration(b)||
++                !metricBaseline.sameWindow(b)||!metricBaseline.sameDefaultRoute(b)){
++            metricBaseline=b;metricScope=new Object();
++        }
++        return metricScope;
++    }
++    private void revokeMetrics(){metricBaseline=null;metricScope=null;if(metrics!=null)metrics.revoke();}
++    private boolean metricSampling(){return metrics!=null&&metrics.sampling();}
++    private boolean metricBoundaryReady(){
++        return live&&!destroyed&&visit!=null&&!scene.pending(visit)&&ticker!=null&&!ticker.running()&&!ticker.busy()&&currentMetricScope()!=null;
++    }
++    private void buildMetrics(LinearLayout root){
++        root.addView(text("本地整进程对照采样（可选）",15));
++        root.addView(text("先获取提交路径、停止漫游；点开始采样并等待完成，再自行运行选定测试。停止漫游后 120 秒内点结束采样。替换区块窗口、Surface、退后台或取消即废弃。采样期间暂停新测试操作，结束后可明确预览 JSON。",12));
++        root.addView(text("仅两次整进程 CPU 毫秒与内存 PSS 边界快照、原生分配器值和系统热状态；不是峰值、GPU、FPS、温度或功耗测量。没有后台计时器或上传。系统剪贴板可能被系统同步。",12));
++        metricStatus=text("请选择明确的开始采样。",12);root.addView(metricStatus);
++        LinearLayout r=row();metricStart=button("开始采样",this::startMetrics);metricEnd=button("结束采样",this::endMetrics);metricCancel=button("取消采样／报告",()->{if(metrics!=null)metrics.cancel();});add(r,metricStart);add(r,metricEnd);add(r,metricCancel);root.addView(r);
++        r=row();metricReveal=button("明确预览 JSON",()->{if(metrics!=null)metrics.reveal();refresh();});metricCopy=button("复制已预览 JSON",this::copyMetrics);add(r,metricReveal);add(r,metricCopy);root.addView(r);
++        metricPreview=text("",11);metricPreview.setTextIsSelectable(true);metricPreview.setVisibility(View.GONE);root.addView(metricPreview);
++        try{
++            // The one process-held sample worker is unrelated to EGL/tick/
++            // engine CPU owners; only explicit sample requests cause work.
++            // A stalled worker retains only app-context reader and weak UI.
++            WeakReference<OriginalScene3DManualActivity> activity=new WeakReference<>(this);
++            Handler delivery=new Handler(Looper.getMainLooper());
++            metrics=new PhoneProcessBoundaryFlow(()->{OriginalScene3DManualActivity a=activity.get();return a==null?null:a.currentMetricScope();},
++                SystemClock::elapsedRealtimeNanos,PhoneProcessSampleWorker.INSTANCE,delivery::post,new AndroidPhoneProcessReader(getApplicationContext()),
++                ()->{OriginalScene3DManualActivity a=activity.get();if(a!=null)a.refresh();});
++        }catch(RuntimeException|LinkageError unavailable){metrics=null;metricStatus.setText("整进程边界采样组件不可用；不替代或自动重试。");}
++        metricStart.setEnabled(false);metricEnd.setEnabled(false);metricCancel.setEnabled(false);metricReveal.setEnabled(false);metricCopy.setEnabled(false);
++    }
++    private void startMetrics(){if(metrics!=null&&metricBoundaryReady())metrics.start();refresh();}
++    private void endMetrics(){if(metrics!=null&&metricBoundaryReady())metrics.end();refresh();}
++    private void copyMetrics(){
++        if(metrics==null)return;String exact=metrics.copy();if(exact==null){refresh();return;}
++        try{ClipboardManager clipboard=getSystemService(ClipboardManager.class);
++            if(clipboard==null){Toast.makeText(this,"剪贴板不可用；未复制。",Toast.LENGTH_SHORT).show();return;}
++            clipboard.setPrimaryClip(ClipData.newPlainText("OpenCore local process boundaries",exact));
++            Toast.makeText(this,"已复制本地报告；系统剪贴板可能同步。",Toast.LENGTH_SHORT).show();
++        }catch(RuntimeException refused){Toast.makeText(this,"复制失败；未上传。",Toast.LENGTH_SHORT).show();}
++    }
++    private void refreshMetrics(boolean boundaryReady){
++        if(metrics==null)return;PhoneProcessBoundaryFlow.Phase p=metrics.phase();PhoneProcessBoundaryFlow.Failure f=metrics.failure();
++        if(p!=lastMetricPhase||f!=lastMetricFailure){
++            String line;
++            switch(p){
++                case STARTING:line="正在读取起点；等待完成或明确取消。";break;
++                case RUNNING:line="起点已取得；现在自行运行测试，120 秒内结束（含采样等待）。";break;
++                case ENDING:line="正在读取终点；等待完成或明确取消。";break;
++                case READY:line="有效本地报告已就绪；明确预览后才可复制。";break;
++                case PREVIEWED:line="当前报告已明确预览；可单独复制。";break;
++                case INVALID:
++                    switch(f){
++                        case DEADLINE:line="超过 120 秒；本次无有效报告。";break;
++                        case CLOCK:line="单调时钟异常；本次无有效报告。";break;
++                        case REVOKED:line="页面／Surface／区块范围变化；本次无有效报告。";break;
++                        case CANCELLED:line="已明确取消；本次无有效报告。";break;
++                        default:line="采样或结果提交失败；本次无有效报告，不会自动重试。";break;
++                    }break;
++                default:line="请选择明确的开始采样。";
++            }
++            metricStatus.setText(line);lastMetricPhase=p;lastMetricFailure=f;
++        }
++        metricStart.setEnabled(boundaryReady&&metrics.canStart());metricEnd.setEnabled(boundaryReady&&metrics.canEnd());
++        metricCancel.setEnabled(metrics.hasAnything());metricReveal.setEnabled(metrics.canPreview());metricCopy.setEnabled(metrics.canCopy());
++        String exact=metrics.previewed();if(exact!=shownMetricJson){shownMetricJson=exact;metricPreview.setText(exact==null?"":exact);metricPreview.setVisibility(exact==null?View.GONE:View.VISIBLE);}
+     }
+     private void setupInteractive(SurfaceView surface){
+         lookSurface=surface;ticker=new Scene3DInteractiveTicker(SystemClock::elapsedRealtimeNanos,new Scene3DInteractiveTicker.Scheduler(){
+@@ -172,7 +257,7 @@
+         });return b;
+     }
+     private void startPlaying(Scene3DInteractive.Target target){
+-        if(!live||ticker==null)return;if(ticker.start(target)){clearManualReceipt();touch.active(true);}else if(interactiveStatus!=null)interactiveStatus.setText("无法开始当前确切 EGL 会话；不会重试/切换渲染路径。");refresh();
++        if(!live||ticker==null||metricSampling())return;if(ticker.start(target)){clearManualReceipt();touch.active(true);}else if(interactiveStatus!=null)interactiveStatus.setText("无法开始当前确切 EGL 会话；不会重试/切换渲染路径。");refresh();
+     }
+     private void clearTouch(){if(touch!=null)touch.active(false);if(lookSurface!=null)intercept(lookSurface,false);for(Button b:held)intercept(b,false);}
+     private void stopPlaying(Scene3DInteractive.Stop reason){clearTouch();if(ticker!=null)ticker.stop(reason);}
+@@ -182,43 +267,53 @@
+         refresh();
+     }
+     private void clearManualReceipt(){manualPresentPending=false;manualCurrent=false;}
+-    private Button actionButton(String label,Action a){return button(label,()->{if(live){
++    private Button actionButton(String label,Action a){return button(label,()->{if(live&&!metricSampling()){
+         Scene3DPresentInfo before=scene.snapshot(visit);
+         if(scene.command(visit,a)){
++            if(a.kind==SHIFT||a.kind==TELEPORT||a.kind==STAGE||a.kind==COMMIT||a.kind==CANCEL||a.kind==RESET||a.kind==DEFAULT_RETIRE)revokeMetrics();
+             clearManualReceipt();
+             if(a.kind==PRESENT_DEFAULT&&before!=null){manualPresentPending=true;manualAcceptedBefore=before.swapsAccepted();manualGeneration=before.generation();manualRoute=before.routeSerial();}
+         }refresh();
+     }});}
+-    private void select(Size s){if(!live||scene.hasPort(visit)||scene.pending(visit))return;if(bridge.selectSize(s)){selected=s;pollBudget=100;buffer.setText("已明确选择逻辑测试缓冲 "+s.width+"×"+s.height+"；只接受实际尺寸与 RGBA8 条件一致的 Surface。");}refresh();}
++    private void select(Size s){if(!live||scene.hasPort(visit)||scene.pending(visit))return;if(bridge.selectSize(s)){revokeMetrics();selected=s;pollBudget=100;buffer.setText("已明确选择逻辑测试缓冲 "+s.width+"×"+s.height+"；只接受实际尺寸与 RGBA8 条件一致的 Surface。");}refresh();}
+     private void attach(){if(!live||selected==null)return;SurfaceLease<Surface> exact=bridge.available();if(exact!=null&&selected.equals(exact.size))scene.attach(visit,exact);refresh();}
+-    private void retire(){if(!live)return;stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);bridge.pauseAndRevoke();pollBudget=100;refresh();}
++    private void retire(){if(!live)return;try{revokeMetrics();}finally{try{stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);}finally{bridge.pauseAndRevoke();}}pollBudget=100;refresh();}
+     private void updateFocus(){
+         if(scene==null||visit==null||destroyed)return;boolean next=resumed&&focused;
+         if(live==next)return;live=next;
+         if(live){scene.foreground(visit,true);bridge.resumeAvailability();pollBudget=100;}
+-        else{clearManualReceipt();stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);scene.foreground(visit,false);bridge.pauseAndRevoke();ui.removeCallbacks(poll);pollPosted=false;}
++        else{
++            try{revokeMetrics();}
++            finally{try{clearManualReceipt();stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);}
++                finally{try{scene.foreground(visit,false);}finally{try{bridge.pauseAndRevoke();}finally{ui.removeCallbacks(poll);pollPosted=false;}}}}
++        }
+         refresh();
+     }
+     @Override protected void onResume(){super.onResume();resumed=true;focused=hasWindowFocus();updateFocus();}
+     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);focused=hasFocus;updateFocus();}
+-    @Override protected void onPause(){resumed=false;updateFocus();super.onPause();} // early async revoke before possible surface destruction
++    @Override protected void onPause(){resumed=false;try{updateFocus();}finally{super.onPause();}} // early async revoke before possible surface destruction
+     @Override protected void onDestroy(){
+-        destroyed=true;live=false;stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);ui.removeCallbacks(poll);pollPosted=false;
+-        if(visit!=null&&scene!=null){scene.foreground(visit,false);try{if(bridge!=null)bridge.detachCallbacks();}finally{boolean releasedView=scene.detach(visit);visit=null;if(releasedView&&entry!=null)ENTRY.detach(entry,scene.cleanNoLease());}}
+-        else if(entry!=null){/* No Activity visit was claimed; no native work issued here. Preserve existing process if not exact clear. */ENTRY.detach(entry,process==null||process.cleanNoLease());}
+-        entry=null;releaseParkedIfProof();
+-        super.onDestroy(); // no automatic CPU close or cancel on lifecycle exit
++        destroyed=true;live=false;ui.removeCallbacks(poll);pollPosted=false;
++        try{
++            if(visit!=null&&scene!=null){
++                try{try{revokeMetrics();}finally{stopPlaying(Scene3DInteractive.Stop.LIFECYCLE);}}
++                finally{try{scene.foreground(visit,false);}finally{try{if(bridge!=null)bridge.detachCallbacks();}finally{boolean releasedView=scene.detach(visit);visit=null;if(releasedView&&entry!=null)ENTRY.detach(entry,scene.cleanNoLease());}}}
++            }else if(entry!=null){/* No Activity visit was claimed; no native work issued here. Preserve existing process if not exact clear. */ENTRY.detach(entry,process==null||process.cleanNoLease());}
++            entry=null;releaseParkedIfProof();
++        }finally{super.onDestroy();} // no automatic CPU close or cancel on lifecycle exit
+     }
+     private void refresh(){
+         if(destroyed||refreshing||visit==null||bridge==null||status==null)return;refreshing=true;
+         try{
+             if(scene.wantsSurfaceRevoke(visit))bridge.pauseAndRevoke(); // cleanup only, never attach
+             bridge.lastLifecycleRetirement(); // exact UI retirement delivery; no native work
+-            Scene3DPresentInfo b=scene.snapshot(visit);boolean wait=scene.pending(visit),gl=scene.currentGl(visit),playing=ticker!=null&&ticker.running(),interactiveBusy=ticker!=null&&(playing||ticker.busy()),idle=live&&!wait&&!interactiveBusy;
++            if(metrics!=null)metrics.synchronize(); // scope/receipt state only, never sample or schedule
++            Scene3DPresentInfo b=scene.snapshot(visit);boolean wait=scene.pending(visit),gl=scene.currentGl(visit),playing=ticker!=null&&ticker.running(),interactiveBusy=ticker!=null&&(playing||ticker.busy()),idle=live&&!wait&&!interactiveBusy&&!metricSampling();
+             if(touch!=null&&!playing)clearTouch();
+             if(manualPresentPending&&!wait){manualPresentPending=false;manualCurrent=live&&b!=null&&b.generation()==manualGeneration&&b.routeSerial()==manualRoute&&manualAcceptedBefore<Long.MAX_VALUE&&b.swapsAccepted()==manualAcceptedBefore+1&&scene.currentAccepted(visit);}
+             if(manualCurrent&&(!live||!scene.currentAccepted(visit)))manualCurrent=false;
+             boolean pending=b!=null&&b.pending(),healthy=b!=null&&b.fault()==0;
++            refreshMetrics(idle&&gl&&healthy&&!pending&&b.routePresent());
+             status.setText(scene.notice(visit)+(scene.blocked(visit)?" · 保持隔离/未核验":""));
+             if(b==null)report.setText("上次已核验状态：无。");
+             else report.setText(String.format(Locale.ROOT,"上次已核验快照 r%d/e%d · 中心 (%d,%d,%d) · 局部脚 %.2f %.2f %.2f\n%s · 原生代次 %d；本提交路径已接受 %d；%s",b.revision(),b.epoch(),b.x(),b.layer(),b.z(),b.local(0),b.local(1),b.local(2),

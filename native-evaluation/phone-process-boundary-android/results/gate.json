@@ -1,0 +1,14 @@
+{
+  "added": {
+    "src/io/opencore/voxelpreview/AndroidPhoneProcessReader.java": "07b29f9637acb9df962543e561132f4b6d10369c08bae6feade95fa3f0f5b33a",
+    "src/io/opencore/voxelpreview/PhoneProcessBoundary.java": "f65bcead742e6ba0944e06335cf7c2b2442c1532b111bad62c7ef7b47174182e",
+    "src/io/opencore/voxelpreview/PhoneProcessBoundaryFlow.java": "100d6c1338ed375654cde49156fbabc858791795459d6ab51176825074bccc87",
+    "src/io/opencore/voxelpreview/PhoneProcessSampleWorker.java": "88eba01bbe420e4d5f2d372e12755b3ec5a0be8fc409fc0f7cca859629b40b81"
+  },
+  "base_manifest_sha256": "f6ded7e155e8bb25296bf76329a24b0b5c1fd4b09b56fabe6fa9016fe68ecfe2",
+  "replaced": {
+    "src/io/opencore/voxelpreview/OriginalScene3DManualActivity.java": "645160b07dd9420706eb4a38aef199953c03ddec8a302e1f697aaec027c98ce8"
+  },
+  "schema": 1,
+  "scope": "local_phone_process_boundaries_source_only"
+}

@@ -1,0 +1,8 @@
+PASS exact isolated read-only Activity replacement + four additions; other source/manifest/old editable unchanged
+PASS explicit local start/end, exact foreground/scope, pending-sample fence, lifecycle revoke, preview/copy, bounded worker, no timer/native/upload wiring
+PASS exact candidate Android SDK35 Java8 (77 sources), no manifest/version/APK change
+PASS scratch DEX compile only, 704364 bytes, no APK/sign/install
+PASS 50 exact one-use process boundary cases and sample cost exclusion; synthetic only
+PASS 694 explicit local boundary UI flow assertions, exact two sampling requests, deadline/cancel/stale/worker/receipt/preview, no automatic capture
+PASS exact generated flow synthetic JSON through unchanged strict parser (4 groups)
+PASS 54 unreviewed process-metric payloads denied by existing local Worker schema; no network or upload
