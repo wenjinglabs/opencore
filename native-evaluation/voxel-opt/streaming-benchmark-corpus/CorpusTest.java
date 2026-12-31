@@ -5,7 +5,7 @@ import static io.opencore.voxelpreview.StreamingNativeContract.*;
 import static io.opencore.voxelpreview.StreamingPreviewActivity.*;
 import static io.opencore.voxelpreview.StreamingHostEgl.*;
 final class CorpusTest {
-    static final BenchmarkPlan.RuntimeTarget TARGET=new BenchmarkPlan.RuntimeTarget("0.18.0",BenchmarkPlan.NATIVE_VARIANT,1);
+    static BenchmarkPlan.RuntimeTarget TARGET;
     static int checks;
     static void check(boolean b){checks++;if(!b)throw new AssertionError("corpus "+checks);}
     static final Api API=new Api(){
@@ -32,7 +32,9 @@ final class CorpusTest {
         check(!s.closeWorker()&&s.releaseGl()&&s.closeWorker()&&nativeStreamingInfo(sid)==null&&destroy(0));return digests;
     }
     public static void main(String[] args)throws Exception{
-        for(String arg:args){
+        check(args.length>=2&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")));
+        TARGET=new BenchmarkPlan.RuntimeTarget(args[0],BenchmarkPlan.NATIVE_VARIANT,1);
+        for(String arg:Arrays.copyOfRange(args,1,args.length)){
             BenchmarkPlan plan=BenchmarkPlan.parse(Files.readAllBytes(Paths.get(arg)),TARGET);
             List<Long>a=run(plan),b=run(plan);check(a.equals(b));
             System.out.println(Paths.get(arg).getFileName()+",ticks="+plan.totalTicks+",steps="+plan.size()+",two_exact_step_pixel_traces="+a);

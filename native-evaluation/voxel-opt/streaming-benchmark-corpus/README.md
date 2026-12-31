@@ -29,3 +29,19 @@ drive actual canonical Rust/JNI/Mesa GLES3. Each plan runs in two fresh
 sessions and the ordered pixel digest trace after every step is exact;
 73 host checks pass. No actual Android/ARM runtime, FPS, performance,
 power or phone compatibility result follows from this host test.
+
+## 0.19.0 separately revalidated corpus
+
+The same authored routes were explicitly regenerated with version0.19.0
+in plans-019/; the version-specific parser receives the exact trusted
+runtime target. Do not edit a plan's version ad hoc. Against the actual
+combined 0.19 host JNI library (new editable scene not used), all three
+read-only plans produce the same exact step pixel traces in two fresh
+runs each; 74 checks including explicit version selection pass.
+
+```sh
+HOST_JNI_DIR=/path/to/verified-0.19-host ./run.sh 0.19.0
+```
+
+Use only the directory matching the installed version. The earlier
+0.18 plans and results remain available, and 0.19 is not an OTA update.
