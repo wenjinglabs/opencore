@@ -1,0 +1,4 @@
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
+PASS 184 independent real 3D JNI pending current-copy/retired cancel, historical front vs eligibility, recreate target serial, same-context foreign EGL and exact retirement guards
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+e59b6e16a90e57f34db7210108ce27b587da4a175dec2bd80fc87c5559c7e46f  libscene3preview.so
