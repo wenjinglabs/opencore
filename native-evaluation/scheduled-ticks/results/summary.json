@@ -1,0 +1,80 @@
+{
+  "near_spread": {
+    "groups": 12,
+    "paired_median_wall_pct": -2.77,
+    "wheel_wall_wins": 7,
+    "paired_median_cpu_tick_pct": 1.28,
+    "sorted_cpu_ticks_median_batch": 36.5,
+    "wheel_cpu_ticks_median_batch": 37.5,
+    "peak_live": 16384.0,
+    "wheel_peak_overflow": 0.0,
+    "wheel_peak_bucket": 292.0,
+    "wheel_promotions": 0.0,
+    "trace_count": 15222.0
+  },
+  "same_tick": {
+    "groups": 12,
+    "paired_median_wall_pct": -3.15,
+    "wheel_wall_wins": 7,
+    "paired_median_cpu_tick_pct": -2.08,
+    "sorted_cpu_ticks_median_batch": 26.0,
+    "wheel_cpu_ticks_median_batch": 27.0,
+    "peak_live": 16384.0,
+    "wheel_peak_overflow": 0.0,
+    "wheel_peak_bucket": 16384.0,
+    "wheel_promotions": 0.0,
+    "trace_count": 15222.0
+  },
+  "long_overflow": {
+    "groups": 12,
+    "paired_median_wall_pct": 5.64,
+    "wheel_wall_wins": 4,
+    "paired_median_cpu_tick_pct": 2.94,
+    "sorted_cpu_ticks_median_batch": 20.0,
+    "wheel_cpu_ticks_median_batch": 21.5,
+    "peak_live": 16384.0,
+    "wheel_peak_overflow": 16384.0,
+    "wheel_peak_bucket": 12.0,
+    "wheel_promotions": 14746.0,
+    "trace_count": 15222.0
+  },
+  "sparse_ticks": {
+    "groups": 12,
+    "paired_median_wall_pct": 14.3,
+    "wheel_wall_wins": 1,
+    "paired_median_cpu_tick_pct": 14.29,
+    "sorted_cpu_ticks_median_batch": 6.5,
+    "wheel_cpu_ticks_median_batch": 8.0,
+    "peak_live": 64.0,
+    "wheel_peak_overflow": 63.0,
+    "wheel_peak_bucket": 2.0,
+    "wheel_promotions": 57.0,
+    "trace_count": 61.0
+  },
+  "mixed": {
+    "groups": 12,
+    "paired_median_wall_pct": -5.25,
+    "wheel_wall_wins": 7,
+    "paired_median_cpu_tick_pct": -5.13,
+    "sorted_cpu_ticks_median_batch": 20.5,
+    "wheel_cpu_ticks_median_batch": 18.0,
+    "peak_live": 16384.0,
+    "wheel_peak_overflow": 4914.0,
+    "wheel_peak_bucket": 224.0,
+    "wheel_promotions": 4914.0,
+    "trace_count": 15222.0
+  },
+  "cancel_long": {
+    "groups": 12,
+    "paired_median_wall_pct": -0.73,
+    "wheel_wall_wins": 6,
+    "paired_median_cpu_tick_pct": -1.61,
+    "sorted_cpu_ticks_median_batch": 40.0,
+    "wheel_cpu_ticks_median_batch": 40.0,
+    "peak_live": 16384.0,
+    "wheel_peak_overflow": 8193.0,
+    "wheel_peak_bucket": 8192.0,
+    "wheel_promotions": 0.0,
+    "trace_count": 0.0
+  }
+}
