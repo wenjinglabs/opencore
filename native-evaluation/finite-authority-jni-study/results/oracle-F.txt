@@ -1,0 +1,1 @@
+PASS 9 actual JNI trajectories x256, full Info256/status exact captures, strict BAD/stale/gen unchanged, real accepted-swap craft/place/save/reopen stock/Wire and RGBA+D24 reference

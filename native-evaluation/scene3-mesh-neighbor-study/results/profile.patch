@@ -1,0 +1,43 @@
+--- mesh3.rs original
++++ mesh3.rs profile
+@@ -128,13 +128,16 @@
+ }
+ /// Same exact full current signature across all paths. Wrong/stale owner,
+ /// policy, neighbor, center or bound clears output and refuses publication.
++#[track_caller]
+ pub fn build(o:&PayloadOwner<'_>,p:&Palette,expected:&Signature,out:&mut Vec<Vertex>,limit:usize,path:Path)->R<Stats>{
++    let profile_start=mesh_profile_cpu();
+     out.clear();
+     if limit>MAX_SECTION_VERTICES||out.capacity()>limit{return Err(Error::Limit)}
+     if expected.policy!=p.fingerprint(){return Err(Error::Policy)}
+     let v=views(o,p,expected.center.key)?;
+     if v.signature!=*expected{return Err(Error::Stale)}
+     let c=v.center.cells;let ns=&v.neighbors;
++    let profile_emit=mesh_profile_cpu();
+     let result=match path{
+         Path::Scalar=>emit(p,out,limit,|i|p.classify(c[i]),|_,x,y,z,f|raw_scalar(c,ns,x,y,z,f).map_or(MISSING,|raw|p.classify(raw))),
+         Path::Indexed=>emit(p,out,limit,|i|p.classify(c[i]),|i,x,y,z,f|raw_indexed(c,ns,i,x,y,z,f).map_or(MISSING,|raw|p.classify(raw))),
+@@ -144,6 +147,8 @@
+             emit(p,out,limit,|i|data[i],|i,x,y,z,f|neighbor_class(&data,&b,i,x,y,z,f))
+         }
+     };
++    let profile_end=mesh_profile_cpu();
++    if path==Path::Indexed{if let Ok(st)=result{let site=std::panic::Location::caller().file().rsplit('/').next().unwrap_or("unknown");mesh_profile_counts(c,p,st,profile_end-profile_start,profile_end-profile_emit,site);}}
+     if result.is_err(){out.clear()}result
+ }
+ /// Derive a local anchor from exact signed Frame keys. No global float
+@@ -180,3 +185,14 @@
+         Ok(a)
+     }
+ }
++
++#[repr(C)]struct MeshProfileTimespec{sec:std::ffi::c_long,nsec:std::ffi::c_long}
++unsafe extern "C"{#[link_name="clock_gettime"]fn mesh_profile_clock_gettime(id:std::ffi::c_int,t:*mut MeshProfileTimespec)->std::ffi::c_int;}
++fn mesh_profile_cpu()->u64{let mut t=MeshProfileTimespec{sec:0,nsec:0};assert_eq!(unsafe{mesh_profile_clock_gettime(3,&mut t)},0);(t.sec as u64)*1_000_000_000+t.nsec as u64}
++fn mesh_profile_counts(c:&[u16;4096],p:&Palette,st:Stats,full:u64,emit:u64,site:&str){
++ let(mut air,mut unsupported,mut interior,mut border,mut all_same,mut all_opaque)=(0u32,0u32,0u32,0u32,0u32,0u32);
++ for(i,&raw)in c.iter().enumerate(){match p.classify(raw){0=>air+=1,UNSUP=>unsupported+=1,1..=7=>{let x=i%16;let y=i/256;let z=(i/16)%16;if x>0&&x<15&&y>0&&y<15&&z>0&&z<15{interior+=1;let n=[c[i+1],c[i-1],c[i+256],c[i-256],c[i+16],c[i-16]];if n.iter().all(|&v|v==raw){all_same+=1;}if n.iter().all(|&v|(1..=7).contains(&p.classify(v))){all_opaque+=1;}}else{border+=1}},_=>panic!("bad mesh profile class")}}
++ let solid=interior+border;assert_eq!(air+unsupported+solid,4096);assert_eq!(unsupported,st.unsupported_cells);
++ let occluded=solid*6-st.known_faces-st.deferred_faces;
++ eprintln!("MESH_PROFILE,{site},{full},{emit},{air},{unsupported},{interior},{border},{},{},{occluded},{all_same},{all_opaque}",st.known_faces,st.deferred_faces);
++}

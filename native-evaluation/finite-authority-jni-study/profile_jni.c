@@ -1,6 +1,7 @@
 // Host diagnostic only, never normal A/F DSO nor Android.
 #include <jni.h>
 #include <stdint.h>
+#include <stddef.h>
 extern void fs3_auth_profile_start(void);
 extern void fs3_auth_profile_stop(void);
 extern uint64_t fs3_auth_profile_count(int32_t);

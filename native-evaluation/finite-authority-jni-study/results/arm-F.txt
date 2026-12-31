@@ -1,0 +1,40 @@
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0265d0 0x0265d0 R   0x4000
+  LOAD           0x0265d0 0x000000000002a5d0 0x000000000002a5d0 0x08a170 0x08a170 R E 0x4000
+  LOAD           0x0b0740 0x00000000000b8740 0x00000000000b8740 0x003cd8 0x0078c0 RW  0x4000
+  LOAD           0x0b4418 0x00000000000c0418 0x00000000000c0418 0x001a58 0x002348 RW  0x4000
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  0x0000000000000001 (NEEDED)       Shared library: [libGLESv3.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+000000000002a950 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DBeginShift
+000000000002a97c T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DBeginTeleport
+000000000002a9d0 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DCancel
+000000000002abac T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DClose
+000000000002a9bc T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DCommit
+000000000002ac04 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DConfirmCloseRecovery
+000000000002abd4 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DConfirmDiscard
+000000000002aba0 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DContextLost
+000000000002a8f8 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DControl
+000000000002a914 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DCraft
+000000000002a8e4 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DDefaultAcquire
+000000000002ab84 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DDefaultRetire
+000000000002a9f8 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DDraw
+000000000002aa44 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DEdit
+000000000002ac1c T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DInfo
+000000000002a630 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DOpen
+000000000002abec T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DPrepareCloseRecovery
+000000000002abc0 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DPrepareDiscard
+000000000002aa14 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DPresentDefault
+000000000002ab60 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DReconcile
+000000000002ab94 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DRelease
+000000000002a8d0 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DRendererCreate
+000000000002ab78 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DReset
+000000000002aa88 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DSave
+000000000002a9a8 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DStage
+000000000002a9e0 T Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DTeleportCurrent

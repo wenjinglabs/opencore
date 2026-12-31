@@ -1,0 +1,1 @@
+PASS 18 actual P source-count rows + 648 A/F caller rows: exact route counts, native Info/control, horizon/owner/entry/first-key recurrence, cross-affinity digests
