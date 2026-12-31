@@ -1,0 +1,21 @@
+
+running 16 tests
+test queue::tests::checked_tick_serial_capacity ... ok
+test queue::tests::boundary_promotion_no_tick_skip ... ok
+test queue::tests::duplicate_cancel_reentrant_ordering ... ok
+test snapshot_tests::canonical_wire_exact_fixed_and_compact ... ok
+test snapshot_tests::hostile_exact_crc_length_key_serial_and_varint ... ok
+test tests::all_capacity_and_serial_errors_leave_exact_state ... ok
+test snapshot_tests::serial_clock_u64max_and_empty_tie ... ok
+test tests::reentrant_exact_priority_order_and_stale_cancellation ... ok
+test tests::explicit_empty_release_preserves_serial_now_and_rejects_live_trim ... ok
+test queue::tests::bounded_cancellation_churn ... ok
+test tests::cancellation_churn_reuses_exact_empty_slots_and_max_delay ... ok
+test snapshot_tests::maximum_dense_and_compact_larger_fallback ... ok
+test queue::tests::differential_random_long_delays_and_overflow ... ok
+test snapshot_tests::random_exact_future_oracle_across_repeated_restore ... ok
+test tests::randomized_exact_oracle_and_both_original_queues ... ok
+test snapshot_crc::tests::selected_known_all_lengths_alignment_and_fallback ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+
