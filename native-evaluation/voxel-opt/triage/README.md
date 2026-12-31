@@ -14,7 +14,7 @@ Supported production schemas:
   5500eef: NO world_storage key, fixed legacy paths) and 0.12.0 shape
   (source commit 88aafca, required world_storage field and typed path).
   0.13.0 (d69eaf1) and 0.14.0 preserve the exact 0.12 rolling shape.
-  0.15.0 and 0.16.0 use schema version 2 with the same fields and a new exact
+  0.15.0, 0.16.0 and 0.17.0 use schema version 2 with the same fields and a new exact
   finite_nwp1/finite_baseline storage/renderer pair. Legacy and typed
   pairs retain their semantics; never infer finite from legacy/typed.
   Other future versions rejected until their export contract is audited.
@@ -204,3 +204,5 @@ in output; hostile/unmatched batch generic failure.
 Independent actual encoder synthetic 64 reports, 56 balanced/reversed
 designs (5..32 pairs), 504 exact rational bracket/threshold recomputations,
 18 hostile mismatch/identity/JSON cases, all passed. No real devices.
+
+The distinct manual original streaming scene snapshot is handled by [STREAMING-SNAPSHOT.md](STREAMING-SNAPSHOT.md); never classify it as a rolling callback or sustained report.

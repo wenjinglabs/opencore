@@ -11,8 +11,13 @@ remap=("--remap-path-prefix=$source_root=/OpenCore" "--remap-path-prefix=$out=/O
 # Direct Rust safe-core link. Excludes standalone staged transfer FFI.
 "$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 --target aarch64-linux-android --crate-name typed_core_safe --crate-type rlib "$root/typed_core_safe.rs" -o "$out/libtyped_core_safe.rlib"
 "$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 --target aarch64-linux-android --extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$out" --crate-name voxelpreview --crate-type staticlib "$root/lib.rs" -o "$out/libvoxelpreview.a"
+streaming="$root/../../streaming-android-preview/native"
+# Same Rust toolchain/allocator/runtime, one final JNI DSO. Separate static
+# archive isolates the signed original world controller and avoids namespace
+# collisions with the existing packed/typed renderer source.
+"$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name streaming_preview --crate-type staticlib "$streaming/lib.rs" -o "$out/libstreaming_preview.a"
 llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$out/libvoxelpreview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
 "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
 "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
 sha256sum "$out/libvoxelpreview.so"

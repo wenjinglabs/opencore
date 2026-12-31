@@ -3,7 +3,7 @@
 set -euo pipefail
 if [[ $# != 1 ]]; then echo 'usage: run-host.sh OUTDIR' >&2; exit 2; fi
 root="$(cd "$(dirname "$0")/.." && pwd)"; native="$root/native"
-qa="$root/typed-inspector-qa"; mkdir -p "$1"; out="$(realpath "$1")"
+qa="$root/typed-inspector-qa"; streaming="$root/../streaming-android-preview"; mkdir -p "$1"; out="$(realpath "$1")"
 : "${RUSTC:?verified rustc}" "${NDK:?verified Android NDK root}"
 JAVAC="${JAVAC:-javac}"; JAVA="${JAVA:-java}"; CC="${CC:-cc}"
 mkdir -p "$out/include" "$out/classes"
@@ -16,14 +16,27 @@ link=(--extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$ou
 "$RUSTC" "${flags[@]}" "${link[@]}" --test "$native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -Clink-arg=-l:libEGL.so.1 -o "$out/core-tests"
 "$out/core-tests" --test-threads=1
 "$RUSTC" "${flags[@]}" "${link[@]}" --crate-name voxelpreview --crate-type staticlib "$native/lib.rs" -o "$out/libvoxelpreview.a"
-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$out/libvoxelpreview.a" \
+# Compile the exact streaming owner/controller/renderer and host unit gates.
+"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --test "$streaming/native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -Clink-arg=-l:libEGL.so.1 -o "$out/streaming-tests"
+"$out/streaming-tests" --test-threads=1
+"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name streaming_preview --crate-type staticlib "$streaming/native/lib.rs" -o "$out/libstreaming_preview.a"
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" \
  -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
 "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
 "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
 
 # Host-only test EGL helper, never packaged or linked into Android DSO.
-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$qa/host-egl.c" -l:libEGL.so.1 -l:libGLESv2.so.2 -Wl,--no-undefined -o "$out/libhostegl.so"
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$qa/host-egl.c" "$streaming/tests/host-egl.c" -l:libEGL.so.1 -l:libGLESv2.so.2 -Wl,--no-undefined -o "$out/libhostegl.so"
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionViewerActivity
 "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.NativeModInspector "$root/../native-mod-manifest/samples/native-demo.nmod"
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CreativeMaterialTest
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSlotGameTest
+
+# Same combined DSO used by the production-shaped streaming JNI class. EGL
+# helper remains host-only, in libhostegl.so (never in APK or export map).
+mkdir -p "$out/streaming-java"
+sed 's/System.loadLibrary("streamingpreview")/System.loadLibrary("voxelpreview")/' "$streaming/tests/io/opencore/voxelpreview/StreamingPreviewActivity.java" >"$out/streaming-java/StreamingPreviewActivity.java"
+sed 's/System.loadLibrary("streamingpreview")/System.loadLibrary("hostegl")/' "$streaming/tests/io/opencore/voxelpreview/StreamingHostEgl.java" >"$out/streaming-java/StreamingHostEgl.java"
+cp "$streaming/tests/io/opencore/voxelpreview/StreamingHostTest.java" "$out/streaming-java/"
+"$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$out/streaming-java/"*.java
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.StreamingHostTest

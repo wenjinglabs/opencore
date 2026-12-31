@@ -36,7 +36,7 @@ public final class LauncherActivity extends Activity {
     private LinearLayout content;
     private RadioGroup choices;
     private TextView pacingStatus;
-    private Button play;
+    private Button play,streamingPreview;
     private boolean resumed;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -71,6 +71,10 @@ public final class LauncherActivity extends Activity {
         slotNew[finite]=button("新建有限合成演示");slotNew[finite].setOnClickListener(v->proposeSlot(WorldSlotGate.Action.CREATE,finite));
         renderSlots();
         label("没有覆盖、删除、重置、自动恢复或任意模组安装操作。未完成事务或无效、不兼容的槽位保留原数据并锁定。",13);
+        title("原创区块漫游（只读实验）",19);
+        label("独立原生生成的有界 3×3 区块 / 一层，可步行、转向、明确尝试移动窗口或传送当前窗中心。不会打开、编辑、导入或保存任何已有世界；未知边界暂缓，不支持状态为阻挡。不是 Minecraft 客户端。",14);
+        streamingPreview=button("打开原创区块漫游（只读）");
+        streamingPreview.setOnClickListener(v->openStreamingPreview());renderSlots();
         title("世界备份（手动）",19);
         label("只读已提交的原始 VXL1 存档，可导出 VXL1 文件；在原始世界可直接导出当前场景，不覆盖原存档。类型化 VXS2 备份导出尚未开放。外部备份目前仅检查，暂不恢复或改写存档。",14);
         Button exportSaved=button("导出已保存世界");
@@ -117,7 +121,7 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
+    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();showPendingModInspection();}
     @Override protected void onPause(){resumed=false;slotGate.endVisit();slotList=null;super.onPause();}
     @Override protected void onDestroy(){
         if(isFinishing()){typedPickerPending=false;nativeModPicker=0;}
@@ -125,6 +129,13 @@ public final class LauncherActivity extends Activity {
         super.onDestroy();
     }
     private void openWorld(){openSlot(WorldSlotGate.LEGACY);}
+    private void openStreamingPreview(){
+        if(!liveLauncher())return;
+        WorldSlotGate.Token token=slotGate.beginOpenPreview();
+        if(token==null||!slotGate.authorizeOpen(token))return;
+        renderSlots();
+        if(!StreamingPreviewLaunch.open(this)){slotGate.launchFailed(token);renderSlots();}
+    }
     private void openSlot(int slot){
         if(!resumed||isFinishing()||isDestroyed())return;
         WorldSlotGate.Token token=slotGate.beginOpen(slot);
@@ -136,6 +147,7 @@ public final class LauncherActivity extends Activity {
     }
     private void renderSlots(){
         if(play!=null)play.setEnabled(slotGate.canOpen(0));
+        if(streamingPreview!=null)streamingPreview.setEnabled(slotGate.canOpenPreview());
         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());
         for(int id=1;id<=FiniteDemoContract.SLOT;id++){
             if(slotLabels[id]==null)continue;

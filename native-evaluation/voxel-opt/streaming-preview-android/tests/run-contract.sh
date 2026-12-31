@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-source="$here/../src/io/opencore/voxelpreview"
+source="${SOURCE_DIR:-$here/../src/io/opencore/voxelpreview}"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT HUP INT TERM
 if command -v javac >/dev/null 2>&1; then compiler=javac; else compiler='java -m jdk.compiler/com.sun.tools.javac.Main'; fi

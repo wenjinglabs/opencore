@@ -7,7 +7,7 @@ package io.opencore.voxelpreview;
 final class WorldSlotGate {
     static final int LEGACY = 0, FIRST_TYPED = 1, LAST_TYPED = 3, FINITE=4;
     enum State { UNKNOWN, EMPTY, READY, BLOCKED }
-    enum Action { REFRESH, OPEN, CREATE, DUPLICATE }
+    enum Action { REFRESH, OPEN, CREATE, DUPLICATE, OPEN_PREVIEW }
 
     /** Immutable adapter output, populated only from checked native/legacy status. */
     static final class Snapshot {
@@ -64,6 +64,9 @@ final class WorldSlotGate {
     private Token start(Action action,int slot){pending=new Token(action,slot,visit);return pending;}
     Token beginRefresh(){if(!canRefresh())return null;invalidateList();return start(Action.REFRESH,-1);}
     Token beginOpen(int slot){return canOpen(slot)?start(Action.OPEN,slot):null;}
+    // Read-only scene is not a save slot. Share exact launcher reservation, not slot state.
+    boolean canOpenPreview(){return canRefresh();}
+    Token beginOpenPreview(){return canOpenPreview()?start(Action.OPEN_PREVIEW,-1):null;}
     Proposal propose(Action action,int slot){
         return canPropose(action,slot)?new Proposal(action,slot,visit,checkedRefresh):null;
     }
@@ -89,7 +92,7 @@ final class WorldSlotGate {
      * until this visit ends, or launchFailed(token) rolls back a thrown launch.
      */
     boolean authorizeOpen(Token token){
-        if(!matches(token,Action.OPEN))return false;
+        if(!matches(token,Action.OPEN)&&!matches(token,Action.OPEN_PREVIEW))return false;
         if(!settle(token))return false;
         launchReserved=token;
         return true;

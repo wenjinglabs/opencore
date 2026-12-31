@@ -1,6 +1,6 @@
 # Isolated production-shaped Android streaming preview candidate
 
-**Not part of the 0.16 APK; not installed or published.** This directory contains a standalone Android source candidate and host tests, not a changed production manifest, launcher entry, release package, game save, or physical phone result. It uses the same original Rust signed-section controller and GLES renderer via the actual isolated native streaming JNI wrapper, not another Java/game implementation. No external/generated MC assets or code, user import, existing VXL/VXS/NWP save/slot operations, gameplay block edits, jump, network or telemetry.
+**Not part of the released 0.16 APK; no physical-device result.** This directory preserves the isolated Android source candidate and host tests. After independent review, the root-authorized narrow recipe integrated the same candidate into the production Android source tree (next release pending packaging); the already released 0.16 APK and all existing save data remain unchanged. It uses the same original Rust signed-section controller and GLES renderer via the actual isolated native streaming JNI wrapper, not another Java/game implementation. No external/generated MC assets or code, user import, existing VXL/VXS/NWP save/slot operations, gameplay block edits, jump, network or telemetry.
 
 ## Explicit route and boundaries
 
@@ -63,4 +63,18 @@ HOST_JNI_DIR=/path/to/actual/streaming-jni-local ./tests/run-jni-route.sh
 - Actual Android Java classes compiled with SDK35/JDK21 Java 8 target and D8 min API29, 50,432-byte **isolated test DEX** (not APK size or incremental package cost). Build uses existing pacing source only. No manifest/AAPT package/touch screen test here.
 - Native isolated wrapper independent tests/evidence: `../../streaming-android-preview/` (relative sibling under native-evaluation) and shared host renderer/controller prototypes. Prior `../streaming-preview-ui-prototype/` is pure design/transition model, not this actual Activity route.
 
-No APK production source, manifest, signature, package, save file, or user data modified by this isolated candidate.
+The original isolated stage did not modify production source/manifest/signature/package or save data. The later approved narrow production-source integration is recorded below; app signing/release remains the responsibility of the release owner.
+
+## Narrow production-integration recipe and independent stage gate
+
+`prepare-integration.py <explicit-android-tree>` verifies the 0.16 manifest version/no permissions and unique source anchors before writing only the launcher/manifest/gate modifications and seven new Java classes. Root/release owner must explicitly approve production application; a staged copy may be built/reviewed independently. The recipe adds no slot, save activity, persistence, native file, or version change.
+
+The read-only tile reserves `WorldSlotGate.Action.OPEN_PREVIEW` (non-slot sentinel -1), shares the existing exact same-visit pre-launch authorization, and rolls back the exact token if `StreamingPreviewLaunch.open` fails. While a fixed-slot refresh, mutation, or fixed-slot world launch is pending, this launch cannot start; while it is accepted, existing slot actions remain gated. The existing separate read-only typed viewer retains its independent handoff (not a global activity-launch mutex). Existing slot snapshot and mutation rules are unchanged. Its separate one-use StreamingEntryGate still guards process ownership and close. The added Activity is nonexported, singleTop, sensorLandscape and handles orientation/screenSize/keyboardHidden; no intent filter/data or extra app permission.
+
+Stage validation against the integrated full Android tree (version 0.16 retained for gating, no signed APK):
+- 25 new cross-scene launch/rollback/identity assertions plus manifest/explicit-entry source gate.
+- Existing fixed-slot contract 34,201 (additional enum therefore more rejected test proposals), 7,137 existing typed production UI, 14,207 finite inventory plus 39 finite route assertions, all pass.
+- Full Java8 target SDK35 compilation + D8 min29 pass; staged test full DEX 275,588 B. AAPT2 manifest-only link and badging preserve the package/version, sole LauncherActivity launcher intent, and no permissions.
+- Exact route tests rerun on staged Java source with canonical combined `libvoxelpreview.so` plus **test-only** host EGL helper (37 production JNI exports; no second engine). 103 actual JDK JNI/EGL assertions pass with the same 42 frames/4 moves/42 sampled reads/pixel digests as isolated native host test. Set `SOURCE_DIR=<android>/src/io/opencore/voxelpreview` and `HOST_JNI_DIR=<combined host library + classes directory>` for the same test on production source.
+
+Root-authorized production-source application after staged independent review: exactly those seven new Java files and the three existing launcher/gate/manifest edits, no version bump in the integration step. Actual production-source reruns of all route/JSON/launcher/old relevant slot/finite/typed gates and SDK35 Javac+D8+AAPT2 pass, matching the stage counts/DEX size above. Release owner controls subsequent version bump, signing, packaging and publication.

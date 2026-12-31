@@ -21,7 +21,15 @@ ROOTS=("voxel-opt/native/", "typed-core-api/", "section-world/", "section-view/"
        "native-inventory-world-pair/", "native-finite-game/")
 SUFFIXES={".rs",".c",".h",".sh",".py",".md",".toml",".lock",".map",".nmod"}
 EXACT={"mc-headless/rust-adapter/state_registry.rs","voxel-opt/native/LICENSE-OpenCore-Apache-2.0",
-       "finite-mesh-study/candidate.rs"}
+       "finite-mesh-study/candidate.rs",
+       # Production streaming preview exact native closure; no experimental
+       # harnesses, logs, binaries or unrelated source directories.
+       "streaming-android-preview/native/lib.rs", "streaming-android-preview/native/jni.c",
+       "signed-section-game/controller.rs", "signed-section-game/section_play.rs",
+       "section-payload-owner/owner.rs", "section-payload-owner/lookup_tests.rs",
+       "cold-section-codec/codec.rs", "cold-section-codec/crc.rs",
+       "streaming-playable-host/mesh.rs", "streaming-playable-host/renderer.rs",
+       "streaming-playable-host/gl_common.rs"}
 # Standalone C .so was built from these exact library sources; the previous
 # audited bundle is used to confirm they are byte-identical before reuse.
 TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")

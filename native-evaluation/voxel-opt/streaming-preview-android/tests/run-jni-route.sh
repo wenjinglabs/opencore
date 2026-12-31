@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-source="$here/../src/io/opencore/voxelpreview"
+source="${SOURCE_DIR:-$here/../src/io/opencore/voxelpreview}"
 native="${HOST_JNI_DIR:?set HOST_JNI_DIR to directory containing libstreamingpreview.so and classes}"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT HUP INT TERM
