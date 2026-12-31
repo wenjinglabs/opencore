@@ -2,6 +2,8 @@ package io.opencore.core;
 
 import android.content.Context;
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.MessageDigest;
@@ -38,8 +40,25 @@ public final class StartupHistory {
     }
 
     private static DataInputStream input(Path file) throws IOException {
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > MAX) throw new IOException();
-        return new DataInputStream(new ByteArrayInputStream(Files.readAllBytes(file)));
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException();
+        try (SeekableByteChannel channel = Files.newByteChannel(file, StandardOpenOption.READ,
+                LinkOption.NOFOLLOW_LINKS)) {
+            return readBounded(channel);
+        }
+    }
+
+    /** Use the opened file's size and at most one extra byte, even if it changes while read. */
+    static DataInputStream readBounded(SeekableByteChannel channel) throws IOException {
+        long size = channel.size();
+        if (size < 0 || size > MAX) throw new IOException("Invalid startup history size");
+        ByteBuffer bytes = ByteBuffer.allocate((int) size + 1);
+        while (bytes.hasRemaining()) {
+            int count = channel.read(bytes);
+            if (count < 0) break;
+            if (count == 0) throw new IOException("Incomplete startup history read");
+        }
+        if (bytes.position() != size) throw new IOException("Startup history changed size");
+        return new DataInputStream(new ByteArrayInputStream(bytes.array(), 0, bytes.position()));
     }
 
     private interface Writer { void write(DataOutputStream out) throws IOException; }
@@ -66,7 +85,8 @@ public final class StartupHistory {
 
     static StartupProgress last(File root, String id) {
         try (DataInputStream in = input(path(root, id, ".last", false))) {
-            return readProgress(in);
+            StartupProgress result = readProgress(in);
+            return in.available() == 0 ? result : null;
         } catch (IOException | RuntimeException ignored) { return null; }
     }
 
@@ -179,10 +199,13 @@ public final class StartupHistory {
 
     private static Map<Phase, Long> readTimes(DataInputStream in) throws IOException {
         Map<Phase, Long> result = new EnumMap<>(Phase.class);
-        for (int i = in.readUnsignedByte(); i > 0; i--) {
+        int count = in.readUnsignedByte();
+        if (count > Phase.values().length) throw new IOException("Too many startup phases");
+        for (int i = count; i > 0; i--) {
             Phase phase = Phase.valueOf(in.readUTF());
             long duration = in.readLong();
-            if (duration < 0 || duration > 31536000000L) throw new IOException();
+            if (duration < 0 || duration > 31536000000L || result.containsKey(phase))
+                throw new IOException("Invalid startup phase duration");
             result.put(phase, duration);
         }
         return result;
@@ -218,7 +241,10 @@ public final class StartupHistory {
                 if (!Arrays.equals(stored, key)) return;
                 int n = in.readUnsignedByte();
                 if (n > 5) return;
-                for (int i = 0; i < n; i++) runs.add(readTimes(in));
+                List<Map<Phase, Long>> read = new ArrayList<>(n);
+                for (int i = 0; i < n; i++) read.add(readTimes(in));
+                if (in.available() != 0) throw new IOException("Trailing startup history data");
+                runs.addAll(read);
             }
         } catch (Exception ignored) { runs.clear(); }
     }
