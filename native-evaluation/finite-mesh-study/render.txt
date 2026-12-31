@@ -1,0 +1,2 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+PASS actual finite GLES3 90 frame comparisons, 1728000 pixels RGBA8/depth24 bit-identical, amber pixels 30, slate pixels 60

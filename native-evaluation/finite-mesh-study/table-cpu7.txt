@@ -1,0 +1,1 @@
+table setup thread CPU ns/build=144 (once activation)
