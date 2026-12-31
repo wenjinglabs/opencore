@@ -1,0 +1,147 @@
+{
+  "mixed4096": {
+    "aos": {
+      "paired_wall_pct": 0.0,
+      "wall_wins": 0,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 4.0,
+      "payload_capacity_bytes": 229376,
+      "header_bytes": 24
+    },
+    "soa_fused": {
+      "paired_wall_pct": 12.94,
+      "wall_wins": 3,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 3.0,
+      "payload_capacity_bytes": 217088,
+      "header_bytes": 216
+    },
+    "soa_split": {
+      "paired_wall_pct": 5.55,
+      "wall_wins": 5,
+      "groups": 12,
+      "paired_cpu_ticks_pct": -29.17,
+      "cpu_ticks_median": 3.0,
+      "payload_capacity_bytes": 217088,
+      "header_bytes": 216
+    }
+  },
+  "mixed32768": {
+    "aos": {
+      "paired_wall_pct": 0.0,
+      "wall_wins": 0,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 11.0,
+      "payload_capacity_bytes": 1835008,
+      "header_bytes": 24
+    },
+    "soa_fused": {
+      "paired_wall_pct": 6.42,
+      "wall_wins": 3,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 10.0,
+      "payload_capacity_bytes": 1736704,
+      "header_bytes": 216
+    },
+    "soa_split": {
+      "paired_wall_pct": 4.1,
+      "wall_wins": 5,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 4.55,
+      "cpu_ticks_median": 10.5,
+      "payload_capacity_bytes": 1736704,
+      "header_bytes": 216
+    }
+  },
+  "air32768": {
+    "aos": {
+      "paired_wall_pct": 0.0,
+      "wall_wins": 0,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 8.0,
+      "payload_capacity_bytes": 1835008,
+      "header_bytes": 24
+    },
+    "soa_fused": {
+      "paired_wall_pct": 17.31,
+      "wall_wins": 1,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 29.17,
+      "cpu_ticks_median": 10.5,
+      "payload_capacity_bytes": 1736704,
+      "header_bytes": 216
+    },
+    "soa_split": {
+      "paired_wall_pct": 7.27,
+      "wall_wins": 4,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 8.5,
+      "payload_capacity_bytes": 1736704,
+      "header_bytes": 216
+    }
+  },
+  "ground32768": {
+    "aos": {
+      "paired_wall_pct": 0.0,
+      "wall_wins": 0,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 6.0,
+      "payload_capacity_bytes": 1835008,
+      "header_bytes": 24
+    },
+    "soa_fused": {
+      "paired_wall_pct": 39.28,
+      "wall_wins": 0,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 50.0,
+      "cpu_ticks_median": 8.0,
+      "payload_capacity_bytes": 1736704,
+      "header_bytes": 216
+    },
+    "soa_split": {
+      "paired_wall_pct": 14.17,
+      "wall_wins": 2,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 16.67,
+      "cpu_ticks_median": 7.0,
+      "payload_capacity_bytes": 1736704,
+      "header_bytes": 216
+    }
+  },
+  "mixed131072": {
+    "aos": {
+      "paired_wall_pct": 0.0,
+      "wall_wins": 0,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 0.0,
+      "cpu_ticks_median": 14.0,
+      "payload_capacity_bytes": 7340032,
+      "header_bytes": 24
+    },
+    "soa_fused": {
+      "paired_wall_pct": 5.82,
+      "wall_wins": 4,
+      "groups": 12,
+      "paired_cpu_ticks_pct": 8.12,
+      "cpu_ticks_median": 15.0,
+      "payload_capacity_bytes": 6946816,
+      "header_bytes": 216
+    },
+    "soa_split": {
+      "paired_wall_pct": -7.22,
+      "wall_wins": 9,
+      "groups": 12,
+      "paired_cpu_ticks_pct": -12.7,
+      "cpu_ticks_median": 12.0,
+      "payload_capacity_bytes": 6946816,
+      "header_bytes": 216
+    }
+  }
+}
