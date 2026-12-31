@@ -11,6 +11,7 @@
 #include <dlfcn.h>
 #include <limits.h>
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -462,6 +463,83 @@ static const char *map_two_arg_jvm_flag(const char *flag) {
     return NULL;
 }
 
+/* Only the outer game-launch setup uses these checked helpers. Leave
+ * processor JNI paths and their existing ownership contracts separate. A
+ * pending ART exception is not cleared or reported through a Java callback;
+ * ordinary native allocation failure returns the launch setup code -1. */
+static int launch_copy_string(JNIEnv *env, jstring value, char **out) {
+    *out = NULL;
+    if ((*env)->ExceptionCheck(env)) return 0;
+    if (value == NULL) return 1;
+    const char *utf = (*env)->GetStringUTFChars(env, value, NULL);
+    if (utf == NULL) return 0;
+    char *copy = NULL;
+    if (!(*env)->ExceptionCheck(env)) copy = strdup(utf);
+    /* Release and local-reference deletion are permitted with a pending
+     * exception. Do not invoke any other Java methods in this failure path. */
+    (*env)->ReleaseStringUTFChars(env, value, utf);
+    if (copy == NULL || (*env)->ExceptionCheck(env)) {
+        free(copy);
+        return 0;
+    }
+    *out = copy;
+    return 1;
+}
+
+static int launch_array_count(JNIEnv *env, jobjectArray array, jsize *count) {
+    *count = 0;
+    if ((*env)->ExceptionCheck(env)) return 0;
+    if (array == NULL) return 1;
+    *count = (*env)->GetArrayLength(env, array);
+    return *count >= 0 && !(*env)->ExceptionCheck(env);
+}
+
+static int launch_copy_element(JNIEnv *env, jobjectArray array, jsize index, char **out) {
+    *out = NULL;
+    if ((*env)->ExceptionCheck(env)) return 0;
+    jstring item = (jstring)(*env)->GetObjectArrayElement(env, array, index);
+    int ok = 0;
+    if (!(*env)->ExceptionCheck(env)) ok = launch_copy_string(env, item, out);
+    if (item != NULL) (*env)->DeleteLocalRef(env, item);
+    if (!ok || (*env)->ExceptionCheck(env)) {
+        free(*out);
+        *out = NULL;
+        return 0;
+    }
+    return 1;
+}
+
+static char **launch_string_list(jsize count) {
+    if (count < 0 || (size_t)count > SIZE_MAX / sizeof(char *) - 1) return NULL;
+    return (char **)calloc((size_t)count + 1, sizeof(char *));
+}
+
+static char *launch_concat_option(const char *prefix, const char *value) {
+    size_t a = strlen(prefix), b = strlen(value);
+    if (a == SIZE_MAX || b > SIZE_MAX - a - 1) return NULL;
+    char *text = (char *)malloc(a + b + 1);
+    if (text != NULL) {
+        memcpy(text, prefix, a);
+        memcpy(text + a, value, b + 1);
+    }
+    return text;
+}
+
+/* Takes ownership of text even on a capacity failure. All successfully
+ * appended strings remain owned until the JVM thread completes. */
+static int launch_append_option(JavaVMOption *options, char **owners,
+                                size_t capacity, int *count, char *text) {
+    if (text == NULL) return 0;
+    if (*count < 0 || (size_t)*count >= capacity || *count == INT_MAX) {
+        free(text);
+        return 0;
+    }
+    owners[*count] = text;
+    options[*count].optionString = text;
+    ++*count;
+    return 1;
+}
+
 static jint launch_game_jvm(
     JNIEnv *env,
     jobject thiz,
@@ -472,20 +550,21 @@ static jint launch_game_jvm(
     jobjectArray env_pairs,
     jstring working_dir) {
     (void)thiz;
-    char *binary = dup_jstring(env, java_binary);
-    char *main_cls_str = dup_jstring(env, main_class);
-    if (binary == NULL || main_cls_str == NULL) {
-        free(binary);
-        free(main_cls_str);
-        return -1;
-    }
-    char *workdir = dup_jstring(env, working_dir);
+    char *binary = NULL, *main_cls_str = NULL, *workdir = NULL;
+    char **raw_jvm = NULL, **owned_opts = NULL, **game_list = NULL;
+    JavaVMOption *options = NULL;
+    jsize raw_jvm_count = 0, game_count = 0, env_count = 0;
+    int opt_count = 0, changed_cwd = 0;
+    char original_cwd[PATH_MAX];
+    jint result = -1;
+    if (!launch_copy_string(env, java_binary, &binary) || binary == NULL ||
+        !launch_copy_string(env, main_class, &main_cls_str) || main_cls_str == NULL ||
+        !launch_copy_string(env, working_dir, &workdir) ||
+        !launch_array_count(env, env_pairs, &env_count)) goto cleanup;
 
-    jsize env_count = env_pairs != NULL ? (*env)->GetArrayLength(env, env_pairs) : 0;
     for (jsize i = 0; i < env_count; i++) {
-        jstring pair = (jstring)(*env)->GetObjectArrayElement(env, env_pairs, i);
-        char *entry = dup_jstring(env, pair);
-        if (pair != NULL) (*env)->DeleteLocalRef(env, pair);
+        char *entry = NULL;
+        if (!launch_copy_element(env, env_pairs, i, &entry)) goto cleanup;
         if (entry != NULL) {
             char *eq = strchr(entry, '=');
             if (eq != NULL) {
@@ -496,8 +575,6 @@ static jint launch_game_jvm(
         }
     }
 
-    char original_cwd[PATH_MAX];
-    int changed_cwd = 0;
     if (workdir != NULL && workdir[0] != '\0' && getcwd(original_cwd, sizeof(original_cwd)) != NULL) {
         if (chdir(workdir) == 0) {
             changed_cwd = 1;
@@ -521,12 +598,8 @@ static jint launch_game_jvm(
         const char *err = dlerror();
         char msg[512];
         snprintf(msg, sizeof(msg), "dlopen libjvm failed from %s: %s", jre_home, err ? err : "unknown");
-        emit_both(msg);
-        if (changed_cwd) (void)chdir(original_cwd);
-        free(binary);
-        free(main_cls_str);
-        free(workdir);
-        return -1;
+        if (!(*env)->ExceptionCheck(env)) emit_both(msg);
+        goto cleanup;
     }
     preload_jre_and_runtime_libraries(jre_home);
 
@@ -535,26 +608,25 @@ static jint launch_game_jvm(
         const char *err = dlerror();
         char msg[512];
         snprintf(msg, sizeof(msg), "dlsym JNI_CreateJavaVM failed: %s", err ? err : "unknown");
-        emit_both(msg);
-        if (changed_cwd) (void)chdir(original_cwd);
-        free(binary);
-        free(main_cls_str);
-        free(workdir);
-        return -1;
+        if (!(*env)->ExceptionCheck(env)) emit_both(msg);
+        goto cleanup;
     }
 
-    jsize raw_jvm_count = jvm_args != NULL ? (*env)->GetArrayLength(env, jvm_args) : 0;
-    char **raw_jvm = (char **)calloc((size_t)raw_jvm_count + 1, sizeof(char *));
+    if (!launch_array_count(env, jvm_args, &raw_jvm_count) ||
+        raw_jvm_count > INT_MAX - 11) goto cleanup;
+    raw_jvm = launch_string_list(raw_jvm_count);
+    if (raw_jvm == NULL) goto cleanup;
     for (jsize i = 0; i < raw_jvm_count; i++) {
-        jstring item = (jstring)(*env)->GetObjectArrayElement(env, jvm_args, i);
-        raw_jvm[i] = dup_jstring(env, item);
-        if (item != NULL) (*env)->DeleteLocalRef(env, item);
+        if (!launch_copy_element(env, jvm_args, i, &raw_jvm[i])) goto cleanup;
     }
 
     const size_t capacity = (size_t)raw_jvm_count + 11;
-    JavaVMOption *options = (JavaVMOption *)calloc(capacity, sizeof(JavaVMOption));
-    char **owned_opts = (char **)calloc(capacity, sizeof(char *));
-    int opt_count = 0;
+    if (capacity > SIZE_MAX / sizeof(JavaVMOption) ||
+        capacity > SIZE_MAX / sizeof(char *)) goto cleanup;
+    options = (JavaVMOption *)calloc(capacity, sizeof(JavaVMOption));
+    if (options == NULL) goto cleanup;
+    owned_opts = (char **)calloc(capacity, sizeof(char *));
+    if (owned_opts == NULL) goto cleanup;
     int has_java_home = 0;
     int has_block_zeroing = 0;
     int has_unlock_diag = 0;
@@ -567,12 +639,8 @@ static jint launch_game_jvm(
         if (raw_jvm[i] == NULL || raw_jvm[i][0] == '\0') continue;
         const char *mapped_prefix = map_two_arg_jvm_flag(raw_jvm[i]);
         if (mapped_prefix != NULL && i + 1 < raw_jvm_count && raw_jvm[i + 1] != NULL) {
-            size_t len = strlen(mapped_prefix) + strlen(raw_jvm[i + 1]) + 1;
-            char *combined = (char *)malloc(len);
-            snprintf(combined, len, "%s%s", mapped_prefix, raw_jvm[i + 1]);
-            owned_opts[opt_count] = combined;
-            options[opt_count].optionString = combined;
-            opt_count++;
+            char *combined = launch_concat_option(mapped_prefix, raw_jvm[i + 1]);
+            if (!launch_append_option(options, owned_opts, capacity, &opt_count, combined)) goto cleanup;
             i++;
             continue;
         }
@@ -589,18 +657,13 @@ static jint launch_game_jvm(
         if (strncmp(raw_jvm[i], "-Dglfwstub.windowHeight=", 24) == 0) has_win_height = 1;
         /* Transfer the JNI-converted string; it is already independently
          * owned. Keep it through the JVM thread join like the original copy. */
-        owned_opts[opt_count] = raw_jvm[i];
+        char *text = raw_jvm[i];
         raw_jvm[i] = NULL;
-        options[opt_count].optionString = owned_opts[opt_count];
-        opt_count++;
+        if (!launch_append_option(options, owned_opts, capacity, &opt_count, text)) goto cleanup;
     }
     if (!has_java_home) {
-        size_t len = strlen("-Djava.home=") + strlen(jre_home) + 1;
-        char *home_opt = (char *)malloc(len);
-        snprintf(home_opt, len, "-Djava.home=%s", jre_home);
-        owned_opts[opt_count] = home_opt;
-        options[opt_count].optionString = home_opt;
-        opt_count++;
+        char *home_opt = launch_concat_option("-Djava.home=", jre_home);
+        if (!launch_append_option(options, owned_opts, capacity, &opt_count, home_opt)) goto cleanup;
     }
 #ifdef OPENCORE_EXPERIMENTAL_SURFACE_READY
     int surface_w, surface_h;
@@ -616,16 +679,14 @@ static jint launch_game_jvm(
     if (!has_win_width) {
         char buf[64];
         snprintf(buf, sizeof(buf), "-Dglfwstub.windowWidth=%d", surface_w > 0 ? surface_w : 1280);
-        owned_opts[opt_count] = strdup(buf);
-        options[opt_count].optionString = owned_opts[opt_count];
-        opt_count++;
+        if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                  strdup(buf))) goto cleanup;
     }
     if (!has_win_height) {
         char buf[64];
         snprintf(buf, sizeof(buf), "-Dglfwstub.windowHeight=%d", surface_h > 0 ? surface_h : 720);
-        owned_opts[opt_count] = strdup(buf);
-        options[opt_count].optionString = owned_opts[opt_count];
-        opt_count++;
+        if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                  strdup(buf))) goto cleanup;
     }
     enum NativeBridge bridge = native_bridge();
     if (bridge != BRIDGE_NONE) {
@@ -636,49 +697,51 @@ static jint launch_game_jvm(
          * Native arm64 hardware skips this guard completely.
          */
         if (!has_unlock_diag && !has_implicit_null) {
-            owned_opts[opt_count] = strdup("-XX:+UnlockDiagnosticVMOptions");
-            options[opt_count].optionString = owned_opts[opt_count];
-            opt_count++;
+            if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                      strdup("-XX:+UnlockDiagnosticVMOptions"))) goto cleanup;
         }
         if (!has_implicit_null) {
-            owned_opts[opt_count] = strdup("-XX:-ImplicitNullChecks");
-            options[opt_count].optionString = owned_opts[opt_count];
-            opt_count++;
+            if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                      strdup("-XX:-ImplicitNullChecks"))) goto cleanup;
         }
         if (!has_block_zeroing) {
-            owned_opts[opt_count] = strdup("-XX:-UseBlockZeroing");
-            options[opt_count].optionString = owned_opts[opt_count];
-            opt_count++;
+            if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                      strdup("-XX:-UseBlockZeroing"))) goto cleanup;
         }
         /* Under Houdini the translated jspawnhelper aborts in Android fdsan.
          * Using the JDK's fork mode also avoids subsequent SIGSEGV exits
          * on the game's download threads. Respect explicit host settings. */
         if (bridge == BRIDGE_HOUDINI && !has_process_mode) {
-            owned_opts[opt_count] = strdup(houdini_process_option);
-            options[opt_count].optionString = owned_opts[opt_count];
-            opt_count++;
+            if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                      strdup(houdini_process_option))) goto cleanup;
         }
         if (!has_xint) {
             /* Houdini's translated C1 code can corrupt Fabric/MixinExtras
              * string operations during class remapping; run the game JVM
              * interpreted under binary translation only. */
-            owned_opts[opt_count] = strdup("-Xint");
-            options[opt_count].optionString = owned_opts[opt_count];
-            opt_count++;
+            if (!launch_append_option(options, owned_opts, capacity, &opt_count,
+                                      strdup("-Xint"))) goto cleanup;
         }
     }
+    if ((size_t)opt_count >= capacity || opt_count == INT_MAX) goto cleanup;
     options[opt_count].optionString = "exit";
     options[opt_count].extraInfo = (void *)game_vm_exit;
     opt_count++;
     free_string_list(raw_jvm, (int)raw_jvm_count);
+    raw_jvm = NULL;
 
-    jsize game_count = game_args != NULL ? (*env)->GetArrayLength(env, game_args) : 0;
-    char **game_list = (char **)calloc((size_t)game_count + 1, sizeof(char *));
+    if (!launch_array_count(env, game_args, &game_count)) goto cleanup;
+    game_list = launch_string_list(game_count);
+    if (game_list == NULL) goto cleanup;
     for (jsize i = 0; i < game_count; i++) {
-        jstring item = (jstring)(*env)->GetObjectArrayElement(env, game_args, i);
-        game_list[i] = dup_jstring(env, item);
-        if (item != NULL) (*env)->DeleteLocalRef(env, item);
+        /* No null pointer may reach the embedded VM's NewStringUTF. */
+        if (!launch_copy_element(env, game_args, i, &game_list[i]) ||
+            game_list[i] == NULL) goto cleanup;
     }
+    /* Last ART check before starting the log/VM threads, including a
+     * zero-argument list whose final successful calloc could race an
+     * asynchronous pending exception. */
+    if ((*env)->ExceptionCheck(env)) goto cleanup;
 
     int saved_out = dup(STDOUT_FILENO);
     int saved_err = dup(STDERR_FILENO);
@@ -731,17 +794,20 @@ static jint launch_game_jvm(
     if (reader_started) {
         pthread_join(reader, NULL);
     }
+    result = ctx.exit_code;
+
+cleanup:
     if (changed_cwd) {
         (void)chdir(original_cwd);
     }
-
+    free_string_list(raw_jvm, (int)raw_jvm_count);
     free_string_list(owned_opts, opt_count);
     free(options);
     free_string_list(game_list, (int)game_count);
     free(binary);
     free(main_cls_str);
     free(workdir);
-    return ctx.exit_code;
+    return result;
 }
 
 JNIEXPORT jint JNICALL Java_io_opencore_core_Native_nativeLaunchJvm(
