@@ -1,0 +1,3 @@
+PASS 664 actual Info132/presentation-route assertions, 92 JNI commands, 266 atomic strict reports, 84 hostile vector rejects, 21 actual accepted pbuffer swaps and 403200 exact pre-swap RGBA pixels; no display claim
+PASS 1002 actual source-only 3D route checks, 170 native commands, 380 atomic Info132 reports (pinned offscreen regression), 304 malformed vectors rejected; actual offscreen source/copy pixel oracle; no screen or Android
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
