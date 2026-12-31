@@ -1,4 +1,4 @@
-"""Prospective staged Java 0.18 synthetic report/hostile mutation verdicts."""
+"""Exact Java 0.18/0.19 synthetic report/hostile mutation verdicts."""
 from pathlib import Path
 import copy,json,random,sys
 sys.path.insert(0,sys.argv[2])
@@ -10,14 +10,14 @@ def add(x):
     try:parse(strict_json(raw.encode("utf-8")));yes=True
     except (Invalid,ValueError,TypeError,OverflowError,UnicodeError,RecursionError,KeyError):yes=False
     cases.append({"input":raw,"accepted":yes})
-files=sorted(root.glob("replay018-*.json"))
-assert len(files)==8
+files=sorted(root.glob("replay018-*.json"))+sorted(root.glob("replay019-*.json"))
+assert len(files)==16
 for f in files:add(f.read_text())
 v=json.loads((root/"replay018-valid.json").read_text())
 i=json.loads((root/"replay018-prescope-start_proof.json").read_text())
 partial=json.loads((root/"replay018-partial.json").read_text())
-values=[None,True,False,-5,-1,0,1,2,30,60,128,500,6000,120000000000,120000000001,2**63,"bad",[],{}]
-for template in (v,i,partial):
+values=[None,True,False,-5,-1,0,1,2,30,60,128,500,6000,120000000000,120000000001,2**63,"bad",[],{},"0.17.0","0.18.0","0.19.0","0.20.0"]
+for template in (v,i,partial,json.loads((root/"replay019-valid.json").read_text()),json.loads((root/"replay019-prescope-start_proof.json").read_text()),json.loads((root/"replay019-partial.json").read_text())):
     for k in template:
         if k=="steps":continue
         for x in values:

@@ -49,7 +49,10 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
  const released=JSON.parse(fixture('snapshot018.json'));assert.equal(released.app_version,'0.18.0');
  validateSnapshot(released);assert.equal((await post(env,wrap(released))).status,200);
  assert.equal((await post(env,{...wrap(released),app_version:'0.17.0'})).status,400);
- for(const version of ['unknown','0.19.0','9.9.9']){
+ const released19=JSON.parse(fixture('snapshot019.json'));assert.equal(released19.app_version,'0.19.0');
+ validateSnapshot(released19);assert.equal((await post(env,wrap(released19))).status,200);
+ assert.equal((await post(env,{...wrap(released19),app_version:'0.18.0'})).status,400);
+ for(const version of ['unknown','0.20.0','9.9.9']){
   const bad={...a,app_version:version};assert.equal((await post(env,wrap(bad))).status,400);
  }
  const filenames=['plan-valid.json','plan-invalid.json','plan-max.json','plan-prescope.json'];
@@ -65,15 +68,15 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
    console.log(`actual Java max synthetic replay body ${Buffer.byteLength(fixture(name))} bytes (128/6000/32)`);
   }
  }
- assert.equal(rows(db),2+filenames.length);
+ assert.equal(rows(db),3+filenames.length);
  db.close();
 });
-test('exact staged prospective 0.18 encoder and independent Python replay parity',async()=>{
+test('exact 0.18/0.19 encoder and independent Python replay parity',async()=>{
  const {db,env}=dbEnv();
  const modes=['valid','partial','max','prescope-start_proof','prescope-clock','prescope-interrupted','prescope-deadline','prescope-native_status'];
- for(const mode of modes){
-  const r=JSON.parse(fixture('replay018-'+mode+'.json'));
-  assert.equal(r.app_version,'0.18.0');
+ for(const version of ['018','019'])for(const mode of modes){
+  const r=JSON.parse(fixture('replay'+version+'-'+mode+'.json'));
+  assert.equal(r.app_version,version==='018'?'0.18.0':'0.19.0');
   if(mode.startsWith('prescope-')){
    assert.equal(r.reason,mode.slice(9));assert.equal(r.observed_ok_frame_calls,0);assert.equal(r.verified_steps,0);
    for(const k of ['callback_target_hz','clock','elapsed_wall_ns','steps'])assert(!Object.hasOwn(r,k));
@@ -88,7 +91,7 @@ test('exact staged prospective 0.18 encoder and independent Python replay parity
   assert.equal(got,accepted,'Python replay case '+n);n++;yes+=got?1:0;
  }
  assert(n>1500&&yes>0);console.log('exact Python replay parity: '+n+' synthetic cases, '+yes+' accepted');
- assert.equal(rows(db),modes.length);db.close();
+ assert.equal(rows(db),2*modes.length);db.close();
 });
 test('exact canonical idempotency, high-i64 distinct values, no raw transport metadata',async()=>{
  const {db,env}=dbEnv();const e=wrap(snapshot());
@@ -180,6 +183,9 @@ test('hostile bodies, UTF8, UUID, fields, route and method, coded reports',async
  assert.equal(rows(db),0);
  assert.equal((await post(env,feedback())).status,200);
  assert.equal((await post(env,crash())).status,200);
+ assert.equal((await post(env,event('feedback',{category:'other',code:'other'},'0.19.0'))).status,200);
+ assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false},'0.19.0'))).status,200);
+ assert.equal((await post(env,event('feedback',{category:'other',code:'other'},'0.20.0'))).status,400);
  assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false}))).status,200);
  db.close();
 });
