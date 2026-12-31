@@ -1,0 +1,1 @@
+PASS actual 13 work cases,52 requested-allocation rows: output/work all same; A=T and D=F exact allocation counts/backing

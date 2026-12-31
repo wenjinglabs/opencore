@@ -1,0 +1,17 @@
+affinity,case,work,comparison,metric,unit,pairs,a_median_ns,b_median_ns,median_delta_percent,paired_median_percent,a_p95_ns,b_p95_ns,p95_delta_percent,wins_b
+render-cpu2,diagnostic,open_draw,A_F,cpu,operation,16,59248273.000,58030885.500,-2.055,-0.590,70512248.500,78218285.000,10.929,8
+render-cpu2,diagnostic,open_draw,A_F,wall,operation,16,62169357.750,60461422.000,-2.747,1.188,104642218.500,84146194.500,-19.587,7
+render-cpu2,cache,open_draw,A_F,cpu,operation,16,56039539.000,68441622.500,22.131,5.444,122228747.000,162245926.500,32.740,7
+render-cpu2,cache,open_draw,A_F,wall,operation,16,57160986.500,69939721.000,22.356,6.157,127696652.500,170649523.000,33.637,7
+render-cpu2,diagnostic,shift_draw,A_F,cpu,operation,16,7759747.750,7176362.000,-7.518,-7.705,10092262.000,14469783.000,43.375,10
+render-cpu2,diagnostic,shift_draw,A_F,wall,operation,16,8896174.500,8054122.250,-9.465,-5.605,11790819.000,23360471.000,98.124,10
+render-cpu2,cache,shift_draw,A_F,cpu,operation,16,60758812.000,59627377.250,-1.862,4.705,119976086.500,107423659.000,-10.462,7
+render-cpu2,cache,shift_draw,A_F,wall,operation,16,61697250.250,61949165.500,0.408,6.955,152310944.500,122517236.500,-19.561,6
+render-cpu4,diagnostic,open_draw,A_F,cpu,operation,16,71305341.250,77669337.000,8.925,9.658,131859859.000,160517160.000,21.733,5
+render-cpu4,diagnostic,open_draw,A_F,wall,operation,16,72815028.000,79165901.000,8.722,9.131,133745776.500,170018924.000,27.121,4
+render-cpu4,cache,open_draw,A_F,cpu,operation,16,82029490.250,72167504.000,-12.022,-11.099,118784965.000,160368645.000,35.008,13
+render-cpu4,cache,open_draw,A_F,wall,operation,16,83629000.750,75072160.750,-10.232,-11.274,121570636.000,162276590.500,33.483,13
+render-cpu4,diagnostic,shift_draw,A_F,cpu,operation,16,5537983.500,4945383.250,-10.701,1.134,11244043.500,9033113.000,-19.663,8
+render-cpu4,diagnostic,shift_draw,A_F,wall,operation,16,6849163.750,5734208.750,-16.279,-3.923,11987394.000,11464727.000,-4.360,9
+render-cpu4,cache,shift_draw,A_F,cpu,operation,16,49205122.000,45097666.000,-8.348,-11.565,165913541.500,123524640.000,-25.549,11
+render-cpu4,cache,shift_draw,A_F,wall,operation,16,50333538.250,45851079.000,-8.906,-11.228,166455605.500,136677993.500,-17.889,11
