@@ -1,0 +1,1 @@
+PASS static Activity wiring checks=18; not Android runtime

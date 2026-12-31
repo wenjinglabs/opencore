@@ -1,0 +1,2 @@
+actual manual authority commands=16 CPU open/close=1/1
+PASS actual/pure manual Activity authority checks=143; one process session, explicit moves/shift/retire/close, stale foreground/fake clean refusal, no Android screen
