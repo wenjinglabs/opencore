@@ -409,3 +409,6 @@ mod tests{
 
 // Deterministic, bounded read-only exchange; no world-file writes.
 pub mod codec;
+
+// Immutable shared identity pool evaluation; no world/game integration.
+pub mod intern;

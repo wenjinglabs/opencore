@@ -134,3 +134,5 @@ digests.
   No ARM64 execution or physical mobile result.
 
 See [ATIS v1 bounded read-only exchange codec](CODEC.md) for deterministic persistence/exchange evaluation.
+
+See [shared canonical identity pool](INTERN.md) for the bounded cold-memory experiment and explicit hot-local fallback.
