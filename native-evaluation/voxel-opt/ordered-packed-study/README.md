@@ -100,3 +100,11 @@ ordered vertex tuples and outward triangle oracle, invalid coordinates/
 material excluded, same save/revision and capacity. Reversed B→A real
 EGL order matched all 63 frames; 10 invalid dirty coordinate/code/
 triangle/NaN inputs rejected and eight cached-image recovery cases exact.
+
+Additional actual FBO test `egl_depth.rs` uses the shared original
+RGBA8/D24 offscreen capture and reads depth through an integer-color
+capture shader with 24-bit quantization. Same 63 paired views/edits/
+scenes at 160×120: 1,209,600 exact RGBA and quantized depth pixels,
+zero differences. This supplements the 320×240 pbuffer color test;
+still software Mesa only, not universal device parity.
+[raw depth log](results/egl-depth-exact.txt).

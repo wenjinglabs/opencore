@@ -1,0 +1,67 @@
+GL_RENDERER: llvmpipe (LLVM 19.1.7, 256 bits)
+GL_VERSION: OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+first-person: color-diff=0 depth-diff=0 pixels=19200
+overhead: color-diff=0 depth-diff=0 pixels=19200
+camera 0: color-diff=0 depth-diff=0 pixels=19200
+camera 1: color-diff=0 depth-diff=0 pixels=19200
+camera 2: color-diff=0 depth-diff=0 pixels=19200
+camera 3: color-diff=0 depth-diff=0 pixels=19200
+camera 4: color-diff=0 depth-diff=0 pixels=19200
+camera 5: color-diff=0 depth-diff=0 pixels=19200
+camera 6: color-diff=0 depth-diff=0 pixels=19200
+camera 7: color-diff=0 depth-diff=0 pixels=19200
+camera 8: color-diff=0 depth-diff=0 pixels=19200
+camera 9: color-diff=0 depth-diff=0 pixels=19200
+camera 10: color-diff=0 depth-diff=0 pixels=19200
+camera 11: color-diff=0 depth-diff=0 pixels=19200
+camera 12: color-diff=0 depth-diff=0 pixels=19200
+camera 13: color-diff=0 depth-diff=0 pixels=19200
+camera 14: color-diff=0 depth-diff=0 pixels=19200
+camera 15: color-diff=0 depth-diff=0 pixels=19200
+camera 16: color-diff=0 depth-diff=0 pixels=19200
+camera 17: color-diff=0 depth-diff=0 pixels=19200
+camera 18: color-diff=0 depth-diff=0 pixels=19200
+camera 19: color-diff=0 depth-diff=0 pixels=19200
+camera 20: color-diff=0 depth-diff=0 pixels=19200
+camera 21: color-diff=0 depth-diff=0 pixels=19200
+camera 22: color-diff=0 depth-diff=0 pixels=19200
+camera 23: color-diff=0 depth-diff=0 pixels=19200
+camera 24: color-diff=0 depth-diff=0 pixels=19200
+camera 25: color-diff=0 depth-diff=0 pixels=19200
+camera 26: color-diff=0 depth-diff=0 pixels=19200
+camera 27: color-diff=0 depth-diff=0 pixels=19200
+camera 28: color-diff=0 depth-diff=0 pixels=19200
+camera 29: color-diff=0 depth-diff=0 pixels=19200
+camera 30: color-diff=0 depth-diff=0 pixels=19200
+camera 31: color-diff=0 depth-diff=0 pixels=19200
+camera 32: color-diff=0 depth-diff=0 pixels=19200
+camera 33: color-diff=0 depth-diff=0 pixels=19200
+camera 34: color-diff=0 depth-diff=0 pixels=19200
+camera 35: color-diff=0 depth-diff=0 pixels=19200
+camera 36: color-diff=0 depth-diff=0 pixels=19200
+camera 37: color-diff=0 depth-diff=0 pixels=19200
+camera 38: color-diff=0 depth-diff=0 pixels=19200
+camera 39: color-diff=0 depth-diff=0 pixels=19200
+camera 40: color-diff=0 depth-diff=0 pixels=19200
+camera 41: color-diff=0 depth-diff=0 pixels=19200
+camera 42: color-diff=0 depth-diff=0 pixels=19200
+camera 43: color-diff=0 depth-diff=0 pixels=19200
+camera 44: color-diff=0 depth-diff=0 pixels=19200
+camera 45: color-diff=0 depth-diff=0 pixels=19200
+camera 46: color-diff=0 depth-diff=0 pixels=19200
+camera 47: color-diff=0 depth-diff=0 pixels=19200
+edit: color-diff=0 depth-diff=0 pixels=19200
+edit: color-diff=0 depth-diff=0 pixels=19200
+edit: color-diff=0 depth-diff=0 pixels=19200
+edit: color-diff=0 depth-diff=0 pixels=19200
+edit: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+scene: color-diff=0 depth-diff=0 pixels=19200
+frames=63 pixels=1209600 mismatches=0
+PASS ordered packed actual GLES3 RGBA and quantized D24 exact
