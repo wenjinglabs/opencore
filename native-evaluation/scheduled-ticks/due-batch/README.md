@@ -77,8 +77,14 @@ schedule/cancel/pop/advance, repeated explicit due extraction and post-batch
 reinsertions; full BTreeMap min-order oracle incl exact indexes and full
 slab/free graph; u64.MAX serial exhaustion/tick overflow, free reuse,
 retained capacities, stale tokens, deliberate cancel/reentrant
-counterexample. Source review independent pending. No actual MC event
-semantics or callback-safe batching proof; counterexample rejects it.
+counterexample. Independent source review PASS 722,466 insert/cancel/advance
+operations, 692,196 exact ordered emissions, 260 full-fit bulk and 470
+partial fallbacks, exact heap/map/free graph and stale token/serial reuse.
+Independent raw review recomputed all 960 rows/240 balanced groups and 200
+CPU/wall statistic sets plus 40 allocation records; separately rebuilt
+allocator CSV byte-identical, zero run allocations/reallocations confirmed.
+No actual MC event semantics or callback-safe batching proof; counterexample
+rejects it.
 
 ## Host synthetic benchmark: extraction + same ordered consumer
 
