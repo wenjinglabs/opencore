@@ -1,0 +1,16 @@
+  Class:                             ELF64
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x017b74 0x017b74 R   0x4000
+  LOAD           0x017b74 0x000000000001bb74 0x000000000001bb74 0x04a98c 0x04a98c R E 0x4000
+  LOAD           0x062500 0x000000000006a500 0x000000000006a500 0x0022a8 0x002b00 RW  0x4000
+  LOAD           0x0647a8 0x00000000000707a8 0x00000000000707a8 0x0009b0 0x0012a0 RW  0x4000
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libGLESv3.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libEGL.so]
+    42: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glBindFramebuffer
+    43: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glFinish
+    56: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND glGetString
+    60: 0000000000000000     0 FUNC    GLOBAL DEFAULT   UND eglSwapBuffers
+    99: 000000000002e04c  2400 FUNC    GLOBAL DEFAULT    13 opencore_rejected_direct_default_probe

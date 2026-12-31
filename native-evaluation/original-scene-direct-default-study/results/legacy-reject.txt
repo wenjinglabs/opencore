@@ -1,0 +1,1 @@
+PASS untouched default-color route rejects same D24 configuration as expected

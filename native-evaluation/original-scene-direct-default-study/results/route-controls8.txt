@@ -1,0 +1,1 @@
+PASS route_control_pairs=27 accepted_paired_swaps=54 route_control_readback_pixels=2978505 distinct_adjacent_depth_clear_levels=45 rays=72 signed_commits=9 refusal_fault_checks=103 incompatible_configs=5; no private direct front or rollback

@@ -1,0 +1,1 @@
+REJECT shifted/reversed mixed edge fresh strict gate pixels=49601 color_mismatches=1 depth_mismatches=11012 max_raw_depth_delta=763136 candidate_swap_attempts=0
