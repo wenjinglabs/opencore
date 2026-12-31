@@ -5,6 +5,10 @@
 #[path="../mc-headless/rust-adapter/state_registry.rs"]
 mod registry;
 pub use registry::{StateId,BlockState,StateSection,SECTION_CELLS,SECTION_BYTES,STATE_COUNT,REGISTRY_VERSION};
+// Isolated read-only borrow extension; no game or storage mutation semantics changed.
+#[path="../section-view/view.rs"]
+mod section_view;
+pub use section_view::{SectionView,Neighborhood,Exposure,FACE_DIRS,exposure};
 pub const MAX_SECTIONS:usize=4096;
 const MAX_ORIGIN:i32=30_000_000; // same bound as MCSR v1
 const HEADER:usize=12;
