@@ -10,9 +10,11 @@ import android.graphics.Paint;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.SurfaceView;
 import android.view.View;
@@ -108,6 +110,10 @@ public final class FiniteScene3DManualActivity extends Activity {
     private StreamingEntryGate.Entry entry;private FiniteScene3DManualSession<Surface> scene;private FiniteScene3DManualSession.Visit visit;
     private SurfaceHolderEglBridge bridge;private Size selected;
     private boolean resumed,focused,live,destroyed,refreshing,pollPosted;
+    private FiniteScene3DInteractiveTicker<Surface> ticker;private Scene3DTouchInput touch;private SurfaceView lookSurface;
+    private boolean stoppingLifecycle;
+    private LinearLayout overlayPad,overlayRight;private Button startInteractive,stopInteractive,jumpInteractive,stopOverlay;
+    private final ArrayList<Button> held=new ArrayList<>();private TextView interactiveStatus;
     private int pollBudget,profile=-1;
     private Object frameScope;
     private FiniteScene3DManualIntent intent;
@@ -180,13 +186,18 @@ public final class FiniteScene3DManualActivity extends Activity {
         r=row();for(Size s:new Size[]{new Size(160,120),new Size(320,240),new Size(512,384)}){
             Button b=button(s.width+"×"+s.height,()->selectSize(s));sizes.add(b);add(r,b);
         }root.addView(r);
-        RatioSurface surface=new RatioSurface(this);FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(0xff10171c);
+        RatioSurface surface=new RatioSurface(this);FrameLayout frame=new FrameLayout(this);frame.setMotionEventSplittingEnabled(true);frame.setBackgroundColor(0xff10171c);
         frame.addView(surface,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         Reticle reticle=new Reticle(this);frame.addView(reticle,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));root.addView(frame,new LinearLayout.LayoutParams(-1,-2));
+        setupInteractive(surface,frame);
         // Existing strict holder adapter: no automatic attach, no second
         // EGL renderer or implicit framework swap.
         bridge=new SurfaceHolderEglBridge(surface.getHolder(),scene.loop,3000,new SurfaceHolderEglBridge.LifecycleListener(){
-            @Override public void onRevoking(SurfaceLease<Surface> lease){cancelIntent();visibleModal=null;if(visit!=null)scene.onRevoking(lease);}
+            @Override public void onRevoking(SurfaceLease<Surface> lease){
+                cancelIntent();visibleModal=null;
+                try{stopPlaying(FiniteScene3DInteractiveTicker.Stop.LIFECYCLE);}
+                finally{if(visit!=null)scene.onRevoking(lease);}
+            }
             @Override public void onRetired(SurfaceLease<Surface> lease,Retirement proof){if(visit!=null)scene.onRetired(lease,proof);}
         });
         note(root,"十字仅指示观察方向。EGL 接受一次提交不等于屏幕实际显示，也不代表 FPS。",12);
@@ -194,18 +205,24 @@ public final class FiniteScene3DManualActivity extends Activity {
         r=row();acquire=button("获取提交路径并刷新",()->action(FiniteScene3DManualSession.Action.simple(Kind.ACQUIRE),true,true));
         refreshFrame=button("刷新画面（一次）",this::refreshPicture);add(r,acquire);add(r,refreshFrame);root.addView(r);
         r=row();disconnect=button("退出 EGL（保留编辑）",this::retire);reset=button("重置可恢复渲染器",()->action(FiniteScene3DManualSession.Action.simple(Kind.RESET),false,false));add(r,disconnect);add(r,reset);root.addView(r);
-        section(root,"3 · 操作一次并刷新");
-        note(root,"每次按键固定 100 ms 位移或一次转向，只执行一个明确动作和至多一次私有绘制＋EGL 提交。不会自动移动、循环绘制或放置方块。",12);
+        section(root,"3 · 连续交互（可选）");
+        note(root,"明确开始后，画面左下按住方向，右侧跳跃或停止；拖动画面转向。固定 30Hz 仿真节拍，每次最多一步；过载丢旧步、不追帧、不自动改变画质。",12);
+        interactiveStatus=text("未开始连续交互。",12);root.addView(interactiveStatus);
+        r=row();startInteractive=button("开始交互 · 30Hz 仿真",this::startPlaying);stopInteractive=button("停止交互",()->stopPlaying(FiniteScene3DInteractiveTicker.Stop.USER));
+        add(r,startInteractive);add(r,stopInteractive);root.addView(r);
+        note(root,"停止后才能单独点击合成、移除或放置；若停止时仍在执行，先等待，再明确刷新新画面。库存操作消耗收据，不自动刷新、编辑、存档或提交转换。EGL 接受次数不是屏幕 FPS。",12);
+        section(root,"4 · 操作一次并刷新（停止后）");
+        note(root,"停止连续交互后，每次单步按键固定 100ms 或一次转向，只执行一个明确动作和至多一次私有绘制＋EGL 提交。",12);
         r=row();movementButton(r,"前",FiniteScene3DManualSession.Action.step(.1f,0,1,false));movementButton(r,"左",FiniteScene3DManualSession.Action.step(.1f,-1,0,false));movementButton(r,"后",FiniteScene3DManualSession.Action.step(.1f,0,-1,false));movementButton(r,"右",FiniteScene3DManualSession.Action.step(.1f,1,0,false));movementButton(r,"跳",FiniteScene3DManualSession.Action.step(.1f,0,0,true));root.addView(r);
         r=row();movementButton(r,"向左看",FiniteScene3DManualSession.Action.look(-.16f,0));movementButton(r,"向右看",FiniteScene3DManualSession.Action.look(.16f,0));
         movementButton(r,"向上看",FiniteScene3DManualSession.Action.look(0,-.12f));movementButton(r,"向下看",FiniteScene3DManualSession.Action.look(0,.12f));root.addView(r);
-        section(root,"4 · 有限库存与固定配方");
+        section(root,"5 · 有限库存与固定配方");
         stock=text("暂无已核验库存。",15);root.addView(stock);
         note(root,"固定配方 native_demo:make_amber_tile：2 板岩 → 1 琥珀瓦。每次明确合成消耗库存；放置仅琥珀瓦，每次扣 1。移除无掉落、无返还，不自动补充。",12);
         r=row();craft=button("明确合成一次",this::craft);add(r,craft);root.addView(r);
         r=row();remove=button("移除瞄准方块（无掉落）",()->edit(1));place=button("放置 1 琥珀瓦",()->edit(2));add(r,remove);add(r,place);root.addView(r);
         note(root,"合成／放置／移除均只在当前完整绘制及实际 EGL 提交收据核验后，明确按一次执行一次。每次会消耗本次收据；必须手动点“刷新画面（一次）”才能获得新的操作授权。不自动渲染、再合成、编辑或保存。",12);
-        section(root,"5 · 有符号区块转换");
+        section(root,"6 · 有符号区块转换");
         note(root,"窗口移动先要世界与库存成对已保存、无阻塞；转换期间旧画面可提交但不可合成或编辑。",12);
         r=row();for(int i=0;i<6;i++){int axis=i/2,d=i%2==0?-1:1;
             Button b=button((axis==0?"X":axis==1?"Y":"Z")+(d<0?"−":"+"),()->action(FiniteScene3DManualSession.Action.shift(axis==0?d:0,axis==1?d:0,axis==2?d:0),false,false));shifts.add(b);add(r,b);
@@ -216,7 +233,7 @@ public final class FiniteScene3DManualActivity extends Activity {
         r=row();stage=button("暂存一步",()->action(FiniteScene3DManualSession.Action.simple(Kind.STAGE),false,false));stageAll=button("暂存剩余（最多18）",this::stageRemaining);
         commit=button("明确提交转换",()->action(FiniteScene3DManualSession.Action.simple(Kind.COMMIT),true,false));cancel=button("取消转换",()->action(FiniteScene3DManualSession.Action.simple(Kind.CANCEL),false,false));add(r,stage);add(r,stageAll);add(r,commit);add(r,cancel);root.addView(r);
         note(root,"批量暂存只在当前精确转换授权下逐块执行，任何失败立即停止，不自动提交。退出 EGL 后仍能明确取消待转换。",12);
-        section(root,"6 · 退出 EGL 后手动保存与恢复");
+        section(root,"7 · 退出 EGL 后手动保存与恢复");
         r=row();save=button("明确保存世界＋库存",()->action(FiniteScene3DManualSession.Action.simple(Kind.SAVE),false,false));reconcile=button("明确对账（不写入重试）",()->action(FiniteScene3DManualSession.Action.simple(Kind.RECONCILE),false,false));closeCpu=button("关闭干净 CPU",()->action(FiniteScene3DManualSession.Action.simple(Kind.CLOSE),false,false));add(r,save);add(r,reconcile);add(r,closeCpu);root.addView(r);
         r=row();prepareDiscard=button("准备丢弃未保存／阻塞内存",()->action(FiniteScene3DManualSession.Action.simple(Kind.PREPARE_DISCARD),false,false));prepareRecovery=button("准备处理干净关闭障碍",()->action(FiniteScene3DManualSession.Action.simple(Kind.PREPARE_RECOVERY),false,false));add(r,prepareDiscard);add(r,prepareRecovery);root.addView(r);
         modalPanel=column();modalPanel.setPadding(dp(10),dp(8),dp(10),dp(8));modalPanel.setBackgroundColor(0xff543d32);modalText=text("",14);modalPanel.addView(modalText);
@@ -225,10 +242,113 @@ public final class FiniteScene3DManualActivity extends Activity {
         note(root,"退场必须等旧 Surface 的所有者实际停止。若驱动挂住可能 ANR；不会假报清理或启用第二个所有者。此预览无自动同步、上传、救援覆盖或执行模组。",12);
         setContentView(scroll);
     }
+    private void setupInteractive(SurfaceView surface,FrameLayout frame){
+        lookSurface=surface;
+        ticker=new FiniteScene3DInteractiveTicker<>(scene,visit,SystemClock::elapsedRealtimeNanos,
+            new FiniteScene3DInteractiveTicker.Scheduler(){
+                public boolean post(Runnable work,long ms){return ui.postDelayed(work,ms);}
+                public void remove(Runnable work){ui.removeCallbacks(work);}
+            },this::interactiveChanged);
+        touch=new Scene3DTouchInput(new Scene3DTouchInput.Sink(){
+            public void move(float s,float f){if(ticker.running())ticker.move(s,f);}
+            public void look(float x,float y){if(ticker.running())ticker.look(x,y);}
+            public void jump(){if(ticker.running())ticker.jump();}
+        });
+        // The surface gesture is LOOK ONLY. Never map a tap, held pointer,
+        // cancellation or up/down event to native block editing.
+        surface.setOnTouchListener((v,e)->{
+            if(!live||!ticker.running()){touch.cancelLook();intercept(v,false);return false;}
+            int action=e.getActionMasked();
+            if(action==MotionEvent.ACTION_CANCEL){touch.cancelLook();intercept(v,touch.engaged());return true;}
+            if(e.getPointerCount()==0)return false;
+            int i=e.getActionIndex(),id=e.getPointerId(i);
+            if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
+                if(touch.beginLook(id,e.getX(i),e.getY(i)))intercept(v,true);return true;
+            }
+            if(action==MotionEvent.ACTION_MOVE){
+                int p=touch.viewPointer(),at=p<0?-1:e.findPointerIndex(p);
+                if(at>=0)touch.drag(p,e.getX(at),e.getY(at),v.getWidth(),v.getHeight());
+                else{touch.cancelLook();intercept(v,touch.engaged());}return true;
+            }
+            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
+                if(touch.endLook(id))intercept(v,touch.engaged());
+                if(action==MotionEvent.ACTION_UP){touch.cancelLook();intercept(v,touch.engaged());v.performClick();}return true;
+            }
+            return true;
+        });
+        overlayPad=column();overlayPad.setGravity(Gravity.CENTER);overlayPad.setMotionEventSplittingEnabled(true);
+        overlayPad.addView(holdButton("↑",Scene3DTouchInput.FORWARD));
+        LinearLayout pad=row();pad.setMotionEventSplittingEnabled(true);
+        pad.addView(holdButton("←",Scene3DTouchInput.LEFT));pad.addView(holdButton("↓",Scene3DTouchInput.BACK));pad.addView(holdButton("→",Scene3DTouchInput.RIGHT));overlayPad.addView(pad);
+        frame.addView(overlayPad,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT));
+        overlayRight=column();overlayRight.setMotionEventSplittingEnabled(true);
+        stopOverlay=button("停止",()->stopPlaying(FiniteScene3DInteractiveTicker.Stop.USER));
+        jumpInteractive=button("跳",()->{if(live&&ticker.running())touch.jump();});
+        overlayRight.addView(stopOverlay);overlayRight.addView(jumpInteractive);
+        frame.addView(overlayRight,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT));
+        overlayPad.setVisibility(View.GONE);overlayRight.setVisibility(View.GONE);
+    }
+    private void intercept(View v,boolean disallow){if(v!=null&&v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(disallow);}
+    private Button holdButton(String label,int direction){
+        Button b=button(label,()->{});b.setMinWidth(dp(44));b.setMinimumWidth(dp(44));b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setTextSize(15);held.add(b);
+        b.setOnTouchListener((v,e)->{
+            if(!live||!ticker.running()){touch.cancel(direction);v.setPressed(false);intercept(v,false);return false;}
+            int action=e.getActionMasked();
+            if(action==MotionEvent.ACTION_CANCEL){touch.cancel(direction);v.setPressed(false);intercept(v,touch.engaged());return true;}
+            if(e.getPointerCount()==0)return false;
+            int i=e.getActionIndex(),id=e.getPointerId(i);
+            if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
+                if(touch.down(direction,id)){v.setPressed(true);intercept(v,true);}return true;
+            }
+            if(action==MotionEvent.ACTION_MOVE){
+                int p=touch.heldPointer(direction);
+                if(p>=0&&e.findPointerIndex(p)<0){touch.cancel(direction);v.setPressed(false);intercept(v,touch.engaged());}return true;
+            }
+            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
+                if(touch.up(direction,id))v.setPressed(false);
+                if(action==MotionEvent.ACTION_UP){touch.cancel(direction);v.setPressed(false);intercept(v,touch.engaged());v.performClick();}return true;
+            }
+            return true;
+        });return b;
+    }
+    private boolean playing(){return ticker!=null&&ticker.running();}
+    private boolean interactiveBusy(){return ticker!=null&&(ticker.running()||ticker.busy());}
+    private void clearTouch(){
+        if(touch!=null)touch.active(false);
+        intercept(lookSurface,false);for(Button b:held){b.setPressed(false);intercept(b,false);}
+    }
+    private void stopPlaying(FiniteScene3DInteractiveTicker.Stop reason){
+        // Holder callbacks may be in their mandatory revoke barrier. Do
+        // not re-enter that barrier via the ticker's terminal listener.
+        boolean lifecycle=reason!=FiniteScene3DInteractiveTicker.Stop.USER;
+        boolean previous=stoppingLifecycle;stoppingLifecycle|=lifecycle;
+        try{if(ticker!=null)ticker.stop(reason);}
+        finally{try{clearTouch();}finally{stoppingLifecycle=previous;}}
+        if(!lifecycle)refresh();
+    }
+    private void startPlaying(){
+        if(!live||intent!=null||interactiveBusy()||ticker==null||scene.modal(visit)!=null)return;
+        if(ticker.start()){
+            cancelIntent();ui.removeCallbacks(poll);pollPosted=false;pollBudget=100; // dormant while playing; bounded retirement observation after Stop
+            touch.active(true);localNotice.setText("");
+        }else localNotice.setText("无法开始当前有限演示；请先连接健康 EGL。没有自动重试或回退。");
+        refresh();
+    }
+    private void interactiveChanged(){
+        if(!destroyed&&!stoppingLifecycle)refresh();
+    }
+    private void updateInteractiveStatus(boolean play){
+        FiniteScene3DInteractiveTicker.Stats stats=ticker==null?null:ticker.stats();
+        if(stats!=null){
+            String state=play?"运行中":"已停止（"+stats.stopped+"）";
+            interactiveStatus.setText(state+" · EGL 接受 "+stats.accepted+" · 固定仿真步 "+stats.steps+
+                " · 错过节拍 "+stats.missedSlots+" · 丢旧步 "+stats.droppedSteps+"（逻辑计数，不是 FPS）");
+        }
+    }
     private void movementButton(LinearLayout r,String name,FiniteScene3DManualSession.Action a){Button b=button(name,()->action(a,true,false));movement.add(b);add(r,b);}
     private void chooseProfile(int id){if(!live||scene==null||!scene.canOpen(visit))return;profile=id;localNotice.setText("");refresh();}
     private void openWorld(boolean createNew){
-        if(!live||profile<0||!scene.canOpen(visit))return;
+        if(!live||interactiveBusy()||profile<0||!scene.canOpen(visit))return;
         try{
             FiniteScene3DRoute.Open exact=FiniteScene3DForm.open(createNew,value(seed),value(cx),value(cy),value(cz),value(fx),value(fy),value(fz),profile);
             localNotice.setText("");scene.open(visit,exact);
@@ -236,44 +356,47 @@ public final class FiniteScene3DManualActivity extends Activity {
         refresh();
     }
     private void selectSize(Size exact){
-        if(!live||visit==null||intent!=null||scene.pending(visit)||scene.hasPort(visit)||scene.blocked(visit)||scene.modal(visit)!=null)return;
+        if(!live||visit==null||intent!=null||interactiveBusy()||scene.pending(visit)||scene.hasPort(visit)||scene.blocked(visit)||scene.modal(visit)!=null)return;
         if(bridge.selectSize(exact)){cancelIntent();selected=exact;pollBudget=100;buffer.setText("明确选择逻辑缓冲 "+exact.width+"×"+exact.height+"（仍需实际 Surface 与 RGBA8 匹配）");}
         else localNotice.setText("原 Surface 未完成退场；不会改尺寸或回退。");refresh();
     }
-    private void connect(){if(!live||selected==null||intent!=null)return;SurfaceLease<Surface> exact=bridge.available();if(exact!=null&&selected.equals(exact.size)&&scene.canAttach(visit,exact)){cancelIntent();scene.attach(visit,exact);}else localNotice.setText("尚无实际匹配的 Surface，请核对尺寸/退场。");refresh();}
-    private void availability(){if(!live||scene.hasPort(visit)||scene.pending(visit)||scene.blocked(visit))return;bridge.resumeAvailability();pollBudget=100;refresh();}
-    private void retire(){if(!live)return;cancelIntent();visibleModal=null;bridge.pauseAndRevoke();pollBudget=100;refresh();}
+    private void connect(){if(!live||selected==null||intent!=null||interactiveBusy())return;SurfaceLease<Surface> exact=bridge.available();if(exact!=null&&selected.equals(exact.size)&&scene.canAttach(visit,exact)){cancelIntent();scene.attach(visit,exact);}else localNotice.setText("尚无实际匹配的 Surface，请核对尺寸/退场。");refresh();}
+    private void availability(){if(!live||interactiveBusy()||scene.hasPort(visit)||scene.pending(visit)||scene.blocked(visit))return;bridge.resumeAvailability();pollBudget=100;refresh();}
+    private void retire(){if(!live)return;cancelIntent();visibleModal=null;
+        try{stopPlaying(FiniteScene3DInteractiveTicker.Stop.LIFECYCLE);}finally{bridge.pauseAndRevoke();}
+        pollBudget=100;refresh();
+    }
     private void cancelIntent(){intent=null;frameScope=null;}
     // Only a deliberate current request may allocate a new sequencing
     // token. Revocation/drain never allocates another token.
     private Object newIntentScope(){if(frameScope==null)frameScope=new Object();return frameScope;}
     private void craft(){
-        FiniteScene3DInfo b=live?scene.snapshot(visit):null;
+        FiniteScene3DInfo b=live&&!interactiveBusy()?scene.snapshot(visit):null;
         if(b!=null&&b.slate()>=2&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.craft(),false,false);
         else{localNotice.setText("合成需至少 2 板岩及当前明确提交收据。");refresh();}
     }
     private void edit(int action){
-        FiniteScene3DInfo b=live?scene.snapshot(visit):null;
+        FiniteScene3DInfo b=live&&!interactiveBusy()?scene.snapshot(visit):null;
         if(b!=null&&(action==1||action==2&&b.amber()>0)&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.edit(action),false,false);
         else{localNotice.setText("放置需 1 琥珀瓦；移除无返还。均需当前绘制及提交收据。");refresh();}
     }
     private void action(FiniteScene3DManualSession.Action a,boolean refreshAfter,boolean acquireAction){
-        if(!live||intent!=null||scene.pending(visit)||!scene.can(visit,a.kind))return;
+        if(!live||intent!=null||interactiveBusy()||scene.pending(visit)||!scene.can(visit,a.kind))return;
         localNotice.setText("");
         if(refreshAfter)intent=FiniteScene3DManualIntent.frame(newIntentScope(),scene.snapshot(visit),true,acquireAction);
         if(!scene.command(visit,a)){intent=null;localNotice.setText("本次操作未获当前授权；没有自动重试。");}
         refresh();
     }
     private void teleport(boolean currentOnly){
-        if(!live||intent!=null)return;
+        if(!live||intent!=null||interactiveBusy())return;
         try{
             if(currentOnly){float[] feet=FiniteScene3DForm.localFeet(value(tfx),value(tfy),value(tfz));action(FiniteScene3DManualSession.Action.teleportCurrent(feet[0],feet[1],feet[2]),true,false);}
             else{FiniteScene3DForm.Target t=FiniteScene3DForm.target(value(tx),value(ty),value(tz),value(tfx),value(tfy),value(tfz));action(FiniteScene3DManualSession.Action.teleport(t.x,t.y,t.z,t.fx,t.fy,t.fz),false,false);}
         }catch(IllegalArgumentException invalid){localNotice.setText("目标有符号坐标或局部脚坐标不合法；没有调用转换。");refresh();}
     }
-    private void refreshPicture(){if(!live||intent!=null||!scene.can(visit,Kind.DRAW))return;
+    private void refreshPicture(){if(!live||intent!=null||interactiveBusy()||!scene.can(visit,Kind.DRAW))return;
         intent=FiniteScene3DManualIntent.frame(newIntentScope(),scene.snapshot(visit),false,false);localNotice.setText("");refresh();}
-    private void stageRemaining(){if(!live||intent!=null||!scene.can(visit,Kind.STAGE))return;
+    private void stageRemaining(){if(!live||intent!=null||interactiveBusy()||!scene.can(visit,Kind.STAGE))return;
         intent=FiniteScene3DManualIntent.stages(newIntentScope(),scene.snapshot(visit));localNotice.setText("");refresh();}
     private void advanceIntent(){
         FiniteScene3DManualIntent p=intent;if(p==null)return;
@@ -287,7 +410,7 @@ public final class FiniteScene3DManualActivity extends Activity {
         if(!scene.command(visit,FiniteScene3DManualSession.Action.simple(k))){intent=null;localNotice.setText("后续单次请求未获当前授权；停止。");}
     }
     private void confirmModal(boolean decision){
-        if(!live||visibleModal==null||visibleModal!=scene.modal(visit))return;
+        if(!live||interactiveBusy()||visibleModal==null||visibleModal!=scene.modal(visit))return;
         FiniteScene3DManualSession.Modal exact=visibleModal;visibleModal=null;localNotice.setText("");
         scene.confirm(visit,exact,decision);refresh();
     }
@@ -296,8 +419,11 @@ public final class FiniteScene3DManualActivity extends Activity {
         if(live){frameScope=null;scene.foreground(visit,true);bridge.resumeAvailability();pollBudget=100;}
         else{
             cancelIntent();visibleModal=null;
-            try{scene.foreground(visit,false);}
-            finally{try{bridge.pauseAndRevoke();}finally{ui.removeCallbacks(poll);pollPosted=false;}}
+            try{stopPlaying(FiniteScene3DInteractiveTicker.Stop.LIFECYCLE);}
+            finally{
+                try{scene.foreground(visit,false);}
+                finally{try{bridge.pauseAndRevoke();}finally{ui.removeCallbacks(poll);pollPosted=false;}}
+            }
         }
         refresh();
     }
@@ -308,7 +434,10 @@ public final class FiniteScene3DManualActivity extends Activity {
         destroyed=true;live=false;cancelIntent();visibleModal=null;
         try{
             if(scene!=null&&visit!=null){
-                try{scene.foreground(visit,false);}
+                try{
+                    try{stopPlaying(FiniteScene3DInteractiveTicker.Stop.LIFECYCLE);}
+                    finally{scene.foreground(visit,false);}
+                }
                 finally{
                     try{if(bridge!=null)bridge.detachCallbacks();}
                     finally{
@@ -330,11 +459,15 @@ public final class FiniteScene3DManualActivity extends Activity {
     private void refresh(boolean allowExplicitIntent){
         if(destroyed||refreshing||visit==null||bridge==null||status==null)return;refreshing=true;
         try{
-            if(scene.wantsSurfaceRevoke(visit)){cancelIntent();bridge.pauseAndRevoke();}
+            if(scene.wantsSurfaceRevoke(visit)){cancelIntent();
+                try{stopPlaying(FiniteScene3DInteractiveTicker.Stop.LIFECYCLE);}finally{bridge.pauseAndRevoke();}
+            }
             bridge.lastLifecycleRetirement(); // exact main delivery only
-            if(allowExplicitIntent)advanceIntent();
+            if(allowExplicitIntent&&!playing()&&!interactiveBusy())advanceIntent();
             FiniteScene3DInfo b=scene.snapshot(visit);
-            boolean busy=scene.pending(visit)||intent!=null,blocked=scene.blocked(visit),gl=scene.currentGl(visit);
+            boolean play=playing(),interactiveWait=interactiveBusy();
+            if(!play)clearTouch();updateInteractiveStatus(play);
+            boolean busy=scene.pending(visit)||intent!=null||interactiveWait,blocked=scene.blocked(visit),gl=scene.currentGl(visit);
             boolean has=scene.hasCpu(visit);
             visibleModal=scene.modal(visit);boolean ordinary=live&&!busy&&!blocked&&visibleModal==null;
             status.setText(scene.notice(visit)+(blocked?" · 保持隔离/未核验":"")+(intent!=null?" · 本次请求进行中":""));
@@ -358,6 +491,11 @@ public final class FiniteScene3DManualActivity extends Activity {
             enabled(disconnect,live&&scene.hasPort(visit));for(Button s:sizes)enabled(s,ordinary&&!scene.hasPort(visit)&&scene.loop.canSelectSize());
             enabled(acquire,ordinary&&scene.can(visit,Kind.ACQUIRE));enabled(refreshFrame,ordinary&&b!=null&&b.route()&&scene.can(visit,Kind.DRAW));
             enabled(reset,ordinary&&scene.can(visit,Kind.RESET));
+            enabled(startInteractive,ordinary&&gl&&b!=null&&!b.pending()&&b.fault()==0&&b.blocked()==0);
+            enabled(stopInteractive,live&&play);
+            enabled(stopOverlay,live&&play);enabled(jumpInteractive,live&&play);
+            for(Button x:held)enabled(x,live&&play);
+            overlayPad.setVisibility(play?View.VISIBLE:View.GONE);overlayRight.setVisibility(play?View.VISIBLE:View.GONE);
             for(Button x:movement)enabled(x,ordinary&&b!=null&&b.route()&&scene.can(visit,Kind.CONTROL));
             boolean editReady=ordinary&&b!=null&&scene.canEdit(visit);
             enabled(craft,editReady&&b.slate()>=2);enabled(remove,editReady);enabled(place,editReady&&b.amber()>0);
@@ -377,7 +515,7 @@ public final class FiniteScene3DManualActivity extends Activity {
             enabled(confirm,live&&m!=null&&!busy&&!blocked);enabled(cancelConfirm,live&&m!=null&&!busy&&!blocked);
             // Only bounded metadata poll waiting exact surface/retirement.
             // No implicit attach/GL/frame or save in polling.
-            if(live&&pollBudget>0&&!pollPosted&&(scene.retiring(visit)||selected!=null&&!scene.hasPort(visit)&&available==null)){
+            if(live&&!play&&pollBudget>0&&!pollPosted&&(scene.retiring(visit)||selected!=null&&!scene.hasPort(visit)&&available==null)){
                 pollPosted=true;ui.postDelayed(poll,100);
             }
         }finally{refreshing=false;}

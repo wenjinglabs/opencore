@@ -6,6 +6,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import static io.opencore.voxelpreview.EglOwnerLoop.*;
 import static io.opencore.voxelpreview.FiniteScene3DRoute.*;
 
@@ -57,6 +58,10 @@ final class FiniteScene3DManualSession<S> {
     private volatile boolean deliveryLost;
     private FiniteScene3DOwnerPort<S> port;private SurfaceLease<S> lease;private OwnerToken owner;
     private Modal modal;
+    private Interactive interactive;
+    // A stop with in-flight work cannot turn a late historical receipt into
+    // manual edit authority. Require another explicitly accepted frame.
+    private boolean manualFrameRequired,manualDrawProved;
     private String notice="请选择原创新存档的明确打开/创建参数。";
     /** Build one exact route+execution+CPU port together on the UI owner:
      * no caller-supplied foreign route/port mix. CPU Thread identity is
@@ -116,7 +121,7 @@ final class FiniteScene3DManualSession<S> {
             if(gate.compareAndSet(1,3))deliveryLost=true;
         }
     }
-    Visit claim(Observer o){ui();if(visit!=null||o==null||!handoff.current(entry,this))return null;observer=o;notice="等待明确操作；上次原生快照不是当前成功收据。";return visit=new Visit();}
+    Visit claim(Observer o){ui();if(visit!=null||o==null||!handoff.current(entry,this))return null;observer=o;manualFrameRequired=true;manualDrawProved=false;notice="等待明确操作；上次原生快照不是当前成功收据。";return visit=new Visit();}
     void foreground(Visit v,boolean value){
         ui();if(!current(v)||foreground==value||value&&!handoff.current(entry,this))return;foreground=value;modal=null;
         focus=value?new Object():null;route.foreground(value);
@@ -132,7 +137,7 @@ final class FiniteScene3DManualSession<S> {
     }
     boolean detached(){ui();return visit==null&&!foreground;}
     boolean cleanNoLease(){
-        ui();return visit==null&&pending==null&&port==null&&owner==null&&!authorityUnknown&&!deliveryLost&&
+        ui();return visit==null&&interactive==null&&pending==null&&port==null&&owner==null&&!authorityUnknown&&!deliveryLost&&
             !route.blockedByUnknown()&&!route.hasLease()&&route.state()==null&&loop.canDispose()&&loop.phase()!=Phase.QUARANTINED;
     }
     String notice(Visit v){ui();return current(v)?notice:"已有另一界面持有此会话。";}
@@ -144,16 +149,17 @@ final class FiniteScene3DManualSession<S> {
     boolean hasPort(Visit v){ui();return current(v)&&port!=null;}
     boolean retiring(Visit v){ui();return current(v)&&port!=null&&retireRequested;}
     boolean wantsSurfaceRevoke(Visit v){ui();return current(v)&&retireRequested;}
-    boolean drawReady(Visit v){ui();return currentGl(v)&&pending==null&&route.freshDrawForUi();}
-    boolean canEdit(Visit v){ui();return currentGl(v)&&pending==null&&route.canEdit();}
+    boolean drawReady(Visit v){ui();return interactive==null&&(!manualFrameRequired||manualDrawProved)&&currentGl(v)&&pending==null&&route.freshDrawForUi();}
+    boolean canEdit(Visit v){ui();return interactive==null&&!manualFrameRequired&&currentGl(v)&&pending==null&&route.canEdit();}
     private boolean quiet(Visit v){return active(v)&&pending==null&&!blocked(v)&&modal==null;}
     private boolean retired(Visit v){FiniteScene3DInfo s=route.state();return quiet(v)&&port==null&&owner==null&&s!=null&&s.generation()==0;}
-    boolean canOpen(Visit v){ui();return quiet(v)&&!route.hasLease()&&route.state()==null&&port==null&&loop.canSelectSize();}
-    boolean canAttach(Visit v,SurfaceLease<S> exact){ui();FiniteScene3DInfo s=route.state();return quiet(v)&&port==null&&s!=null&&s.generation()==0&&loop.attachable(exact);}
+    boolean canOpen(Visit v){ui();return interactive==null&&quiet(v)&&!route.hasLease()&&route.state()==null&&port==null&&loop.canSelectSize();}
+    boolean canAttach(Visit v,SurfaceLease<S> exact){ui();FiniteScene3DInfo s=route.state();return interactive==null&&quiet(v)&&port==null&&s!=null&&s.generation()==0&&loop.attachable(exact);}
     /** Read-only control availability hint. Native/route checks remain the
      * authority at issue/dispatch; UI cannot obtain a command from metadata. */
-    boolean can(Visit v,Kind kind){
-        ui();if(!quiet(v)||kind==null)return false;
+    boolean can(Visit v,Kind kind){ui();return interactive==null&&(kind!=Kind.PRESENT||!manualFrameRequired||manualDrawProved)&&canInner(v,kind);}
+    private boolean canInner(Visit v,Kind kind){
+        if(!quiet(v)||kind==null)return false;
         FiniteScene3DInfo s=route.state();if(s==null)return false;boolean gl=currentGl(v),idle=!s.pending(),healthy=s.fault()==0,clean=!s.dirty()&&s.blocked()==0;
         switch(kind){
             case ACQUIRE:return gl&&healthy&&!s.route();
@@ -163,7 +169,7 @@ final class FiniteScene3DManualSession<S> {
             case COMMIT:return gl&&s.pending()&&s.staged()==s.total();
             case CANCEL:return (gl||retired(v))&&s.pending();
             case DRAW:return gl&&healthy;
-            case PRESENT:return gl&&healthy&&s.route()&&drawReady(v);
+            case PRESENT:return gl&&healthy&&s.route()&&route.freshDrawForUi();
             case EDIT:case CRAFT:return canEdit(v);
             case RESET:return gl&&s.fault()==1;
             case SAVE:return retired(v)&&idle&&s.blocked()==0;
@@ -180,7 +186,7 @@ final class FiniteScene3DManualSession<S> {
         final FiniteScene3DOwnerPort<S> p;
         try{p=FiniteScene3DOwnerPort.prepare(route,execution,loop,exact);}catch(RuntimeException failed){authorityUnknown=true;notifyUi();return false;}
         if(p==null)return false;
-        port=p;lease=exact;owner=null;retireRequested=false;
+        port=p;lease=exact;owner=null;retireRequested=false;manualFrameRequired=true;manualDrawProved=false;
         Object op=pending=new Object(),epoch=focus;say(v,epoch,"正在核验实际 EGL 所有者和原生连接。");
         CompletableFuture<AttachOutcome> f=p.start();
         if(f==null){pending=null;requestRetire();notifyUi();return false;}
@@ -200,11 +206,15 @@ final class FiniteScene3DManualSession<S> {
     // barrier; asynchronous refusal may also immediately request exact
     // owner stop. No wait on UI inside this session.
     private void requestRetire(){
+        if(interactive!=null)interactive.acceptedFrame=null;
+        interactive=null;manualFrameRequired=true;manualDrawProved=false;
         if(port==null)return;owner=null;retireRequested=true;port.revokeLease(lease);loop.beginRevoke(lease);
     }
     void onRevoking(SurfaceLease<S> exact){ui();if(exact!=null&&exact==lease&&port!=null)requestRetire();}
     void onRetired(SurfaceLease<S> exact,Retirement proof){
         ui();if(exact==null||exact!=lease||port==null||proof==null||loop.drainProof(exact)!=proof)return;
+        if(interactive!=null)interactive.acceptedFrame=null;
+        interactive=null;manualFrameRequired=true;manualDrawProved=false;
         boolean clean=proof.clean()&&(proof.mode!=RetireMode.NO_NATIVE||port.cleanScope()||port.finishCleanNoNative(proof));
         FiniteScene3DInfo s=route.state();
         if(clean&&port.cleanScope()&&!route.blockedByUnknown()&&s!=null&&s.generation()==0){
@@ -226,31 +236,86 @@ final class FiniteScene3DManualSession<S> {
         case PREPARE_DISCARD:return route.prepareDiscard();case PREPARE_RECOVERY:return route.prepareRecovery();
         default:return null;
     }}
+    /** Same private route and generation, never another CPU/GL owner.
+     * A current run permits only the fixed pacing chain's whitelist. */
+    static final class Interactive {
+        private final Visit visit;private final Object focus,port;private final OwnerToken owner;
+        private FiniteScene3DInfo acceptedFrame;
+        private Interactive(Visit v,Object f,Object p,OwnerToken o){visit=v;focus=f;port=p;owner=o;}
+    }
+    static final class InteractiveReceipt {
+        final Kind kind;final long status;final FiniteScene3DInfo snapshot;
+        private InteractiveReceipt(Completion c){kind=c.kind();status=c.nativeStatus;snapshot=c.state;}
+    }
+    Interactive beginInteractive(Visit v){
+        ui();FiniteScene3DInfo s=route.state();
+        if(interactive!=null||!quiet(v)||!currentGl(v)||s==null||s.pending()||s.fault()!=0||s.blocked()!=0)return null;
+        manualFrameRequired=true;manualDrawProved=false;notice="明确开始固定 30 Hz 交互；不自动合成、放置、移除、保存或提交转换。";
+        return interactive=new Interactive(v,focus,port,owner);
+    }
+    private boolean exactInteractive(Interactive i){return i!=null&&interactive==i&&sameFocus(i.visit,i.focus)&&i.port==port&&i.owner==owner&&currentGl(i.visit);}
+    FiniteScene3DInfo interactiveSnapshot(Interactive i){ui();return exactInteractive(i)&&pending==null?route.state():null;}
+    boolean interactiveCurrent(Interactive i){ui();return exactInteractive(i);}
+    void endInteractive(Interactive i,boolean explicitQuiescentStop){
+        ui();if(i==null||interactive!=i)return;
+        // Quiescent exact accepted frame may be deliberately edited after
+        // Stop; a later action receipt cannot grant it automatically.
+        boolean editReady=explicitQuiescentStop&&exactInteractive(i)&&pending==null&&i.acceptedFrame!=null&&i.acceptedFrame==route.state()&&route.canEdit();
+        i.acceptedFrame=null;
+        interactive=null;manualFrameRequired=!editReady;manualDrawProved=false;
+        if(sameFocus(i.visit,i.focus))notice=editReady?"交互已停止；当前新收据只允许手动尝试一次合成或编辑。":"交互已停止；先等待当前操作，再明确绘制、提交新帧。";
+    }
+    boolean interactiveCommand(Interactive i,Action a,Consumer<InteractiveReceipt> done){
+        ui();if(done==null||a==null||!exactInteractive(i)||!canInner(i.visit,a.kind))return false;
+        switch(a.kind){
+            case CONTROL:
+                if(a.x==1){if(!Float.isFinite(a.d)||!Float.isFinite(a.e)||Math.abs(a.d)>.5f||Math.abs(a.e)>.5f)return false;}
+                else if(a.x!=0&&a.x!=2||a.a!=1f/30f||!Float.isFinite(a.b)||!Float.isFinite(a.c)||Math.abs(a.b)>1||Math.abs(a.c)>1)return false;
+                break;
+            case ACQUIRE:case DRAW:case PRESENT:break;
+            default:return false;
+        }
+        Command c=make(a);if(c==null)return false;
+        if(c.surface==null){route.cancelQueuedMain(c);return false;}
+        i.acceptedFrame=null;return glCommand(i.visit,c,i,done);
+    }
     boolean command(Visit v,Action a){
         ui();if(a==null||!can(v,a.kind))return false;Command c=make(a);if(c==null)return false;
-        return c.surface==null?cpuCommand(v,c):glCommand(v,c);
+        if(c.kind!=Kind.PRESENT){manualFrameRequired=true;manualDrawProved=false;}
+        return c.surface==null?cpuCommand(v,c):glCommand(v,c,null,null);
     }
-    private boolean glCommand(Visit v,Command c){
+    private boolean glCommand(Visit v,Command c,Interactive i,Consumer<InteractiveReceipt> done){
         FiniteScene3DOwnerPort<S> p=port;OwnerToken token=owner;SurfaceLease<S> exact=lease;
         if(!currentGl(v)||p==null||token==null){if(p!=null)p.cancelUnsubmitted(c);else authorityUnknown=true;notifyUi();return false;}
-        Object op=pending=new Object(),epoch=focus;say(v,epoch,"正在明确执行 "+c.kind+"；等待当前收据。");
+        Object op=pending=new Object(),epoch=focus;if(i==null)say(v,epoch,"正在明确执行 "+c.kind+"；等待当前收据。");
         CompletableFuture<CommandResult<FiniteScene3DExecution.Reply>> f=p.submit(c);
         if(f==null){pending=null;p.cancelUnsubmitted(c);requestRetire();notifyUi();return false;}
         f.whenComplete((result,error)->post(()->{
-            ui();if(pending!=op){authorityUnknown=true;notifyUi();return;}pending=null;
+            ui();if(pending!=op){authorityUnknown=true;if(done!=null)done.accept(null);notifyUi();return;}pending=null;
             boolean fresh=port==p&&owner==token&&sameFocus(v,epoch)&&error==null;
             Completion got=fresh?p.takeForUi(loop,token,c,result):null;
             if(!fresh)p.discardResult(c,result);
-            if(got!=null)deliver(v,epoch,got);
-            else{
+            if(got!=null){
+                if(i==null){
+                    if(c.kind==Kind.DRAW)manualDrawProved=got.nativeStatus==0&&route.freshDrawForUi();
+                    else if(c.kind==Kind.PRESENT){
+                        if(got.nativeStatus==0&&route.canEdit()&&(!manualFrameRequired||manualDrawProved))manualFrameRequired=false;
+                        manualDrawProved=false;
+                    }else manualDrawProved=false;
+                    deliver(v,epoch,got);
+                }else if(exactInteractive(i)&&c.kind==Kind.PRESENT&&got.nativeStatus==0&&got.state!=null&&got.state==route.state()&&route.canEdit()){
+                    i.acceptedFrame=got.state; // exact actual receipt for this token
+                }
+            }else{
                 say(v,epoch,"没有当前成功收据；不自动重试。");
                 if(port==p)requestRetire(); // stale/unknown/render-error route cannot remain user-editable
             }
             if(port==p&&!loop.currentOwner(token))requestRetire();
             // exact original port may have been fully drained before posted callback
             if(port!=p&&loop.drainProof(exact)==null)authorityUnknown=true;
-            notifyUi();
-        }));notifyUi();return true;
+            if(done!=null)done.accept(exactInteractive(i)&&got!=null?new InteractiveReceipt(got):null);
+            if(i==null||!exactInteractive(i))notifyUi();
+        }));if(i==null)notifyUi();return true;
     }
     private boolean cpuCommand(Visit v,Command c){
         if(c==null)return false;
@@ -303,7 +368,7 @@ final class FiniteScene3DManualSession<S> {
     }
     Modal modal(Visit v){ui();return active(v)&&modal!=null&&modal.visit==v&&modal.focus==focus?modal:null;}
     boolean confirm(Visit v,Modal exact,boolean decision){
-        ui();if(!active(v)||blocked(v)||pending!=null||port!=null||exact==null||modal!=exact||exact.visit!=v||exact.focus!=focus)return false;
+        ui();if(interactive!=null||!active(v)||blocked(v)||pending!=null||port!=null||exact==null||modal!=exact||exact.visit!=v||exact.focus!=focus)return false;
         modal=null;Command c=route.confirm(exact.consent,decision);
         if(c==null){say(v,focus,"确认已失效；需要新的明确准备。");notifyUi();return false;}
         return cpuCommand(v,c);
