@@ -12,7 +12,7 @@ app=(src/'VoxelApplication.java').read_text(encoding='utf8')
 # Verify actual integration entrypoint ordering in addition to real extracted Java behavior.
 assert launcher.index('slotGate.authorizeOpen(token)')<launcher.index('startActivity(new Intent(this,MainActivity.class).putExtra')
 assert main.index('nativeActivateSlot(filesDirPath,requestedSlot)')<main.index('confirmedActive(requestedSlot,activation,actual)')<main.index('activated=true;ready=true')
-assert 'if(requestedSlot==0&&!leaving&&!WORLD_DOCUMENT.suppressAutosave(backupPreparing))' in main
+assert 'if(requestedSlot==0&&!leaving&&!WORLD_DOCUMENT.suppressAutosave(backupPreparing)&&pendingSustainedExport.isEmpty())' in main
 assert 'if(!ready||!sized||leaving||loadingWorld||destroyed)return;' in main
 assert 'if(typedSlot()||!canInput()||backupPreparing' in main
 assert app.index('WorldBackup.Committed old=null;boolean readOkay=false')<app.index('LauncherActivity.nativeCopyLegacySlot(dir,slot,old.bytes)')

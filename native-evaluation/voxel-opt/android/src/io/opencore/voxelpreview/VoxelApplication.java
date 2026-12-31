@@ -266,6 +266,66 @@ public final class VoxelApplication extends Application implements Application.A
         });
     }
 
+    // Process-wide sustained measurement ownership, one optional sparse resource worker.
+    // No device API may run on the GL callback or main thread; no network or persistent telemetry.
+    final SustainedRunGate sustainedGate=new SustainedRunGate();
+    private final ResourceWindow sustainedResources=new ResourceWindow();
+    private final ExecutorService sustainedResourceWorker=Executors.newSingleThreadExecutor();
+    boolean beginSustainedResources(Object identity,long start,long end,boolean optIn){
+        return sustainedResources.begin(identity,start,end,optIn);
+    }
+    void cancelSustainedResources(Object identity){sustainedResources.close(identity,false,-1);}
+    void requestSustainedResources(SustainedRunGate.Token token){
+        Object identity=sustainedGate.resourceIdentity(token);if(identity==null)return;
+        final ResourceWindow.Ticket ticket=sustainedResources.request(identity,android.os.SystemClock.elapsedRealtimeNanos());
+        if(ticket==null)return;
+        try{sustainedResourceWorker.execute(() -> {
+            int thermal=-1;long pss=-1;
+            try{
+                long now=android.os.SystemClock.elapsedRealtimeNanos();
+                if(sustainedGate.resourceAllowed(token)&&sustainedResources.shouldRead(ticket,now)){
+                    try{
+                        android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+                        if(pm!=null)thermal=pm.getCurrentThermalStatus();
+                    }catch(RuntimeException|LinkageError unavailable){}
+                    if(sustainedGate.resourceAllowed(token)&&sustainedResources.shouldRead(ticket,android.os.SystemClock.elapsedRealtimeNanos())){
+                        try{pss=android.os.Debug.getPss();}catch(RuntimeException|LinkageError unavailable){}
+                    }
+                }
+            }finally{sustainedResources.complete(ticket,android.os.SystemClock.elapsedRealtimeNanos(),thermal,pss);}
+        });}catch(RuntimeException unavailable){sustainedResources.complete(ticket,android.os.SystemClock.elapsedRealtimeNanos(),-1,-1);}
+    }
+    boolean finishSustained(SustainedRunGate.Token token,SustainedTiming.Result reserved){
+        if(reserved==null)return false;
+        ResourceWindow.Summary resources=sustainedResources.close(reserved.runIdentity,reserved.valid,reserved.endNs);
+        return sustainedGate.publish(token,reserved,resources);
+    }
+    void abandonSustained(Object owner){abandonSustained(sustainedGate.owned(owner));}
+    void abandonSustained(SustainedRunGate.Token token){
+        SustainedTiming.Result invalid=sustainedGate.reserveAbandon(token,android.os.SystemClock.elapsedRealtimeNanos());
+        if(token!=null&&invalid!=null)finishSustained(token,invalid);
+    }
+
+    // Manual sustained report documents: at most one pending provider write; a slow provider
+    // cannot accumulate queued reports or hold the exit-marker / sparse measurement worker.
+    private final ExecutorService sustainedDocuments=Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean sustainedDocumentBusy=new java.util.concurrent.atomic.AtomicBoolean();
+    boolean sustainedDocumentBusy(){return sustainedDocumentBusy.get();}
+    boolean exportSustained(Uri uri,String json,Done callback){
+        if(uri==null||json==null||json.isEmpty()||json.length()>8192||!sustainedDocumentBusy.compareAndSet(false,true))return false;
+        try{sustainedDocuments.execute(()->{
+            boolean okay=false;
+            try{
+                byte[] bytes=json.getBytes(StandardCharsets.UTF_8);if(bytes.length>8192)throw new IOException("size");
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IOException("export unavailable");out.write(bytes);okay=true;
+                }
+            }catch(IOException|RuntimeException unavailable){okay=false;}
+            finally{sustainedDocumentBusy.set(false);}
+            final boolean result=okay;main.post(()->callback.received(result));
+        });return true;}catch(RuntimeException unavailable){sustainedDocumentBusy.set(false);return false;}
+    }
+
     static final int MAX_PERF_REPORT_BYTES=16*1024;
     interface PerformancePrepared {void received(String json);}
     void preparePerformance(java.util.concurrent.Callable<String> factory,PerformancePrepared callback){

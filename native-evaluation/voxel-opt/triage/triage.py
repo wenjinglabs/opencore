@@ -21,7 +21,7 @@ MAX_DIMENSION=32768
 MAX_NS=24*60*60*1_000_000_000  # conservative triage bound, not Android limit
 MAX_MEMORY_BYTES=1<<40
 MAX_PSS_KIB=1<<30
-VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","unknown"))
+VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","unknown"))
 STRIDE=4
 WINDOW=128
 MIN_QUANTILES=8
@@ -91,10 +91,10 @@ def parse_perf(r)->Perf:
     legacy_fields=("report_schema_version","kind","app_version","sample_stride","window_capacity","min_samples_for_quantiles","scope",
                    "device","thermal_status_at_export","memory_at_export","timing_window","feedback")
     # Released 0.11 (5500eef) has NO world_storage field or typed
-    # path; 0.12 and 0.13 have the explicit storage field.
+    # path; 0.12–0.14 have the explicit storage field.
     # Unknown version accepts either exact shape, without attributing
     # implicit legacy storage to a known release.
-    explicit=version in ("0.12.0","0.13.0") or (version=="unknown" and "world_storage" in r)
+    explicit=version in ("0.12.0","0.13.0","0.14.0") or (version=="unknown" and "world_storage" in r)
     exact(r,(*legacy_fields,"world_storage") if explicit else legacy_fields)
     need(equal_int(r["report_schema_version"],1) and r["kind"]==PERF_KIND and
          equal_int(r["sample_stride"],STRIDE) and equal_int(r["window_capacity"],WINDOW) and

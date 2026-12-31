@@ -102,7 +102,7 @@ public final class LauncherActivity extends Activity {
         title("诊断与帮助",19);
         Button exit=button("查看本地退出诊断");exit.setOnClickListener(v->showExitReport());
         Button perf=button("性能报告说明");perf.setOnClickListener(v->new AlertDialog.Builder(this)
-            .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。可以手动导出带可选内存/热状态/反馈的报告；不会自动上传。")
+            .setTitle("现场性能报告").setMessage("请进入世界并实际操作，观察墙钟/GL线程CPU/相邻回调间隔，再在世界中点击“性能报告”。这些不是屏幕呈现帧率、功耗或完整内存。也可在游戏中主动开启“持续测量”，连续记录 30/60/120 秒采样、手动停止并查看/导出测量报告；失焦或切换环境会使测量无效。可选内存与热状态采样默认关闭。所有报告手动导出，不会自动上传。")
             .setNegativeButton("关闭",null).setPositiveButton("进入世界",(d,w)->openWorld()).show());
         Button help=button("玩法与存档说明");help.setOnClickListener(v->new AlertDialog.Builder(this)
             .setTitle("原创体素预览帮助").setMessage("左侧方向键长按移动，拖动空白区域转向，准星指向方块后点放置/移除，另有跳跃键。底部面板选择原创方块材料，原始世界六色、类型化世界七色；原生确认后再点放置才改变世界。保存记录方块状态，视角不保存；互不覆盖。游戏内保存并返回菜单，失败可重试，类型化读取需明确确认。类型化世界需主动保存；后台不会自动保存，未保存编辑可能随进程退出丢失。原始世界后台尽量保存（无效旧档不会自动覆盖）。实验紧凑网格只用于原始世界，默认关闭。目前没有正式 Minecraft 登录、模组支持或多人联机。")

@@ -57,8 +57,15 @@ public final class MainActivity extends Activity {
     static native int nativeSaveTypedSlot(String filesDir,int slot);
     static native int nativeReloadTypedSlot(String filesDir,int slot);
 
-    private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185, WORLD_EXPORT=189, WORLD_INSPECT=190;
-    private static String pendingExitExport = "", pendingPerfExport = "";
+    private static final int EXIT_EXPORT = 184, PERF_EXPORT = 185, WORLD_EXPORT=189, WORLD_INSPECT=190, SUSTAINED_EXPORT=194;
+    private static String pendingExitExport = "", pendingPerfExport = "", pendingSustainedExport="";
+    private final Object sustainedOwner=new Object();
+    private Button sustainedButton,sustainedExportButton;
+    private TextView sustainedStatus;
+    private Runnable sustainedResourceTick;
+    private SustainedRunGate.Token sustainedResourceTickToken;
+    private boolean preparingSustainedExport;
+    private String armedSustainedExport="";
     // Main-thread document state survives Activity recreation; never persisted or auto uploaded.
     private static final WorldDocumentGate WORLD_DOCUMENT=new WorldDocumentGate();
     private boolean backupPreparing, inspectingWorld;
@@ -175,6 +182,8 @@ public final class MainActivity extends Activity {
         timingLabel.setTextColor(Color.WHITE);timingLabel.setTextSize(11);
         timingLabel.setText("帧回调诊断：等待前台采样");
         top.addView(timingLabel);
+        sustainedStatus=new TextView(this);sustainedStatus.setTextColor(Color.WHITE);sustainedStatus.setTextSize(11);
+        sustainedStatus.setText("持续测量：手动开始");top.addView(sustainedStatus);
         FrameLayout.LayoutParams header = new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);
         header.setMargins(dp(8),dp(8),dp(8),0);
         root.addView(top,header);
@@ -220,6 +229,10 @@ public final class MainActivity extends Activity {
         perfReport.setOnClickListener(v -> showPerformanceReport());
         reports.addView(perfReport);
         rightTop.addView(reports);
+        LinearLayout sustainedRow=row();
+        sustainedButton=smallButton("持续测量");sustainedButton.setOnClickListener(v->onSustainedButton());
+        sustainedExportButton=smallButton("测量报告");sustainedExportButton.setOnClickListener(v->showSustainedResult());
+        sustainedRow.addView(sustainedButton);sustainedRow.addView(sustainedExportButton);rightTop.addView(sustainedRow);
         root.addView(rightTop,filePos);
 
         // Movement buttons use hold/release states and support concurrent aim drag.
@@ -295,9 +308,15 @@ public final class MainActivity extends Activity {
         updateWorldButtons();
         updatePacing(hasWindowFocus());
         showPendingWorldInspection();
+        updateSustainedControls();
     }
     @Override protected void onPause() {
         resumed=false;
+        interruptSustained(SustainedTiming.Reason.INTERRUPTED,true);
+        stopResourceTicks();
+        // GLSurfaceView might pause before draining a queued finish. Publish only invalid
+        // evidence now; stale GL owner cannot publish over it or hold the process gate.
+        voxelApp().abandonSustained(sustainedOwner);
         requestMaterialSync();
         updateWorldButtons();
         updatePacing(false);
@@ -306,17 +325,19 @@ public final class MainActivity extends Activity {
         // GLSurfaceView executes queued events on its GL thread. No separate latch or UI-thread disk I/O.
         if (view != null) {
             // A manual read-only backup/inspection chooser must not implicitly overwrite a save.
-            if(requestedSlot==0&&!leaving&&!WORLD_DOCUMENT.suppressAutosave(backupPreparing))view.queueEvent(() -> renderer.save(false));
+            if(requestedSlot==0&&!leaving&&!WORLD_DOCUMENT.suppressAutosave(backupPreparing)&&pendingSustainedExport.isEmpty())view.queueEvent(() -> renderer.save(false));
             view.onPause();
         }
         super.onPause();
     }
     @Override protected void onDestroy() {
         destroyed=true;worldUsable=false;
+        interruptSustained(SustainedTiming.Reason.INTERRUPTED,true);stopResourceTicks();
+        ((VoxelApplication)getApplication()).abandonSustained(sustainedOwner);
         updatePacing(false);
         setTimingActive(false);
         input.clear();
-        if(isFinishing())WORLD_DOCUMENT.clear();
+        if(isFinishing()){WORLD_DOCUMENT.clear();if(!armedSustainedExport.isEmpty()&&pendingSustainedExport==armedSustainedExport)pendingSustainedExport="";}
         super.onDestroy();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
@@ -324,6 +345,8 @@ public final class MainActivity extends Activity {
         if (!hasFocus) input.clear();
         setTimingActive(resumed && hasFocus);
         updatePacing(hasFocus);
+        if(hasFocus)maybeDispatchSustained();
+        updateSustainedControls();
     }
     private int dp(float n) { return Math.round(getResources().getDisplayMetrics().density*n); }
     private LinearLayout row() {
@@ -431,7 +454,7 @@ public final class MainActivity extends Activity {
             worldUsable=usable;status.setText(text);
             if(!usable && diagnostics != null) diagnostics.setText("网格本地诊断：尚未就绪");
             if(!usable){input.clear();materialHostReady=false;}
-            updateWorldButtons();renderMaterial();
+            updateWorldButtons();renderMaterial();updateSustainedControls();
         });
     }
 
@@ -550,10 +573,17 @@ public final class MainActivity extends Activity {
     }
 
     private void setTimingActive(boolean active){
-        if(timingActive!=active){timingActive=active;invalidateTiming();}
+        if(timingActive!=active){
+            // Start dialog temporarily steals focus. An explicit armed token may wait briefly
+            // for focus restoration; a started/dispatched run never survives focus loss.
+            if(!active)interruptSustained(SustainedTiming.Reason.FOCUS_LOST,false);
+            timingActive=active;invalidateTiming(null,false);
+        }
     }
 
-    private void invalidateTiming(){
+    private void invalidateTiming(){invalidateTiming(SustainedTiming.Reason.SCOPE_CHANGED,true);}
+    private void invalidateTiming(SustainedTiming.Reason reason,boolean cancelArmed){
+        if(reason!=null)interruptSustained(reason,cancelArmed);
         final long epoch=timingEpoch.incrementAndGet();
         runOnUiThread(() -> {
             if(destroyed||epoch!=timingEpoch.get())return;
@@ -567,6 +597,137 @@ public final class MainActivity extends Activity {
             if(destroyed||!timingActive||epoch!=timingEpoch.get())return;
             latestTiming=snapshot;latestTimingEpoch=epoch;
             timingLabel.setText(snapshot.display());
+        });
+    }
+
+    private VoxelApplication voxelApp(){return (VoxelApplication)getApplication();}
+    private boolean canArmSustained(){return canInput()&&!switchPending&&!backupPreparing&&!WORLD_DOCUMENT.busy()
+        &&!preparingSustainedExport&&pendingSustainedExport.isEmpty();}
+    private void updateSustainedControls(){
+        if(sustainedButton==null||destroyed)return;
+        SustainedRunGate gate=voxelApp().sustainedGate;
+        SustainedRunGate.Token token=gate.current();
+        SustainedRunGate.Terminal last=gate.latest();
+        if(token==null){
+            sustainedButton.setText("持续测量");sustainedButton.setEnabled(canArmSustained());
+            sustainedStatus.setText(last==null?"持续测量：手动开始":last.timing.valid?"持续测量：有效结果，可查看报告":"持续测量：未通过，原因可查看");
+        }else if(token.owner==sustainedOwner&&token.phase==SustainedRunGate.Phase.RUNNING){
+            sustainedButton.setText("停止测量");sustainedButton.setEnabled(resumed);
+        }else{
+            sustainedButton.setText(token.phase==SustainedRunGate.Phase.ARMED?"等待前台…":"测量处理中…");
+            sustainedButton.setEnabled(false);sustainedStatus.setText("持续测量：等待原生确认或结束");
+        }
+        sustainedExportButton.setEnabled(resumed&&token==null&&last!=null&&!preparingSustainedExport&&pendingSustainedExport.isEmpty());
+    }
+    private void onSustainedButton(){
+        if(!resumed||destroyed)return;
+        SustainedRunGate gate=voxelApp().sustainedGate;
+        SustainedRunGate.Token current=gate.owned(sustainedOwner);
+        if(current!=null){
+            if(gate.requestStop(current)){
+                stopResourceTicks(current);updateSustainedControls();
+                try{view.queueEvent(() -> renderer.stopSustained(current));}
+                catch(RuntimeException unavailable){interruptSustained(SustainedTiming.Reason.INTERRUPTED,true);voxelApp().abandonSustained(current);updateSustainedControls();}
+            }
+            return;
+        }
+        if(gate.current()!=null||!canArmSustained())return;
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        TextView info=new TextView(this);info.setText("测量期间可正常操作；不改变渲染、回调节奏或画质。切换世界/路径、保存读取、失去焦点或暂停会使测量作废。有效停止前至少 30 秒，停止按原生回调线程实际处理时刻记录；结果是采样回调工作时间与间隔，不是呈现 FPS。只手动导出，新的结果替换本进程上一份结果。");panel.addView(info);
+        android.widget.RadioGroup durations=new android.widget.RadioGroup(this);
+        int[] seconds={30,60,120};int[] ids={View.generateViewId(),View.generateViewId(),View.generateViewId()};
+        for(int i=0;i<3;i++){android.widget.RadioButton r=new android.widget.RadioButton(this);r.setId(ids[i]);r.setText(seconds[i]+" 秒");durations.addView(r);}
+        durations.check(ids[0]);panel.addView(durations);
+        CheckBox resources=new CheckBox(this);resources.setText("可选：每至少 10 秒读取一次进程 PSS 与热状态（非真实峰值/功耗）");resources.setChecked(false);panel.addView(resources);
+        new AlertDialog.Builder(this).setTitle("持续前台性能测量").setView(panel)
+            .setNegativeButton("取消",null).setPositiveButton("开始",(d,w)->{
+                if(!canArmSustained()||gate.current()!=null)return;
+                int selected=durations.getCheckedRadioButtonId();int duration=selected==ids[2]?120:selected==ids[1]?60:30;
+                SustainedRunGate.Token token=gate.arm(sustainedOwner,duration,resources.isChecked(),requestedSlot,callbackTarget,packedUi,worldEpoch.get());
+                if(token==null)return;
+                updateSustainedControls();
+                // Do not begin while the confirmation dialog owns focus. A real pause or
+                // stage change cancels this arm; after a short failed handoff require another tap.
+                view.post(this::maybeDispatchSustained);
+                view.postDelayed(()->{if(gate.cancelStart(token)){updateSustainedControls();if(resumed&&!destroyed)Toast.makeText(this,"前台原生场景未确认，测量未开始",Toast.LENGTH_SHORT).show();}},3000);
+            }).show();
+    }
+    private void maybeDispatchSustained(){
+        if(destroyed||!resumed||!hasWindowFocus()||!timingActive)return;
+        SustainedRunGate gate=voxelApp().sustainedGate;SustainedRunGate.Token token=gate.owned(sustainedOwner);
+        if(token==null||token.phase!=SustainedRunGate.Phase.ARMED)return;
+        if(!canArmSustained()||token.worldEpoch!=worldEpoch.get()||token.slot!=requestedSlot||token.pacing!=callbackTarget||token.packed!=packedUi){gate.cancelStart(token);updateSustainedControls();return;}
+        final long dispatchEpoch=timingEpoch.get();
+        if(gate.dispatch(token)){
+            updateSustainedControls();
+            try{view.queueEvent(()->renderer.startSustained(token,dispatchEpoch));}
+            catch(RuntimeException unavailable){gate.cancelStart(token);updateSustainedControls();}
+        }
+    }
+    private void interruptSustained(SustainedTiming.Reason reason,boolean cancelArmed){
+        VoxelApplication app=voxelApp();SustainedRunGate.Token owned=app.sustainedGate.owned(sustainedOwner);
+        if(owned==null)return;
+        SustainedRunGate.Token token=app.sustainedGate.interrupt(owned,SystemClock.elapsedRealtimeNanos(),reason,cancelArmed);
+        if(token!=null){
+            if(view==null||renderer==null)app.abandonSustained(token);
+            else try{view.queueEvent(()->renderer.finishInterruptedSustained(token));}catch(RuntimeException unavailable){app.abandonSustained(token);}
+        }
+        runOnUiThread(()->{if(!destroyed){stopResourceTicks(owned);updateSustainedControls();}});
+    }
+    private void startResourceTicks(SustainedRunGate.Token token){
+        stopResourceTicks();if(!token.resources||!voxelApp().sustainedGate.resourceAllowed(token))return;
+        sustainedResourceTickToken=token;sustainedResourceTick=new Runnable(){public void run(){
+            if(destroyed||!resumed||!voxelApp().sustainedGate.resourceAllowed(token))return;
+            voxelApp().requestSustainedResources(token);
+            view.postDelayed(this,10_000L);
+        }};sustainedResourceTick.run();
+    }
+    private void stopResourceTicks(){if(sustainedResourceTick!=null&&view!=null)view.removeCallbacks(sustainedResourceTick);sustainedResourceTick=null;sustainedResourceTickToken=null;}
+    private void stopResourceTicks(SustainedRunGate.Token token){if(token!=null&&token==sustainedResourceTickToken)stopResourceTicks();}
+    private static String reasonLabel(SustainedTiming.Reason reason){
+        switch(reason){
+            case TARGET_REACHED:return "达到目标时长";case USER_STOPPED:return "手动结束（实际时长）";
+            case TOO_SHORT:return "不足 30 秒";case SCOPE_CHANGED:return "测量环境或存档操作改变";
+            case FOCUS_LOST:return "失去焦点";case FRAME_FAILED:return "原生帧执行失败";
+            case INTERRUPTED:return "暂停或退出中断";case INSUFFICIENT_SAMPLES:return "有效样本不足";
+            case INVALID_CLOCK:return "时钟不连续";case INVALID_SAMPLE:return "样本无效";case LIMIT:return "计数达到上限";
+            default:return "测量未确认";
+        }
+    }
+    private static String pctRange(long lo,long hi){return lo<0||hi<0?"—":String.format(java.util.Locale.ROOT,"%.3f–%.3f",lo/1e6,hi/1e6);}
+    private static String sustainedMetric(String title,SustainedTiming.Metric m){
+        return title+"（"+m.count+" 样本） P50/95/99 ms："+pctRange(m.p50Low,m.p50High)+" / "+pctRange(m.p95Low,m.p95High)+" / "+pctRange(m.p99Low,m.p99High);
+    }
+    private void showSustainedResult(){
+        SustainedRunGate gate=voxelApp().sustainedGate;SustainedRunGate.Terminal record=gate.latest();
+        if(!resumed||destroyed||gate.current()!=null||record==null||preparingSustainedExport||!pendingSustainedExport.isEmpty())return;
+        if(voxelApp().sustainedDocumentBusy()){Toast.makeText(this,"已有持续测量报告正在写入，请稍后再试",Toast.LENGTH_SHORT).show();return;}
+        SustainedTiming.Result r=record.timing;
+        String text=(r.valid?"有效":"无效，不作为性能成绩")+" · "+reasonLabel(r.reason)+"\n目标 "+r.targetSeconds+"s；观察窗口 "+(r.elapsedNs<0?"未确认":String.format(java.util.Locale.ROOT,"%.2fs",r.elapsedNs/1e9));
+        if(r.valid){
+            text+="\n成功回调 "+r.successfulCallbacks+"；每四次采一次，区间包住实际采样百分位（最多约6.25%宽度）。\n"+
+                sustainedMetric("回调工作墙钟",r.wall)+"\n"+sustainedMetric("GL线程CPU",r.cpu)+"\n"+sustainedMetric("相邻回调间隔",r.interval)+
+                String.format(java.util.Locale.ROOT,"\n首回调偏移 %.2fms / 末尾间隔 %.2fms / 完成证据延后 %.2fms；窗口内最大已观测起始间隔 %.2fms。边界未完整采样 %d。",r.firstCallbackStartOffsetNs/1e6,r.endFromLastCallbackStartNs/1e6,r.completionEvidenceLatenessNs/1e6,r.maxObservedStartGapNs/1e6,r.boundarySamplesOmitted);
+            if(record.resources!=null){ResourceWindow.Summary m=record.resources;text+="\n低频资源：热状态 "+m.thermalCount+" 次，最高观测 "+(m.maxObservedThermal<0?"—":m.maxObservedThermal)+"；PSS "+m.pssCount+" 次，最高观测 "+(m.maxObservedPssKiB<0?"—":m.maxObservedPssKiB+" KiB")+"（不是峰值/功耗）。";}
+        }
+        text+="\n\n不是屏幕呈现 FPS；采样可能遗漏卡顿。只保存本地 JSON，不包含手机型号、唯一 ID 或世界文件。所选文档提供方可能同步。";
+        ScrollView scroll=new ScrollView(this);TextView label=new TextView(this);label.setText(text);label.setTextIsSelectable(true);label.setPadding(dp(16),dp(8),dp(16),dp(8));scroll.addView(label);
+        new AlertDialog.Builder(this).setTitle("持续测量报告").setView(scroll).setNegativeButton("关闭",null)
+            .setPositiveButton("保存 JSON",(d,w)->exportSustained(record)).show();
+    }
+    private void exportSustained(SustainedRunGate.Terminal record){
+        VoxelApplication app=voxelApp();
+        if(!resumed||destroyed||app.sustainedGate.current()!=null||app.sustainedGate.latest()!=record||preparingSustainedExport||!pendingSustainedExport.isEmpty()||app.sustainedDocumentBusy())return;
+        preparingSustainedExport=true;updateSustainedControls();
+        app.preparePerformance(()->{
+            String version=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
+            return SustainedReport.encode(version,record.timing,record.resources);
+        },json->{
+            preparingSustainedExport=false;if(destroyed||!resumed||isFinishing())return;updateSustainedControls();
+            if(json==null||app.sustainedGate.latest()!=record||app.sustainedGate.current()!=null){Toast.makeText(this,"报告已失效，请重新查看",Toast.LENGTH_SHORT).show();return;}
+            try{pendingSustainedExport=json;armedSustainedExport=json;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE,"opencore-voxel-sustained.json"),SUSTAINED_EXPORT);}
+            catch(RuntimeException unavailable){if(pendingSustainedExport==armedSustainedExport)pendingSustainedExport="";armedSustainedExport="";updateSustainedControls();Toast.makeText(this,"无法打开文件选择器",Toast.LENGTH_SHORT).show();}
         });
     }
 
@@ -764,6 +925,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==SUSTAINED_EXPORT){
+            final String json=pendingSustainedExport;pendingSustainedExport="";armedSustainedExport="";updateSustainedControls();
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(json.isEmpty()){Toast.makeText(this,"持续报告已失效，请重新打开",Toast.LENGTH_SHORT).show();return;}
+            boolean started=voxelApp().exportSustained(data.getData(),json,ok->{
+                if(!destroyed){updateSustainedControls();Toast.makeText(this,ok?"已手动导出持续测量 JSON":"持续测量报告导出失败",Toast.LENGTH_SHORT).show();}
+            });if(!started)Toast.makeText(this,"报告写入未开始，请稍后重试",Toast.LENGTH_SHORT).show();return;
+        }
         if(request==WORLD_EXPORT){
             final boolean accepted=result==RESULT_OK&&data!=null&&data.getData()!=null;
             final byte[] snapshot=WORLD_DOCUMENT.finishExport(accepted);
@@ -807,7 +976,7 @@ public final class MainActivity extends Activity {
 
     private void requestPacked(boolean desired) {
         if(typedSlot()||!canInput()||switchPending||packedToggle==null||!packedToggle.isEnabled())return;
-        switchPending=true;
+        switchPending=true;interruptSustained(SustainedTiming.Reason.SCOPE_CHANGED,true);
         packedToggle.setEnabled(false);
         packedToggle.setText("切换渲染路径…");
         view.queueEvent(() -> renderer.setPacked(desired));
@@ -900,6 +1069,10 @@ public final class MainActivity extends Activity {
         private final float[] controls=new float[4];
         private final int[] action=new int[1];
         private final FrameTiming timings=new FrameTiming();
+        // GL thread only; allocate histogram on explicit accepted Start, not ordinary game launch.
+        private SustainedTiming sustained;
+        private SustainedRunGate.Token sustainedToken;
+        private long sustainedStartNs;
         private long lastFrame, seenTimingEpoch=-1;
         private boolean cpuTimerAvailable=true;
         private int surfaceWidth,surfaceHeight;
@@ -959,6 +1132,79 @@ public final class MainActivity extends Activity {
                 publishMode(packed,true,true);
             }catch(Exception|LinkageError error){ready=false;sized=false;lastFrame=0;invalidateTiming();showStatus("原生画面尺寸初始化失败",false);}
         }
+        void startSustained(SustainedRunGate.Token token,long dispatchEpoch){
+            if(sustainedToken!=null&&sustainedToken.phase==SustainedRunGate.Phase.DONE){sustained=null;sustainedToken=null;sustainedStartNs=0;}
+            VoxelApplication app=voxelApp();SustainedRunGate gate=app.sustainedGate;
+            if(token==null||token.phase!=SustainedRunGate.Phase.DISPATCHED||destroyed||!ready||!sized||leaving||loadingWorld||
+                !timingActive||dispatchEpoch!=timingEpoch.get()||token.worldEpoch!=worldEpoch.get()||token.slot!=requestedSlot||
+                token.pacing!=callbackTarget||token.packed!=packed||!activeConfirmed()||sustained!=null){
+                cancelSustainedStart(token);return;
+            }
+            Object preparedIdentity=null;boolean activatedRun=false;
+            try{
+                SustainedTiming.Scope scope=new SustainedTiming.Scope(typedSlot()?SustainedTiming.Storage.TYPED_VXS2:SustainedTiming.Storage.LEGACY_VXL1,
+                    typedSlot()?SustainedTiming.Renderer.TYPED_BASELINE:packed?SustainedTiming.Renderer.PACKED_EXPERIMENTAL:SustainedTiming.Renderer.ORIGINAL_BASELINE,
+                    surfaceWidth,surfaceHeight,callbackTarget);
+                long now=SystemClock.elapsedRealtimeNanos();SustainedTiming model=new SustainedTiming();
+                if(!model.start(now,dispatchEpoch,scope,token.seconds)){cancelSustainedStart(token);return;}
+                Object identity=model.runIdentity();preparedIdentity=identity;
+                // Prepare optional resource window before activation; if foreground cancellation races,
+                // exact identity closes this unused window without running any device read.
+                app.beginSustainedResources(identity,now,now+token.seconds*SustainedTiming.SECOND,token.resources);
+                if(!timingActive||dispatchEpoch!=timingEpoch.get()||!gate.activate(token,now,dispatchEpoch,scope,identity)){
+                    app.cancelSustainedResources(identity);cancelSustainedStart(token);return;
+                }
+                activatedRun=true;sustained=model;sustainedToken=token;sustainedStartNs=now;
+                runOnUiThread(()->{if(!destroyed&&gate.owned(sustainedOwner)==token&&token.phase==SustainedRunGate.Phase.RUNNING){
+                    sustainedStatus.setText("持续测量：0 / "+token.seconds+" 秒");updateSustainedControls();startResourceTicks(token);
+                }});
+            }catch(RuntimeException unavailable){
+                if(!activatedRun){if(preparedIdentity!=null)app.cancelSustainedResources(preparedIdentity);cancelSustainedStart(token);}
+                else{app.sustainedGate.interrupt(token,SystemClock.elapsedRealtimeNanos(),SustainedTiming.Reason.INTERRUPTED,true);finishInterruptedSustained(token);}
+            }
+        }
+        private void cancelSustainedStart(SustainedRunGate.Token token){
+            final boolean cancelled=voxelApp().sustainedGate.cancelStart(token);
+            runOnUiThread(()->{if(!destroyed){updateSustainedControls();if(cancelled&&resumed)Toast.makeText(MainActivity.this,"场景或焦点未确认，测量未开始",Toast.LENGTH_SHORT).show();}});
+        }
+        void stopSustained(SustainedRunGate.Token token){
+            if(sustained==null||sustainedToken!=token)return;
+            if(token.interrupted())finishInterruptedSustained(token);
+            else{
+                sustained.stop(SystemClock.elapsedRealtimeNanos(),timingEpoch.get());finishSustainedIfTerminal(token);
+            }
+        }
+        void finishInterruptedSustained(SustainedRunGate.Token token){
+            if(sustained==null||sustainedToken!=token)return;
+            if(sustained.running())sustained.interrupt(token.abortAt,token.abort==null?SustainedTiming.Reason.INTERRUPTED:token.abort);
+            finishSustainedIfTerminal(token);
+        }
+        private void finishSustainedIfTerminal(SustainedRunGate.Token token){
+            if(sustained==null||sustainedToken!=token||sustained.running())return;
+            VoxelApplication app=voxelApp();
+            SustainedTiming.Result reserved=app.sustainedGate.reserveTerminal(token,sustained.result(),timingEpoch.get(),SystemClock.elapsedRealtimeNanos());
+            sustained=null;sustainedToken=null;sustainedStartNs=0;
+            if(reserved!=null)app.finishSustained(token,reserved);
+            runOnUiThread(()->{if(!destroyed){stopResourceTicks(token);updateSustainedControls();}});
+        }
+        private void observeSustained(long now,long currentEpoch,boolean eligible,boolean sampled,long wallNs,long cpuNs){
+            SustainedTiming session=sustained;SustainedRunGate.Token token=sustainedToken;
+            if(session==null||token==null)return;
+            if(token.interrupted()){finishInterruptedSustained(token);return;}
+            if(!eligible)session.interrupt(now,SustainedTiming.Reason.SCOPE_CHANGED);
+            else session.successfulCallback(now,currentEpoch,sampled,wallNs,cpuNs);
+            if(!session.running())finishSustainedIfTerminal(token);
+        }
+        private void publishSustainedProgress(long now){
+            if(sustained==null||sustainedToken==null||!sustained.running())return;
+            final SustainedRunGate.Token token=sustainedToken;
+            final long elapsed=Math.max(0,Math.min(token.seconds,(now-sustainedStartNs)/SustainedTiming.SECOND));
+            runOnUiThread(()->{
+                if(!destroyed&&voxelApp().sustainedGate.owned(sustainedOwner)==token&&token.phase==SustainedRunGate.Phase.RUNNING){
+                    sustainedStatus.setText("持续测量："+elapsed+" / "+token.seconds+" 秒");
+                }
+            });
+        }
         @Override public void onDrawFrame(GL10 gl) {
             if(!ready||!sized||leaving||loadingWorld||destroyed)return;
             final long now=SystemClock.elapsedRealtimeNanos();
@@ -972,23 +1218,27 @@ public final class MainActivity extends Activity {
             input.consume(controls,action);
             try{
                 int result=nativeFrame(dt,controls[0],controls[1],controls[2],controls[3],action[0]);
-                if(result!=0){ready=false;invalidateTiming();showStatus("原生帧执行错误："+result,false);return;}
-                if(active&&timingActive&&timingEpoch.get()==epoch){
-                    if(sample){
-                        long cpuEnd=cpuBegin>=0?threadCpuTime():-1;
-                        long wallEnd=SystemClock.elapsedRealtimeNanos();
-                        if(cpuBegin<0||cpuEnd<cpuBegin)cpuTimerAvailable=false;
-                        long cpuDelta=cpuBegin>=0&&cpuEnd>=cpuBegin?cpuEnd-cpuBegin:-1;
-                        timings.complete(wallEnd-now,cpuDelta);
-                    }
-                    maybePublishTiming(now,epoch);
+                if(result!=0){ready=false;invalidateTiming(SustainedTiming.Reason.FRAME_FAILED,true);showStatus("原生帧执行错误："+result,false);return;}
+                final boolean eligible=active&&timingActive&&timingEpoch.get()==epoch;
+                long wallDelta=0,cpuDelta=-1;
+                if(eligible&&sample){
+                    long cpuEnd=cpuBegin>=0?threadCpuTime():-1;
+                    long wallEnd=SystemClock.elapsedRealtimeNanos();
+                    if(cpuBegin<0||cpuEnd<cpuBegin)cpuTimerAvailable=false;
+                    cpuDelta=cpuBegin>=0&&cpuEnd>=cpuBegin?cpuEnd-cpuBegin:-1;
+                    wallDelta=wallEnd-now;
+                    timings.complete(wallDelta,cpuDelta);
                 }
+                // Reuse the SAME existing stride and measured values. Only an explicitly started
+                // model sees successful in-scope callbacks; its terminal path alone reads a clock.
+                if(sustained!=null)observeSustained(now,timingEpoch.get(),eligible&&timingActive,sample,wallDelta,cpuDelta);
+                if(eligible)maybePublishTiming(now,epoch);
                 if(packed) sampleStats(now);
                 // Query only requested synchronization after successful game work; preserve the
                 // existing callback-start clock and timing-work boundary.
                 final long materialToken=materialGate.pollSync();
                 if(materialToken!=0)syncMaterial(materialToken);
-            }catch(Exception|LinkageError e){ready=false;invalidateTiming();showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
+            }catch(Exception|LinkageError e){ready=false;invalidateTiming(SustainedTiming.Reason.FRAME_FAILED,true);showStatus("原生帧执行失败："+e.getClass().getSimpleName(),false);}
         }
         private int getConfirmedMaterial(){
             try{return CreativeMaterials.confirmed(nativeGetMaterial(),typedSlot());}
@@ -1021,6 +1271,7 @@ public final class MainActivity extends Activity {
             final long t=SystemClock.elapsedRealtimeNanos();
             if(!LAST_TIMING_UI_NS.compareAndSet(old,t))return;
             publishTiming(timings.snapshot(packed,surfaceWidth,surfaceHeight,callbackTarget),epoch);
+            publishSustainedProgress(frameStart);
         }
         void setPacked(boolean desired) {
             invalidateTiming();
