@@ -1,0 +1,22 @@
+[package]
+name = "anvil-nbt"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+anvil-container = { path = "../anvil-container" }
+anvil-inflate = { path = "../anvil-inflate" }
+
+[lib]
+name = "anvil_nbt"
+path = "src/lib.rs"
+
+[[bin]]
+name = "anvil-nbt-probe"
+path = "src/main.rs"
+
+[[bin]]
+name = "anvil-nbt-link-probe"
+path = "src/bin/link_probe.rs"
