@@ -1,0 +1,5 @@
+PASS 30365 pure immutable D224 structural/hostile assertions; synthetic only
+PASS 326 source-only typed route/owner/thread/consent/stale/unknown assertions; fake ports only
+PASS 31 actual pre-existing synthetic D224 vectors decoded; no physical Android claim
+PASS 898 actual isolated combined D224/JNI/EGL route checks, 115 exact native commands, 10 complete private draws, 9 accepted pbuffer swaps, 4 stamped edits; host only
+Combined final reviewed host DSO SHA256 e5841ddde8a2c022c22e593a54b0719dc5ecca60d80497411d83154b13551cfe
