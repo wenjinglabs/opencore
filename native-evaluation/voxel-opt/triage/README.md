@@ -127,3 +127,42 @@ categories, all-or-nothing path/text nonleak. Inputs in tests are
 synthetic and contain fake sensitive strings intentionally checked
 absent from output. No actual device reports are bundled or claimed
 tested. No server/deployment permission needed for the offline tool.
+
+## Separate sustained-session exports (0.14 candidate)
+
+`sustained_triage.py` accepts only the explicit
+`voxel_sustained_callback_session` v1 schema from the reviewed 0.14
+foreground test, or a literal unknown version. Use it separately from
+rolling callback/exit reports:
+
+    python3 -B sustained_triage.py <explicit-local-sustained-exports...>
+
+The same explicit-file, bounded size/count, duplicate-key, exact-type,
+generic-reject and no-network/no-private-text policy applies. Valid runs
+have a 30–120 s capped target, fixed scope/stride/histogram, consistent
+callback/omission counts, observed offsets, tail gap and completion
+lateness; invalid runs cannot include timing/resource observations.
+Validate exact integer histogram bin brackets clipped by observed
+extrema, nearest-rank ties and max rank, not invented exact quantiles.
+Resource cadence/counts/availability are separate. Optional thermal
+classification reflects *max actually observed during sparse samples*,
+not continuous throttling detection; optional PSS is maximum observed
+at sampled times, not true peak, RSS, GPU memory or a real-time metric.
+
+Groups require exact version/storage/path/size/target/duration/reason and
+separate thermal observed/nonobserved classification. Invalid and valid
+runs never pool timing. Suppress labels and numeric summaries for groups
+with fewer than 3 files, and any reported metric with fewer than 3 ready
+values. For each reported percentile, compute equal-report-weight P50
+and P95 of the lower endpoints and independently of the upper endpoints.
+These intervals bound the corresponding order statistic of the reports'
+actual quantile values; they are not exact frame quantiles and no raw
+samples are pooled. No presented FPS or crash rate, unique user/device
+or reliable thermal-history inference.
+
+Test uses actual production Java Timing/Resource/Report encoder with
+synthetic successful, interrupted and early-stop sessions, strict
+malformed input and privacy tests. Independent Java generator 90 synthetic
+records varied phase, early stop, scopes and optional resources; exact
+aggregate oracle and 14 hostile cases passed. No actual device export
+or upload tested.
