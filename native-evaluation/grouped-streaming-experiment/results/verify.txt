@@ -1,0 +1,21 @@
+initial,section,25,0,25,949968,49152,group2,25,0,15,949968,196608,group4,25,0,10,949968,198912
+stable,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+amber,section,5,20,25,190224,49152,group2,8,17,15,305712,196608,group4,11,14,10,419040,198912
+remove,section,5,20,25,188784,49152,group2,8,17,15,304272,196608,group4,11,14,10,417600,198912
+walk0,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+walk1,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+walk2,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+walk3,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+walk4,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+walk5,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,198912
+shift0,section,15,10,25,569952,49152,group2,15,10,15,569952,196608,group4,15,10,10,569952,198912
+shift1,section,15,10,25,568800,49152,group2,25,0,15,948816,196608,group4,25,0,10,948816,198912
+shift2,section,15,10,25,568800,49152,group2,15,10,15,568800,196608,group4,25,0,10,949968,348672
+shift3,section,15,10,25,567648,49152,group2,15,10,15,567648,196608,group4,25,0,10,948816,348672
+shift4,section,15,10,25,569664,49152,group2,15,10,15,569664,196608,group4,15,10,10,569664,348672
+shift5,section,15,10,25,569088,49152,group2,25,0,15,949104,196608,group4,25,0,10,949104,348672
+far,section,25,0,25,1152000,49152,group2,25,0,15,1152000,196608,group4,25,0,10,1152000,348672
+far_stable,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,348672
+context_restore,section,0,25,25,0,49152,group2,0,25,15,0,196608,group4,0,25,10,0,348672
+memory section Memory { entries: 25, entry_backing_bytes: 8400, cached_gpu_payload: 1152000, transient_gpu_payload: 0, scratch_backing_bytes: 49152 } group2 Memory { entries: 15, entry_backing_bytes: 18960, cached_gpu_payload: 1152000, transient_gpu_payload: 0, scratch_backing_bytes: 49152, group_backing_bytes: 147456 } group4 Memory { entries: 10, entry_backing_bytes: 12640, cached_gpu_payload: 1152000, transient_gpu_payload: 0, scratch_backing_bytes: 49152, group_backing_bytes: 299520 }
+PASS grouped exact geometry 1553964 vertices, 19 frames x 3 paths = 1094400 RGBA8/D24 comparisons; zero cache and limits/context gate
