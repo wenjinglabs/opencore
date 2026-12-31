@@ -1,7 +1,5 @@
-Final hardened finite interaction source-only candidate on exact reviewed .25 original-ID manifest. No production edits or APK.
-Same final stage Android trees byte-for-byte after cloud reconnect:
-PASS candidate final hardened direct stage and final runner stage exact byte equality.
-First exact full generator / SDK phase completed; runner was interrupted by cloud exec-server disconnect after selected host pins.
+Final finite token-bound accepted frame authority source-only candidate on exact reviewed .25 original-ID manifest. Prior approved proof c92adc committed f071bbb, retained historically; this narrow accepted-frame identity hardening supersedes candidate sources only.
+PASS candidate direct generated stage and uninterrupted final runner stage byte-identical.
 patching file FiniteScene3DManualSession.java
 Hunk #2 succeeded at 58 (offset 1 line).
 Hunk #3 succeeded at 149 (offset 3 lines).
@@ -10,7 +8,7 @@ Hunk #5 succeeded at 206 (offset 3 lines).
 Hunk #6 succeeded at 234 (offset 3 lines).
 Hunk #7 succeeded at 354 (offset 5 lines).
 PASS exact reviewed .25 source-only rebase: one new ticker, two finite Java replacements; 85 other Java unchanged, manifest unchanged
-PASS 46 exact .25 finite interactive source-only wiring checks
+PASS 48 exact .25 finite interactive source-only wiring checks
 PASS 3 hostile exact-rebase denials: extra source, altered paired authority, nested destination
 warning: [options] bootstrap class path not set in conjunction with -source 8
 warning: [options] source value 8 is obsolete and will be removed in a future release
@@ -19,23 +17,22 @@ warning: [options] To suppress warnings about obsolete options, use -Xlint:-opti
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 4 warnings
-PASS exact 88 Java roots SDK35 / D8 release 819164B; no APK/signing
+PASS exact 88 Java roots SDK35 / D8 release 819460B; no APK/signing
 libvoxelpreview.so: OK
 classes/io/opencore/voxelpreview/FiniteScene3DHostEgl.class: OK
 classes/android/content/Context.class: OK
-c08b3ffc989bf2e663a33b90dfdc098da7a477af44afaf15353b92b8c7eaa7e3  release D8 classes.dex (compile-only, not APK)
-After reconnect cloud workspace verified intact; resumed only exact immutable staged source host tail in fresh scratch, independent of prior incomplete host process. Host helper pins already verified and host selected DSO SHA eb8ec04253988a3bb0ca1e242363aa5b703cf7a6ba5995b8d72d2f5a501bd6dd unchanged.
 PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
 PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
 PASS 23144 pure explicit signed form, one-shot frame/receipt/stale-scope and bounded stage-intent checks
-PASS 339 isolated finite paced interactive assertions; synthetic F256/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt
-HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=444231659 process_cpu_ns=570000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
-PASS 41 actual finite interactive/pointer/Stop/paired save assertions; 420 native calls, 5/5 EGL lifetimes, 131 draws, 129 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
-HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=358816379 process_cpu_ns=500000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
-PASS 41 actual finite interactive/pointer/Stop/paired save assertions; 420 native calls, 5/5 EGL lifetimes, 131 draws, 129 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
-HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=440720355 process_cpu_ns=550000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
-PASS 41 actual finite interactive/pointer/Stop/paired save assertions; 420 native calls, 5/5 EGL lifetimes, 131 draws, 129 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+PASS 396 isolated finite paced interactive assertions; synthetic F256/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=678383070 process_cpu_ns=780000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=717786353 process_cpu_ns=620000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
+HOST-ONLY simulated 120 steps / 360 JNI calls in measured run, measured run wall_ns=601190427 process_cpu_ns=670000000, accepted=121, dropped=2; no physical cadence/FPS/power claim
+PASS 65 actual finite interactive/pointer/Stop/paired save assertions; 435 native calls, 6/6 EGL lifetimes, 136 draws, 133 accepted pbuffer swaps, 1 deliberate crafts, 1 placements; no Android runtime
 PASS 71 actual restored finite form/one-shot flow, 4 bounded refreshes, 3 explicit craft/edit clicks, 18 explicit stages, 5 private draws / 4 accepted pbuffer swaps; no Android runtime
 PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
 PASS isolated finite interactive candidate + exact manual old gates, host-only
-Resumed host-only tail exit0; original whole runner did not finish uninterrupted. All required static, SDK/D8 and actual host gates separately passed. No real Android, GPU/mobile rate, PSS, FPS or power claim.
+401921abdf7f007391dc752f0d2bedd4117f7a3e4fca722acdf48c961d2ac661  release D8 classes.dex (compile-only)
+Uninterrupted exact final runner exit0. Selected actual combined126 DSO and test-only helper pins verified. No signed APK, production, Android runtime or physical performance claim.

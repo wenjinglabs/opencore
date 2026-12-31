@@ -42,7 +42,13 @@ history, never merely geometry.
 3. Explicit Stop clears held pointers and pending timer. Only a quiescent
    Stop with at least one newly accepted swap during this run, exact same
    healthy scope and *current* edit receipt may permit one separate
-   deliberate craft/place/remove; those controls remain unavailable while
+   deliberate craft/place/remove. The session independently stamps its exact
+   token with the already-existing immutable F256 state identity only after
+   a successful current PRESENT receipt is actually consumed; no additional
+   allocation or state copy. Token identity is cleared before every next
+   authorized command, end or retirement. A package-internal forged Stop
+   boolean cannot borrow a prior-run, private-draw-only or late accepted
+   receipt. Those controls remain unavailable while
    playing or settling. On interruption, Stop before first accepted frame,
    held/revoked/uncertain result or fault, require a fresh **manual** DRAW
    accepted on the current owner then manual PRESENT. Late private DRAW

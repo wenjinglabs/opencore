@@ -197,6 +197,41 @@ final class FiniteScene3DInteractiveTickerTest {
             f.manual.foreground(f.v,true);f.act(Action.simple(Kind.CLOSE));f.manual.foreground(f.v,false);yes(f.manual.detach(f.v)&&f.manual.cleanNoLease()&&f.handoff.detach(f.entry,f.manual)&&!f.gate.busy(),"explicit clean close only");
         }
     }
+    static void explicitReceiptTokenAuthority()throws Exception{
+        try(Fixture f=new Fixture()){
+            f.open();f.act(Action.simple(Kind.ACQUIRE));f.act(Action.simple(Kind.DRAW));f.act(Action.simple(Kind.PRESENT));
+            yes(f.manual.canEdit(f.v),"exact prior manual accepted frame");
+            var before=f.manual.beginInteractive(f.v);yes(before!=null,"new private run authority, zero receipt");
+            f.manual.endInteractive(before,true);
+            yes(!f.manual.canEdit(f.v)&&!f.manual.command(f.v,Action.craft()),"forged true cannot reuse pre-run accepted frame");
+            f.act(Action.simple(Kind.DRAW));f.act(Action.simple(Kind.PRESENT));
+            var next=f.manual.beginInteractive(f.v);yes(next!=null&&next!=before,"fresh exact token");
+            f.manual.endInteractive(before,true);
+            yes(f.manual.interactiveCurrent(next)&&!f.manual.canEdit(f.v),"stale accepted-ended token cannot release newer run");
+            yes(f.manual.interactiveCommand(next,Action.simple(Kind.DRAW),r->yes(r!=null&&r.kind==Kind.DRAW,"new privately accepted draw only")),"direct token DRAW");f.pump();
+            f.manual.endInteractive(next,true);
+            yes(!f.manual.canEdit(f.v)&&!f.manual.command(f.v,Action.simple(Kind.PRESENT)),"DRAW alone and forged bool cannot authorize manual present/stock");
+            var accepted=f.manual.beginInteractive(f.v);yes(accepted!=null,"next explicit token");
+            yes(f.manual.interactiveCommand(accepted,Action.simple(Kind.DRAW),r->yes(r!=null,"actual token draw")),"authorized draw");f.pump();
+            yes(f.manual.interactiveCommand(accepted,Action.simple(Kind.PRESENT),r->yes(r!=null&&r.status==0,"actual token accepted swap")),"authorized present");f.pump();
+            f.manual.endInteractive(next,true);
+            yes(f.manual.interactiveCurrent(accepted)&&!f.manual.canEdit(f.v),"stale token cannot release current accepted run");
+            f.manual.endInteractive(accepted,true);
+            yes(f.manual.canEdit(f.v),"legitimate current token's actual consumed accepted identity grants manual stock");
+            var after=f.manual.beginInteractive(f.v);yes(after!=null,"another run starts fresh, previous token identity gone");
+            f.manual.endInteractive(after,true);
+            yes(!f.manual.canEdit(f.v),"previous run accepted swap not current token");
+            var late=f.manual.beginInteractive(f.v);yes(late!=null,"explicit late present test");
+            yes(f.manual.interactiveCommand(late,Action.simple(Kind.DRAW),r->yes(r!=null,"fresh draw")),"late fixture DRAW");f.pump();
+            yes(f.manual.interactiveCommand(late,Action.simple(Kind.PRESENT),r->yes(r==null,"late consumed result never token receipt")),"late fixture PRESENT");
+            Runnable held=f.queue.poll(10,TimeUnit.SECONDS);yes(held!=null&&f.manual.pending(f.v),"accepted native PRESENT result deliberately held");
+            f.manual.endInteractive(late,true);held.run();f.pump();
+            yes(!f.manual.canEdit(f.v)&&!f.manual.command(f.v,Action.craft()),"forged end while accepted reply late cannot mint token authority");
+            f.manual.endInteractive(late,true);yes(!f.manual.canEdit(f.v),"old ended token no regrant");
+            f.act(Action.simple(Kind.DRAW));f.act(Action.simple(Kind.PRESENT));yes(f.manual.canEdit(f.v),"explicit manual fresh frame grants distinct stock");
+            f.clean();
+        }
+    }
     static void staleOldTimerDuringNewRun()throws Exception{
         try(Fixture f=new Fixture()){
             f.open();int n=f.api.calls;
@@ -233,5 +268,5 @@ final class FiniteScene3DInteractiveTickerTest {
         yes(t.jump()&&jumps[0]==1&&t.up(Scene3DTouchInput.RIGHT,2)&&axis[0]==0&&axis[1]==1,"held release");
         t.active(false);yes(!t.engaged()&&axis[0]==0&&axis[1]==0&&!t.jump(),"clear all on stop/pause");
     }
-    public static void main(String[] a)throws Exception{controls();stopRequiresCurrentRunReceipt();latePrivateDrawRequiresNewManualDraw();lateAndFailures();staleOldTimerDuringNewRun();unrelatedStockMutationFailsClosed();touch();System.out.println("PASS "+checks+" isolated finite paced interactive assertions; synthetic F256/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt");}
+    public static void main(String[] a)throws Exception{controls();stopRequiresCurrentRunReceipt();latePrivateDrawRequiresNewManualDraw();lateAndFailures();explicitReceiptTokenAuthority();staleOldTimerDuringNewRun();unrelatedStockMutationFailsClosed();touch();System.out.println("PASS "+checks+" isolated finite paced interactive assertions; synthetic F256/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt");}
 }

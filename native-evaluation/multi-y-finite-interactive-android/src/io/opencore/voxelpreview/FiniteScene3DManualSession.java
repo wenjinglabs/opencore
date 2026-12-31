@@ -206,12 +206,14 @@ final class FiniteScene3DManualSession<S> {
     // barrier; asynchronous refusal may also immediately request exact
     // owner stop. No wait on UI inside this session.
     private void requestRetire(){
+        if(interactive!=null)interactive.acceptedFrame=null;
         interactive=null;manualFrameRequired=true;manualDrawProved=false;
         if(port==null)return;owner=null;retireRequested=true;port.revokeLease(lease);loop.beginRevoke(lease);
     }
     void onRevoking(SurfaceLease<S> exact){ui();if(exact!=null&&exact==lease&&port!=null)requestRetire();}
     void onRetired(SurfaceLease<S> exact,Retirement proof){
         ui();if(exact==null||exact!=lease||port==null||proof==null||loop.drainProof(exact)!=proof)return;
+        if(interactive!=null)interactive.acceptedFrame=null;
         interactive=null;manualFrameRequired=true;manualDrawProved=false;
         boolean clean=proof.clean()&&(proof.mode!=RetireMode.NO_NATIVE||port.cleanScope()||port.finishCleanNoNative(proof));
         FiniteScene3DInfo s=route.state();
@@ -238,6 +240,7 @@ final class FiniteScene3DManualSession<S> {
      * A current run permits only the fixed pacing chain's whitelist. */
     static final class Interactive {
         private final Visit visit;private final Object focus,port;private final OwnerToken owner;
+        private FiniteScene3DInfo acceptedFrame;
         private Interactive(Visit v,Object f,Object p,OwnerToken o){visit=v;focus=f;port=p;owner=o;}
     }
     static final class InteractiveReceipt {
@@ -257,7 +260,8 @@ final class FiniteScene3DManualSession<S> {
         ui();if(i==null||interactive!=i)return;
         // Quiescent exact accepted frame may be deliberately edited after
         // Stop; a later action receipt cannot grant it automatically.
-        boolean editReady=explicitQuiescentStop&&exactInteractive(i)&&pending==null&&route.canEdit();
+        boolean editReady=explicitQuiescentStop&&exactInteractive(i)&&pending==null&&i.acceptedFrame!=null&&i.acceptedFrame==route.state()&&route.canEdit();
+        i.acceptedFrame=null;
         interactive=null;manualFrameRequired=!editReady;manualDrawProved=false;
         if(sameFocus(i.visit,i.focus))notice=editReady?"交互已停止；当前新收据只允许手动尝试一次合成或编辑。":"交互已停止；先等待当前操作，再明确绘制、提交新帧。";
     }
@@ -273,7 +277,7 @@ final class FiniteScene3DManualSession<S> {
         }
         Command c=make(a);if(c==null)return false;
         if(c.surface==null){route.cancelQueuedMain(c);return false;}
-        return glCommand(i.visit,c,i,done);
+        i.acceptedFrame=null;return glCommand(i.visit,c,i,done);
     }
     boolean command(Visit v,Action a){
         ui();if(a==null||!can(v,a.kind))return false;Command c=make(a);if(c==null)return false;
@@ -299,6 +303,8 @@ final class FiniteScene3DManualSession<S> {
                         manualDrawProved=false;
                     }else manualDrawProved=false;
                     deliver(v,epoch,got);
+                }else if(exactInteractive(i)&&c.kind==Kind.PRESENT&&got.nativeStatus==0&&got.state!=null&&got.state==route.state()&&route.canEdit()){
+                    i.acceptedFrame=got.state; // exact actual receipt for this token
                 }
             }else{
                 say(v,epoch,"没有当前成功收据；不自动重试。");

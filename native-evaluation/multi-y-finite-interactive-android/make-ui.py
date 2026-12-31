@@ -48,6 +48,15 @@ s=one(s,"return c.surface==null?cpuCommand(v,c):glCommand(v,c,null,null);","if(c
 s=one(s,"if(i==null){if(c.kind==Kind.PRESENT&&got.nativeStatus==0&&route.canEdit())manualFrameRequired=false;deliver(v,epoch,got);}",'if(i==null){\n                    if(c.kind==Kind.DRAW)manualDrawProved=got.nativeStatus==0&&route.freshDrawForUi();\n                    else if(c.kind==Kind.PRESENT){\n                        if(got.nativeStatus==0&&route.canEdit()&&(!manualFrameRequired||manualDrawProved))manualFrameRequired=false;\n                        manualDrawProved=false;\n                    }else manualDrawProved=false;\n                    deliver(v,epoch,got);\n                }')
 s=one(s,"observer=o;notice=\"等待明确操作；上次原生快照不是当前成功收据。\";return visit=new Visit();","observer=o;manualFrameRequired=true;manualDrawProved=false;notice=\"等待明确操作；上次原生快照不是当前成功收据。\";return visit=new Visit();")
 s=one(s,"port=p;lease=exact;owner=null;retireRequested=false;","port=p;lease=exact;owner=null;retireRequested=false;manualFrameRequired=true;manualDrawProved=false;")
+# Defense in depth: same-package callers cannot forge quiescent Stop
+# from a receipt that predates (or is not current in) this exact run.
+# Store reference to already-existing immutable F256 state, no hot-path
+# allocation or copy; clear on each authorized dispatch/end/retirement.
+s=one(s,"private final Visit visit;private final Object focus,port;private final OwnerToken owner;","private final Visit visit;private final Object focus,port;private final OwnerToken owner;\n        private FiniteScene3DInfo acceptedFrame;")
+s=s.replace("interactive=null;manualFrameRequired=true;manualDrawProved=false;","if(interactive!=null)interactive.acceptedFrame=null;\n        interactive=null;manualFrameRequired=true;manualDrawProved=false;")
+s=one(s,"boolean editReady=explicitQuiescentStop&&exactInteractive(i)&&pending==null&&route.canEdit();","boolean editReady=explicitQuiescentStop&&exactInteractive(i)&&pending==null&&i.acceptedFrame!=null&&i.acceptedFrame==route.state()&&route.canEdit();\n        i.acceptedFrame=null;")
+s=one(s,"if(c.surface==null){route.cancelQueuedMain(c);return false;}\n        return glCommand(i.visit,c,i,done);","if(c.surface==null){route.cancelQueuedMain(c);return false;}\n        i.acceptedFrame=null;return glCommand(i.visit,c,i,done);")
+s=one(s,"                    deliver(v,epoch,got);\n                }\n            }else{",'                    deliver(v,epoch,got);\n                }else if(exactInteractive(i)&&c.kind==Kind.PRESENT&&got.nativeStatus==0&&got.state!=null&&got.state==route.state()&&route.canEdit()){\n                    i.acceptedFrame=got.state; // exact actual receipt for this token\n                }\n            }else{')
 (out/n).write_text(s)
 # One scheduler and one owner transaction chain, adapted from the exact
 # approved D224 ticker. The finite parser already compares paired stock and

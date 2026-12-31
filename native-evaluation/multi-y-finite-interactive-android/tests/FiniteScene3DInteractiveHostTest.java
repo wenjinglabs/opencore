@@ -115,6 +115,33 @@ final class FiniteScene3DInteractiveHostTest {
             f.act(Action.simple(Kind.CLOSE));f.finish();
         }
     }
+    static void forgedStop(Path root,StreamingEntryGate gate)throws Exception{
+        try(Fixture f=new Fixture(root,gate)){
+            f.open(true);byte[] initial=f.bytes();f.attach();f.frame();
+            var s=f.session;var v=f.v;
+            var prior=s.beginInteractive(v);ok(prior!=null,"fresh actual token from prior manual accepted state");
+            s.endInteractive(prior,true);ok(!s.canEdit(v)&&!s.command(v,Action.craft()),"forged pre-run Stop cannot authorize actual stock");
+            var current=s.beginInteractive(v);ok(current!=null,"new actual run identity");
+            s.endInteractive(prior,true);ok(s.interactiveCurrent(current),"stale token can't release newer run");
+            ok(s.interactiveCommand(current,Action.simple(Kind.DRAW),r->ok(r!=null,"actual private DRAW receipt")),"direct authorized DRAW");f.pump();
+            s.endInteractive(current,true);ok(!s.canEdit(v)&&!s.command(v,Action.simple(Kind.PRESENT)),"actual DRAW without accepted swap never sufficient");
+            var accepted=s.beginInteractive(v);ok(accepted!=null,"new explicit actual run");
+            ok(s.interactiveCommand(accepted,Action.simple(Kind.DRAW),r->ok(r!=null,"actual token DRAW")),"explicit token DRAW");f.pump();
+            ok(s.interactiveCommand(accepted,Action.simple(Kind.PRESENT),r->ok(r!=null&&r.status==0,"actual token PRESENT")),"explicit token PRESENT");f.pump();
+            s.endInteractive(current,true);ok(s.interactiveCurrent(accepted)&&!s.canEdit(v),"stale token cannot release accepted actual run");
+            s.endInteractive(accepted,true);ok(s.canEdit(v),"actual current consumed accepted snapshot identity now grants manual stock");
+            var reset=s.beginInteractive(v);ok(reset!=null,"new token after accepted run");s.endInteractive(reset,true);
+            ok(!s.canEdit(v),"new token cannot borrow last actual run receipt");
+            var late=s.beginInteractive(v);ok(late!=null,"late native receipt direct token fixture");
+            ok(s.interactiveCommand(late,Action.simple(Kind.DRAW),r->ok(r!=null,"fresh actual DRAW")),"explicit fresh DRAW");f.pump();
+            ok(s.interactiveCommand(late,Action.simple(Kind.PRESENT),r->ok(r==null,"late callback not token receipt")),"explicit actual PRESENT");
+            Runnable held=f.main.poll(15,TimeUnit.SECONDS);ok(held!=null&&s.pending(v),"actual EGL accepted but UI callback held");
+            s.endInteractive(late,true);held.run();f.pump();s.endInteractive(late,true);
+            ok(!s.canEdit(v)&&!s.command(v,Action.craft())&&Arrays.equals(initial,f.bytes())&&f.state().slate()==8&&f.state().amber()==0,"forged late/stale boolean cannot grant or mutate");
+            f.frame();ok(s.canEdit(v),"new explicit manual frame allowed");
+            f.drain();f.act(Action.simple(Kind.CLOSE));f.finish();
+        }
+    }
     static void profile(Path root,StreamingEntryGate gate)throws Exception{
         try(Fixture f=new Fixture(root,gate)){
             f.open(true);byte[] initial=f.bytes();f.attach();Play p=new Play(f);p.start();
@@ -133,7 +160,7 @@ final class FiniteScene3DInteractiveHostTest {
     }
     public static void main(String[] args)throws Exception{
         Path p=Path.of(args[0]);StreamingEntryGate gate=new StreamingEntryGate();
-        play(dir(p,"play"),gate);lifecycle(dir(p,"lifecycle"),gate);lateDraw(dir(p,"late-draw-user"),gate,false);lateDraw(dir(p,"late-draw-pause"),gate,true);profile(dir(p,"profile"),gate);
+        play(dir(p,"play"),gate);lifecycle(dir(p,"lifecycle"),gate);lateDraw(dir(p,"late-draw-user"),gate,false);lateDraw(dir(p,"late-draw-pause"),gate,true);forgedStop(dir(p,"forged-stop"),gate);profile(dir(p,"profile"),gate);
         ok(!gate.busy(),"exact final gate released");
         System.out.println("PASS "+assertions+" actual finite interactive/pointer/Stop/paired save assertions; "+calls+" native calls, "+creates+"/"+destroys+" EGL lifetimes, "+draws+" draws, "+swaps+" accepted pbuffer swaps, "+crafts+" deliberate crafts, "+places+" placements; no Android runtime");
     }
