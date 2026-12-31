@@ -1,0 +1,85 @@
+diff --git a/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/LauncherActivity.java b/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/LauncherActivity.java
+--- a/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/LauncherActivity.java
++++ b/native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/LauncherActivity.java
+@@ -36,7 +36,7 @@
+     private LinearLayout content;
+     private RadioGroup choices;
+     private TextView pacingStatus;
+-    private Button play,streamingPreview,scene3DPreview,benchmarkStart,benchmarkImport;
++    private Button play,streamingPreview,scene3DPreview,editable3DPreview,benchmarkStart,benchmarkImport;
+     private TextView editableStatus;private EditText editableCenterX,editableCenterZ;
+     private Button editableResume;
+     private TextView benchmarkStatus;
+@@ -45,7 +45,7 @@
+     private BenchmarkPlanDocuments.Callback benchmarkReadCallback;
+     private String benchmarkNotice="尚未导入测试方案";
+     private FeedbackPanel feedbackPanel;
+-    private boolean resumed,scene3DResumeOffered;
++    private boolean resumed,scene3DResumeOffered,editable3DResumeOffered;
+     @Override public void onCreate(Bundle state){
+         super.onCreate(state);
+         ScrollView scroll=new ScrollView(this);scroll.setFitsSystemWindows(true);
+@@ -97,6 +97,10 @@
+         Button editableCreate=button("明确新建独立世界（仅空）");editableCreate.setOnClickListener(v->chooseEditable(true));
+         Button editableOpen=button("打开已保存的独立编辑世界");editableOpen.setOnClickListener(v->chooseEditable(false));
+         editableResume=button("继续内存中的编辑会话");editableResume.setOnClickListener(v->launchEditable(false,0,0,true));refreshEditable();
++        title("原创多高度可编辑世界（独立 SWD2）",19);
++        label("固定独立的新格式存档，明确选择种子、有符号 X/Y/Z 中心和局部出生坐标，只在空存储创建。七种原创方块；须有当前 EGL 接受收据才可移除/放置。离开 EGL 后手动保存、对账或明确处置未存编辑，不自动保存、回退、迁移或删除旧世界。返回可继续本进程保留的会话。不是 Minecraft/模组导入。",14);
++        editable3DPreview=button("打开多高度编辑世界（选择参数）");
++        editable3DPreview.setOnClickListener(v->launchEditable3D());refreshEditable3D();
+         title("原创区块测试方案（本地数据）",19);
+         label("手动选择不超过16 KiB、适配本版本的 JSON 数据。仅允许已定义移动/转向/空闲/显式区块移动或传送，最多120秒；不执行代码、不覆盖存档、不自动更新 APK。所选文档提供方可能自行同步。",14);
+         benchmarkStatus=label(benchmarkNotice,13);
+@@ -151,9 +155,9 @@
+             .setPositiveButton("知道了",null).show());
+         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
+     }
+-    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();OriginalScene3DManualActivity.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshScene3D();refreshBenchmark();refreshEditable();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
++    @Override protected void onResume(){super.onResume();resumed=true;slotGate.beginVisit();slotList=null;renderSlots();refreshSlotList();TypedPreviewHandoff.cancelUnclaimed();BenchmarkLaunch.cancelUnclaimed();EditableLaunch.cancelUnclaimed();OriginalScene3DManualActivity.cancelUnclaimed();EditableScene3DManualActivity.cancelUnclaimed();StreamingPreviewLaunch.cancelUnclaimed();refreshScene3D();refreshBenchmark();refreshEditable();refreshEditable3D();showPendingInspection();showPendingTypedInspection();showPendingModInspection();if(feedbackPanel!=null)feedbackPanel.foreground(hasWindowFocus());}
+     @Override public void onWindowFocusChanged(boolean focus){
+-        super.onWindowFocusChanged(focus);if(feedbackPanel!=null)feedbackPanel.foreground(resumed&&focus&&!isFinishing()&&!isDestroyed());
++        super.onWindowFocusChanged(focus);if(feedbackPanel!=null)feedbackPanel.foreground(resumed&&focus&&!isFinishing()&&!isDestroyed());if(resumed&&focus)refreshEditable3D();
+     }
+     @Override protected void onPause(){
+         if(feedbackPanel!=null)feedbackPanel.foreground(false);
+@@ -233,8 +237,28 @@
+         scene3DPreview.setText(resumable?"查看 / 继续保留的多高度会话":retained?"多高度会话未完成退场":"打开多高度区块漫游（只读）");
+         scene3DPreview.setEnabled(slotGate.canOpenPreview()&&(!retained||resumable));
+     }
++    private void launchEditable3D(){
++        if(!liveLauncher()||!hasWindowFocus())return;
++        boolean resume=editable3DResumeOffered,retained=EditableScene3DManualActivity.hasLease();
++        if(resume!=retained||(resume&&!EditableScene3DManualActivity.canResume())||(!resume&&StreamingPreviewLaunch.GATE.busy())){
++            refreshEditable3D();toast("多高度编辑会话状态已变化，或已有另一原生所有者；请重新选择。");return;
++        }
++        WorldSlotGate.Token token=slotGate.beginOpenPreview();
++        if(token==null||!slotGate.authorizeOpen(token))return;
++        renderSlots();
++        boolean started=resume?EditableScene3DManualActivity.resume(this):EditableScene3DManualActivity.open(this);
++        if(!started){slotGate.launchFailed(token);renderSlots();toast("无法连接所选多高度会话；不会开启另一个世界。");}
++    }
++    private void refreshEditable3D(){
++        if(editable3DPreview==null)return;
++        boolean retained=EditableScene3DManualActivity.hasLease();
++        boolean resumable=retained&&EditableScene3DManualActivity.canResume();
++        editable3DResumeOffered=resumable;
++        editable3DPreview.setText(resumable?"继续保留的多高度编辑会话（未自动保存）":retained?"多高度编辑会话未完成退场":"打开多高度编辑世界（选择参数）");
++        editable3DPreview.setEnabled(slotGate.canOpenPreview()&&(resumable||!retained&&!StreamingPreviewLaunch.GATE.busy()));
++    }
+     private void renderSlots(){
+-        refreshBenchmark();refreshEditable();refreshScene3D();
++        refreshBenchmark();refreshEditable();refreshScene3D();refreshEditable3D();
+         if(play!=null)play.setEnabled(slotGate.canOpen(0));
+         if(streamingPreview!=null)streamingPreview.setEnabled(slotGate.canOpenPreview());
+         if(refreshSlots!=null)refreshSlots.setEnabled(slotGate.canRefresh());
+diff --git a/native-evaluation/voxel-opt/android/AndroidManifest.xml b/native-evaluation/voxel-opt/android/AndroidManifest.xml
+--- a/native-evaluation/voxel-opt/android/AndroidManifest.xml
++++ b/native-evaluation/voxel-opt/android/AndroidManifest.xml
+@@ -27,5 +27,7 @@
+             android:screenOrientation="sensorLandscape" android:launchMode="singleTop"
+             android:configChanges="orientation|screenSize|keyboardHidden"/>
+         <activity android:name=".OriginalScene3DManualActivity" android:exported="false" android:launchMode="singleTop"/>
++        <activity android:name=".EditableScene3DManualActivity" android:exported="false" android:launchMode="singleTop"
++            android:configChanges="orientation|screenSize|keyboardHidden"/>
+     </application>
+ </manifest>

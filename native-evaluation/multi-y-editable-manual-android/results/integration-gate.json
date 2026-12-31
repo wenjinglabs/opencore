@@ -1,0 +1,44 @@
+{
+  "added": [
+    "EditableScene3DCpuPort.java",
+    "EditableScene3DEntryHandoff.java",
+    "EditableScene3DExecution.java",
+    "EditableScene3DForm.java",
+    "EditableScene3DInfo.java",
+    "EditableScene3DJniCalls.java",
+    "EditableScene3DManualActivity.java",
+    "EditableScene3DManualIntent.java",
+    "EditableScene3DManualSession.java",
+    "EditableScene3DOwnerPort.java",
+    "EditableScene3DPreview.java",
+    "EditableScene3DRoute.java"
+  ],
+  "replaced": [
+    "EglOwnerLoop.java",
+    "StreamingEntryGate.java",
+    "LauncherActivity.java"
+  ],
+  "unchanged_manifest": false,
+  "unchanged_launcher": false,
+  "sha256": {
+    "EditableScene3DCpuPort.java": "e987e25e6555e02ad9d3ffd94e6b0cf907cb3a8a2c77174e1d0de4e7876eedbf",
+    "EditableScene3DEntryHandoff.java": "fafdd7c62d2009489b1fbe1fd49debe708cfc9cb3c78f20d0095dd583caef14c",
+    "EditableScene3DExecution.java": "eaa3e7236f1cab855de1ce9763044234fdaaa26091b406d1ca03ed17bb88c076",
+    "EditableScene3DForm.java": "924d1b17c6704ad4b28a0fd5178e62266c475e707f0cad5acf9cca7c14ca4fc7",
+    "EditableScene3DInfo.java": "71282587e9a6e7acd4ac34a5ddd29338dce5b10873aea1d054a4f767ea28334a",
+    "EditableScene3DJniCalls.java": "925effbde2c09e063ce0bbbee165b382e7cd67c2c4b31ea33c2c552a763f160e",
+    "EditableScene3DManualActivity.java": "22f4c59516c5b837f7491c88006a5704b62d9d164d9f243f7a94a341a3bc2c63",
+    "EditableScene3DManualIntent.java": "9ce0e038e17680ecba223e88c21fcc3d9eedc6f54915256ac615039abeb0c903",
+    "EditableScene3DManualSession.java": "a3065abbfad94aa80f1694ed6b94a48ceea4d5e5b9f2a5b5ba2d9c1ffad2058e",
+    "EditableScene3DOwnerPort.java": "842c06289801e4004ccd99d87c2a572026285ae239d2ba5f0bac87c3611542d9",
+    "EditableScene3DPreview.java": "14622d09371a4daacb8f7f9bc9d8493a8d16ef266c28904befefc3e7a6251e22",
+    "EditableScene3DRoute.java": "542dbeaba39faec81c7734b205e03fa07c42a14f718780f1efd15e327dd93a53",
+    "EglOwnerLoop.java": "9e4255d858237e8ea151c0060271a7e3b168004625c9e0c4730578d65610a743",
+    "StreamingEntryGate.java": "2152583019ceb4fdef29842ae6f6d6550d3866df64eb7281ca77ed0803643cc0",
+    "LauncherActivity.java": "12d1c4337927f37844b7784252691898bee7069222442f0a61ad7542b8cac6b8"
+  },
+  "unchanged_version": true,
+  "manifest_activity": ".EditableScene3DManualActivity",
+  "manifest_sha256": "7622c27b0a13dfc22e280d88a6658c6197fb04238fbd19d58967b6a05d6264ea",
+  "launcher_sha256": "12d1c4337927f37844b7784252691898bee7069222442f0a61ad7542b8cac6b8"
+}

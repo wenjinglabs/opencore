@@ -1,0 +1,12 @@
+PASS isolated exact Android source delta 12 added + 2 replaced, prior sources/manifest/Launcher unchanged
+PASS private launcher+manifest integration: exact 12 Java adds + 3 replaces and 1 internal Activity insertion; version unchanged for root separate patch
+PASS exact 12/2 source scope, native26 sole library and shared gate, trusted app CPU worker, foreground/retirement/one-use modal/frame/edit and no automatic save/open/placement/privacy static gates
+PASS private exact eighth Activity nonexported/singleTop/configChanges/no filter, sole old launcher, explicit resume/create recheck + WorldSlotGate authorize/rollback, old launch paths unchanged
+PASS exact full candidate SDK35 Java8 source compile (73 Java sources); explicit internal Activity staged, version unchanged, no APK
+PASS scratch DEX source compile only, 679316 bytes; no APK/sign/install
+PASS 23138 pure explicit signed form, one-shot frame/receipt/stale-scope and bounded stage-intent checks
+PASS Android SDK Java8 source-only explicit UI coordinator (no Activity/APK/run)
+PASS 199 isolated editable process entry/explicit UI consent/authority/refusal/retirement fake assertions
+PASS 141 actual D224 main-side session assertions, 48 actual native calls, 4/4 EGL creates/destroys, 4 private draws, 3 accepted pbuffer swaps, 3 actual stamped edits; no phone/production
+PASS 103 actual session/one-shot form player flow assertions, 20 deliberate bounded refreshes, 4 explicit edit clicks, 18 bounded stages; actual native remove/amber placement/all seven selections/save/vertical commit/no auto commit and stale receipt stop; no Android screen
+PASS 63 actual host launcher handoff/resume-return assertions; failed launch rollback, dirty lease retained, old modes blocked, explicit save/close release, delayed actual open positive/negative; no Android launch
