@@ -1,0 +1,22 @@
+{
+  "activities": 9,
+  "artifact_name": "OpenCoreVoxelPreviewNext-0.27.0-arm64.unsigned.apk",
+  "bytes": 2271892,
+  "dex_classes": 756,
+  "native_data_offset": 376832,
+  "package": "io.opencore.voxelpreview.next",
+  "permissions": 0,
+  "physical_install_tested": false,
+  "previous_version": "0.26.0",
+  "review_sha256": "5b434439beac2a732feef830bf5b51b81197b7276babca4431f977088e690487",
+  "same_public_key_expected": true,
+  "same_signer_expected": true,
+  "scope": "unsigned_same_next_update_not_installable_not_published",
+  "sha256": "67b2bc79578c396e222dfa89d28a98f0bf572f0134e9a35f32a8f8a1dee5d13f",
+  "source_commit": "7d948d2b87e2acb0674f0a74fbac2b4491218592",
+  "source_remote_commit": "6dd422baa12f2c3c0e0f49fa35acb5c51f797827",
+  "source_remote_tree": "41f15ff5b7f3c59d63755bdcff6229b7eaa880c6",
+  "source_tree": "41f15ff5b7f3c59d63755bdcff6229b7eaa880c6",
+  "status": "ok",
+  "version": "0.27.0"
+}
