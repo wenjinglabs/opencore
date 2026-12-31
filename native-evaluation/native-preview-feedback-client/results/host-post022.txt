@@ -1,0 +1,2 @@
+PASS 407 manual draft/consent retry/enum guards
+PASS 84 released Java envelopes including 14 exact unchanged 0.22, 588 hostile mutants refused incl future0.23; no network

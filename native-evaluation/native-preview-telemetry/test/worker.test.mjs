@@ -58,7 +58,10 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
  const released21=JSON.parse(fixture('snapshot021.json'));assert.equal(released21.app_version,'0.21.0');
  validateSnapshot(released21);assert.equal((await post(env,wrap(released21))).status,200);
  assert.equal((await post(env,{...wrap(released21),app_version:'0.20.0'})).status,400);
- for(const version of ['unknown','0.22.0','9.9.9']){
+ const released22=JSON.parse(fixture('snapshot022.json'));assert.equal(released22.app_version,'0.22.0');
+ validateSnapshot(released22);assert.equal((await post(env,wrap(released22))).status,200);
+ assert.equal((await post(env,{...wrap(released22),app_version:'0.21.0'})).status,400);
+ for(const version of ['unknown','0.23.0','0.22','0.22.0-beta','0.22.0\n','9.9.9']){
   const bad={...a,app_version:version};assert.equal((await post(env,wrap(bad))).status,400);
  }
  const filenames=['plan-valid.json','plan-invalid.json','plan-max.json','plan-prescope.json'];
@@ -74,14 +77,14 @@ test('Java snapshot and replay encoders exact; Python verdict oracle; only expli
    console.log(`actual Java max synthetic replay body ${Buffer.byteLength(fixture(name))} bytes (128/6000/32)`);
   }
  }
- assert.equal(rows(db),5+filenames.length);
+ assert.equal(rows(db),6+filenames.length);
  db.close();
 });
-test('exact 0.18/0.19/0.20/0.21 encoder and independent Python replay parity',async()=>{
+test('exact 0.18/0.19/0.20/0.21/0.22 encoder and independent Python replay parity',async()=>{
  const {db,env}=dbEnv();
  const modes=['valid','partial','max','prescope-start_proof','prescope-clock','prescope-interrupted','prescope-deadline','prescope-native_status'];
- for(const version of ['018','019','020','021'])for(const mode of modes){
-  const r=JSON.parse(fixture('replay'+version+(version==='021'?'-local':'')+'-'+mode+'.json'));
+ for(const version of ['018','019','020','021','022'])for(const mode of modes){
+  const r=JSON.parse(fixture('replay'+version+(['021','022'].includes(version)?'-local':'')+'-'+mode+'.json'));
   assert.equal(r.app_version,'0.'+Number(version)+'.0');
   if(mode.startsWith('prescope-')){
    assert.equal(r.reason,mode.slice(9));assert.equal(r.observed_ok_frame_calls,0);assert.equal(r.verified_steps,0);
@@ -100,15 +103,17 @@ test('exact 0.18/0.19/0.20/0.21 encoder and independent Python replay parity',as
  let nativeReports=0;
  if(existsSync(join(dir,'corpus-reports'))){
   for(const f of readdirSync(join(dir,'corpus-reports')).filter(x=>x.endsWith('.json'))){
-   const p=JSON.parse(fixture('corpus-reports/'+f));assert.equal(p.app_version,'0.21.0');assert.equal(p.report_valid,true);
+   const p=JSON.parse(fixture('corpus-reports/'+f));assert.equal(p.app_version,'0.22.0');assert.equal(p.report_valid,true);
    validateReplay(p);assert.equal((await post(env,wrap(p))).status,200);
-   assert.equal((await post(env,wrap({...p,app_version:'0.22.0'}))).status,400);
+   assert.equal((await post(env,wrap({...p,app_version:'0.23.0'}))).status,400);
+   assert.equal((await post(env,{...wrap(p),app_version:"0.21.0"})).status,400);
+   for(const v of ["0.22","0.22.0-beta","0.22.0\n"])assert.equal((await post(env,wrap({...p,app_version:v}))).status,400);
    nativeReports++;
   }
   assert.equal(nativeReports,6);
-  console.log('exact actual combined 0.21 host JNI/EGL corpus terminal reports accepted: '+nativeReports);
+  console.log('exact actual combined 0.22 host JNI/EGL corpus terminal reports accepted: '+nativeReports);
  }
- assert.equal(rows(db),4*modes.length+nativeReports);db.close();
+ assert.equal(rows(db),5*modes.length+nativeReports);db.close();
 });
 test('exact canonical idempotency, high-i64 distinct values, no raw transport metadata',async()=>{
  const {db,env}=dbEnv();const e=wrap(snapshot());
@@ -206,8 +211,10 @@ test('hostile bodies, UTF8, UUID, fields, route and method, coded reports',async
  assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false},'0.20.0'))).status,200);
  assert.equal((await post(env,event('feedback',{category:'other',code:'other'},'0.21.0'))).status,200);
  assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false},'0.21.0'))).status,200);
- assert.equal((await post(env,event('feedback',{category:'other',code:'other'},'0.22.0'))).status,400);
- assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false},'0.22.0'))).status,400);
+ assert.equal((await post(env,event('feedback',{category:'other',code:'other'},'0.22.0'))).status,200);
+ assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false},'0.22.0'))).status,200);
+ assert.equal((await post(env,event('feedback',{category:'other',code:'other'},'0.23.0'))).status,400);
+ assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false},'0.23.0'))).status,400);
  assert.equal((await post(env,event('crash',{component:'diagnostics',error_code:'prior_run_unclean',fatal:false}))).status,200);
  db.close();
 });
@@ -231,28 +238,28 @@ test('atomic row ceiling, exact repeated retries, expiry and invalid input not s
  db.close();
 });
 
-test('actual unchanged signed coded encoder exact five versions, future and owned EGL kind refused',async()=>{
+test('actual unchanged signed coded encoder exact six versions, future and owned EGL kind refused',async()=>{
  const {db,env}=dbEnv(),counts=new Map();
  for(const line of fixture('coded.jsonl').trim().split('\n')){
   const e=strictJSON(line);validate(e);
-  assert(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0'].includes(e.app_version));
+  assert(['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0'].includes(e.app_version));
   counts.set(e.app_version,(counts.get(e.app_version)??0)+1);
   let r=await post(env,line);assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'accepted',event_id:e.event_id});
   r=await post(env,line);assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'duplicate',event_id:e.event_id});
-  for(const version of ['0.22.0','0.21','0.21.0-beta','0.21.0\n']){
+  for(const version of ['0.23.0','0.22','0.22.0-beta','0.22.0\n','0.21.0-beta']){
    const future={...JSON.parse(line),app_version:version,event_id:crypto.randomUUID()};assert.equal((await post(env,future)).status,400);
   }
  }
- assert.deepEqual([...counts.entries()],[['0.17.0',14],['0.18.0',14],['0.19.0',14],['0.20.0',14],['0.21.0',14]]);
+ assert.deepEqual([...counts.entries()],[['0.17.0',14],['0.18.0',14],['0.19.0',14],['0.20.0',14],['0.21.0',14],['0.22.0',14]]);
  // This separate source-only report codec is NOT approved for ingestion.
  // Reject actual retained synthetic host-report shape, not merely empty payload.
  const ownedFile=new URL('../../original-scene-owned-perf-report/results/results.jsonl',import.meta.url);
  const owned=readFileSync(ownedFile,'utf8').trim().split('\n').map(JSON.parse).filter(x=>x.report?.kind==='owned_egl_operation_window');
  assert(owned.some(x=>x.report.status==='ok')&&owned.some(x=>x.report.status==='invalid'));
- for(const x of owned)for(const version of ['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0']){
+ for(const x of owned)for(const version of ['0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0']){
   const e=event('owned_egl_operation_window',x.report,version);assert.throws(()=>validate(strictJSON(JSON.stringify(e))));
   assert.equal((await post(env,e)).status,400);
  }
- assert.equal(rows(db),70);db.close();
- console.log('70 actual canonical Java coded envelopes incl14 exact 0.21, exact duplicate ACKs; '+owned.length*6+' owned EGL report envelope refusals; no network');
+ assert.equal(rows(db),84);db.close();
+ console.log('84 actual canonical Java coded envelopes incl14 exact 0.22, exact duplicate ACKs; '+owned.length*7+' owned EGL report envelope refusals; no network');
 });
