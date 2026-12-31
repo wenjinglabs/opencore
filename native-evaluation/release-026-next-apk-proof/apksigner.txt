@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=OpenCore Next Test
+Signer #1 certificate SHA-256 digest: 76d9f28219d48c2fb774df4626fcba9113947253f15f29bb505d951d49ad36cf
+Signer #1 certificate SHA-1 digest: 2161b2bc251c2039f1e5474d689d0532c1246064
+Signer #1 certificate MD5 digest: d9f9921e09583779c69a66f360370158
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: c83f3423fe08536251276eb4d8b4bf039abf3187bcff5b6224541a0bb2db4dfc
+Signer #1 public key SHA-1 digest: 10df36ad43d0d02d7d994789b80cf096d35bf01d
+Signer #1 public key MD5 digest: 25e6566099c6c5c10d802297a46638c2

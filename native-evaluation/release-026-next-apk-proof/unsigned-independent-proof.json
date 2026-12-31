@@ -1,0 +1,30 @@
+{
+  "apk_version": "0.26.0",
+  "changed_decoded_members": [
+    "AndroidManifest.xml",
+    "classes.dex"
+  ],
+  "dex_class_count": 749,
+  "dex_sha256": "ac1b51a08d35681095ce543bf432308712b4234cae81c3a105fd082118ce9566",
+  "jni_exports": 126,
+  "manifest_axml_sha256": "339c766670c4ac59a48074db9a32bc8793ad973777f63edccaec8f78dbf45531",
+  "members": 8,
+  "native_offset": 360448,
+  "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "official_unsigned_verify_exit": 1,
+  "original_24_fallback_exact": true,
+  "package": "io.opencore.voxelpreview.next",
+  "physical_install_tested": false,
+  "prior_25_identical": true,
+  "resources_sha256": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8",
+  "review_sha256": "116f272ae261b749526fb0fe8dda885210a9b8445e8cd09500f6194353f05fb9",
+  "same_existing_next_pubkey_required": "c83f3423fe08536251276eb4d8b4bf039abf3187bcff5b6224541a0bb2db4dfc",
+  "same_existing_next_signer_required": "76d9f28219d48c2fb774df4626fcba9113947253f15f29bb505d951d49ad36cf",
+  "scope": "independent actual unsigned .26 exact review-bound artifact; no sign or install",
+  "source_commit": "b6b356e153dfa37c1ab32e09f7b16fe8c97c0512",
+  "source_remote_commit": "80ba47d884677b0bed21fe47ac6cbe92a7079649",
+  "source_tree": "68d0d2e08b53a325efe0daef63d7d81daa7a3f81",
+  "status": "ok",
+  "unsigned_apk_bytes": 2255508,
+  "unsigned_apk_sha256": "6305da8b35a189f7797494a5749666a763b7c61738273f443a795079e879c424"
+}

@@ -1,0 +1,40 @@
+{
+  "actual_native_offset": 360448,
+  "all_compressed_payloads_equal": true,
+  "all_decoded_payloads_equal": true,
+  "apk_sha256": "b4a3e3a9dddd815e919ddf2a84db089de10242f4c859fd293fd35e5957c14fa4",
+  "changes_vs_prior_decoded_members": [
+    "AndroidManifest.xml",
+    "classes.dex"
+  ],
+  "classes": 749,
+  "entries": 8,
+  "jni_exports": 126,
+  "physical_install_tested": false,
+  "scope": "actual signed .26 same Next APK exact decoded and compressed payload verification",
+  "signature_local_alignment_normalization": [
+    {
+      "extra_signed_bytes": 9,
+      "extra_unsigned_bytes": 1,
+      "name": "resources.arsc",
+      "offset_signed": 1344,
+      "offset_unsigned": 1336
+    },
+    {
+      "extra_signed_bytes": 0,
+      "extra_unsigned_bytes": 0,
+      "name": "classes.dex",
+      "offset_signed": 1425,
+      "offset_unsigned": 1417
+    },
+    {
+      "extra_signed_bytes": 2128,
+      "extra_unsigned_bytes": 2136,
+      "name": "lib/arm64-v8a/libvoxelpreview.so",
+      "offset_signed": 360448,
+      "offset_unsigned": 360448
+    }
+  ],
+  "status": "pass",
+  "unsigned_sha256": "6305da8b35a189f7797494a5749666a763b7c61738273f443a795079e879c424"
+}
