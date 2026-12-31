@@ -1,0 +1,26 @@
+--- diagnostic.rs baseline
++++ diagnostic.rs bind-hoist
+@@ -48,6 +48,11 @@
+             glUseProgram(self.p);glUniformMatrix4fv(self.matrix,1,0,m.as_ptr());glBindVertexArray(self.vao);
+         }
+         let mut work=Work::default();
++        // Single synchronous draw with exact checked creating context.
++        // No other ARRAY_BUFFER bind or caller callback in the loop.
++        // Re-establish binding on first nonempty upload EVERY draw;
++        // no persisted/cross-frame state assumption.
++        let mut array_bound_this_draw=false;
+         for k in frame.keys(){
+             let sig=mesh3::signature(o,p,k).map_err(|_|"invalid signature")?;
+             let st=mesh3::build(o,p,&sig,&mut self.scratch,self.limit,path).map_err(|_|"mesh failed")?;
+@@ -56,7 +61,10 @@
+             let bytes=self.scratch.len().checked_mul(STRIDE).ok_or("byte overflow")?;
+             let off=a.offset(k).map_err(|_|"offset")?;
+             self.logical_vbo=0;
+-            unsafe{glBindBuffer(ARRAY_BUFFER,self.vbo);glBufferData(ARRAY_BUFFER,isize::try_from(bytes).map_err(|_|"byte limit")?,self.scratch.as_ptr().cast(),STATIC_DRAW);}
++            unsafe{
++                if !array_bound_this_draw{glBindBuffer(ARRAY_BUFFER,self.vbo);array_bound_this_draw=true;}
++                glBufferData(ARRAY_BUFFER,isize::try_from(bytes).map_err(|_|"byte limit")?,self.scratch.as_ptr().cast(),STATIC_DRAW);
++            }
+             check_gl("upload")?;self.logical_vbo=bytes;
+             unsafe{glUniform3f(self.offset,off[0],off[1],off[2]);glDrawArrays(TRIANGLES,0,self.scratch.len()as i32);}
+             work.draws+=1;work.upload_bytes=work.upload_bytes.checked_add(bytes).ok_or("upload sum")?;
