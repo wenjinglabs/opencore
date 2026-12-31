@@ -325,6 +325,37 @@ def redstone_phase(console,stage,phase,on,timeout,*,test_pin):
     return data
 
 
+def light_sprint(console,ticks,timeout):
+    start=time.monotonic()
+    console.send(f"tick sprint {ticks}")
+    m=console.wait(SPRINT,timeout,"block_light_settle_sprint")
+    tps,mspt=float(m[1]),float(m[2])
+    if not all(math.isfinite(v) and v>0 for v in (tps,mspt)):raise Failure("invalid light sprint report")
+    return {"requested_ticks":ticks,"reported_tps":tps,"reported_mspt":mspt,
+            "wall_ms":round((time.monotonic()-start)*1000,3)}
+
+def light_assert(console,fixture,phase,token_name,timeout):
+    console.send(state_predicate(fixture.predicate_states(phase),token_name))
+    console.wait(marker(token_name),timeout,"block_light_"+phase)
+    return True
+
+def light_phase(console,stage,fixture,phase,timeout):
+    # Verify preceding persisted blocks before touching the test fixture.
+    if phase=="open":
+        stage["preload_settle"]=light_sprint(console,40,timeout)
+    elif phase in ("blocked","removed"):
+        previous="open" if phase=="blocked" else "blocked"
+        stage["preceding_phase_settle"]=light_sprint(console,40,timeout)
+        stage["preceding_phase_verified"]=light_assert(console,fixture,previous,"MCHEADLESS_LIGHT_BEFORE_"+phase.upper()+"_OK",timeout)
+    for edit_cmd in fixture.commands(phase):console.send(edit_cmd)
+    data={"phase":phase,"settle":light_sprint(console,fixture.SETTLE_TICKS,timeout)}
+    stage["block_light_phase"]=data
+    data["blocks_verified"]=light_assert(console,fixture,phase,"MCHEADLESS_LIGHT_"+phase.upper()+"_OK",timeout)
+    console.send("save-all flush")
+    console.wait(INFO+r'Saved the game\s*$',timeout,"block_light_"+phase+"_save")
+    data["save_flush"]=True
+    return data
+
 def run(args, result, *, test_pin=None):
     if not args.accept_eula:raise Failure("explicit --accept-eula required; no files or server started")
     if test_pin is None:
@@ -362,7 +393,9 @@ def run(args, result, *, test_pin=None):
     fixture=getattr(args,"fixture","unsupported-marker")
     typed=fixture=="typed-states"
     redstone=fixture=="redstone-lines"
-    target="minecraft:redstone_block" if redstone else "minecraft:dirt" if fixture=="supported-marker" else "minecraft:emerald_block"
+    light=fixture=="block-light"
+    if light:import block_light_fixture as lighting
+    target="minecraft:glowstone" if light else "minecraft:redstone_block" if redstone else "minecraft:dirt" if fixture=="supported-marker" else "minecraft:emerald_block"
     result["fixture_target_block"]=target
     result["fixture"]=fixture
     if typed:
@@ -372,15 +405,29 @@ def run(args, result, *, test_pin=None):
         result["redstone_fixture"]={"lines":[{"wire_count":n,"z":z} for n,z in REDSTONE_LINES],
             "source_x":1,"wire_y":101,"support_y":100,"section_origins":[list(p) for p in REDSTONE_ORIGINS],
             "scope":"straight dry +X dust and lamp; settled phases only"}
+    if light:
+        result["block_light_fixture"]={"origin":list(lighting.ORIGIN),"margin_origin":list(lighting.CLEAR_MIN),
+            "margin_dimensions":[48,48,48],"source":list(lighting.SOURCE),"wall_blocks":len(lighting.WALL),
+            "settle_ticks":lighting.SETTLE_TICKS,"scope":"single isolated glowstone, opaque wall, source removal; block light only"}
     result["runs"]=[]
-    phases=("powered","off","repowered","restart") if redstone else ("first","restart")
+    phases=lighting.PHASES if light else ("powered","off","repowered","restart") if redstone else ("first","restart")
     for phase in phases:
         stage={"phase":phase};result["runs"].append(stage)
         console=Console(launch_cmd,work,phase)
         cleaned=False
         try:
             stage.update(console.ready(args.ready_timeout));stage["ready"]=True
-            console.send("forceload add 0 0 31 15" if redstone else "forceload add 0 0 15 15")
+            console.send("forceload add -16 -16 31 31" if light else "forceload add 0 0 31 15" if redstone else "forceload add 0 0 15 15")
+            if light:
+                data=light_phase(console,stage,lighting,phase,args.command_timeout)
+                stage["blocks_verified"]=True
+                stage["exit_code"]=console.stop(args.command_timeout)
+                console.cleanup();cleaned=True
+                if test_pin is None:
+                    try:data["saved_light"]=lighting.audit_and_export(work,phase)
+                    except lighting.ProbeError as e:raise Failure("block_light_closed_anvil: "+e.code) from None
+                else:data["saved_light_skipped"]="synthetic protocol fixture has no Anvil light arrays"
+                continue
             if redstone:
                 stage["redstone_stages"]=[]
                 if phase=="powered":
@@ -422,6 +469,12 @@ def run(args, result, *, test_pin=None):
             stage["exit_code"]=console.stop(args.command_timeout)
         finally:
             if not cleaned:console.cleanup()
+    if light and test_pin is None:
+        light_evidence=[r["block_light_phase"]["saved_light"] for r in result["runs"]]
+        absent=[s["phase"] for s in light_evidence if not s["block_light_present"]]
+        result["block_light_numeric_reference"]={"explicit_cells_verified":sum(s["explicit_cells_verified"] for s in light_evidence),
+            "absent_phases":absent,"all_phases_numeric":not absent,
+            "absent_arrays_are_not_measured_zero":True}
     # Linux ru_maxrss in KiB for the largest waited-for JVM child across
     # version probe and both runs, not whole-system memory or Android RSS.
     if sys.platform=="linux":
@@ -445,7 +498,7 @@ def main(argv=None, *, test_pin=None):
     p.add_argument("--ready-timeout",type=bounded_int(1,600),default=180)
     p.add_argument("--command-timeout",type=bounded_int(1,180),default=30)
     p.add_argument("--sprint-ticks",type=bounded_int(1,1200),default=200)
-    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker","typed-states","redstone-lines"],default="unsupported-marker",help="controlled comparison: emerald/dirt marker, block properties or straight redstone phases")
+    p.add_argument("--fixture",choices=["unsupported-marker","supported-marker","typed-states","redstone-lines","block-light"],default="unsupported-marker",help="controlled comparison: marker, block properties, straight redstone or saved block-light phases")
     p.add_argument("--heap-mib",type=bounded_int(512,4096),default=1024)
     args=p.parse_args(argv);result={"schema_version":1,"status":"failed","scope":"dedicated_server_no_players_no_rendering"}
     try:run(args,result,test_pin=test_pin)

@@ -43,6 +43,7 @@ saved=world/'fake-blocks.json'
 # edit hides a missing/mutated first-boot value.
 blocks=json.loads(saved.read_text()) if saved.exists() else {}
 if mode=='typed_restart_corrupt' and boots>1:blocks['5 100 1']='minecraft:oak_log[axis=y]'
+if mode=='light_restart_corrupt' and boots>=4:blocks['8 200 8']='minecraft:glowstone'
 def simulate_synthetic_redstone():
     # Synthetic protocol fixture, never a substitute for the actual server.
     # Calculate only the fixed straight-line states the real test independently
@@ -67,7 +68,7 @@ def predicate_matches(command):
     i=1;checks=0
     while words[i:i+2]==['if','block']:
         pos=' '.join(words[i+2:i+5]);state=words[i+5]
-        if blocks.get(pos)!=state:return False
+        if blocks.get(pos,"minecraft:air")!=state:return False
         i+=6;checks+=1
     return checks>0 and words[i:i+2]==['run','say']
 for line in sys.stdin:
@@ -77,13 +78,20 @@ for line in sys.stdin:
         log('Marked chunk [0, 0] in minecraft:overworld to be force loaded')
     elif command.startswith('fill '):
         t=command.split();a=list(map(int,t[1:4]));b=list(map(int,t[4:7]))
-        for x in range(a[0],b[0]+1):
-            for y in range(a[1],b[1]+1):
-                for z in range(a[2],b[2]+1):blocks[f'{x} {y} {z}']=t[7]
+        if t[7]=="minecraft:air":
+            # The synthetic map is sparse; don't allocate thousands of fake
+            # empty blocks for the actual fixture's bounded clear slabs.
+            for pos in list(blocks):
+                p=list(map(int,pos.split()))
+                if all(a[i]<=p[i]<=b[i] for i in range(3)):blocks.pop(pos)
+        else:
+            for x in range(a[0],b[0]+1):
+                for y in range(a[1],b[1]+1):
+                    for z in range(a[2],b[2]+1):blocks[f'{x} {y} {z}']=t[7]
         edited=True;log('Successfully filled 9 block(s)')
     elif command.startswith('setblock '):
         t=command.split();pos=' '.join(t[1:4]);state=t[4];edited=True
-        if not (mode=='typed_missing_property' and state.startswith('minecraft:snow[')):
+        if not (mode=='typed_missing_property' and state.startswith('minecraft:snow[')) and not (mode=='light_missing_source' and state=='minecraft:glowstone'):
             blocks[pos]=state
             if state=='minecraft:snow[layers=1]' and blocks.get('6 100 3')=='minecraft:grass_block[snowy=false]':
                 blocks['6 100 3']='minecraft:grass_block[snowy=true]'
@@ -96,7 +104,7 @@ for line in sys.stdin:
         elif mode=='echo_say':print('[Server thread/ERROR]: echoed [Server] MCHEADLESS_EDIT_OK',flush=True)
         elif edited and predicate_matches(command):log('[Server] MCHEADLESS_EDIT_OK')
         else:log('Test failed')
-    elif 'MCHEADLESS_REDSTONE_' in command:
+    elif 'MCHEADLESS_REDSTONE_' in command or 'MCHEADLESS_LIGHT_' in command:
         if predicate_matches(command):log('[Server] '+command.split()[-1])
         else:log('Test failed')
     elif command.startswith('tick sprint'):
