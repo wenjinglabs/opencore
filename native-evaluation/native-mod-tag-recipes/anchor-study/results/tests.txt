@@ -1,0 +1,25 @@
+
+running 20 tests
+test anchor_tests::actual_overlap_profiles_and_exact_transactions ... ok
+test anchor_tests::empty_exact_and_repeated_geometry_no_identity_change ... ok
+test anchor_tests::input_and_authority_reject_before_reindex ... ok
+test hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test manifest::registry::v1::tests::exact_checked_save ... ok
+test manifest::registry::v1::tests::exact_properties ... ok
+test manifest::registry::v1::tests::exhaustive_registry_bijection ... ok
+test tag_tests::actual_inventory_transfer_atomic_all_paths ... ok
+test tag_tests::canonical_identity_order_and_logical_distinction ... ok
+test tag_tests::exact_1024_combined_cap_before_expansion ... ok
+test tag_tests::exact_independent_tag_geometry_bag_and_actual_authority ... ok
+test tag_tests::strict_tags_dependencies_limits_and_ambiguity ... ok
+test tests::bounded_inventory_atomic_one_revision ... ok
+test tests::canonical_registry_permutation_and_dependency_rejects ... ok
+test tests::exact_geometry_shapeless_and_old_recipe ... ok
+test tests::exact_registry_limit_and_ambiguity ... ok
+test tests::independent_atomic_slot_oracle_randomized ... ok
+test tests::independent_grid_match_oracle_exhaustive_and_random ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
