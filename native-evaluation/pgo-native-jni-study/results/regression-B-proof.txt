@@ -1,0 +1,43 @@
+regression legacy-creative
+PASS legacy-creative
+PASS creative palette actual Java-JNI-EGL: 6 selected IDs, 54 invalid IDs, default1, exact VXL placement/remove/reload, both renderer modes, wrong-thread/foreign-context/no-context and failed init rejection, context recreation keeps selection
+regression typed-slot
+PASS typed-slot
+PASS production JNI typed slots: explicit create/copy, actual amber RGB/ID256, durable VXS2/CAS/previous, dirty switch and stale/failed GL generations, independent slots, explicit reload, recovery/corrupt blocked, original VXL+packed exact
+regression typed-inspector
+PASS typed-inspector
+unsupported_lever,[1, 0, 16, 0, 0, 0, 1, 72, 4096, 2, 4095, 1, 1, 4096, -1, -1, 40, 4, 7, 12, 4095, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+PASS actual Java-JNI-Rust typed inspection: all72 states, exact independent exposed faces, invalid input, parallel isolation, old VXL ABI
+regression typed-viewer
+PASS typed-viewer
+PASS integrated Java-JNI-EGL typed viewer: no-context/length/CRC/unsupported/NaN, nonempty pixels=16, zoom=31, context recreation, thread isolation, deferred sky and VXL unchanged
+regression stream
+PASS stream
+PASS actual JDK/EGL streaming JNI checks=14696 initialDigest=7267711485458944797 farDigest=2542378429575985619 signed move, readonly movement, exact context generations, foreign/stale and concurrent guards
+regression manifest
+PASS manifest
+NMI1 sample bytes=194 registry=a63d3734c68f4c134175b3fc3809c35680bdf01b559a274183f15a76d99fedfd pack=09d92d4377e8432e875427b10da6f8d7948c867cddf69422a4fc772b137a5c27
+PASS actual Java-JNI-Rust NMOD1 original demo, exact 65536-byte input/600 items, 512 parallel inspections, errors/missing dep/canonical identity and VXL isolation
+regression swd1
+PASS swd1
+PASS second JVM exact pixel reopen and remove/save checks=281
+PASS actual JDK/EGL durable editable JNI checks=1830 base=2878834653633876970 placed=1188172040196057883 far=2086822106621954456 exact same/different context, two-process fsync/CAS/reopen, dirty/refused/confirmed discard/recovery
+regression finite-legacy-create
+PASS finite-legacy-create
+PASS actual native finite JNI/EGL phase1: stock cap, craft+place+destroy, renderer, dirty and confirmed reload, pair CAS, cross JVM busy, foreign/stale owner, legacy and typed unchanged
+regression finite-legacy-reopen
+PASS finite-legacy-reopen
+PASS second actual JVM exact finite pair/no refill
+regression editable-3d
+PASS editable-3d
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+regression finite-3d
+PASS finite-3d
+PASS 1941 actual JDK JNI checks, 12 exact Mesa RGBA8+D24 frames (230400 pixels), 12 accepted explicit pbuffer swaps, 4 actual crafts 3 placements 1 no-drop removal; signed seam/full paired disk reopen and actual fault gates
+regression finite-profiles
+PASS finite-profiles
+PASS 1126 reviewer F256 profile predicates, 9 exact RGBA+D24 frames, 9 accepted pbuffer swaps; all three paired saves and final color/depth bytes identical; tiny far shift refused unchanged
+regression original-3d
+PASS original-3d
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
+PASS B actual 13 native JNI correctness suites (no additional profile data)

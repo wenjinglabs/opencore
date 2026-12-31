@@ -1,0 +1,1 @@
+PASS 1728 exact held-out rows/16 fresh JVMs/8 balanced pairs and 352 independent rational timing summaries incl per-run P95/P99; exact work/pixel/save, explicit legacy revert and finite save/reopen identity

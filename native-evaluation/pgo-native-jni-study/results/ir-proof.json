@@ -1,0 +1,38 @@
+{
+  "A": {
+    "actual_named_function_entry_counts": {
+      "fs3_commit": null,
+      "fs3_control": null,
+      "fs3_draw": null,
+      "fs3_open": null,
+      "fs3_save": null
+    },
+    "ir_bytes": 12273567,
+    "metadata_node_counts": {
+      "branch_weights": 25,
+      "function_entry_count": 0,
+      "profile_summary": 0,
+      "value_profile": 0
+    },
+    "prof_metadata_attachments": 691,
+    "sha256": "d2803ff8cd53cd90129662248362c6e88dc43c595252dfdf8df874ac306f9fba"
+  },
+  "B": {
+    "actual_named_function_entry_counts": {
+      "fs3_commit": 4,
+      "fs3_control": 7,
+      "fs3_draw": 21,
+      "fs3_open": 15,
+      "fs3_save": 9
+    },
+    "ir_bytes": 13772858,
+    "metadata_node_counts": {
+      "branch_weights": 1011,
+      "function_entry_count": 86,
+      "profile_summary": 1,
+      "value_profile": 70
+    },
+    "prof_metadata_attachments": 7475,
+    "sha256": "c266165af3f5dbe166b1e9e24b4330492e04c680a447dc802b63883cf9928e01"
+  }
+}
