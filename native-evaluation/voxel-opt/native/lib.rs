@@ -5,6 +5,7 @@ mod game;
 mod mesh;
 mod render_packed;
 mod render;
+mod typed_inspector;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::cell::RefCell;
 use std::sync::{Mutex, OnceLock};

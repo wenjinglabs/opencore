@@ -10,12 +10,13 @@ import android.view.View;
 
 /** Local lightweight entry screen; no game code, native loading, account or network. */
 public final class LauncherActivity extends Activity {
-    private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188;
+    private static final int EXPORT_EXIT=186, EXPORT_WORLD=187, INSPECT_WORLD=188, INSPECT_TYPED=191;
     private static String pendingExit="";
     private static byte[] pendingWorld;
     private static boolean pendingWorldValid;
-    private String pendingInspection;
-    private boolean worldReading;
+    private String pendingInspection,pendingTypedInspection;
+    private static boolean typedPickerPending;
+    private boolean worldReading,typedReading;
     private LinearLayout content;
     private RadioGroup choices;
     private TextView pacingStatus;
@@ -44,6 +45,10 @@ public final class LauncherActivity extends Activity {
         exportSaved.setOnClickListener(v -> readSavedWorld());
         Button inspectBackup=button("检查 VXL1 备份（仅检查）");
         inspectBackup.setOnClickListener(v -> chooseInspection());
+        title("类型化区块（实验）",19);
+        label("检查 MCSR v1 固定 4120 字节的区块侧车：真实 Rust 类型化存储、受支持的 UNIT 网格及未知邻区暂缓信息。不是 VXL1 世界、不是原生 Minecraft .mca 存档；不导入当前原创世界。",14);
+        Button typed=button("检查类型化区块（MCSR v1）");
+        typed.setOnClickListener(v->chooseTypedInspection());
         title("回调节奏（手动）",19);
         label("保持连续回调是原默认。选择 30/60 后，依据系统垂直同步节奏请求渲染，可能降低设备负载；手机功耗和呈现 FPS 尚未实测，不是画面帧率保证，也不会自动降画质。快速重复点击同一动作可能在同一次回调中合并；低回调目标下建议有节奏地操作。",14);
         choices=new RadioGroup(this);choices.setOrientation(LinearLayout.VERTICAL);
@@ -72,8 +77,9 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);showPendingInspection();}
+    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);showPendingInspection();showPendingTypedInspection();}
     @Override protected void onPause(){resumed=false;super.onPause();}
+    @Override protected void onDestroy(){if(isFinishing())typedPickerPending=false;super.onDestroy();}
     private void openWorld(){
         if(!resumed||opening||isFinishing())return;
         opening=true;play.setEnabled(false);
@@ -134,6 +140,24 @@ public final class LauncherActivity extends Activity {
             .setMessage(text+"\n\n只检查，不恢复、不读取进游戏、不替换现有存档。")
             .setPositiveButton("关闭",null).show();
     }
+    private void chooseTypedInspection(){
+        if(!resumed||isFinishing()||typedReading||typedPickerPending)return;
+        try{
+            typedPickerPending=true;
+            Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            startActivityForResult(choose,INSPECT_TYPED);
+        }catch(RuntimeException error){typedPickerPending=false;toast("无法打开文件选择器");}
+    }
+    private void showPendingTypedInspection(){
+        if(!resumed||isDestroyed()||isFinishing()||pendingTypedInspection==null)return;
+        String text=pendingTypedInspection;pendingTypedInspection=null;
+        ScrollView scroll=new ScrollView(this);
+        TextView report=new TextView(this);
+        report.setText(text+"\n\n本地只读检查；用户选中的文档提供方可能需要自己的同步机制。应用不自动上传。");
+        report.setTextIsSelectable(true);report.setPadding(dp(16),dp(8),dp(16),dp(8));scroll.addView(report);
+        new AlertDialog.Builder(this).setTitle("MCSR v1 类型化区块检查").setView(scroll)
+            .setPositiveButton("关闭",null).show();
+    }
     private void showExitReport(){
         if(!resumed||isFinishing())return;
         VoxelApplication app=(VoxelApplication)getApplication();
@@ -159,6 +183,18 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==INSPECT_TYPED){
+            boolean matched=typedPickerPending;typedPickerPending=false;
+            if(result!=RESULT_OK||data==null||data.getData()==null)return;
+            if(!matched){toast("文件选择已失效，请重新检查");return;}
+            typedReading=true;
+            boolean started=((VoxelApplication)getApplication()).inspectTypedSectionDocument(data.getData(),text->{
+                typedReading=false;if(isDestroyed()||isFinishing())return;
+                pendingTypedInspection=text;showPendingTypedInspection();
+            });
+            if(!started){typedReading=false;toast("已有类型化检查正在进行，请完成后再试。");}
+            return;
+        }
         if(request==EXPORT_WORLD){
             byte[] bytes=pendingWorld;boolean valid=pendingWorldValid;pendingWorld=null;
             if(result!=RESULT_OK||data==null||data.getData()==null)return;

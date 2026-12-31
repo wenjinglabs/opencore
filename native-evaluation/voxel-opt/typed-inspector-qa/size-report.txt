@@ -1,0 +1,10 @@
+Identical official Rust 1.97.0 / LLVM22.1.6 / NDK r27c API29
+release (opt3, codegen-units1, panic unwind), stripped ARM64 libvoxelpreview.so.
+Before (0.7 engine): 359528 bytes.
+After: 377560 bytes.
+Increase: 18032 bytes (5.02%).
+Eight defined dynamic JNI exports; all seven original exports unchanged,
+one new inspector export. No tc_* staged transfer symbols, no new DSO.
+4/4 PT_LOAD p_align=0x4000. This is native file-size overhead, not process RSS.
+e8c7c62e0b1907142c0dafc9f59f33c6751bfd9104c236abc66b367f180d9931  typed-inspector-local/baseline-arm/libvoxelpreview.so
+86e99f26f7eec9c0b31c9e328a9bdd4393ff2daa541df1b3a081ecada4a96906  typed-inspector-local/candidate-arm/libvoxelpreview.so

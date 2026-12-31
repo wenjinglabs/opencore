@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Actual Java -> JNI -> Rust safe typed core, without GL context/game display.
+set -euo pipefail
+if [[ $# != 1 ]]; then echo 'usage: run-host.sh OUTDIR' >&2; exit 2; fi
+root="$(cd "$(dirname "$0")/.." && pwd)"; native="$root/native"
+qa="$root/typed-inspector-qa"; mkdir -p "$1"; out="$(realpath "$1")"
+: "${RUSTC:?verified rustc}" "${NDK:?verified Android NDK root}"
+JAVAC="${JAVAC:-javac}"; JAVA="${JAVA:-java}"; CC="${CC:-cc}"
+mkdir -p "$out/include" "$out/classes"
+# JNI header is VM-neutral and uses standard fixed-width C types. Copy only
+# this verified SDK header so Android sysroot does not shadow host libc.
+cp "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/jni.h" "$out/include/"
+flags=(--edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0)
+"$RUSTC" "${flags[@]}" --crate-name typed_core_safe --crate-type rlib "$native/typed_core_safe.rs" -o "$out/libtyped_core_safe.rlib"
+link=(--extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$out")
+"$RUSTC" "${flags[@]}" "${link[@]}" --test "$native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -o "$out/core-tests"
+"$out/core-tests" --test-threads=1
+"$RUSTC" "${flags[@]}" "${link[@]}" --crate-name voxelpreview --crate-type staticlib "$native/lib.rs" -o "$out/libvoxelpreview.a"
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$out/libvoxelpreview.a" \
+ -l:libGLESv2.so.2 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
+"$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
+"$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector

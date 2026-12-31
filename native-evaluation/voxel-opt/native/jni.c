@@ -45,3 +45,30 @@ extern int32_t voxel_set_packed(int32_t enabled);
 JNIEXPORT jboolean JNICALL Java_io_opencore_voxelpreview_MainActivity_nativeSetPacked(JNIEnv *e,jclass c,jboolean enabled){
     (void)e;(void)c;return voxel_set_packed(enabled==JNI_TRUE?1:0)?JNI_TRUE:JNI_FALSE;
 }
+
+// Read-only typed inspection; exact bounded MCSR and fixed int report.
+// No heap sized from Java input, no pinned Java array, no game-world mutation.
+#define TYPED_SECTION_BYTES 4120
+#define TYPED_REPORT_COUNT 92
+extern int32_t voxel_inspect_typed_section(const uint8_t *src,size_t len,int32_t *dst,size_t count);
+JNIEXPORT jintArray JNICALL Java_io_opencore_voxelpreview_TypedSectionInspector_nativeInspectTypedSection
+    (JNIEnv *e,jclass c,jbyteArray section){
+    (void)c;
+    uint8_t input[TYPED_SECTION_BYTES];
+    int32_t values[TYPED_REPORT_COUNT];
+    const uint8_t *src=NULL;
+    jsize n=section?(*e)->GetArrayLength(e,section):0;
+    if((*e)->ExceptionCheck(e))return NULL;
+    if(n==TYPED_SECTION_BYTES){
+        (*e)->GetByteArrayRegion(e,section,0,n,(jbyte*)input);
+        if((*e)->ExceptionCheck(e))return NULL;
+        src=input;
+    }
+    // Wrong length is handled by Rust before any src dereference.
+    if(!voxel_inspect_typed_section(src,(size_t)n,values,TYPED_REPORT_COUNT))return NULL;
+    jint out[TYPED_REPORT_COUNT];
+    for(size_t i=0;i<TYPED_REPORT_COUNT;i++)out[i]=(jint)values[i];
+    jintArray result=(*e)->NewIntArray(e,TYPED_REPORT_COUNT);
+    if(result)(*e)->SetIntArrayRegion(e,result,0,TYPED_REPORT_COUNT,out);
+    return (*e)->ExceptionCheck(e)?NULL:result;
+}

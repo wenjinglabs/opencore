@@ -1,0 +1,21 @@
+
+running 17 tests
+test chunk_cache_tests::rebuild_only_dirty_and_load_invalidates ... ok
+test game::tests::diagonal_speed_dt_clamp_and_wall_bounds ... ok
+test game::tests::finite_controls_matrix_and_fixed_seed ... ok
+test game::tests::matrix_points_camera_forward_to_center ... ok
+test game::tests::raycast_and_action_roundtrip ... ok
+test game::tests::wall_and_fall_jump_collisions ... ok
+test mesh::tests::directed_and_random_coverage ... ok
+test mesh::tests::palette_matches_original_face_order ... ok
+test typed_inspector::tests::exact_import_rejections_and_ffi_limits ... ok
+test typed_inspector::tests::reference_exposure_unknown_faces_and_storage ... ok
+test typed_inspector::tests::unsupported_shape_is_not_empty_mesh ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::chunk_noops_wrap_and_load ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_chunk_dirty_boundaries ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
