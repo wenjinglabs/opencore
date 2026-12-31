@@ -333,10 +333,24 @@ static void *jvm_main_thread(void *arg) {
     vm_args.options = ctx->options;
     vm_args.ignoreUnrecognized = JNI_TRUE;
 
+    /* Prepare this native allocation before starting HotSpot. A failure
+     * must not return while a newly created VM remains running. */
+    char *slash_class = strdup(ctx->main_class);
+    if (slash_class == NULL) {
+        ctx->exit_code = -3;
+        return NULL;
+    }
+    for (char *p = slash_class; *p != '\0'; p++) {
+        if (*p == '.') {
+            *p = '/';
+        }
+    }
+
     jint rc = ctx->create_vm(&jvm, (void **)&jvm_env, &vm_args);
     if (rc != JNI_OK || jvm == NULL || jvm_env == NULL) {
         char msg[256];
         snprintf(msg, sizeof(msg), "JNI_CreateJavaVM failed: %d", (int)rc);
+        free(slash_class);
         emit_both(msg);
         ctx->exit_code = -2;
         return NULL;
@@ -352,17 +366,6 @@ static void *jvm_main_thread(void *arg) {
     }
     bind_system_class_loader(jvm_env);
     initialize_awt_mode(jvm_env);
-
-    char *slash_class = strdup(ctx->main_class);
-    if (slash_class == NULL) {
-        ctx->exit_code = -3;
-        return NULL;
-    }
-    for (char *p = slash_class; *p != '\0'; p++) {
-        if (*p == '.') {
-            *p = '/';
-        }
-    }
 
     jclass main_cls = (*jvm_env)->FindClass(jvm_env, slash_class);
     if (main_cls == NULL) {
