@@ -21,12 +21,8 @@ fn code(p:&[u8])->u16{u16::from_le_bytes([p[0],p[1]])}
 fn insert(bits:&mut [u64;WORDS],raw:u16)->bool{
     let n=raw as usize;let mask=1u64<<(n%64);let was=bits[n/64]&mask!=0;bits[n/64]|=mask;!was
 }
-const fn make_crc()->[u32;256]{
-    let mut a=[0;256];let mut i=0;
-    while i<256{let mut s=i as u32;let mut k=0;while k<8{s=(s>>1)^(0xedb88320&0u32.wrapping_sub(s&1));k+=1}a[i]=s;i+=1}a
-}
-static CRC:[u32;256]=make_crc();
-pub(crate) fn crc32(b:&[u8])->u32{let mut s=!0u32;for &v in b{s=(s>>8)^CRC[((s as u8)^v)as usize]}!s}
+#[path="crc.rs"]mod crc;
+pub(crate) fn crc32(b:&[u8])->u32{crc::checksum(b)}
 /// Prefer fill + patch only when a repeated lane byte covers >=7/8 packed
 /// bytes and >=7/8 full 8-byte words. Palette order remains sorted stable
 /// raw IDs; dominant may be nonzero.

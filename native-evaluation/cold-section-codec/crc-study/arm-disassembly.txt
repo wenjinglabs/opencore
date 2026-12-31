@@ -1,0 +1,166 @@
+
+/tmp/cold-crc-selected-arm.o:	file format elf64-littleaarch64
+
+Disassembly of section .text._RNvNtCsbyvtdMK0Jq8_14selected_probe3crc8hardware:
+
+0000000000000000 <selected_probe::crc::hardware>:
+       0: a9bf7bfd     	stp	x29, x30, [sp, #-0x10]!
+       4: 910003fd     	mov	x29, sp
+       8: f27dec28     	ands	x8, x1, #0x7ffffffffffffff8
+       c: 92400822     	and	x2, x1, #0x7
+      10: 8b080009     	add	x9, x0, x8
+      14: 540002c0     	b.eq	0x6c <selected_probe::crc::hardware+0x6c>
+      18: 927df028     	and	x8, x1, #0xfffffffffffffff8
+      1c: cb0803ea     	neg	x10, x8
+      20: 12800008     	mov	w8, #-0x1               // =-1
+      24: f840840b     	ldr	x11, [x0], #0x8
+      28: b100214a     	adds	x10, x10, #0x8
+      2c: 9acb4d08     	crc32x	w8, w8, x11
+      30: 54ffffa1     	b.ne	0x24 <selected_probe::crc::hardware+0x24>
+      34: f1000c5f     	cmp	x2, #0x3
+      38: 54000209     	b.ls	0x78 <selected_probe::crc::hardware+0x78>
+      3c: b940012a     	ldr	w10, [x9]
+      40: 52800080     	mov	w0, #0x4                // =4
+      44: 1aca4908     	crc32w	w8, w8, w10
+      48: cb00004a     	sub	x10, x2, x0
+      4c: f100055f     	cmp	x10, #0x1
+      50: 540001c8     	b.hi	0x88 <selected_probe::crc::hardware+0x88>
+      54: aa0003e1     	mov	x1, x0
+      58: eb00005f     	cmp	x2, x0
+      5c: 54000241     	b.ne	0xa4 <selected_probe::crc::hardware+0xa4>
+      60: 2a2803e0     	mvn	w0, w8
+      64: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+      68: d65f03c0     	ret
+      6c: 12800008     	mov	w8, #-0x1               // =-1
+      70: f1000c5f     	cmp	x2, #0x3
+      74: 54fffe48     	b.hi	0x3c <selected_probe::crc::hardware+0x3c>
+      78: aa1f03e0     	mov	x0, xzr
+      7c: cb1f004a     	sub	x10, x2, xzr
+      80: f100055f     	cmp	x10, #0x1
+      84: 54fffe89     	b.ls	0x54 <selected_probe::crc::hardware+0x54>
+      88: b27f0001     	orr	x1, x0, #0x2
+      8c: eb02003f     	cmp	x1, x2
+      90: 54000188     	b.hi	0xc0 <selected_probe::crc::hardware+0xc0>
+      94: 7860692a     	ldrh	w10, [x9, x0]
+      98: 1aca4508     	crc32h	w8, w8, w10
+      9c: eb01005f     	cmp	x2, x1
+      a0: 54fffe00     	b.eq	0x60 <selected_probe::crc::hardware+0x60>
+      a4: eb02003f     	cmp	x1, x2
+      a8: 54000122     	b.hs	0xcc <selected_probe::crc::hardware+0xcc>
+      ac: 38616929     	ldrb	w9, [x9, x1]
+      b0: 1ac94108     	crc32b	w8, w8, w9
+      b4: 2a2803e0     	mvn	w0, w8
+      b8: a8c17bfd     	ldp	x29, x30, [sp], #0x10
+      bc: d65f03c0     	ret
+      c0: 90000003     	adrp	x3, 0x0 <selected_probe::crc::hardware>
+		00000000000000c0:  R_AARCH64_ADR_PREL_PG_HI21	.data.rel.ro..Lanon.017f0a70908b8dd8a24ace438a1e5bbd.1
+      c4: 91000063     	add	x3, x3, #0x0
+		00000000000000c4:  R_AARCH64_ADD_ABS_LO12_NC	.data.rel.ro..Lanon.017f0a70908b8dd8a24ace438a1e5bbd.1
+      c8: 94000000     	bl	0xc8 <selected_probe::crc::hardware+0xc8>
+		00000000000000c8:  R_AARCH64_CALL26	core::slice::index::slice_index_fail
+      cc: 90000008     	adrp	x8, 0x0 <selected_probe::crc::hardware>
+		00000000000000cc:  R_AARCH64_ADR_PREL_PG_HI21	.data.rel.ro..Lanon.017f0a70908b8dd8a24ace438a1e5bbd.2
+      d0: 91000108     	add	x8, x8, #0x0
+		00000000000000d0:  R_AARCH64_ADD_ABS_LO12_NC	.data.rel.ro..Lanon.017f0a70908b8dd8a24ace438a1e5bbd.2
+      d4: aa0103e0     	mov	x0, x1
+      d8: aa0203e1     	mov	x1, x2
+      dc: aa0803e2     	mov	x2, x8
+      e0: 94000000     	bl	0xe0 <selected_probe::crc::hardware+0xe0>
+		00000000000000e0:  R_AARCH64_CALL26	core::panicking::panic_bounds_check
+
+Disassembly of section .text.selected_crc_link_probe:
+
+0000000000000000 <selected_crc_link_probe>:
+       0: d101c3ff     	sub	sp, sp, #0x70
+       4: a9057bfd     	stp	x29, x30, [sp, #0x50]
+       8: a9064ff4     	stp	x20, x19, [sp, #0x60]
+       c: 910143fd     	add	x29, sp, #0x50
+      10: 4e010c00     	dup	v0.16b, w0
+      14: 910003e8     	mov	x8, sp
+      18: 52800809     	mov	w9, #0x40               // =64
+      1c: f81f03a8     	stur	x8, [x29, #-0x10]
+      20: 9000000a     	adrp	x10, 0x0 <selected_crc_link_probe>
+		0000000000000020:  R_AARCH64_ADR_GOT_PAGE	std_detect::detect::cache::CACHE
+      24: d10043a8     	sub	x8, x29, #0x10
+      28: ad0003e0     	stp	q0, q0, [sp]
+      2c: ad0103e0     	stp	q0, q0, [sp, #0x20]
+      30: f940014a     	ldr	x10, [x10]
+		0000000000000030:  R_AARCH64_LD64_GOT_LO12_NC	std_detect::detect::cache::CACHE
+      34: f81f83a9     	stur	x9, [x29, #-0x8]
+      38: a97f53b3     	ldp	x19, x20, [x29, #-0x10]
+      3c: f9400148     	ldr	x8, [x10]
+      40: b4000768     	cbz	x8, 0x12c <selected_crc_link_probe+0x12c>
+      44: 12001d08     	and	w8, w8, #0xff
+      48: 37300788     	tbnz	w8, #0x6, 0x138 <selected_crc_link_probe+0x138>
+      4c: f27ef28b     	ands	x11, x20, #0x7ffffffffffffffc
+      50: 92400689     	and	x9, x20, #0x3
+      54: 90000008     	adrp	x8, 0x0 <selected_crc_link_probe>
+		0000000000000054:  R_AARCH64_ADR_PREL_PG_HI21	.rodata._RNvNtCsbyvtdMK0Jq8_14selected_probe3crc5TABLE
+      58: 91000108     	add	x8, x8, #0x0
+		0000000000000058:  R_AARCH64_ADD_ABS_LO12_NC	.rodata._RNvNtCsbyvtdMK0Jq8_14selected_probe3crc5TABLE
+      5c: 54000320     	b.eq	0xc0 <selected_crc_link_probe+0xc0>
+      60: 927ef28a     	and	x10, x20, #0x7ffffffffffffffc
+      64: aa1303ed     	mov	x13, x19
+      68: cb0a03ec     	neg	x12, x10
+      6c: 1280000a     	mov	w10, #-0x1              // =-1
+      70: b84045ae     	ldr	w14, [x13], #0x4
+      74: b100118c     	adds	x12, x12, #0x4
+      78: 4a0a01ca     	eor	w10, w14, w10
+      7c: 53083d4f     	ubfx	w15, w10, #8, #8
+      80: 53105d50     	ubfx	w16, w10, #16, #8
+      84: 12001d4e     	and	w14, w10, #0xff
+      88: 8b2e490e     	add	x14, x8, w14, uxtw #2
+      8c: 53187d4a     	lsr	w10, w10, #24
+      90: 8b2f490f     	add	x15, x8, w15, uxtw #2
+      94: 8b304910     	add	x16, x8, w16, uxtw #2
+      98: b94c01ce     	ldr	w14, [x14, #0xc00]
+      9c: b86a590a     	ldr	w10, [x8, w10, uxtw #2]
+      a0: b94801ef     	ldr	w15, [x15, #0x800]
+      a4: b9440210     	ldr	w16, [x16, #0x400]
+      a8: 4a0e01ee     	eor	w14, w15, w14
+      ac: 4a0a020a     	eor	w10, w16, w10
+      b0: 4a0a01ca     	eor	w10, w14, w10
+      b4: 54fffde1     	b.ne	0x70 <selected_crc_link_probe+0x70>
+      b8: b5000089     	cbnz	x9, 0xc8 <selected_crc_link_probe+0xc8>
+      bc: 14000017     	b	0x118 <selected_crc_link_probe+0x118>
+      c0: 1280000a     	mov	w10, #-0x1              // =-1
+      c4: b40002a9     	cbz	x9, 0x118 <selected_crc_link_probe+0x118>
+      c8: 8b0b026b     	add	x11, x19, x11
+      cc: f100053f     	cmp	x9, #0x1
+      d0: 3940016c     	ldrb	w12, [x11]
+      d4: 4a0a018c     	eor	w12, w12, w10
+      d8: 92401d8c     	and	x12, x12, #0xff
+      dc: b86c790c     	ldr	w12, [x8, x12, lsl #2]
+      e0: 4a4a218a     	eor	w10, w12, w10, lsr #8
+      e4: 540001a0     	b.eq	0x118 <selected_crc_link_probe+0x118>
+      e8: 3940056c     	ldrb	w12, [x11, #0x1]
+      ec: f100093f     	cmp	x9, #0x2
+      f0: 4a0a018c     	eor	w12, w12, w10
+      f4: 92401d8c     	and	x12, x12, #0xff
+      f8: b86c790c     	ldr	w12, [x8, x12, lsl #2]
+      fc: 4a4a218a     	eor	w10, w12, w10, lsr #8
+     100: 540000c0     	b.eq	0x118 <selected_crc_link_probe+0x118>
+     104: 39400969     	ldrb	w9, [x11, #0x2]
+     108: 4a0a0129     	eor	w9, w9, w10
+     10c: 92401d29     	and	x9, x9, #0xff
+     110: b8697908     	ldr	w8, [x8, x9, lsl #2]
+     114: 4a4a210a     	eor	w10, w8, w10, lsr #8
+     118: 2a2a03e0     	mvn	w0, w10
+     11c: a9464ff4     	ldp	x20, x19, [sp, #0x60]
+     120: a9457bfd     	ldp	x29, x30, [sp, #0x50]
+     124: 9101c3ff     	add	sp, sp, #0x70
+     128: d65f03c0     	ret
+     12c: 94000000     	bl	0x12c <selected_crc_link_probe+0x12c>
+		000000000000012c:  R_AARCH64_CALL26	std_detect::detect::cache::detect_and_initialize
+     130: 12001c08     	and	w8, w0, #0xff
+     134: 3637f8c8     	tbz	w8, #0x6, 0x4c <selected_crc_link_probe+0x4c>
+     138: aa1303e0     	mov	x0, x19
+     13c: aa1403e1     	mov	x1, x20
+     140: 94000000     	bl	0x140 <selected_crc_link_probe+0x140>
+		0000000000000140:  R_AARCH64_CALL26	.text._RNvNtCsbyvtdMK0Jq8_14selected_probe3crc8hardware
+     144: a9464ff4     	ldp	x20, x19, [sp, #0x60]
+     148: a9457bfd     	ldp	x29, x30, [sp, #0x50]
+     14c: 9101c3ff     	add	sp, sp, #0x70
+     150: d65f03c0     	ret
+     154: 94000000     	bl	0x154 <selected_crc_link_probe+0x154>
+		0000000000000154:  R_AARCH64_CALL26	core::panicking::panic_cannot_unwind

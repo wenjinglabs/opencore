@@ -32,8 +32,10 @@ before touching caller output.
 
 Encoding uses a fixed 544B full-domain seen bitset and 4,352B raw-to-local
 index scratch, stable ascending palette, no quadratic linear palette search.
-CRC uses a read-only 1,024B standard table (same polynomial as existing
-registry CRC; independently known 123456789 vector check).
+Original measured baseline below used a read-only 1,024B standard CRC table.
+Subsequent [CRC study](crc-study/README.md) selected fixed 4,096B portable
+slicing-by-four and guarded AArch64 IEEE hardware path; wire checksum
+polynomial/bytes unchanged. No additional per-section data.
 Decode into `[u16;4096]` already supplied by caller; no heap allocation.
 Uniform is fill; dense little-endian direct loop. For packed widths use:
 - scalar reference,
@@ -134,7 +136,7 @@ evictions/load frequency, CPU, P99 and ARM device before policy changes.
 
 ## Verification
 
-10/10 host tests (6 new, 4 inherited registry/SHA), all 65,536 raw code
+Original baseline 10/10 host tests (6 new, 4 inherited registry/SHA), all 65,536 raw code
 checks against max registry; exact widths including 256/257, 4096 full
 distinct IDs, 2,048 seeded whole sections ×3 decoder oracle, sparse
 nonzero-dominant and exact 7/8 threshold, wrong identity output unchanged,
@@ -142,4 +144,7 @@ strict repaired-CRC header/index/palette/dense/unknown code rejects, exact
 MCS2 Section bridge. ARM64 Android ELF relocatable object crosscompile
 passed, no physical ARM execution. No gameplay, FPS/power/temperature claim.
 
-Run `RUSTC=<rustc> CPU=4 ARM64=1 ./run.sh`.
+Run `RUSTC=<rustc> CPU=4 ARM64=1 ./run.sh`. Current checksum paths add
+one selected CRC oracle test; see CRC study for measured full cold transaction
+comparison and safety/ARM verification. The host.csv/cold_ops.csv figures
+above are the frozen original CRC baseline, not updated metrics.
