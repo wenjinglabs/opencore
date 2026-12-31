@@ -138,3 +138,30 @@ local-only framing, actual emitting PackageInfo, no inferred Java crash.
 Old signed 0.17–0.21 assertions above retained as historical evidence.
 Exact 0.22 local draft candidate and notice only; unchanged Worker admits
 through 0.21 and denies all actual 0.22 drafts. Unknown 0.23 denied. No network.
+
+## Post-release 0.22 exact local parity
+
+After independently verified signed APK/Core and dual native builds, the
+separate exact four-literal Worker allowlist is locally reviewed. The
+signed Android 0.22 app retains its original build-time local candidate
+notice, unchanged canonical encoder, no new permissions, explicit draft
+preview and copy-only behavior. No endpoint or automatic telemetry.
+
+Run local stage test with explicit adjacent schema state (default released):
+
+```sh
+tests/run-stage-tests.sh /explicit/reviewed-android-tree released
+```
+
+Released state: 830 pure Java assertions and all 75 actual synthetic UI
+drafts accepted by the locally reviewed Worker schema, including 27
+nonfatal prior markers and 9 exact 0.22 drafts (one marker). 525 hostile
+mutations rejected (future0.23, partial/prerelease, extra field, invalid UUID,
+unknown typed code/flipped fatal). Actual frozen seven-Activity manifest,
+source consent/lifecycle/evidence/clipboard gates unchanged. In a separately
+archived prior-schema tree (not a configurable external schema), explicit
+candidate mode runs same signed Java source, same 830/75/525 checks:
+66 earlier drafts accepted (26 marker), all nine exact .22 rejected
+(includes marker). Historical candidate shape-only projection is a
+separate synthetic check, never emitter relabel or ingress. Mismatched
+candidate/released state fails closed. No network or real user report.

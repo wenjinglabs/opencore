@@ -1,0 +1,6 @@
+PASS 830 manual feedback consent/preview/retry/retained-marker/lifecycle/version assertions; 75 actual generated synthetic envelopes
+PASS released ingress: 75 accepted synthetic draft envelopes including 27 nonfatal marker codes; 9 exact 0.21 incl1 marker, 9 exact unchanged 0.22 incl1 marker (0 denied); rejected 525 hostile mutants incl future0.23; no network
+PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact frozen emitting version source gates
+PASS 830 manual feedback consent/preview/retry/retained-marker/lifecycle/version assertions; 75 actual generated synthetic envelopes
+PASS candidate ingress: 66 accepted synthetic draft envelopes including 26 nonfatal marker codes; 9 exact 0.21 incl1 marker, 9 exact unchanged 0.22 incl1 marker (9 denied); rejected 525 hostile mutants incl future0.23; no network
+PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact frozen emitting version source gates

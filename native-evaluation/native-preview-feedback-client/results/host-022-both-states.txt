@@ -1,0 +1,4 @@
+PASS 407 manual draft/consent retry/enum guards
+PASS released ingress: 84 accepted Java envelopes; 14 exact unchanged 0.22 (0 denied), 588 hostile mutants refused incl future0.23; no network
+PASS 407 manual draft/consent retry/enum guards
+PASS candidate ingress: 70 accepted Java envelopes; 14 exact unchanged 0.22 (14 denied), 588 hostile mutants refused incl future0.23; no network

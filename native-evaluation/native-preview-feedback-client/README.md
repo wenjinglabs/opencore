@@ -41,3 +41,10 @@ and post-release0.21 gates remain previous evidence; new post-release
 No test UUID or event record retained, no network. Android integration
 and server deployment/access/actual sending remain separate. The signed
 client encoder/UI stays clipboard only.
+
+Explicit `./run.sh released` (default) uses the adjacent reviewed local
+Worker schema; `./run.sh candidate` in a separately archived exact prior
+schema tree checks 70 accepted earlier drafts and all14 exact 0.22
+denied. Both states 407 Java assertions and 588 hostile mutants rejected,
+with exact emitting versions, no production code or runtime enabling.
+Mismatched state/schema refuses. No external schema override.
