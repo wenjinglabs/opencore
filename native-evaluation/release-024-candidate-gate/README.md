@@ -74,7 +74,7 @@ local report raw/wrapped/relabelled attempts28, even when relabelled as legacy
 kind and version. Every rejected request no DB operation; row count unchanged,
 disabled status503. No outbound network, no actual telemetry, no deployment.
 
-## Actual signed APK/Core after packaging
+## Actual signed APK/Core after packaging (final pair PASS)
 
 Gate `apk` requires prior signed exact artifacts, actual candidate approved hash,
 SDK official apksigner/zipalign/aapt2, reviewed exact descriptor/source list
@@ -93,6 +93,6 @@ canonical distinct extracted A/B native rebuild dirs (`A/source`, `B/source`,
 `A-out`, `B-out`). No network fetch, signing or build performed by gate; root
 provides actual verified objects and builds. Gate compares actual outputs and
 inputs, not process invocation attestation. See `gate.py apk --help` and
-`gate.py core --help`. Before signed artifact availability, only actual staged
-source/D8/manifest, hostile test fixtures, local Worker rejection and committed
-source proof are asserted. No phone or new telemetry claim.
+`gate.py core --help`. The actual signed .24 APK/Core, exact source/tree and canonical A/B have now
+passed the full independent gate. See `FINAL-AUDIT.md` and
+`results/actual-core-audit.json`. No phone or new telemetry claim.
