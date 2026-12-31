@@ -63,19 +63,24 @@ if [[ ! -f "$KEYSTORE" ]]; then
 fi
 "$B/apksigner" sign --ks "$KEYSTORE" --ks-key-alias voxel-preview --ks-pass env:BENCH_KS_PASS --key-pass env:BENCH_KS_PASS --min-sdk-version 29 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out "$TMP/signed.apk" "$TMP/aligned.apk"
 "$B/apksigner" verify --verbose --print-certs "$TMP/signed.apk" > "$TMP/signing.txt"
+ACTUAL="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$TMP/signing.txt")"
 if [[ -n "$EXPECTED_SIGNER_SHA256" ]]; then
-    ACTUAL="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$TMP/signing.txt")"
     if [[ "${ACTUAL,,}" != "${EXPECTED_SIGNER_SHA256,,}" ]]; then
         echo "APK signer mismatch; refusing to publish incompatible update." >&2; exit 2
     fi
-    grep -qx 'Number of signers: 1' "$TMP/signing.txt"
 fi
+grep -qx 'Number of signers: 1' "$TMP/signing.txt"
 "$B/zipalign" -c -P 16 4 "$TMP/signed.apk"
 "$B/aapt2" dump permissions "$TMP/signed.apk" > "$TMP/permissions.txt"
 "$B/aapt2" dump badging "$TMP/signed.apk" > "$TMP/badging.txt"
 "$NDK/bin/llvm-readelf" -h -l -d --dyn-syms "$NATIVE_SO" > "$TMP/elf.txt"
+# Audit the actual signed bytes, before publishing the APK. The same pin is
+# supplied in updates; a separately authorized first-install key uses its
+# newly observed digest. The audit is intentionally ARM64/offline specific.
+python3 -B "$ROOT/release-audit/audit.py" --apk "$TMP/signed.apk" \
+    --native "$NATIVE_SO" --tools "$TOOLS" --signer "$ACTUAL" > "$TMP/audit.json"
 # Do not overwrite previously verified metadata on a signing/verification failure.
-for metadata in signing.txt permissions.txt badging.txt elf.txt; do
+for metadata in signing.txt permissions.txt badging.txt elf.txt audit.json; do
     mv "$TMP/$metadata" "$OUT/$metadata"
 done
 mv "$TMP/signed.apk" "$ARTIFACT"
