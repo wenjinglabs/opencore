@@ -61,6 +61,67 @@ public final class StartupHistory {
         return new DataInputStream(new ByteArrayInputStream(bytes.array(), 0, bytes.position()));
     }
 
+    // Count the complete wire (including magic) before forwarding each write.
+    private static int boundedSize(int size, int length) throws IOException {
+        if (length > MAX - size) throw new IOException("Snapshot too large");
+        return size + length;
+    }
+
+    private static void checkRange(byte[] data, int offset, int length) {
+        int capacity = data.length;
+        if (offset < 0 || length < 0 || offset > capacity - length)
+            throw new IndexOutOfBoundsException();
+    }
+
+    private static final class BoundedOutput extends OutputStream {
+        private final OutputStream sink;
+        private int size;
+
+        BoundedOutput(OutputStream sink) { this.sink = sink; }
+
+        @Override public void write(int value) throws IOException {
+            size = boundedSize(size, 1);
+            sink.write(value);
+        }
+
+        @Override public void write(byte[] data, int offset, int length) throws IOException {
+            checkRange(data, offset, length);
+            size = boundedSize(size, length);
+            sink.write(data, offset, length);
+        }
+
+        @Override public void flush() throws IOException { sink.flush(); }
+        @Override public void close() throws IOException { sink.close(); }
+    }
+
+    // Unlike an unbounded BAOS, no backing-array growth exceeds the wire limit.
+    private static final class CappedBytes extends OutputStream {
+        private byte[] bytes = new byte[32];
+        private int size;
+
+        private void grow(int required) {
+            if (required > bytes.length)
+                bytes = Arrays.copyOf(bytes, Math.min(MAX, Math.max(required, bytes.length * 2)));
+        }
+
+        @Override public void write(int value) throws IOException {
+            int next = boundedSize(size, 1);
+            grow(next);
+            bytes[size] = (byte) value;
+            size = next;
+        }
+
+        @Override public void write(byte[] data, int offset, int length) throws IOException {
+            checkRange(data, offset, length);
+            int next = boundedSize(size, length);
+            grow(next);
+            System.arraycopy(data, offset, bytes, size, length);
+            size = next;
+        }
+
+        byte[] toByteArray() { return Arrays.copyOf(bytes, size); }
+    }
+
     private interface Writer { void write(DataOutputStream out) throws IOException; }
 
     private void save(String suffix, Writer writer) {
@@ -68,7 +129,9 @@ public final class StartupHistory {
             Path target = path(root, id, suffix, true);
             Path temp = Files.createTempFile(target.getParent(), ".startup", ".tmp");
             try {
-                try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
+                // Limit both logical admission and raw writes, including buffered flush retries.
+                try (DataOutputStream out = new DataOutputStream(new BoundedOutput(
+                        new BufferedOutputStream(new BoundedOutput(Files.newOutputStream(temp)))))) {
                     out.writeInt(suffix.equals(".last") ? WITH_MODS : FORMAT);
                     writer.write(out);
                 }
@@ -105,12 +168,11 @@ public final class StartupHistory {
 
     /** Versioned, self-contained record for host-owned IPC and replay. */
     public static byte[] encode(StartupProgress snapshot) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        CappedBytes bytes = new CappedBytes();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeInt(WITH_MODS);
             writeProgress(out, snapshot);
         }
-        if (bytes.size() > MAX) throw new IOException("Snapshot too large");
         return bytes.toByteArray();
     }
 
