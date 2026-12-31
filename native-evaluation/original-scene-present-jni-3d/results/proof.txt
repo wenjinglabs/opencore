@@ -1,0 +1,21 @@
+PASS old198 release source bytes exact against 0.20 Core, explicit49 new whitelist, minimal candidate B247; all A/B common sources byte identical after isolated patch
+previous 0.20 Core ZIP sha256=1623c513da85d51e8b0465f7789a701df777a61df8a8fe710660c3f5049e754e
+PASS independently linked A/B exact ARM64 API29 one libvoxelpreview.so size=1178160 sha256=f3a1284309e0b518e1166eb46c4c587d1c61d7557ab38ea5c2955a238553a4b7 previous size=976784 delta=201376
+PASS old52 + scene22 = exact74 JNI dynamic exports, 4 PT_LOAD p_align=0x4000, non-executable GNU_STACK, no TEXTREL, exact previous dependencies, actual eglSwapBuffers/eglQuerySurface/glBlitFramebuffer imports, no host test symbol in release ABI
+Actual combined host JDK -Xcheck:jni, Mesa software EGL/GLES3 pbuffer; no Android/physical display, no benchmark claim:
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.89s
+PASS actual Java-JNI-Rust typed inspection: all72 states, exact independent exposed faces, invalid input, parallel isolation, old VXL ABI
+PASS integrated Java-JNI-EGL typed viewer: no-context/length/CRC/unsupported/NaN, nonempty pixels=16, zoom=31, context recreation, thread isolation, deferred sky and VXL unchanged
+PASS actual Java-JNI-Rust NMOD1 original demo, exact 65536-byte input/600 items, 512 parallel inspections, errors/missing dep/canonical identity and VXL isolation
+PASS creative palette actual Java-JNI-EGL: 6 selected IDs, 54 invalid IDs, default1, exact VXL placement/remove/reload, both renderer modes, wrong-thread/foreign-context/no-context and failed init rejection, context recreation keeps selection
+PASS production JNI typed slots: explicit create/copy, actual amber RGB/ID256, durable VXS2/CAS/previous, dirty switch and stale/failed GL generations, independent slots, explicit reload, recovery/corrupt blocked, original VXL+packed exact
+PASS actual JDK/EGL streaming JNI checks=14696 initialDigest=7267711485458944797 farDigest=2542378429575985619 signed move, readonly movement, exact context generations, foreign/stale and concurrent guards
+PASS second JVM exact pixel reopen and remove/save checks=281
+PASS actual JDK/EGL durable editable JNI checks=1830 base=2878834653633876970 placed=1188172040196057883 far=2086822106621954456 exact same/different context, two-process fsync/CAS/reopen, dirty/refused/confirmed discard/recovery
+PASS same JVM one DSO: editable actual durable edit/save, prior read-only signed same pixels/pose, original legacy VXL/material/slot exact unchanged
+PASS independent actual cross-thread EGL and durable JNI: 88 checks, old generation refuses, known loss only after actual teardown, exact pixel+saved bytes
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
+PASS 184 independent real 3D JNI pending current-copy/retired cancel, historical front vs eligibility, recreate target serial, same-context foreign EGL and exact retirement guards
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+PASS same JVM combined DSO: new 3D explicit pbuffer swap/fail/recovery repeated (2,709 checks/6 accepted/115,200 RGBA pixels) while parked legacy + read-only + saved editable owners, prior CPU info/old store bytes/readonly pixels/VXL/material unchanged

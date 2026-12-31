@@ -1,0 +1,142 @@
+--- a/native-evaluation/voxel-opt/native/build.sh
++++ b/native-evaluation/voxel-opt/native/build.sh
+@@ -21,8 +21,15 @@
+ # Mechanical source child attachment is checked against frozen hashes.
+ python3 "$editable/generate.py"
+ "$RUSTC" "${remap[@]}" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_streaming --crate-type staticlib "$editable/lib.rs" -o "$out/libeditable_streaming.a"
++# Reviewed original 3D CPU scene + explicit EGL default-surface extension.
++scene="$root/../../original-scene-present-jni-3d"
++scene_tmp="$(mktemp -d "$out/scene3.XXXXXXXX")"
++trap 'rm -rf "$scene_tmp"' EXIT
++scene_gen="$scene_tmp/generated"
++python3 "$scene/prepare.py" "$scene_gen"
++"$RUSTC" "${remap[@]}" "--remap-path-prefix=$scene_gen=/OpenCoreScene3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
+ llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
++"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+ "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
+ "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
+ sha256sum "$out/libvoxelpreview.so"
+--- a/native-evaluation/voxel-opt/native/exports.map
++++ b/native-evaluation/voxel-opt/native/exports.map
+@@ -52,5 +52,27 @@
+   Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditablePrepareAbandon;
+   Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableAbandon;
+   Java_io_opencore_voxelpreview_EditableStreamingActivity_nativeEditableInfo;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneOpen;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneRendererCreate;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneControl;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneBeginShift;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneBeginTeleport;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneStage;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneCommit;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneCancel;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneTeleportCurrent;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneDraw;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneReset;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneRelease;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneContextLost;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneClose;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneInfo;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneCopyTargetCreate;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneCopyCurrent;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneCopyTargetClose;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneDefaultAcquire;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeScenePresentDefault;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeSceneDefaultRetire;
++  Java_io_opencore_voxelpreview_OriginalScene3DPreview_nativeScenePresentInfo;
+  local: *;
+ };
+--- a/native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
++++ b/native-evaluation/voxel-opt/typed-inspector-qa/run-host.sh
+@@ -22,8 +22,15 @@
+ "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name streaming_preview --crate-type staticlib "$streaming/native/lib.rs" -o "$out/libstreaming_preview.a"
+ python3 "$editable/native/generate.py"
+ "$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --crate-name editable_streaming --crate-type staticlib "$editable/native/lib.rs" -o "$out/libeditable_streaming.a"
+-"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" \
+- -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
++# Host-only exact reviewed 3D bridge, linked into the same production-shaped DSO.
++scene="$root/../original-scene-present-jni-3d"; scene_base="$root/../original-scene-jni-3d"
++scene_tmp="$(mktemp -d "$out/scene3-source.XXXXXXXX")"; scene_gen="$scene_tmp/generated"
++python3 "$scene/prepare.py" "$scene_gen"
++"$RUSTC" "${flags[@]}" -Coverflow-checks=yes -Awarnings --cfg service_fault --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
++# Host-only test helpers exposed only by the expanded host map; Android map stays exact74.
++python3 "$scene/tests/host-map.py" "$native/exports.map" "$out/scene3-host.map"
++"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -DSCENE_HOST_TEST -I "$out/include" "$native/jni.c" "$streaming/native/jni.c" "$editable/native/jni.c" "$scene_gen/jni.c" "$scene_base/tests/host-egl.c" "$scene/tests/present-egl.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" \
++ -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$out/scene3-host.map" -o "$out/libvoxelpreview.so"
+ "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
+ "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
+ 
+@@ -50,3 +57,11 @@
+ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.EditableHostTest phase1 "$(mktemp -d "$out/editable-fixture.XXXXXXXX")" 0
+ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedEditableIsolationTest "$(mktemp -d "$out/editable-isolation.XXXXXXXX")"
+ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.Independent "$(mktemp -d "$out/editable-independent.XXXXXXXX")"
++
++# Exact original offscreen and default-pbuffer scene tests against combined DSO.
++python3 "$scene/tests/extend-tests.py" "$out/scene3-java" voxelpreview
++"$JAVAC" -encoding UTF-8 -cp "$out/classes" -d "$out/classes" "$out/scene3-java/"*.java
++for name in Scene3DHostTest Scene3DIndependent Scene3DPresentHostTest; do
++ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" "io.opencore.voxelpreview.$name"
++done
++EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -ea -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.CombinedSceneIsolationTest "$(mktemp -d "$out/scene3-isolation.XXXXXXXX")"
+--- a/native-evaluation/voxel-opt/release-audit/bundle.py
++++ b/native-evaluation/voxel-opt/release-audit/bundle.py
+@@ -48,7 +48,57 @@
+        "streaming-world-delta/delta.rs",
+        "streaming-world-delta/prepared.rs",
+        "streaming-world-delta-store/src/store.rs",
+-       "streaming-world-delta-filesdir/src/lib.rs"}
++       "streaming-world-delta-filesdir/src/lib.rs",
++       # Exact original 3D generation + explicit default-surface JNI closure only.
++       "section-residency-3d/window.rs",
++       "section-payload-owner-3d/prepare.py",
++       "section-payload-owner-3d/extension.rs",
++       "section-payload-owner-3d/tests.rs",
++       "section-stream-budget-3d/prepare.py",
++       "section-stream-budget-3d/budget.rs",
++       "section-stream-budget-3d/tests.rs",
++       "section-controller-3d/adapter.rs",
++       "section-window-pose-3d/prepare.py",
++       "section-window-pose-3d/pose_gate.rs",
++       "section-window-pose-3d/session.rs",
++       "section-window-pose-3d/verify.rs",
++       "section-mesh-3d/prepare.py",
++       "section-mesh-3d/mesh3.rs",
++       "section-mesh-3d/diagnostic.rs",
++       "section-mesh-3d/verify-gles.rs",
++       "section-mesh-3d/fixtures.rs",
++       "section-mesh-3d/reference.rs",
++       "section-mesh-3d/modules.rs",
++       "section-mesh-3d-compact/prepare.py",
++       "section-mesh-3d-compact/compact.rs",
++       "section-mesh-3d-compact/packed_gl.rs",
++       "section-mesh-3d-compact/verify-compact-gles.rs",
++       "section-mesh-3d-cache/prepare.py",
++       "section-mesh-3d-cache/cache.rs",
++       "section-controller-mesh-3d/min-anchor.rs",
++       "section-scene-transition-3d/prepare.py",
++       "section-scene-transition-3d/scene_budget.rs",
++       "section-scene-transition-3d/scene_view.rs",
++       "section-scene-transition-3d/check.rs",
++       "original-scene-service-3d/prepare.py",
++       "original-scene-service-3d/original.rs",
++       "original-scene-service-3d/presenter.rs",
++       "original-scene-service-3d/service.rs",
++       "original-scene-service-3d/check.rs",
++       "original-scene-service-3d/probe.rs",
++       "original-scene-front-blit/prepare.py",
++       "original-scene-front-blit/transfer.rs",
++       "original-scene-front-blit/service-transfer.rs",
++       "original-scene-jni-3d/native/bridge.rs",
++       "original-scene-jni-3d/native/lib.rs",
++       "original-scene-jni-3d/native/jni.c",
++       "original-scene-jni-3d/native/host_oracle.rs",
++       "original-scene-egl-present/prepare.py",
++       "original-scene-egl-present/default-present.rs",
++       "original-scene-egl-present/service-present.rs",
++       "original-scene-present-jni-3d/prepare.py",
++       "original-scene-present-jni-3d/native/default_bridge.rs",
++       "original-scene-present-jni-3d/native/default_jni.c"}
+ # Standalone C .so was built from these exact library sources; the previous
+ # audited bundle is used to confirm they are byte-identical before reuse.
+ TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")

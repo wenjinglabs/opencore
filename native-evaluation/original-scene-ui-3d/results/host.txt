@@ -1,0 +1,2 @@
+PASS 996 actual source-only 3D route checks, 170 native commands, 380 exact Info112 reports, 304 malformed vectors rejected; actual offscreen source/copy pixel oracle; no screen or Android
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
