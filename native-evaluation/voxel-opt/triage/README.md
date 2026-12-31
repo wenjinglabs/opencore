@@ -1,0 +1,127 @@
+# Offline voxel preview diagnostics triage
+
+Source-only local tool for the original playable voxel-preview Android
+app's **manual** JSON exports, not the separate launcher-preview Worker
+telemetry or phone-bench protocol. It reads only explicitly selected files
+and emits a single aggregate to stdout. Nothing is uploaded, shared,
+scheduled, deployed or sent; no network, R2, Worker, credentials,
+server, APK or application behavior change.
+
+Supported production schemas:
+
+- `MainActivity.performanceJson`: kind `voxel_gl_callback_diagnostics`,
+  report_schema_version1; exact released 0.11.0 shape (source commit
+  5500eef: NO world_storage key, fixed legacy paths) and 0.12.0 shape
+  (source commit 88aafca, required world_storage field and typed path).
+  Literal unknown version is kept separate; either exact known shape
+  accepted, missing storage labeled legacy_schema_unversioned rather
+  than attributed to a release. No typed path from an implicit missing
+  field. Exact unchanged FrameTiming scope, stride4, window128, minimum8
+  samples; legacy_vxl1 original/packed path vs typed_vxs2 typed_baseline;
+  continuous or request targets30/60. Source-contract test checks current
+  real Java fields/constants/pacing and manifest; synthetic fixtures
+  explicitly exercise both released shapes. Earlier/different/future
+  schemas rejected until intentionally audited.
+- `ExitPolicy.Report.json`: kind `previous_foreground_marker_exit`,
+  schema_version1; exact matched Android exit reason/evidence enum or
+  marker-only unknown class, API-dependent classification constraints.
+  **No app_version** in exit export; not assigned to current version,
+  device, timing group or prior foreground duration.
+
+## Use
+
+From this folder using Python standard library only:
+
+    python3 -m unittest discover -p 'test_*.py'
+    python3 triage.py /private/local/export-1.json /private/local/export-2.json /private/local/export-3.json > /private/local/aggregate.json
+
+Select specific manual files; do not point the tool at a directory,
+unrelated logs, or private app internal marker records. Input 1..256
+regular UTF-8 JSON files, ≤64 KiB each. On platforms providing O_NOFOLLOW
+symlinks rejected; Linux nonblocking open before regular-file check
+avoids FIFO hang. Exact nested field keys, duplicate-key rejection,
+strict integer vs boolean/float, nonfinite/invalid UTF-8 rejected,
+bounded ranges and report consistency. Bounds are triage policy
+(max dimensions32768, positive durations≤24h, PSS≤1TiB in KiB,
+heap≤1TiB in bytes, API29..200), not claimed platform theoretical limits.
+Feedback ≤1000 Java UTF-16 code units and optional device strings≤256
+units checked only for shape/size, immediately excluded from the
+sanitized record. All-or-nothing: one malformed/unreadable file rejects
+entire batch with generic status/exit1, no file path, raw error, echoed
+identifier, partial aggregate or raw bad record. No input file changed.
+Valid batch exits0; no other file output besides redirection by caller.
+No auto-discovery, upload or persistent state. Do not redirect to an
+input filename.
+
+## Aggregation semantics
+
+Performance groups require exact app version, world storage, renderer
+path, surface pixel dimensions, and callback request target. Thermal
+groups separate status0 (none *at manual export*), status1..6 (nonzero
+*at manual export*), and null/unknown. No thermal history or claim of
+absence/presence of throttling throughout a measured window. No device
+make, model, API, feedback, record IDs, timestamps, paths, hashes or
+individual records emitted. A null timing_window belongs to a distinct
+unscoped bucket (renderer/surface/target unavailable), not attributed
+to a measured renderer.
+
+For each metric separately (callback work wall, GL-thread CPU, adjacent
+callback start interval), ready iff its own count≥8 and positive
+ordered p50/p95/p99 supplied, otherwise all null. Wall and interval
+counts must match from the same recorded samples; CPU count≤wall.
+CPU may be unavailable and is not treated as zero; no CPU-vs-wall
+quantile magnitude restriction because subsets may differ.
+**Equal-weight nearest-rank P50 and P95 of the individual exports'
+reported P50/P95/P99 values**, independently per report field. This
+is a quantile *of report-level summaries*, not pooling raw frame
+samples, not measured presentation FPS, and no inference of sample
+independence. Valid window unavailable/low-count metrics counted
+separately; no fabricated timing or interpolation.
+
+Memory metrics separately summarize one-time manually exported
+process PSS (KiB), estimated Java heap used (bytes), native allocated
+(bytes), with their respective available count. Never sum them,
+never substitute missing values with zero, never claim peak, GPU,
+physical unique memory or use as sampled frame memory. PSS and heap
+cannot be compared as though disjoint pools.
+
+A group needs ≥3 submitted files to emit even its label; absent group
+details are accounted for by only combined suppressed group/report
+counts. Individual metric needs ≥3 ready report values or numeric
+quantiles are suppressed. This minimizes single-record disclosure
+but is not differential privacy or proof of anonymization: repeated
+files may represent the same visit or person. No unique IDs available,
+so counts are **submitted files**, not unique devices/users/sessions,
+and no deduplication or weighting by the 128-frame-window sample count.
+Avoid sharing even aggregates to an unintended audience.
+
+Exit output gives fixed category counts and matched Android evidence
+vs marker-only counts. Only actual matched java_crash/native_crash
+reason labels denote OS-classified crash evidence, ANR distinct;
+user-requested/system/user_stopped/low memory/etc separate.
+Unknown/uncleared-marker evidence is not proof of crash, and no
+record not proof of crash-free use. Counts of submitted previous-exit
+exports are not all exits or unique events: **no denominator and no
+crash rate**, no join to timing groups or version. Exit reason counts
+are allowed even for a single submitted file but include no record.
+
+## Evidence gate for iterative optimization
+
+This is an offline descriptive triage view. Differences in workload,
+world content, location, renderer, surface, sampling time, device,
+thermal state or repeated exports are confounders. An improved
+aggregate alone never auto-enables a fast path, files a report,
+changes code, deploys or proves causal improvements. Use the aggregate
+to choose a controlled same-device/workload paired test with identical
+quality, then rerun correctness and performance gates; device identity
+can be managed outside this aggregate explicitly with user consent.
+
+Ten standard-library tests: Java source contract, valid optional
+windows/memory/thermal, strict types/version/enum/extra fields and
+counter invariants, duplicate/float/NaN/oversize/FIFO/symlink rejection,
+equal-weight report quantile proof, suppressed small groups and
+unavailable metrics, separate thermal/path/version/target and exit
+categories, all-or-nothing path/text nonleak. Inputs in tests are
+synthetic and contain fake sensitive strings intentionally checked
+absent from output. No actual device reports are bundled or claimed
+tested. No server/deployment permission needed for the offline tool.
