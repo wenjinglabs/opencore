@@ -1,0 +1,1 @@
+PASS 582 actual Owner3D sections; 3897774 ordered full f32 vertices each reference/packed vertex/face expansion; stats Stats { known_faces: 649629, deferred_faces: 73235, unsupported_cells: 41520 }; observed scratch bytes [3145728, 524288, 65536]; stale/foreign/cap/vertical pending; 1865 malformed records rejected

@@ -1,0 +1,2 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+PASS 54 actual Mesa RGBA8+D24 frames 1036800 pixels per path (10 large frames checked against baseline section stream, rest independent flattened); 30 nonempty, 63 edited amber; float memory (3145728, 720); packed Memory { scratch_backing: 524288, logical_vbo: 120, max_old_plus_incoming_upload: 559104, uniform_source_bytes: 576 }; face Memory { scratch_backing: 65536, logical_vbo: 20, max_old_plus_incoming_upload: 93184, uniform_source_bytes: 576 }; bounds/context/stale anchor/policy
