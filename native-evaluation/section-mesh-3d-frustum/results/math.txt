@@ -1,0 +1,1 @@
+PASS 547064 support-box vs all8-corner cases all32 shapes; left/right/bottom/top/far/visible [40218, 37124, 19951, 17504, 17065, 415202], all culled corners sequential/FMA f32 negative, near/w/cancellation/boundary/invalid fail open; Frustum3 table 320 B
