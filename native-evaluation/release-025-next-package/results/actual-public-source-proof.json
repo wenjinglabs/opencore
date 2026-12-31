@@ -1,0 +1,16 @@
+{
+  "committed_executable_source_count": 44,
+  "committed_native_source_count": 331,
+  "device_tested": false,
+  "local_and_remote_tree": "ef2da9ca2f171fca11cf5cfc2869f436e0c7c4af",
+  "local_commit": "143ae3d58470a6c41143692922e66a8eb3c7c78c",
+  "native_prototypes": 126,
+  "new_dex_classes": 82,
+  "old_dex_classes_retained": 642,
+  "regular_java_root_count": 87,
+  "released_worker_unchanged": true,
+  "remote_commit": "3eab13ec44eb31b991b7e64b167fbb340d60085b",
+  "review_sha256": "b2e1cddd7fd57fe3334bbe03f50bb1271b853f5df723ba0ff834faf478b6bdbf",
+  "scope": "independently verified source, compiled DEX and native A/B only; not signed-package approval",
+  "signed_apk_verified": false
+}

@@ -1,0 +1,59 @@
+{
+  "apk_signing_block_bytes": 4096,
+  "apk_signing_block_pair_ids": [
+    "0xf05368c0",
+    "0x42726577"
+  ],
+  "central_directory_exact_except_local_header_offsets": true,
+  "central_directory_local_offset_updates": {
+    "classes.dex": {
+      "new": 1384,
+      "old": 1376
+    },
+    "lib/arm64-v8a/libvoxelpreview.so": {
+      "new": 350185,
+      "old": 350177
+    }
+  },
+  "eocd_only_central_directory_offset_changed": true,
+  "every_compressed_and_uncompressed_member_payload_exact": true,
+  "exact_zip_members": 8,
+  "local_header_fields_exact_except_two_alignment_extra_lengths": true,
+  "member_sha256": {
+    "AndroidManifest.xml": "40fc72a85337cd5de18523649427a2828d5161dbea69f783dc49e46da29b1e4d",
+    "assets/license/LICENSE-OpenCore-Apache-2.0": "f269c53001b6cb9df8811fdc5633267e8d6c2b86dd65965e71f06427dfdc2f5d",
+    "assets/license/Rust-COPYRIGHT-library.html": "0a65bb747c49c7bb816cbc7188319bd6e4e8d08091c1190b8a3c0971c47968ed",
+    "assets/license/Rust-LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+    "assets/license/Rust-LICENSE-MIT": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1",
+    "classes.dex": "27d151747072563d92b7bc2d7375af06ae7aa3ab02b4c343731bb9f346178d07",
+    "lib/arm64-v8a/libvoxelpreview.so": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+    "resources.arsc": "1fa3cb291285348ec1b33c85e7317d989467707f4791c4e5302f2d312d1e18c8"
+  },
+  "network": false,
+  "normalized_alignment_extras": {
+    "lib/arm64-v8a/libvoxelpreview.so": {
+      "alignment": 16384,
+      "new_data_offset": 360448,
+      "new_local_extra_bytes": 10201,
+      "old_data_offset": 360448,
+      "old_local_extra_bytes": 10209
+    },
+    "resources.arsc": {
+      "alignment": 4,
+      "new_data_offset": 1344,
+      "new_local_extra_bytes": 9,
+      "old_data_offset": 1336,
+      "old_local_extra_bytes": 1
+    }
+  },
+  "old_fallback_unchanged": true,
+  "physical_install_tested": false,
+  "scope": "exact_unsigned_vs_signed_zip_member_and_alignment_structure_no_signing_or_install",
+  "signed_bytes": 2261607,
+  "signed_sha256": "8adf7c93378814772dbab601eb2548287f2ae6eb3ccba0f8a66355f69d0ab341",
+  "signing_performed": false,
+  "status": "ok",
+  "unsigned_bytes": 2255508,
+  "unsigned_sha256": "d81f15a4357ba040384a351696271ac3c75032a3b3701d7c53859d1540b68dae",
+  "zero_alignment_padding_before_signing_block_bytes": 2003
+}

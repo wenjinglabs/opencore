@@ -1,0 +1,18 @@
+{
+  "dex_bytes": 798804,
+  "dex_class_count": 724,
+  "dex_classlist_sha256": "530e6ee9d394402809edf8c6ff760e7b8deb83d40bd359dd1aca59a2142e222e",
+  "dex_sha256": "27d151747072563d92b7bc2d7375af06ae7aa3ab02b4c343731bb9f346178d07",
+  "java_list_sha256": "2d09a9f81e8bee731d1be4f7478875ff62a5471d1ae2315853dbe4ca2c716308",
+  "mode": "separate_next_test",
+  "native_closure_sha256": "5208ee2fb795f83f2ed3dda6697e5799af3219d0c06dded8a56a91f15ef5d61d",
+  "native_exports_sha256": "5ce0482733ebdade87138e06a2cadc5814b3efe8ac39da990de0b16280f6ea0c",
+  "native_modes_sha256": "bd7d9076727a467a904d47ea322be18206241ad522cb1cb5fc989b10ff287ac8",
+  "native_sha256": "8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643",
+  "package": "io.opencore.voxelpreview.next",
+  "schema_version": 1,
+  "source_commit": "143ae3d58470a6c41143692922e66a8eb3c7c78c",
+  "source_manifest_sha256": "9934ea07bcecb91ea5c7fc206cae3420dd2f243563079e95f75dcd1c53271701",
+  "source_tree": "ef2da9ca2f171fca11cf5cfc2869f436e0c7c4af",
+  "version": "0.25.0"
+}

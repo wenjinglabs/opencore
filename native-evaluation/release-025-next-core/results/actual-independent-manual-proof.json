@@ -1,0 +1,18 @@
+{
+  "apk_sha256": "8adf7c93378814772dbab601eb2548287f2ae6eb3ccba0f8a66355f69d0ab341",
+  "core_bytes": 1965437,
+  "core_sha256": "6ff671a84234a031c35ff4f8f2937b52b98cc6cbf7213636277c3d809833d6d9",
+  "entries": 339,
+  "executable_count": 44,
+  "metadata_field_count": 46,
+  "mode_exact_committed_tree": true,
+  "old_fallback_unchanged": true,
+  "physical_install_tested": false,
+  "review_sha256": "b2e1cddd7fd57fe3334bbe03f50bb1271b853f5df723ba0ff834faf478b6bdbf",
+  "signed_audit_sha256": "7848850aad0d9d5e1b00e07797b71c9a1c6d570b044479e8b3b8a49dc5710290",
+  "source_count": 331,
+  "source_remote_commit": "3eab13ec44eb31b991b7e64b167fbb340d60085b",
+  "source_tree": "ef2da9ca2f171fca11cf5cfc2869f436e0c7c4af",
+  "status": "pass",
+  "typed_dep_count": 25
+}

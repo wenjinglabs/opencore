@@ -1,0 +1,1 @@
+{"artifact_name": "OpenCoreNativeCoreNext-0.25.0-arm64.zip", "bytes": 1965437, "entries": 339, "exact_independent_reextract": true, "executable_source_count": 44, "physical_install_tested": false, "sha256": "6ff671a84234a031c35ff4f8f2937b52b98cc6cbf7213636277c3d809833d6d9", "source_count": 331, "state": "review_bound_next_test", "status": "ok", "typed_dependency_count": 25}
