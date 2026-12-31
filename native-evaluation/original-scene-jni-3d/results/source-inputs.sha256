@@ -1,0 +1,17 @@
+b0f2b58bd33875b8ea172e24dc306f02862f8131d748d237e2a8aa30c44da814  ../original-scene-service-3d/prepare.py
+c36ca8cebf8d2197cd57a5f37976d36837268647c9c564a0d4942e6bab43006f  ../original-scene-service-3d/original.rs
+3e11c5758d148a215fcce0592f90758b1da3f0fc7b4ed0ea1bbf2281c5dfee1d  ../original-scene-service-3d/presenter.rs
+51a5868aaa6fd2969c00f99c26bd19c19dd5341bec926dba93ba19c8a22e832e  ../original-scene-service-3d/service.rs
+9e6f65f599493657b542a404b347a0080fa456ae3615dc757ac8d19264343698  ../original-scene-front-blit/prepare.py
+0eb71f34a04314b1cf1d46bd93ed0316fda007661889677e1226ff6fb90b13f2  ../original-scene-front-blit/transfer.rs
+ca8c5db97cbd4ee383b89d5b534acde7729d19f8f3b88d46842411dbdfdd85f3  ../original-scene-front-blit/service-transfer.rs
+49244adc13b034039f01334462788c915784a2eafc9b3ef61909012fbdb6e908  ../section-scene-transition-3d/prepare.py
+a774e80c195117cd5f97a0ed58810c088884a6cc2b848478cda157fb77d1335f  ../section-scene-transition-3d/scene_budget.rs
+611bf644ad1b5710399848e054b0f8e7b3d6eece4bf380e9b99460bde3062b13  ../section-scene-transition-3d/scene_view.rs
+51a23ee6224377e918fed47eaffb0c71b8725e3038a4cc47d28e4babdcbbc0f6  ../section-window-pose-3d/prepare.py
+d3b6db7bb435a83c15a5225b03cd418eeff89fc99625252c47ef36357ed9e4a7  ../section-window-pose-3d/pose_gate.rs
+90819d8ea7d3762014c32ea5a45c777e4f986d8ff7921d624da602a93b471b5e  ../section-window-pose-3d/session.rs
+74a9755c4d0e9c010c3f3cadb825950552781ff564925c92cb7a4336929a22b3  ../section-mesh-3d-cache/prepare.py
+4dfe72bc2223ef46fbd3ab45ac72ff8254862513df6dbbc8df94cd944dc673c9  ../section-mesh-3d-cache/cache.rs
+edb647480747e0aa0391986402f5cf631e4622eafe84d1483926a3b399e98385  ../section-controller-mesh-3d/min-anchor.rs
+7554506e51b56d794a275399d6c2d5f8a6b6edfddb778ea6449db4e362534323  ../voxel-opt/native/render.rs

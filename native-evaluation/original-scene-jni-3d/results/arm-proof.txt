@@ -1,0 +1,1 @@
+PASS ARM64 API29 isolated source-only JNI DSO exact18 exports, 4x16KiB PT_LOAD, actual GLES blit, no test hooks in ABI, bytes=506368 sha256=030f4fcc6aa9c3066132b21ae2f1619e19f9a41495a531d551943f2a37e64ad3
