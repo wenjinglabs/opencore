@@ -1,0 +1,14 @@
+PASS 41576 offline endpoint/consent/same-UUID/ACK/deadline/worker/lifecycle/hostile assertions, 415 synthetic exchanges, 313 permitted fake POSTs; no network
+PASS 42 actual in-memory local Worker ACK/error bodies: 10 accepted, 10 duplicate, 10 conflict, 10 disabled/retryable, 2 unreviewed version/kind rejects; no network
+PASS 79 bounded SAF bytes/one-use import/typed entry/exact benchmark session/dt/cancel/close assertions
+PASS 37 actual canonical JNI/EGL Android-shaped BenchmarkSession assertions, two fresh exact pixel traces [6399504653565385499, 1417574780700256083, 764389476880229059, 2583960558311086534, 2583960558311086534, 2101436851133338012, 2101436851133338012]; focus/resize/known-retired loss cleanup verified. No Android device or timing claim.
+PASS staged exact manifest/SAF/launch/JNI/no persistence/network source gates
+PASS 22 typed [ROAM, BENCHMARK, EDITABLE, SCENE3D] exact shared handoff checks
+PASS 66 actual editable Android-route checks; explicit create/open, actual ray receipt, dirty park/strict close, CAS save, identical reopen pixels, exact chosen discard. No Android install or timing claim.
+PASS exact frozen 15 JNI signatures, nonexported manifest, explicit shared lease/Context/no import/network source gates
+PASS 25 exact cross-scene launcher reservation/rollback assertions
+PASS exact nonexported/permission-free manifest and explicit launcher entry source gates
+PASS 34201 fixed-slot action/confirmation/lifecycle assertions
+PASS 7137 production typed slot status/activation/palette/save/reload/menu assertions
+PASS 14207 finite stock/status/command consistency and stale UI gate assertions
+PASS 39 actual finite GL craft/select/placement/no-stock/save/reload/failure/menu route assertions; idle getter suppressed

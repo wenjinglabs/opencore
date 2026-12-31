@@ -1,0 +1,1 @@
+PASS SDK/D8 manifest-only scratch; 534476-byte classes.dex, versionCode22/versionName0.22.0 min29 target35, seven Activities, sole launcher exported, zero permissions, 74 Java native declarations. No signed APK.

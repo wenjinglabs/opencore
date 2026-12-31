@@ -1,0 +1,8 @@
+PASS 407 manual draft/consent retry/enum guards
+PASS 70 released Java envelopes including 14 exact unchanged 0.21, 588 hostile mutants refused incl future0.23; 14 actual prospective 0.22 drafts ALL ingress denied; no network
+PASS 830 manual feedback consent/preview/retry/retained-marker/lifecycle/version assertions; 75 actual generated synthetic envelopes
+PASS 66 released synthetic draft envelopes including 26 nonfatal marker codes and 9 exact unchanged 0.21 incl 1 marker; rejected 525 hostile mutants incl future0.23; 9 actual prospective 0.22 local-only drafts incl 1 marker ALL ingress denied; no network
+PASS exact frozen draft, unchanged-permission manifest, explicit preview/copy/marker/lifecycle/privacy and exact frozen emitting version source gates
+PASS 9 actual Java 0.22 local snapshot/replay candidates accepted by candidate-local offline parser and rejected by unchanged released Worker payload+envelope schema, no network
+PASS 45 independent exact manifest gate cases (three gates × fifteen shapes, old20/released21/candidate22 accepted, all hostile mutations refused)
+PASS 40 local legacy triage unit/integration tests
