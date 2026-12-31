@@ -56,3 +56,34 @@ checks; no displayed FPS claim. Use exact installed version, e.g.
 ```sh
 HOST_JNI_DIR=/path/to/verified-0.20-host ./run.sh 0.20.0
 ```
+
+## 0.21.0 separately revalidated corpus
+
+The same authored three routes are explicitly versioned in plans-021/.
+Each file differs from its 0.20 counterpart **only** in the app_version
+field. The native read-only streaming variant and contract remain unchanged;
+these plans do not exercise the new distinct multi-height manual scene.
+Use plans-021 only when the installed package version is exactly 0.21.0.
+
+```sh
+HOST_JNI_DIR=/path/to/verified-0.21-host ./run.sh 0.21.0
+```
+
+Actual combined 0.21 host JDK/JNI/Mesa validation: two fresh sessions for
+each route, 23 exact ordered step digests per pass, identical to the
+prior 0.20 host traces under the same host graphics environment. 86 actual
+session checks include exact earlier/future-version refusal. Six actual
+production-format terminal JSON reports pass strict offline parsing,
+exact plan SHA-256 and step/count verification; 0.22 is refused. Host
+reports are generated in an ephemeral test directory and deleted;
+only step-digest/counter evidence is retained in results/host021.txt.
+
+For **pre-release** verification only, set CANDIDATE_WORKER_SCHEMA to the
+local reviewed released Worker schema file to assert all six 0.21 payloads
+and envelopes are rejected. This in-process check makes no network request
+and is not part of post-release corpus execution. The Worker release
+allowlist is maintained separately.
+
+These are explicit imported data-only test scenarios, not executable OTA
+updates, Minecraft modpacks or physical-device measurements. No phone
+FPS, power, temperature, compatibility or displayed-frame claim follows.

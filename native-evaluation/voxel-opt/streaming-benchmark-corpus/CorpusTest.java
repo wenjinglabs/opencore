@@ -1,6 +1,7 @@
 package io.opencore.voxelpreview;
 import java.util.*;
 import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
 import static io.opencore.voxelpreview.StreamingNativeContract.*;
 import static io.opencore.voxelpreview.StreamingPreviewActivity.*;
 import static io.opencore.voxelpreview.StreamingHostEgl.*;
@@ -18,7 +19,7 @@ final class CorpusTest {
         public int abandon(long s,long g){return nativeStreamingAbandon(s,g);}
         public int close(long s){return nativeStreamingClose(s);}
     };
-    static List<Long> run(BenchmarkPlan plan){
+    static List<Long> run(BenchmarkPlan plan,Path reportFile)throws Exception{
         long origin=System.nanoTime();
         BenchmarkSession s=new BenchmarkSession(API,plan,TARGET,()->1+System.nanoTime()-origin);
         check(s.openWorker()==OK&&create(0)&&s.createGl()&&s.resize(160,120,0));s.foreground(true);
@@ -29,14 +30,25 @@ final class CorpusTest {
         }
         BenchmarkRunner.Report report=s.runner.report();
         check(report!=null&&report.valid&&report.completedTicks==plan.totalTicks&&digests.size()==plan.size());
+        Files.write(reportFile, BenchmarkReport.json(report).getBytes(StandardCharsets.UTF_8),StandardOpenOption.CREATE_NEW);
         check(!s.closeWorker()&&s.releaseGl()&&s.closeWorker()&&nativeStreamingInfo(sid)==null&&destroy(0));return digests;
     }
     public static void main(String[] args)throws Exception{
-        check(args.length>=2&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")||args[0].equals("0.20.0")));
+        check(args.length==5&&(args[0].equals("0.18.0")||args[0].equals("0.19.0")||args[0].equals("0.20.0")||args[0].equals("0.21.0")));
+        Path reportDir=Paths.get(args[1]);
         TARGET=new BenchmarkPlan.RuntimeTarget(args[0],BenchmarkPlan.NATIVE_VARIANT,1);
-        for(String arg:Arrays.copyOfRange(args,1,args.length)){
-            BenchmarkPlan plan=BenchmarkPlan.parse(Files.readAllBytes(Paths.get(arg)),TARGET);
-            List<Long>a=run(plan),b=run(plan);check(a.equals(b));
+        for(String arg:Arrays.copyOfRange(args,2,args.length)){
+            byte[] bytes=Files.readAllBytes(Paths.get(arg));
+            BenchmarkPlan plan=BenchmarkPlan.parse(bytes,TARGET);
+            // A plan belongs to its exact installed version; future/earlier
+            // runtime targets must not silently adopt this authored file.
+            for(String version:new String[]{"0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"}){
+                if(version.equals(TARGET.appVersion))continue;
+                try{BenchmarkPlan.parse(bytes,new BenchmarkPlan.RuntimeTarget(version,BenchmarkPlan.NATIVE_VARIANT,1));check(false);}
+                catch(BenchmarkPlan.Invalid refusal){check("target".equals(refusal.getMessage()));}
+            }
+            String name=Paths.get(arg).getFileName().toString();
+            List<Long>a=run(plan,reportDir.resolve("a-"+name)),b=run(plan,reportDir.resolve("b-"+name));check(a.equals(b));
             System.out.println(Paths.get(arg).getFileName()+",ticks="+plan.totalTicks+",steps="+plan.size()+",two_exact_step_pixel_traces="+a);
         }
         System.out.println("PASS "+checks+" actual corpus session checks; host only");
