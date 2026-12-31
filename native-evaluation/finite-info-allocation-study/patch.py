@@ -14,8 +14,11 @@ def info(s):
     }'''
  b='''    static FiniteScene3DInfo checked(long[] raw,long expected){
         if(raw==null||raw.length!=LENGTH)return null;
-        return checkedOwned(raw.clone(),expected);
+        long[] a=raw.clone();
+        return durable(a)&&cpu(a,expected)&&rendering(a)?new FiniteScene3DInfo(a):null;
     }
+    // Same final predicate as checked(raw), preserving arbitrary ingress
+    // byte-for-byte and keeping only owned-native validation private.
     private static FiniteScene3DInfo checkedOwned(long[] a,long expected){
         if(a==null||a.length!=LENGTH)return null;
         return durable(a)&&cpu(a,expected)&&rendering(a)?new FiniteScene3DInfo(a):null;

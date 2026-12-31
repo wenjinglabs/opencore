@@ -1,0 +1,111 @@
+{
+  "B_compiler_warning_summary": {
+    "editable_scene3d.stderr": {
+      "identical_A_log": true,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "editable_streaming.stderr": {
+      "identical_A_log": true,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "finite_scene3d.stderr": {
+      "identical_A_log": true,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "link-with-runtime-if-P.stderr": {
+      "identical_A_log": false,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "scene3_preview.stderr": {
+      "identical_A_log": true,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "streaming_preview.stderr": {
+      "identical_A_log": true,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "typed_core_safe.stderr": {
+      "identical_A_log": true,
+      "lines": 0,
+      "llvm_profile_warnings": 0
+    },
+    "voxelpreview.stderr": {
+      "identical_A_log": true,
+      "lines": 10,
+      "llvm_profile_warnings": 0
+    }
+  },
+  "P_only_link_addition": "-Wl,-u,__llvm_profile_runtime exact Rust1.97 host profiler_builtins rlib",
+  "P_training_runtime_sha256": "3e221e78974e171154ce90b9a6b942c8fe9fef68ce12b5c12036ab9e595aeb5a",
+  "artifacts": {
+    "A": {
+      "file_bytes": 6501216,
+      "has_profile_runtime": false,
+      "jni_exports": 153,
+      "selected_sections": {
+        ".bss": 200,
+        ".data": 15928,
+        ".data.rel.ro": 42688,
+        ".rodata": 104144,
+        ".text": 1777441
+      },
+      "sha256": "db6a11c48ac9852b5fc0648ed0ec35b8a3b86daf5e310890c6c204e0aa29532b",
+      "size_text_data_bss": [
+        2138312,
+        92528,
+        432
+      ]
+    },
+    "B": {
+      "file_bytes": 6446312,
+      "has_profile_runtime": false,
+      "jni_exports": 153,
+      "selected_sections": {
+        ".bss": 200,
+        ".data": 15928,
+        ".data.rel.ro": 45440,
+        ".rodata": 102328,
+        ".text": 1802904
+      },
+      "sha256": "08d9db1dd5a7fdbbb6332238c9fa94098e9a9885d2b2dbd023cbbdd52cfed06a",
+      "size_text_data_bss": [
+        2141223,
+        95272,
+        432
+      ]
+    },
+    "P": {
+      "file_bytes": 8117080,
+      "has_profile_runtime": true,
+      "jni_exports": 153,
+      "selected_sections": {
+        ".bss": 9032,
+        ".data": 16004,
+        ".data.rel.ro": 47120,
+        ".rodata": 113065,
+        ".text": 2565838,
+        "__llvm_prf_cnts": 371056,
+        "__llvm_prf_data": 121344,
+        "__llvm_prf_names": 28792,
+        "__llvm_prf_vnds": 60752
+      },
+      "sha256": "96d47be1acc777ab36f045fe9a5ecaeff534cee1035412cac0474e8d695a997f",
+      "size_text_data_bss": [
+        3015043,
+        662532,
+        9264
+      ]
+    }
+  },
+  "plain_cc_P_link": "failed (undefined LLVM profiling runtime symbols)",
+  "undefined_symbols": [
+    "__llvm_profile_instrument_memop",
+    "__llvm_profile_instrument_target"
+  ]
+}

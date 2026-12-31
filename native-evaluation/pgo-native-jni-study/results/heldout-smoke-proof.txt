@@ -1,0 +1,1 @@
+PASS A vs B initial held-out all108 exact row identities (legacy RGBA, F256 RGBA+D24 and accepted swap, work and byte save hashes), no smoke timing values selected. Added stricter host helper pixel-store validation before formal run.

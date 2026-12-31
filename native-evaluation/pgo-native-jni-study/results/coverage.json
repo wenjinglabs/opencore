@@ -1,0 +1,185 @@
+{
+  "covered_by_cgu_prefix": {
+    "editable_scene3d": {
+      "blocks": 6275,
+      "functions": 274,
+      "nonzero_blocks": 2380,
+      "nonzero_functions": 209,
+      "total_count": 185861740
+    },
+    "editable_streaming": {
+      "blocks": 4024,
+      "functions": 185,
+      "nonzero_blocks": 1347,
+      "nonzero_functions": 138,
+      "total_count": 26331178
+    },
+    "finite_scene3d": {
+      "blocks": 10885,
+      "functions": 458,
+      "nonzero_blocks": 3439,
+      "nonzero_functions": 313,
+      "total_count": 132111009
+    },
+    "global_or_unqualified": {
+      "blocks": 8471,
+      "functions": 179,
+      "nonzero_blocks": 3794,
+      "nonzero_functions": 137,
+      "total_count": 243475608
+    },
+    "scene3_preview": {
+      "blocks": 3943,
+      "functions": 195,
+      "nonzero_blocks": 1545,
+      "nonzero_functions": 138,
+      "total_count": 46043890
+    },
+    "streaming_preview": {
+      "blocks": 2348,
+      "functions": 116,
+      "nonzero_blocks": 769,
+      "nonzero_functions": 72,
+      "total_count": 3913623
+    },
+    "typed_core_safe": {
+      "blocks": 116,
+      "functions": 18,
+      "nonzero_blocks": 26,
+      "nonzero_functions": 7,
+      "total_count": 6931131
+    },
+    "voxelpreview": {
+      "blocks": 10320,
+      "functions": 471,
+      "nonzero_blocks": 2815,
+      "nonzero_functions": 276,
+      "total_count": 131561827
+    }
+  },
+  "merged_bytes": 814240,
+  "merged_sha256": "32af463b76d4a47823a16775a72c52a9149883222fc0ad09cdf33f52ef501d24",
+  "raw_bytes": 10670224,
+  "raw_files": 20,
+  "routes": {
+    "editable-3d": {
+      "bytes": 2666920,
+      "files": 5,
+      "inputs_sha256": [
+        "98024a62f166ec4bfcc68f39c6bd442a43641fb82de88501161944bb0c07c1b8",
+        "02c821d67089a9b341c2f1a4377297e7aacc576088ba39fadeb19ab46cb994af",
+        "62fc9963678f943f32995e31296bcb23b3bee1a4814a3d4f503aaf6c3495c87a",
+        "a976ea4f06f0ad2b50801626368707904db2e7b6c97d256a9481ea82a5bb501b",
+        "5ba3e980ab834e98a246c597275edd12d9255dba8bb7c6b680df9e0da1137a15"
+      ],
+      "total_count": 262979626
+    },
+    "finite-3d": {
+      "bytes": 534888,
+      "files": 1,
+      "inputs_sha256": [
+        "96aabab96e5ab4ea9350dcd4c7f9fdf712ffb21c10095847165e192824280641"
+      ],
+      "total_count": 118925708
+    },
+    "finite-legacy-create": {
+      "bytes": 1067856,
+      "files": 2,
+      "inputs_sha256": [
+        "3f0dd905fdac59ff305211bfceb9b093adbb047c945f0fa350f7dc2b34453107",
+        "eec728e51a3f2dd2f372a23af390457668ac30eae9727b54847e99e9ef0075cd"
+      ],
+      "total_count": 59848098
+    },
+    "finite-legacy-reopen": {
+      "bytes": 533960,
+      "files": 1,
+      "inputs_sha256": [
+        "df4fb749288a684c8b856977f69ab99afea421e4fadc9df139b734b62da227c9"
+      ],
+      "total_count": 24142458
+    },
+    "finite-profiles": {
+      "bytes": 534744,
+      "files": 1,
+      "inputs_sha256": [
+        "1798ea3371482b072ae4d0359700d9f18638a4c8c12c10e8b9cad31a8ad4e36b"
+      ],
+      "total_count": 71013727
+    },
+    "legacy-creative": {
+      "bytes": 532280,
+      "files": 1,
+      "inputs_sha256": [
+        "c580c9a19d4535e6cb709ce2ff2d926382274878ae24b82071440da921b950b4"
+      ],
+      "total_count": 17545763
+    },
+    "manifest": {
+      "bytes": 535208,
+      "files": 1,
+      "inputs_sha256": [
+        "067c93d7e148d72bcbc3048c1a719d2a6c3a828cfbeeeee58c4d5120f9d99b4b"
+      ],
+      "total_count": 8055696
+    },
+    "original-3d": {
+      "bytes": 533208,
+      "files": 1,
+      "inputs_sha256": [
+        "dedc0624734b2c052f2ab0335563791d262ed417485ebfe0fb8b35dd3b4c36fa"
+      ],
+      "total_count": 95592631
+    },
+    "stream": {
+      "bytes": 533080,
+      "files": 1,
+      "inputs_sha256": [
+        "814f84557c3d6b303e2f7a7bea51de99c6b1fd61348cec004f8133a0df00e355"
+      ],
+      "total_count": 3932064
+    },
+    "swd1": {
+      "bytes": 1599784,
+      "files": 3,
+      "inputs_sha256": [
+        "2b8b12b373e033eeaa00a59a72358878949211a4e833f05cc7b704fcc9b0618a",
+        "7ca54a7e0f7c791519afc942df2196b7cadff260662153fa9932c0d16f12b77d",
+        "85188516249784d4bb485e695b72d6c3e2bcb4f4bbcc071f524a20d354a3437e"
+      ],
+      "total_count": 26334863
+    },
+    "typed-inspector": {
+      "bytes": 532248,
+      "files": 1,
+      "inputs_sha256": [
+        "694adcea9c4701ce2b2bd93f2db7aee62b688df2a7007ffd734eaec73855102b"
+      ],
+      "total_count": 48089986
+    },
+    "typed-slot": {
+      "bytes": 533832,
+      "files": 1,
+      "inputs_sha256": [
+        "f1f41e5a4deabc6bf0cb3d29fe82bd2a1ab8098abe70360093f5de910907af23"
+      ],
+      "total_count": 38531627
+    },
+    "typed-viewer": {
+      "bytes": 532216,
+      "files": 1,
+      "inputs_sha256": [
+        "0ccf91f5932b614955aeda1a098f6614fd4f8cc172677b7cf6c47e2bd253f4a0"
+      ],
+      "total_count": 1237759
+    }
+  },
+  "schema": 1,
+  "summary": {
+    "blocks": 46382,
+    "functions": 1896,
+    "max_function_count": 37440640,
+    "total_count": 776230006
+  },
+  "tool_version": "22.1.6-rust-1.97.0-stable"
+}

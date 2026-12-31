@@ -43,4 +43,10 @@ for arm in ('A','B'):
  reader='package io.opencore.voxelpreview; final class InfoReader { '+('' if arm=='A' else 'private static final Object DIRECT=new Object(); ')+'static FiniteScene3DInfo read(long lease){ return '+('FiniteScene3DInfo.checked(FiniteScene3DPreview.nativeFinite3DInfo(lease),lease)' if arm=='A' else 'FiniteScene3DInfo.readNative(lease,DIRECT,false).take(lease,DIRECT,false)')+'; }}\n'
  (p/'InfoReader.java').write_text(reader)
  print(arm,'strict generated-only selected .26 Java')
+ if arm=='B':
+  a=(out/'A/FiniteScene3DInfo.java').read_text();b=(p/'FiniteScene3DInfo.java').read_text()
+  assert a.endswith('}\n') and b.startswith(a[:-2])
+  pred='return durable(a)&&cpu(a,expected)&&rendering(a)?new FiniteScene3DInfo(a):null;'
+  assert a.count(pred)==1 and b.count(pred)==2
+  print('PASS original checked(raw) and all strict parser source byte-for-byte unchanged; only private exact predicate + owned native transfer appended')
  for n in names:print(sha((p/(n+'.java')).read_bytes()),arm,n+'.java')
