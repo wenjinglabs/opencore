@@ -33,3 +33,31 @@ manual session controls and stale lifecycle handling; Android SDK
 compilation only establishes source/ABI linkage. Device EGL configuration,
 real Surface transaction timing, hung-driver/ANR risk, physical presentation,
 FPS, power and real-world mod compatibility are not asserted by this gate.
+
+## 0.22 opt-in interactive release gate
+
+The separately approved interactive coordinator and Android ticker/touch
+adapter are reconstructed from their exact pinned source generators.
+The gate compares all 16 exact bridge/entry/interactive source copies:
+old 10 bridge copies, the three manual entry classes including the two
+generated interactive-patched classes (Activity and Session), plus the
+three new coordinator/ticker/touch classes. It additionally pins the
+unchanged exact 0.21 Launcher handoff source, full 74 JNI export map and
+shared exclusive entry gate. No new Android permission, export, Activity
+or native library is expected.
+
+```sh
+python -B check.py /path/to/interactive/private-stage/voxel-opt --phase interactive-stage
+SCENE3D_STAGE=/path/to/interactive/private-stage/voxel-opt \
+  SCENE3D_PHASE=interactive-stage python -B -m unittest -v test_gate
+python -B check.py /path/to/final-022/voxel-opt --phase interactive-release
+SCENE3D_STAGE=/path/to/final-022/voxel-opt \
+  SCENE3D_PHASE=interactive-release python -B -m unittest -v test_gate
+```
+
+The first phase deliberately requires the previous v21 manifest during
+private interactive-only preparation; the second requires v22. Both
+retain the same seven Activity policies. Actual private candidate source
+snapshots passed exact comparison and 17 hostile map/source/manifest/
+launcher mutations. This verifies source identity, not the Android
+device's actual Handler, touch screen, display, energy or sustained FPS.

@@ -8,6 +8,7 @@ OLD={".LauncherActivity",".MainActivity",".TypedSectionViewerActivity",".Streami
      ".StreamingBenchmarkActivity",".EditableStreamingActivity"}
 NEW=".OriginalScene3DManualActivity"
 MANUAL=("OriginalScene3DManualActivity.java","Scene3DEntryHandoff.java","Scene3DManualSession.java")
+INTERACTIVE=("Scene3DInteractive.java","Scene3DInteractiveTicker.java","Scene3DTouchInput.java")
 GATE_AFTER="1cebc3f56c22f6b104ffca6f10a24c02fcc7f4b889c54d181aeb6901b07c8a12"
 COPY_OWNER=("EglOwnerLoop.java","AndroidDisplayRef.java","AndroidEgl14Backend.java","SurfaceHolderEglBridge.java")
 COPY_ROUTE=("Scene3DInfo.java","Scene3DRoute.java","Scene3DPresentInfo.java","Scene3DPresentJniAdapter.java")
@@ -49,17 +50,25 @@ def gate(stage,phase):
     app=m.find("application");need(app is not None and app.get(A+"allowBackup")=="false" and
         app.get(A+"usesCleartextTraffic")=="false","application policy")
     activities=app.findall("activity");need(len(activities)==len(list(app)),"unexpected application component");names={a.get(A+"name") for a in activities}
+    interactive=phase in ("interactive-stage","interactive-release")
     wanted=OLD if phase=="pre-entry" else OLD|{NEW}
-    version=("20","0.20.0") if phase=="pre-entry" else ("21","0.21.0")
+    version=("20","0.20.0") if phase=="pre-entry" else ("22","0.22.0") if phase=="interactive-release" else ("21","0.21.0")
     need(len(activities)==len(wanted) and names==wanted and
          (m.get(A+"versionCode"),m.get(A+"versionName"))==version,"activity/version set mismatch")
     for a in activities:
         if a.get(A+"name")==".LauncherActivity":
             need(a.get(A+"exported")=="true" and len(a.findall("intent-filter"))==1,"launcher export")
         else:need(a.get(A+"exported")=="false" and not a.findall("intent-filter"),"internal activity export")
-    if phase=="release":
-        for name in MANUAL:
-            exact(src/name,ROOT/"original-scene-manual-activity-3d"/name)
+    if phase!="pre-entry":
+        if interactive:
+            with tempfile.TemporaryDirectory(prefix="scene3d-interactive-source-gate-") as tmp:
+                generated=pathlib.Path(tmp)/"interactive"
+                subprocess.run([sys.executable,"-B",str(ROOT/"original-scene-interactive-ui-3d/prepare.py"),str(generated)],
+                    check=True,timeout=30,stdout=subprocess.DEVNULL)
+                for name in MANUAL+INTERACTIVE:exact(src/name,generated/name)
+        else:
+            for name in MANUAL:exact(src/name,ROOT/"original-scene-manual-activity-3d"/name)
+        for name in MANUAL+(INTERACTIVE if interactive else ()):
             need(not re.search(r"\b(?:static\s+)?native\s+[\w\[\]]+\s+\w+\s*\(",(src/name).read_text()),
                  "unexpected duplicate native declaration")
         need(hashlib.sha256((src/"StreamingEntryGate.java").read_bytes()).hexdigest()==GATE_AFTER,
@@ -74,10 +83,13 @@ def gate(stage,phase):
              reserve<l.index("OriginalScene3DManualActivity.resume(this)",start) and
              "OriginalScene3DManualActivity.cancelUnclaimed()" in l,
              "new launcher action missing exact reservation and explicit resume/cancel")
-    print("PASS exact "+("13 bridge/entry copies and shared gate" if phase=="release" else "10 bridge copies")+", one 74-export map/22 new native declarations, "+phase+" manifest policy")
+        if interactive:
+            need(hashlib.sha256((src/"LauncherActivity.java").read_bytes()).hexdigest()=="8842500a616917d19fc7827ac97595395454f57864078bcae4943f0c2f34fba3",
+                 "interactive launcher changed since exact approved 0.21 handoff")
+    print("PASS exact "+("16 bridge/entry/interactive copies and shared gate" if interactive else "13 bridge/entry copies and shared gate" if phase=="release" else "10 bridge copies")+", one 74-export map/22 new native declarations, "+phase+" manifest policy")
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage",type=pathlib.Path)
-    p.add_argument("--phase",choices=("pre-entry","release"),required=True)
+    p.add_argument("--phase",choices=("pre-entry","release","interactive-stage","interactive-release"),required=True)
     a=p.parse_args();gate(a.stage.resolve(strict=True),a.phase)
 if __name__=="__main__":main()

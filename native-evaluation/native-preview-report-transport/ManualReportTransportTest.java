@@ -91,6 +91,9 @@ final class ManualReportTransportTest {
         check(!g21.select(current));
         ManualReportTransport denied21=new ManualReportTransport(policy("0.21.0"),"0.22.0",t);denied21.foreground(true);
         check(!denied21.enabled()&&!denied21.select(current)&&denied21.preview()==null);
+        ManualFeedback.Event candidate22=feedback("0.22.0");
+        check(!policy("0.22.0").configured()&&!denied21.select(candidate22)&&!g21.select(candidate22)&&denied21.preview()==null);
+        check(!denied21.enabled()&&denied21.submit(null)==null&&denied21.execute(null,k->{throw new AssertionError("no prospective transport");})==null);
     }
     static void receipts(){
         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";

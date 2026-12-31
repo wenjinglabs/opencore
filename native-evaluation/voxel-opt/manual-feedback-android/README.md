@@ -132,3 +132,9 @@ synthetic UI draft envelopes including 26 nonfatal marker codes, 9 exact
 0.22/prerelease labels. Exact signed source and seven-activity manifest
 remain unchanged, no new permissions or network. Source test verifies
 local-only framing, actual emitting PackageInfo, no inferred Java crash.
+
+## Prospective 0.22 local-only staged policy
+
+Old signed 0.17–0.21 assertions above retained as historical evidence.
+Exact 0.22 local draft candidate and notice only; unchanged Worker admits
+through 0.21 and denies all actual 0.22 drafts. Unknown 0.23 denied. No network.

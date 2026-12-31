@@ -45,3 +45,12 @@ not actual device results or a bundled user benchmark corpus. No new owned
 EGL report kind accepted by these existing parsers; no Worker allowlist,
 network, signed release or server acceptance change. Actual signed-release
 Worker and plan corpus transition require separate verification.
+
+## Prospective 0.22 local-only existing schemas
+
+Exact 0.22.0 is an additional candidate-local version for the existing
+legacy report kind(s) documented here, separately grouped, with unchanged
+schema/field/type/bounds/privacy. Exact 0.23.0 and unknown version labels
+are rejected; new owned EGL report kinds remain outside parser. Prior
+0.21 release history above unchanged. Worker ingress stays exact through
+0.21; actual candidate Java fixtures stay local and are rejected there.

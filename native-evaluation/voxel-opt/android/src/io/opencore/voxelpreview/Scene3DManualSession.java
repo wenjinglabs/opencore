@@ -3,6 +3,7 @@ package io.opencore.voxelpreview;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 import static io.opencore.voxelpreview.EglOwnerLoop.*;
 import static io.opencore.voxelpreview.Scene3DRoute.*;
 
@@ -18,6 +19,7 @@ final class Scene3DManualSession<S> {
     private final Thread ui;
     private Visit visit;private Observer observer;private boolean foreground;private Object focusEpoch;
     private Object pending;private boolean authorityUnknown,retireRequested;
+    private Interactive interactive;
     private Scene3DOwnerRoutePort<S> port;private SurfaceLease<S> portLease;private OwnerToken owner;
     private String notice="请选择逻辑缓冲尺寸，明确打开只读样例。";
     Scene3DManualSession(Scene3DRoute route,EglOwnerLoop<S> loop,Executor main,Executor cpu){this(route,loop,main,cpu,()->{});}
@@ -30,7 +32,7 @@ final class Scene3DManualSession<S> {
     private boolean current(Visit v){return v!=null&&visit==v;}
     private boolean active(Visit v){return current(v)&&foreground;}
     private boolean sameFocus(Visit v,Object epoch){return active(v)&&epoch!=null&&focusEpoch==epoch;}
-    void foreground(Visit v,boolean active){ui();if(!current(v))return;if(active&&!foreground){focusEpoch=new Object();notice="等待本次前台明确操作；保留状态仅为上次已核验快照。";}else if(!active)focusEpoch=null;foreground=active;route.foreground(active);if(!active)notice="后台：已停止接收新操作，等待实际 EGL 退场。";notifyUi();}
+    void foreground(Visit v,boolean active){ui();if(!current(v))return;if(active&&!foreground){focusEpoch=new Object();notice="等待本次前台明确操作；保留状态仅为上次已核验快照。";}else if(!active){focusEpoch=null;interactive=null;}foreground=active;route.foreground(active);if(!active)notice="后台：已停止接收新操作，等待实际 EGL 退场。";notifyUi();}
     /** Caller must first drain its actual SurfaceHolder, never timeout-detach. */
     boolean detach(Visit v){ui();if(!current(v)||foreground||owner!=null&&loop.currentOwner(owner)||portLease!=null&&loop.drainProof(portLease)==null)return false;visit=null;observer=null;return true;}
     private void notifyUi(){ui();Observer o=observer;if(o!=null)o.refresh();else parkedCheck.run();}
@@ -77,14 +79,14 @@ final class Scene3DManualSession<S> {
             if(error==null&&result!=null&&result.state==AttachState.ATTACHED&&sameFocus(v,epoch)&&loop.currentOwner(result.owner)&&p.context()!=null&&!retireRequested){
                 owner=result.owner;say(v,epoch,"EGL 所有者与原生代次已核验；请明确获取默认提交路径，再绘制。");
             }else{
-                owner=null;retireRequested=true;p.revokeLease(lease);loop.beginRevoke(lease);
+                owner=null;interactive=null;retireRequested=true;p.revokeLease(lease);loop.beginRevoke(lease);
                 say(v,epoch,"连接未获得当前有效收据；仅退场，不自动回退/重连。");
             }notifyUi();
         },main);notifyUi();return true;
     }
     /** Exact lifecycle listener; old lease cannot revoke a new route. */
     void onRevoking(SurfaceLease<S> lease){
-        ui();if(lease!=null&&lease==portLease&&port!=null){port.revokeLease(lease);owner=null;retireRequested=true;}
+        ui();if(lease!=null&&lease==portLease&&port!=null){interactive=null;port.revokeLease(lease);owner=null;retireRequested=true;}
     }
     void onRetired(SurfaceLease<S> lease,Retirement proof){
         ui();if(lease==null||lease!=portLease||port==null||proof==null||proof!=loop.drainProof(lease))return;
@@ -100,22 +102,39 @@ final class Scene3DManualSession<S> {
     static boolean manualAction(Action a){if(a==null)return false;switch(a.kind){
         case STEP:case LOOK:case JUMP:case SHIFT:case STAGE:case COMMIT:case CANCEL:case DRAW:case DEFAULT_ACQUIRE:case PRESENT_DEFAULT:case RESET:return true;
         default:return false;}}
-    boolean command(Visit v,Action a){
-        ui();if(!quiet(v)||!currentGl(v)||!manualAction(a))return false;
+    /** Explicit user-started interactive visit. No raw EGL access/native path.
+     * Same exact existing manual route; while active, commands may ONLY pass
+     * through the one interactive sequence. */
+    static final class Interactive {private final Visit visit;private final Object epoch;private final Object port;private final OwnerToken owner;
+        private Interactive(Visit v,Object e,Object p,OwnerToken o){visit=v;epoch=e;port=p;owner=o;}}
+    static final class InteractiveReceipt {final Kind kind;final long status;final Scene3DPresentInfo snapshot;private InteractiveReceipt(Kind k,long status,Scene3DPresentInfo s){kind=k;this.status=status;snapshot=s;}}
+    Interactive beginInteractive(Visit v){ui();Scene3DPresentInfo b=route.authoritative();if(interactive!=null||!quiet(v)||!currentGl(v)||b==null||b.pending()||b.fault()!=0)return null;return interactive=new Interactive(v,focusEpoch,port,owner);}
+    private boolean exactInteractive(Interactive i){return i!=null&&i==interactive&&sameFocus(i.visit,i.epoch)&&i.port==port&&i.owner==owner&&currentGl(i.visit);}
+    Scene3DPresentInfo interactiveSnapshot(Interactive i){ui();return exactInteractive(i)&&pending==null&&!route.busy()?route.authoritative():null;}
+    void endInteractive(Interactive i){ui();if(i!=null&&i==interactive)interactive=null;}
+    boolean interactiveCommand(Interactive i,Action action,Consumer<InteractiveReceipt> done){
+        ui();if(done==null||!exactInteractive(i)||action==null)return false;
+        switch(action.kind){case DEFAULT_ACQUIRE:case LOOK:case STEP:case JUMP:case DRAW:case PRESENT_DEFAULT:break;default:return false;}
+        return commandInner(i.visit,action,i,done);
+    }
+    boolean command(Visit v,Action a){ui();return interactive==null&&commandInner(v,a,null,null);}
+    private boolean commandInner(Visit v,Action a,Interactive i,Consumer<InteractiveReceipt> done){
+        ui();if(!quiet(v)||!currentGl(v)||!manualAction(a)||i!=null&&!exactInteractive(i))return false;
         Command c=route.prepare(a);if(c==null)return false;Object op=pending=new Object(),epoch=focusEpoch;Scene3DOwnerRoutePort<S> p=port;OwnerToken o=owner;SurfaceLease<S> lease=portLease;
-        say(v,"正在执行明确操作 "+a.kind+"；等待核验收据。");
+        if(i==null)say(v,"正在执行明确操作 "+a.kind+"；等待核验收据。");
         loop.command(o,p.command(c)).whenCompleteAsync((result,error)->{
             ui();if(pending==op)pending=null;p.discardResult(c,result);
-            if(port!=p){notifyUi();return;}
+            if(port!=p){if(done!=null)done.accept(null);notifyUi();return;}
             Completion accepted=sameFocus(v,epoch)&&owner==o&&error==null?p.takeForUi(loop,o,c,result):null;
-            if(accepted!=null){
+            if(accepted!=null&&i==null){
                 boolean ok=accepted.status==0||(a.kind==Kind.SHIFT||a.kind==Kind.DEFAULT_ACQUIRE)&&accepted.status>0||a.kind==Kind.STAGE&&accepted.status==1;
                 if(a.kind==Kind.PRESENT_DEFAULT&&ok){if(currentAccepted(v))say(v,epoch,"EGL 已接受本次明确提交（不代表物理显示或 FPS）。序号 "+accepted.snapshot.swapsAccepted());else say(v,epoch,"当前没有可核验的新提交收据。");}
                 else say(v,epoch,ok?"已核验 "+a.kind+"，状态 "+accepted.status+"。":"明确操作被拒绝，状态 "+accepted.status+"。");
-            }else say(v,epoch,"本次没有可发布的新收据；不会自动重试。");
-            if(!loop.currentOwner(o)){owner=null;retireRequested=true;p.revokeLease(lease);loop.beginRevoke(lease);}
-            notifyUi();
-        },main);notifyUi();return true;
+            }else if(i==null)say(v,epoch,"本次没有可发布的新收据；不会自动重试。");
+            if(!loop.currentOwner(o)){owner=null;interactive=null;retireRequested=true;p.revokeLease(lease);loop.beginRevoke(lease);}
+            if(done!=null)done.accept(exactInteractive(i)&&accepted!=null?new InteractiveReceipt(a.kind,accepted.status,accepted.snapshot):null);
+            if(i==null||!exactInteractive(i))notifyUi();
+        },main);if(i==null)notifyUi();return true;
     }
     boolean closeCpu(Visit v){ui();if(!canClose(v))return false;return cpuCommand(v,route.prepareClose(),true);}
     boolean cancelRetired(Visit v){ui();if(!canCancelRetired(v))return false;return cpuCommand(v,route.prepareCancelRetired(route.authoritative().ticket()),false);}
