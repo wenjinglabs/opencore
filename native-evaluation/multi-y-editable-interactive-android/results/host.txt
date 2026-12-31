@@ -1,0 +1,13 @@
+PASS exact isolated source delta two Java replacements + one ticker; all other sources and manifest unchanged
+PASS exact opt-in Start/Stop, gesture-only control, manual one-click edit gate, old owner/CPU/entry and mandatory lifecycle wiring
+PASS exact full candidate SDK35 Java8 compile (74 Java sources), no manifest/version/APK change
+PASS scratch DEX compile only, 700932 bytes; no APK/sign/install
+PASS 199 isolated editable process entry/explicit UI consent/authority/refusal/retirement fake assertions
+PASS 202 isolated editable paced interactive assertions; synthetic D224/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt
+PASS 21 isolated touch-to-exact-ticker checks; explicit start/stop, pointer cancellation, diagonal input, stale input and zero automatic editing
+PASS 141 actual D224 main-side session assertions, 48 actual native calls, 4/4 EGL creates/destroys, 4 private draws, 3 accepted pbuffer swaps, 3 actual stamped edits; no phone/production
+PASS 22 actual editable interactive assertions, 31 native calls, 2/2 EGL creates/destroys, 6 private draws, 6 accepted pbuffer swaps, 1 deliberate actual edits; no phone/FPS/production
+PASS 19 actual touch/session/pbuffer assertions, 6 private draws, 6 accepted swaps, 1 deliberate actual edit; no phone/FPS
+PASS 103 actual session/one-shot form player flow assertions, 20 deliberate bounded refreshes, 4 explicit edit clicks, 18 bounded stages; actual native remove/amber placement/all seven selections/save/vertical commit/no auto commit and stale receipt stop; no Android screen
+PASS 63 actual host launcher handoff/resume-return assertions; failed launch rollback, dirty lease retained, old modes blocked, explicit save/close release, delayed actual open positive/negative; no Android launch
+PASS 5 altered actual production base Activity/Route/Holder/OwnerPort/EntryGate rejected before candidate apply

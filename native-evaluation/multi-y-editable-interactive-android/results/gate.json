@@ -1,0 +1,12 @@
+{
+  "added": {
+    "src/io/opencore/voxelpreview/EditableScene3DInteractiveTicker.java": "ea0983b0a64be32701d3d7cd43aeeab721df2a214792ced8e02123289dfa5896"
+  },
+  "base_manifest_sha256": "f6ded7e155e8bb25296bf76329a24b0b5c1fd4b09b56fabe6fa9016fe68ecfe2",
+  "replaced": {
+    "src/io/opencore/voxelpreview/EditableScene3DManualActivity.java": "ab00c2542fe0328a692cdb9f7ac159bab0ba15aca2c8d6cbc445a5b15a79f437",
+    "src/io/opencore/voxelpreview/EditableScene3DManualSession.java": "04eb005d0a11f7bf29c29da50647e536551dc1036a6cba1ac1cf1a3a0f6a01c6"
+  },
+  "schema": 1,
+  "scope": "source_only_no_version_manifest_native_change"
+}
