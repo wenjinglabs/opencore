@@ -1,0 +1,14 @@
+
+running 9 tests
+test tests::exact_line_add_remove_alternating_wave ... ok
+test adaptive_tests::exact_actual_changed_edit_thresholds_noop_and_atomic_refusal ... ok
+test tests::no_row_wrap_no_diagonal_and_barrier_distinction ... ok
+test adaptive_tests::sentinel_overflow_and_line_parity ... ok
+test adaptive_tests::all_sentinel_initial_and_exact_dense_thresholds ... ok
+test tests::hierarchical_dirty_every_boundary_and_duplicate ... ok
+test tests::edits_bounds_noop_duplicate_and_overflow_atomic ... ok
+test tests::randomized_full_grid_oracle_all_cells_every_tick ... ok
+test adaptive_tests::repeated_bulk_to_sparse_exact_oracle_and_pending ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+
