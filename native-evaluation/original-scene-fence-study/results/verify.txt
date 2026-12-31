@@ -1,0 +1,1 @@
+PASS actual fence completed=8 successful_swaps=7 paired_equal_rgba_depth_preswap_pixels=661890 discarded_after_signal=6 actual_timeouts=8 refused=61, actual uncertain GL/EGL error/no takeover; pbuffer only

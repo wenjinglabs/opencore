@@ -1,0 +1,933 @@
+{
+  "complete_path": {
+    "cpu5/160x120/diagnostic/work0": {
+      "cpu": {
+        "sync_median_ns": 26189995.5,
+        "fence_median_ns": 25888200.5,
+        "sync_p95_nearest_rank_ns": 37047395,
+        "fence_p95_nearest_rank_ns": 52302990,
+        "paired_median_change_pct": 6.283638,
+        "paired_max_change_pct": 66.301148,
+        "wins": 3,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 36552071.5,
+        "fence_median_ns": 34839309.5,
+        "sync_p95_nearest_rank_ns": 50224925,
+        "fence_p95_nearest_rank_ns": 74775811,
+        "paired_median_change_pct": -0.236653,
+        "paired_max_change_pct": 73.622798,
+        "wins": 4,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 23871729.5,
+          "submit_wall_ns": 32104410.0,
+          "work_cpu_ns": 1810.0,
+          "work_wall_ns": 1675.0,
+          "wait_cpu_ns": 1255.5,
+          "wait_wall_ns": 1255.0,
+          "transfer_cpu_ns": 1478688.5,
+          "transfer_wall_ns": 2539991.0,
+          "submit_complete_wall_ns": 32104410.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 24086705.5,
+          "submit_wall_ns": 31669514.0,
+          "work_cpu_ns": 2001.5,
+          "work_wall_ns": 1721.5,
+          "wait_cpu_ns": 345655.5,
+          "wait_wall_ns": 352046.5,
+          "transfer_cpu_ns": 500976.0,
+          "transfer_wall_ns": 1528534.0,
+          "submit_complete_wall_ns": 32975346.0,
+          "pending_wall_ns": 1099206.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 48,
+        "fence_timeouts": 0,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu5/160x120/diagnostic/work65536": {
+      "cpu": {
+        "sync_median_ns": 22540905.5,
+        "fence_median_ns": 22807120.0,
+        "sync_p95_nearest_rank_ns": 28664964,
+        "fence_p95_nearest_rank_ns": 27784943,
+        "paired_median_change_pct": 5.347954,
+        "paired_max_change_pct": 26.495202,
+        "wins": 3,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 31373777.0,
+        "fence_median_ns": 31183954.0,
+        "sync_p95_nearest_rank_ns": 39836699,
+        "fence_p95_nearest_rank_ns": 37192028,
+        "paired_median_change_pct": 2.093558,
+        "paired_max_change_pct": 16.402882,
+        "wins": 4,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 20730141.5,
+          "submit_wall_ns": 27310808.5,
+          "work_cpu_ns": 867086.0,
+          "work_wall_ns": 867266.0,
+          "wait_cpu_ns": 1258.5,
+          "wait_wall_ns": 1253.5,
+          "transfer_cpu_ns": 703988.5,
+          "transfer_wall_ns": 1942147.0,
+          "submit_complete_wall_ns": 27310808.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 20218901.0,
+          "submit_wall_ns": 26460873.0,
+          "work_cpu_ns": 874862.0,
+          "work_wall_ns": 875327.5,
+          "wait_cpu_ns": 605413.5,
+          "wait_wall_ns": 1119152.5,
+          "transfer_cpu_ns": 697846.0,
+          "transfer_wall_ns": 1752860.0,
+          "submit_complete_wall_ns": 29599303.5,
+          "pending_wall_ns": 2357330.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 49,
+        "fence_timeouts": 1,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu5/160x120/float_cache/work0": {
+      "cpu": {
+        "sync_median_ns": 12269460.0,
+        "fence_median_ns": 12999991.0,
+        "sync_p95_nearest_rank_ns": 14300038,
+        "fence_p95_nearest_rank_ns": 17824575,
+        "paired_median_change_pct": 7.363091,
+        "paired_max_change_pct": 32.788017,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 19971143.5,
+        "fence_median_ns": 22261939.5,
+        "sync_p95_nearest_rank_ns": 25701419,
+        "fence_p95_nearest_rank_ns": 28115101,
+        "paired_median_change_pct": 11.512995,
+        "paired_max_change_pct": 40.332596,
+        "wins": 3,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 10730967.5,
+          "submit_wall_ns": 18101419.0,
+          "work_cpu_ns": 1747.0,
+          "work_wall_ns": 1635.5,
+          "wait_cpu_ns": 1271.0,
+          "wait_wall_ns": 1266.5,
+          "transfer_cpu_ns": 626677.0,
+          "transfer_wall_ns": 2093904.5,
+          "submit_complete_wall_ns": 18101419.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 10858499.0,
+          "submit_wall_ns": 14162427.5,
+          "work_cpu_ns": 1736.5,
+          "work_wall_ns": 1647.5,
+          "wait_cpu_ns": 371322.5,
+          "wait_wall_ns": 5061561.0,
+          "transfer_cpu_ns": 647593.0,
+          "transfer_wall_ns": 1669971.5,
+          "submit_complete_wall_ns": 20996551.5,
+          "pending_wall_ns": 5067449.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 51,
+        "fence_timeouts": 3,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu5/160x120/float_cache/work65536": {
+      "cpu": {
+        "sync_median_ns": 12376306.0,
+        "fence_median_ns": 10969932.0,
+        "sync_p95_nearest_rank_ns": 22948741,
+        "fence_p95_nearest_rank_ns": 15878204,
+        "paired_median_change_pct": 4.696794,
+        "paired_max_change_pct": 29.203289,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 19574620.0,
+        "fence_median_ns": 18057643.0,
+        "sync_p95_nearest_rank_ns": 30864859,
+        "fence_p95_nearest_rank_ns": 26379406,
+        "paired_median_change_pct": 1.08549,
+        "paired_max_change_pct": 37.902815,
+        "wins": 4,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 10669408.0,
+          "submit_wall_ns": 16326971.5,
+          "work_cpu_ns": 1207604.0,
+          "work_wall_ns": 1208211.5,
+          "wait_cpu_ns": 1277.0,
+          "wait_wall_ns": 1264.0,
+          "transfer_cpu_ns": 520241.5,
+          "transfer_wall_ns": 1787331.0,
+          "submit_complete_wall_ns": 16326971.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 9127083.5,
+          "submit_wall_ns": 12432158.5,
+          "work_cpu_ns": 765496.0,
+          "work_wall_ns": 786173.5,
+          "wait_cpu_ns": 287409.5,
+          "wait_wall_ns": 2995102.5,
+          "transfer_cpu_ns": 396602.0,
+          "transfer_wall_ns": 2028787.5,
+          "submit_complete_wall_ns": 15826711.0,
+          "pending_wall_ns": 3970485.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 48,
+        "fence_timeouts": 0,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu5/512x512/diagnostic/work0": {
+      "cpu": {
+        "sync_median_ns": 26597866.5,
+        "fence_median_ns": 26656795.5,
+        "sync_p95_nearest_rank_ns": 33063390,
+        "fence_p95_nearest_rank_ns": 34811413,
+        "paired_median_change_pct": 0.203993,
+        "paired_max_change_pct": 24.922425,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 82680965.5,
+        "fence_median_ns": 78949087.0,
+        "sync_p95_nearest_rank_ns": 93749552,
+        "fence_p95_nearest_rank_ns": 86871558,
+        "paired_median_change_pct": -6.995777,
+        "paired_max_change_pct": 6.565056,
+        "wins": 5,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 25794990.5,
+          "submit_wall_ns": 60952287.5,
+          "work_cpu_ns": 1775.5,
+          "work_wall_ns": 1658.0,
+          "wait_cpu_ns": 1247.0,
+          "wait_wall_ns": 1242.0,
+          "transfer_cpu_ns": 858182.5,
+          "transfer_wall_ns": 17925362.5,
+          "submit_complete_wall_ns": 60952287.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 23460102.5,
+          "submit_wall_ns": 48927545.0,
+          "work_cpu_ns": 2190.0,
+          "work_wall_ns": 1747.0,
+          "wait_cpu_ns": 469410.0,
+          "wait_wall_ns": 8403268.5,
+          "transfer_cpu_ns": 735113.0,
+          "transfer_wall_ns": 19911628.0,
+          "submit_complete_wall_ns": 57233426.5,
+          "pending_wall_ns": 8409760.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 60,
+        "fence_timeouts": 12,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu5/512x512/diagnostic/work65536": {
+      "cpu": {
+        "sync_median_ns": 31086949.5,
+        "fence_median_ns": 27461269.5,
+        "sync_p95_nearest_rank_ns": 56320340,
+        "fence_p95_nearest_rank_ns": 43715879,
+        "paired_median_change_pct": -12.894512,
+        "paired_max_change_pct": 25.942925,
+        "wins": 5,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 83928221.0,
+        "fence_median_ns": 90175753.5,
+        "sync_p95_nearest_rank_ns": 210471515,
+        "fence_p95_nearest_rank_ns": 153828504,
+        "paired_median_change_pct": -5.207291,
+        "paired_max_change_pct": 27.652915,
+        "wins": 5,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 27795603.0,
+          "submit_wall_ns": 62856486.0,
+          "work_cpu_ns": 889204.5,
+          "work_wall_ns": 889847.0,
+          "wait_cpu_ns": 1305.0,
+          "wait_wall_ns": 1285.5,
+          "transfer_cpu_ns": 793436.5,
+          "transfer_wall_ns": 20962919.5,
+          "submit_complete_wall_ns": 62856486.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 22128686.0,
+          "submit_wall_ns": 48207090.5,
+          "work_cpu_ns": 2024505.0,
+          "work_wall_ns": 7092899.5,
+          "wait_cpu_ns": 1012067.0,
+          "wait_wall_ns": 11598297.0,
+          "transfer_cpu_ns": 1296567.5,
+          "transfer_wall_ns": 21746783.5,
+          "submit_complete_wall_ns": 66776473.5,
+          "pending_wall_ns": 19298960.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 63,
+        "fence_timeouts": 15,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu5/512x512/float_cache/work0": {
+      "cpu": {
+        "sync_median_ns": 15456514.0,
+        "fence_median_ns": 17317870.0,
+        "sync_p95_nearest_rank_ns": 88560705,
+        "fence_p95_nearest_rank_ns": 43545861,
+        "paired_median_change_pct": 1.926668,
+        "paired_max_change_pct": 211.804382,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 73906390.5,
+        "fence_median_ns": 72117058.0,
+        "sync_p95_nearest_rank_ns": 266043530,
+        "fence_p95_nearest_rank_ns": 120909480,
+        "paired_median_change_pct": 3.191287,
+        "paired_max_change_pct": 55.70689,
+        "wins": 3,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 14085821.0,
+          "submit_wall_ns": 52406515.0,
+          "work_cpu_ns": 1964.5,
+          "work_wall_ns": 1851.5,
+          "wait_cpu_ns": 1261.5,
+          "wait_wall_ns": 1256.0,
+          "transfer_cpu_ns": 974940.0,
+          "transfer_wall_ns": 19332952.0,
+          "submit_complete_wall_ns": 52406515.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 14707188.0,
+          "submit_wall_ns": 22931687.0,
+          "work_cpu_ns": 2036.0,
+          "work_wall_ns": 1833.0,
+          "wait_cpu_ns": 860192.0,
+          "wait_wall_ns": 26927071.5,
+          "transfer_cpu_ns": 1915013.0,
+          "transfer_wall_ns": 20648865.5,
+          "submit_complete_wall_ns": 51079579.0,
+          "pending_wall_ns": 26933744.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 92,
+        "fence_timeouts": 44,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu5/512x512/float_cache/work65536": {
+      "cpu": {
+        "sync_median_ns": 13918806.5,
+        "fence_median_ns": 16603200.5,
+        "sync_p95_nearest_rank_ns": 16697017,
+        "fence_p95_nearest_rank_ns": 41804103,
+        "paired_median_change_pct": 17.429838,
+        "paired_max_change_pct": 172.928006,
+        "wins": 1,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 62228096.5,
+        "fence_median_ns": 64796457.5,
+        "sync_p95_nearest_rank_ns": 72223733,
+        "fence_p95_nearest_rank_ns": 162028203,
+        "paired_median_change_pct": 6.202929,
+        "paired_max_change_pct": 124.34205,
+        "wins": 1,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 11623386.0,
+          "submit_wall_ns": 43622756.0,
+          "work_cpu_ns": 793380.0,
+          "work_wall_ns": 793851.0,
+          "wait_cpu_ns": 1252.0,
+          "wait_wall_ns": 1256.5,
+          "transfer_cpu_ns": 952419.5,
+          "transfer_wall_ns": 17683521.0,
+          "submit_complete_wall_ns": 43622756.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 12727164.0,
+          "submit_wall_ns": 19230949.0,
+          "work_cpu_ns": 1772509.5,
+          "work_wall_ns": 4625234.0,
+          "wait_cpu_ns": 803307.0,
+          "wait_wall_ns": 24945423.5,
+          "transfer_cpu_ns": 880732.5,
+          "transfer_wall_ns": 17240920.5,
+          "submit_complete_wall_ns": 48080662.5,
+          "pending_wall_ns": 29672642.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 79,
+        "fence_timeouts": 31,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu8/160x120/diagnostic/work0": {
+      "cpu": {
+        "sync_median_ns": 23211561.5,
+        "fence_median_ns": 24703890.5,
+        "sync_p95_nearest_rank_ns": 31242834,
+        "fence_p95_nearest_rank_ns": 97122228,
+        "paired_median_change_pct": 7.813338,
+        "paired_max_change_pct": 290.92832,
+        "wins": 3,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 31584036.5,
+        "fence_median_ns": 33735197.5,
+        "sync_p95_nearest_rank_ns": 42031016,
+        "fence_p95_nearest_rank_ns": 106355849,
+        "paired_median_change_pct": 2.34107,
+        "paired_max_change_pct": 228.736252,
+        "wins": 3,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 21949680.0,
+          "submit_wall_ns": 29390478.5,
+          "work_cpu_ns": 1904.5,
+          "work_wall_ns": 1731.0,
+          "wait_cpu_ns": 1246.0,
+          "wait_wall_ns": 1234.5,
+          "transfer_cpu_ns": 782155.5,
+          "transfer_wall_ns": 1757702.0,
+          "submit_complete_wall_ns": 29390478.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 23817322.0,
+          "submit_wall_ns": 30631446.5,
+          "work_cpu_ns": 2019.5,
+          "work_wall_ns": 1812.0,
+          "wait_cpu_ns": 246447.0,
+          "wait_wall_ns": 300933.5,
+          "transfer_cpu_ns": 544051.0,
+          "transfer_wall_ns": 1529610.0,
+          "submit_complete_wall_ns": 31124388.5,
+          "pending_wall_ns": 306665.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 49,
+        "fence_timeouts": 1,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu8/160x120/diagnostic/work65536": {
+      "cpu": {
+        "sync_median_ns": 23509758.0,
+        "fence_median_ns": 24041523.0,
+        "sync_p95_nearest_rank_ns": 39409967,
+        "fence_p95_nearest_rank_ns": 33348610,
+        "paired_median_change_pct": -2.093707,
+        "paired_max_change_pct": 14.19092,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 29189238.5,
+        "fence_median_ns": 32227336.0,
+        "sync_p95_nearest_rank_ns": 55377298,
+        "fence_p95_nearest_rank_ns": 40213237,
+        "paired_median_change_pct": -3.199317,
+        "paired_max_change_pct": 18.65156,
+        "wins": 5,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 20643323.5,
+          "submit_wall_ns": 26306368.5,
+          "work_cpu_ns": 843595.0,
+          "work_wall_ns": 843873.0,
+          "wait_cpu_ns": 1263.5,
+          "wait_wall_ns": 1247.0,
+          "transfer_cpu_ns": 935944.0,
+          "transfer_wall_ns": 2459005.0,
+          "submit_complete_wall_ns": 26306368.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 21781205.0,
+          "submit_wall_ns": 28948493.5,
+          "work_cpu_ns": 1008769.0,
+          "work_wall_ns": 1209539.5,
+          "wait_cpu_ns": 262405.5,
+          "wait_wall_ns": 371578.0,
+          "transfer_cpu_ns": 502474.0,
+          "transfer_wall_ns": 1840522.0,
+          "submit_complete_wall_ns": 30809447.0,
+          "pending_wall_ns": 2343603.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 48,
+        "fence_timeouts": 0,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu8/160x120/float_cache/work0": {
+      "cpu": {
+        "sync_median_ns": 11634270.5,
+        "fence_median_ns": 11639497.0,
+        "sync_p95_nearest_rank_ns": 16177097,
+        "fence_p95_nearest_rank_ns": 13021632,
+        "paired_median_change_pct": -0.11383,
+        "paired_max_change_pct": 38.415751,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 19073939.5,
+        "fence_median_ns": 19204359.5,
+        "sync_p95_nearest_rank_ns": 23189615,
+        "fence_p95_nearest_rank_ns": 20833816,
+        "paired_median_change_pct": 0.987828,
+        "paired_max_change_pct": 27.37892,
+        "wins": 4,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 10673625.0,
+          "submit_wall_ns": 16989704.0,
+          "work_cpu_ns": 1732.0,
+          "work_wall_ns": 1612.0,
+          "wait_cpu_ns": 1266.0,
+          "wait_wall_ns": 1259.0,
+          "transfer_cpu_ns": 608931.5,
+          "transfer_wall_ns": 1540971.0,
+          "submit_complete_wall_ns": 16989704.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 10203159.0,
+          "submit_wall_ns": 13705324.0,
+          "work_cpu_ns": 1785.0,
+          "work_wall_ns": 1663.5,
+          "wait_cpu_ns": 303326.0,
+          "wait_wall_ns": 2900228.5,
+          "transfer_cpu_ns": 475677.5,
+          "transfer_wall_ns": 1422225.0,
+          "submit_complete_wall_ns": 17799215.0,
+          "pending_wall_ns": 2905418.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 48,
+        "fence_timeouts": 0,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu8/160x120/float_cache/work65536": {
+      "cpu": {
+        "sync_median_ns": 11880731.5,
+        "fence_median_ns": 13835242.0,
+        "sync_p95_nearest_rank_ns": 14915270,
+        "fence_p95_nearest_rank_ns": 14571817,
+        "paired_median_change_pct": 8.023538,
+        "paired_max_change_pct": 40.068124,
+        "wins": 2,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 19013362.5,
+        "fence_median_ns": 19457472.0,
+        "sync_p95_nearest_rank_ns": 21663645,
+        "fence_p95_nearest_rank_ns": 22573619,
+        "paired_median_change_pct": 6.615502,
+        "paired_max_change_pct": 25.626554,
+        "wins": 3,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 9109198.0,
+          "submit_wall_ns": 15650398.0,
+          "work_cpu_ns": 797229.5,
+          "work_wall_ns": 798023.5,
+          "wait_cpu_ns": 1238.0,
+          "wait_wall_ns": 1226.0,
+          "transfer_cpu_ns": 1032022.5,
+          "transfer_wall_ns": 1765227.0,
+          "submit_complete_wall_ns": 15650398.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 10976684.0,
+          "submit_wall_ns": 14736821.0,
+          "work_cpu_ns": 879285.0,
+          "work_wall_ns": 879829.0,
+          "wait_cpu_ns": 258889.5,
+          "wait_wall_ns": 1569845.0,
+          "transfer_cpu_ns": 438722.5,
+          "transfer_wall_ns": 1858638.5,
+          "submit_complete_wall_ns": 18102361.0,
+          "pending_wall_ns": 2486643.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 307200,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 48,
+        "fence_timeouts": 0,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu8/512x512/diagnostic/work0": {
+      "cpu": {
+        "sync_median_ns": 23517507.0,
+        "fence_median_ns": 20907336.5,
+        "sync_p95_nearest_rank_ns": 54524259,
+        "fence_p95_nearest_rank_ns": 46145451,
+        "paired_median_change_pct": -4.648848,
+        "paired_max_change_pct": 66.88919,
+        "wins": 5,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 68658788.5,
+        "fence_median_ns": 63754370.5,
+        "sync_p95_nearest_rank_ns": 140662018,
+        "fence_p95_nearest_rank_ns": 139910807,
+        "paired_median_change_pct": 2.567007,
+        "paired_max_change_pct": 56.021708,
+        "wins": 3,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 22716004.0,
+          "submit_wall_ns": 49992058.5,
+          "work_cpu_ns": 2039.5,
+          "work_wall_ns": 1870.5,
+          "wait_cpu_ns": 1234.5,
+          "wait_wall_ns": 1240.5,
+          "transfer_cpu_ns": 783120.5,
+          "transfer_wall_ns": 18612259.5,
+          "submit_complete_wall_ns": 49992058.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 18446108.0,
+          "submit_wall_ns": 38345549.5,
+          "work_cpu_ns": 2284.0,
+          "work_wall_ns": 1842.0,
+          "wait_cpu_ns": 547064.0,
+          "wait_wall_ns": 13220660.5,
+          "transfer_cpu_ns": 1023592.0,
+          "transfer_wall_ns": 17498258.5,
+          "submit_complete_wall_ns": 48918272.5,
+          "pending_wall_ns": 13227455.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 66,
+        "fence_timeouts": 18,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu8/512x512/diagnostic/work65536": {
+      "cpu": {
+        "sync_median_ns": 29887051.5,
+        "fence_median_ns": 29091788.0,
+        "sync_p95_nearest_rank_ns": 45075582,
+        "fence_p95_nearest_rank_ns": 155236343,
+        "paired_median_change_pct": -2.308799,
+        "paired_max_change_pct": 423.868955,
+        "wins": 5,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 90027557.5,
+        "fence_median_ns": 86737578.0,
+        "sync_p95_nearest_rank_ns": 118498049,
+        "fence_p95_nearest_rank_ns": 304798704,
+        "paired_median_change_pct": 2.558388,
+        "paired_max_change_pct": 217.305923,
+        "wins": 2,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 27360605.0,
+          "submit_wall_ns": 67658063.5,
+          "work_cpu_ns": 809130.0,
+          "work_wall_ns": 809466.5,
+          "wait_cpu_ns": 1250.0,
+          "wait_wall_ns": 1246.0,
+          "transfer_cpu_ns": 1299268.0,
+          "transfer_wall_ns": 18955766.0,
+          "submit_complete_wall_ns": 67658063.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 26001296.0,
+          "submit_wall_ns": 58289291.5,
+          "work_cpu_ns": 1167416.5,
+          "work_wall_ns": 1168401.5,
+          "wait_cpu_ns": 553908.5,
+          "wait_wall_ns": 11394415.5,
+          "transfer_cpu_ns": 862621.5,
+          "transfer_wall_ns": 19754570.0,
+          "submit_complete_wall_ns": 67040983.5,
+          "pending_wall_ns": 12980112.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 67,
+        "fence_timeouts": 19,
+        "pulse_work_iterations": 65536
+      }
+    },
+    "cpu8/512x512/float_cache/work0": {
+      "cpu": {
+        "sync_median_ns": 11991338.5,
+        "fence_median_ns": 14996997.5,
+        "sync_p95_nearest_rank_ns": 22880703,
+        "fence_p95_nearest_rank_ns": 26951770,
+        "paired_median_change_pct": 7.973108,
+        "paired_max_change_pct": 140.123018,
+        "wins": 4,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 65768723.0,
+        "fence_median_ns": 66499209.0,
+        "sync_p95_nearest_rank_ns": 84698999,
+        "fence_p95_nearest_rank_ns": 104216916,
+        "paired_median_change_pct": 3.108896,
+        "paired_max_change_pct": 86.111347,
+        "wins": 4,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 11113003.0,
+          "submit_wall_ns": 47821662.0,
+          "work_cpu_ns": 1945.5,
+          "work_wall_ns": 1788.0,
+          "wait_cpu_ns": 1250.5,
+          "wait_wall_ns": 1249.0,
+          "transfer_cpu_ns": 766239.5,
+          "transfer_wall_ns": 18522434.5,
+          "submit_complete_wall_ns": 47821662.0,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 13656864.5,
+          "submit_wall_ns": 21375263.0,
+          "work_cpu_ns": 2320.5,
+          "work_wall_ns": 1951.0,
+          "wait_cpu_ns": 634960.5,
+          "wait_wall_ns": 26090248.5,
+          "transfer_cpu_ns": 772463.0,
+          "transfer_wall_ns": 17373401.5,
+          "submit_complete_wall_ns": 51771445.0,
+          "pending_wall_ns": 26096056.5
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 80,
+        "fence_timeouts": 32,
+        "pulse_work_iterations": 0
+      }
+    },
+    "cpu8/512x512/float_cache/work65536": {
+      "cpu": {
+        "sync_median_ns": 13598303.0,
+        "fence_median_ns": 15824972.0,
+        "sync_p95_nearest_rank_ns": 43253879,
+        "fence_p95_nearest_rank_ns": 35127513,
+        "paired_median_change_pct": 27.697932,
+        "paired_max_change_pct": 108.198264,
+        "wins": 3,
+        "ties": 0
+      },
+      "wall": {
+        "sync_median_ns": 61723690.0,
+        "fence_median_ns": 60572053.0,
+        "sync_p95_nearest_rank_ns": 210296840,
+        "fence_p95_nearest_rank_ns": 134948810,
+        "paired_median_change_pct": -3.979329,
+        "paired_max_change_pct": 80.999015,
+        "wins": 5,
+        "ties": 0
+      },
+      "phase_medians": {
+        "sync": {
+          "submit_cpu_ns": 9653779.5,
+          "submit_wall_ns": 40919670.5,
+          "work_cpu_ns": 771212.5,
+          "work_wall_ns": 786181.5,
+          "wait_cpu_ns": 1264.5,
+          "wait_wall_ns": 1243.0,
+          "transfer_cpu_ns": 1059803.0,
+          "transfer_wall_ns": 16813926.0,
+          "submit_complete_wall_ns": 40919670.5,
+          "pending_wall_ns": 0.0
+        },
+        "fence": {
+          "submit_cpu_ns": 13502511.0,
+          "submit_wall_ns": 23480229.5,
+          "work_cpu_ns": 902503.5,
+          "work_wall_ns": 906834.5,
+          "wait_cpu_ns": 697828.5,
+          "wait_wall_ns": 19698407.5,
+          "transfer_cpu_ns": 1277811.5,
+          "transfer_wall_ns": 14779942.0,
+          "submit_complete_wall_ns": 45865494.0,
+          "pending_wall_ns": 23845597.0
+        }
+      },
+      "same_work": {
+        "pairs": 8,
+        "frames_per_arm": 48,
+        "attachment_bytes": 4194304,
+        "fence_gate_inline_bytes": 296,
+        "fence_polls": 74,
+        "fence_timeouts": 26,
+        "pulse_work_iterations": 65536
+      }
+    }
+  },
+  "counts": {
+    "sync": {
+      "frames": 768,
+      "completed": 768,
+      "swaps": 768,
+      "polls": 0,
+      "timeouts": 0
+    },
+    "fence": {
+      "frames": 768,
+      "completed": 768,
+      "swaps": 768,
+      "polls": 970,
+      "timeouts": 202
+    }
+  },
+  "note": "Both arms actual private complete + unchanged default transfer/swap. CPU/wall full scope includes submit, independent CPU work, bounded waits/sleep, transfer/swap + timing overhead. Submit-complete phase scopes differ (fence may include independent work), not comparable as equal-work speed. P95 nearest rank=max of8 per six-frame sums; no physical screen/device claims."
+}
