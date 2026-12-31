@@ -28,8 +28,14 @@ trap 'rm -rf "$scene_tmp"' EXIT
 scene_gen="$scene_tmp/generated"
 python3 "$scene/prepare.py" "$scene_gen"
 "$RUSTC" "${remap[@]}" "--remap-path-prefix=$scene_gen=/OpenCoreScene3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
+# Exact reviewed editable multi-Y SWD2 build closure. Generate separately
+# within the existing scratch directory; use remapped paths for rebuild parity.
+edit3="$root/../../multi-y-editable-jni"
+edit3_gen="$scene_tmp/edit3-generated"
+python3 "$edit3/prepare.py" "$edit3_gen"
+"$RUSTC" "${remap[@]}" "--remap-path-prefix=$edit3_gen=/OpenCoreEdit3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_scene3d --crate-type staticlib "$edit3_gen/lib.rs" -o "$out/libeditable_scene3d.a"
 llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$edit3/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" "$out/libeditable_scene3d.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
 "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
 "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
 sha256sum "$out/libvoxelpreview.so"

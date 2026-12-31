@@ -114,3 +114,12 @@ selected automatically. No real request/deployment/read of a user report;
 temporary reports removed. Retain only synthetic host counters and pixel
 digests in results/host022.txt. No Android runtime, physical FPS, power or
 compatibility claim.
+
+### 0.23 local candidate
+
+Three version-only copies of 0.22 reviewed corpus plans; exact target
+label 0.23.0. Strict local verifier compares plan byte changes, exact
+steps, counts, digests and equal independent host pixel traces; 0.24.0
+remains unsupported. The optional candidate gate requires the released
+0.22 Worker to reject all six actual .23 replay report payloads and
+envelopes. No network or performance-on-phone claim.

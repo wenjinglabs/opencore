@@ -19,11 +19,11 @@ final class FeedbackGateTest {
         rows.add(json);
     }
     static void versions(){
-        for(String v:new String[]{null,"","0.23.0","0.22","0.22.0-beta","0.22.0\n","0.21","0.21.0-beta","0.21.0\n","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","0.17.0 ","unknown"}){
+        for(String v:new String[]{null,"","0.24.0","0.23","0.23.0-beta","0.23.0\n","0.22","0.22.0-beta","0.22.0\n","0.21","0.21.0-beta","0.21.0\n","0.20","0.20.0-beta","0.20.0\n","0.19.0\n","0.17.0 ","unknown"}){
             FeedbackGate g=gate(v);check(!g.supported()&&!g.active()&&g.choose(ManualFeedback.Feedback.OTHER)==null&&g.beginEvidence()==null&&g.authorizeCopy(null,NOW)==null);
         }
-        for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0"}){
-            FeedbackGate g=gate(v);check(g.supported()&&g.active()&&g.prospective()==v.equals("0.22.0"));
+        for(String v:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0"}){
+            FeedbackGate g=gate(v);check(g.supported()&&g.active()&&g.prospective()==v.equals("0.23.0"));
             for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values()){
                 FeedbackGate.Choice c=g.choose(f);check(c!=null&&!g.canConfirm(c)&&g.authorizeCopy(c,NOW)==null);
                 String pre=g.preview(c);check(pre.contains(v)&&pre.contains(f.category)&&pre.contains(f.code)&&!pre.contains("event_id")&&g.canConfirm(c));
@@ -46,7 +46,7 @@ final class FeedbackGateTest {
             FeedbackGate.Copy copy=g.authorizeCopy(c,NOW);check(copy!=null&&copy.json().contains("\"component\":\"diagnostics\"")&&copy.json().contains("\"fatal\":false")&&!copy.json().contains("java_uncaught")&&!copy.json().contains(r.code));
             remember(copy);check(g.finishCopy(copy,true));g.cancel();
         }
-        for(String v:new String[]{"0.19.0","0.20.0","0.21.0","0.22.0"}){
+        for(String v:new String[]{"0.19.0","0.20.0","0.21.0","0.22.0","0.23.0"}){
             FeedbackGate latest=gate(v);FeedbackGate.EvidenceRead newest=latest.beginEvidence();
             FeedbackGate.Choice newEvidence=latest.finishEvidence(newest,report(ExitPolicy.Reason.UNKNOWN_PLATFORM,29,NOW-100),false,NOW);
             check(newEvidence!=null&&latest.preview(newEvidence).contains(v));FeedbackGate.Copy newestCopy=latest.authorizeCopy(newEvidence,NOW);

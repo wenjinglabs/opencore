@@ -117,6 +117,12 @@ final class EglOwnerLoop<S> {
     boolean canSelectSize(){synchronized(monitor){return run==null&&!quarantine&&!shutdown;}}
     boolean attachable(SurfaceLease<S> s){synchronized(monitor){return s!=null&&s.loop==this&&available==s&&!s.revoked&&run==null&&!quarantine&&!shutdown;}}
     boolean onOwnerThread(){return Thread.currentThread()==thread;}
+    /** Package-private identity only, no EGL/native/cleanup authority. The
+     * editable route binds this exact existing worker for equality checks;
+     * never interrupt, join or manage the returned thread. */
+    Thread ownerThreadForLease(SurfaceLease<S> exact){
+        synchronized(monitor){return exact!=null&&exact.loop==this&&available==exact&&!exact.revoked&&run==null&&!quarantine&&!shutdown?thread:null;}
+    }
     /** Final UI publication still requires its own route visit/result token. */
     boolean currentOwner(OwnerToken t){synchronized(monitor){return t!=null&&run!=null&&run.owner==t&&phase==Phase.ACTIVE&&!run.stop&&!run.surface.revoked&&!quarantine&&!shutdown;}}
     Retirement lastRetirement(){synchronized(monitor){return lastRetirement;}}

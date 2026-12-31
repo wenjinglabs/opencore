@@ -98,7 +98,33 @@ EXACT={"mc-headless/rust-adapter/state_registry.rs","voxel-opt/native/LICENSE-Op
        "original-scene-egl-present/service-present.rs",
        "original-scene-present-jni-3d/prepare.py",
        "original-scene-present-jni-3d/native/default_bridge.rs",
-       "original-scene-present-jni-3d/native/default_jni.c"}
+       "original-scene-present-jni-3d/native/default_jni.c",
+       # Exact SWD2 source-only generator pin closure (no binaries/worlds).
+       "multi-y-editable-jni/prepare.py",
+       "streaming-world-delta-store/src/store_tests.rs",
+       "multi-y-durable-edit/results/SHA256SUMS",
+       "multi-y-editable-jni/native/abi.rs",
+       "multi-y-editable-jni/native/bridge.rs",
+       "multi-y-editable-jni/native/edit-surface.rs",
+       "multi-y-editable-jni/native/jni.c",
+       "multi-y-editable-jni/native/lib.rs",
+       "multi-y-durable-edit/README.md",
+       "multi-y-durable-edit/arm.rs",
+       "multi-y-durable-edit/durable.rs",
+       "multi-y-durable-edit/editable_scene.rs",
+       "multi-y-durable-edit/editor.rs",
+       "multi-y-durable-edit/generator.rs",
+       "multi-y-durable-edit/independent.rs",
+       "multi-y-durable-edit/main.rs",
+       "multi-y-durable-edit/prepare.py",
+       "multi-y-durable-edit/results/generated.sha256",
+       "multi-y-durable-edit/results/pinned-sources.sha256",
+       "multi-y-durable-edit/results/proof.txt",
+       "multi-y-durable-edit/run-arm.sh",
+       "multi-y-durable-edit/run-independent.sh",
+       "multi-y-durable-edit/run.sh",
+       "multi-y-durable-edit/store-resync.rs",
+       "multi-y-durable-edit/verify.rs"}
 # Standalone C .so was built from these exact library sources; the previous
 # audited bundle is used to confirm they are byte-identical before reuse.
 TYPED_ROOTS=("typed-core-api/","section-world/","typed-section-mesh/")

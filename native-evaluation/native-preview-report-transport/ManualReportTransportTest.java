@@ -113,7 +113,7 @@ final class ManualReportTransportTest {
         check(g22.hasRetryDraft());outcome(g22,exchange(g22,queue(g22,next22),next22,ackResponse(next22,"duplicate")),Outcome.DUPLICATE);
         check(!g22.select(next22));
         ManualReportTransport denied23=new ManualReportTransport(policy("0.22.0"),"0.23.0",t);denied23.foreground(true);
-        check(!denied23.enabled()&&!denied23.select(next22)&&denied23.preview()==null&&denied23.submit(null)==null);
+        check(!denied23.enabled()&&!denied23.select(next22)&&!denied23.select(feedback("0.23.0"))&&denied23.preview()==null&&denied23.submit(null)==null);
     }
     static void receipts(){
         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";

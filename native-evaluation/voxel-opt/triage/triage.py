@@ -21,7 +21,7 @@ MAX_DIMENSION=32768
 MAX_NS=24*60*60*1_000_000_000  # conservative triage bound, not Android limit
 MAX_MEMORY_BYTES=1<<40
 MAX_PSS_KIB=1<<30
-VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","unknown"))
+VERSIONS=frozenset(("0.11.0","0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","unknown"))
 STRIDE=4
 WINDOW=128
 MIN_QUANTILES=8
@@ -100,8 +100,8 @@ def parse_perf(r)->Perf:
     # Unknown version accepts either exact shape, without attributing
     # implicit legacy storage to a known release.
     schema=r.get("report_schema_version")
-    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
-    explicit=version in ("0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0") or (version=="unknown" and ("world_storage" in r or schema==2))
+    need(equal_int(schema,2) if version in ("0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0") else (equal_int(schema,1) or equal_int(schema,2)) if version=="unknown" else equal_int(schema,1))
+    explicit=version in ("0.12.0","0.13.0","0.14.0","0.15.0","0.16.0","0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0") or (version=="unknown" and ("world_storage" in r or schema==2))
     exact(r,(*legacy_fields,"world_storage") if explicit else legacy_fields)
     need(r["kind"]==PERF_KIND and
          equal_int(r["sample_stride"],STRIDE) and equal_int(r["window_capacity"],WINDOW) and

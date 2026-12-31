@@ -42,7 +42,7 @@ class Sustained(unittest.TestCase):
                 subprocess.run(compiler+["-d",str(p),str(f)]+[str(source/n)for n in("SustainedTiming.java","ResourceWindow.java","SustainedReport.java")],check=True,capture_output=True)
                 return list(map(json.loads,subprocess.check_output(["java","-cp",str(p),"io.opencore.voxelpreview.TriageFixture"],text=True).splitlines()))
         cls.rows=encode(P,JAVA)
-        cls.finite_rows=None;cls.candidate21_rows=None;cls.candidate22_rows=None
+        cls.finite_rows=None;cls.candidate21_rows=None;cls.candidate22_rows=None;cls.candidate23_rows=None
         if (PROD/"SustainedTiming.java").is_file() and "FINITE_NWP1" in (PROD/"SustainedTiming.java").read_text():
             cls.finite_rows=encode(PROD,JAVA.replace("0.14.0","0.15.0").replace(
                 "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
@@ -50,13 +50,15 @@ class Sustained(unittest.TestCase):
                 "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
             cls.candidate22_rows=encode(PROD,JAVA.replace("0.14.0","0.22.0").replace(
                 "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
+            cls.candidate23_rows=encode(PROD,JAVA.replace("0.14.0","0.23.0").replace(
+                "Storage.TYPED_VXS2,Renderer.TYPED_BASELINE","Storage.FINITE_NWP1,Renderer.FINITE_BASELINE"))
     def test_candidate_local_021_actual_encoder(self):
         self.assertIsNotNone(self.candidate21_rows)
         a,b,c,d=self.candidate21_rows
         self.assertEqual(a["app_version"],"0.21.0")
         self.assertEqual(s.parse(a).key[:3],("0.21.0","finite_nwp1","finite_baseline"))
         self.assertFalse(s.parse(b).valid);self.assertEqual(s.parse(d).reason,"user_stopped")
-        for bad in [dict(a,app_version="0.23.0"),dict(a,report_schema_version=1),dict(a,kind="owned_egl_operation_window")]:
+        for bad in [dict(a,app_version="0.24.0"),dict(a,report_schema_version=1),dict(a,kind="owned_egl_operation_window")]:
             with self.assertRaises(Invalid):s.parse(bad)
     def test_candidate_local_022_actual_encoder(self):
         self.assertIsNotNone(self.candidate22_rows)
@@ -65,7 +67,16 @@ class Sustained(unittest.TestCase):
         self.assertEqual(s.parse(a).key[:3],("0.22.0","finite_nwp1","finite_baseline"))
         self.assertFalse(s.parse(b).valid);self.assertEqual(s.parse(d).reason,"user_stopped")
         self.assertNotEqual(s.parse(a).key,s.parse(self.candidate21_rows[0]).key)
-        for bad in [dict(a,app_version="0.23.0"),dict(a,report_schema_version=1),dict(a,kind="owned_egl_operation_window")]:
+        for bad in [dict(a,app_version="0.24.0"),dict(a,report_schema_version=1),dict(a,kind="owned_egl_operation_window")]:
+            with self.assertRaises(Invalid):s.parse(bad)
+    def test_candidate_local_023_actual_encoder(self):
+        self.assertIsNotNone(self.candidate23_rows)
+        a,b,c,d=self.candidate23_rows
+        self.assertEqual(a["app_version"],"0.23.0")
+        self.assertEqual(s.parse(a).key[:3],("0.23.0","finite_nwp1","finite_baseline"))
+        self.assertFalse(s.parse(b).valid);self.assertEqual(s.parse(d).reason,"user_stopped")
+        self.assertNotEqual(s.parse(a).key,s.parse(self.candidate22_rows[0]).key)
+        for bad in [dict(a,app_version="0.24.0"),dict(a,report_schema_version=1),dict(a,kind="owned_egl_operation_window")]:
             with self.assertRaises(Invalid):s.parse(bad)
     def test_actual_encoder(self):
         a,b,c,d=map(s.parse,self.rows)

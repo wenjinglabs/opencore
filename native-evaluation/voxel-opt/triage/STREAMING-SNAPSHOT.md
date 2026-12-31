@@ -54,3 +54,13 @@ schema/field/type/bounds/privacy. Exact 0.23.0 and unknown version labels
 are rejected; new owned EGL report kinds remain outside parser. Prior
 0.21 release history above unchanged. Worker ingress stays exact through
 0.21; actual candidate Java fixtures stay local and are rejected there.
+
+### 0.23 local candidate (not server approved)
+
+The reviewed legacy report shapes may now use exactly 0.23.0 for
+offline inspection by the existing parser, with a separate version key.
+Actual Java snapshot/replay fixtures and sustained legacy encoder tests
+exercise the 0.23 tag, maintain old dimensions and semantic checks, and
+reject 0.24.0 and owned EGL kinds. The existing released Worker remains
+exactly through 0.22.0; 0.23 still fails both payload and envelope ingress.
+No automatic collection, endpoint, new owned-report kind or upload.

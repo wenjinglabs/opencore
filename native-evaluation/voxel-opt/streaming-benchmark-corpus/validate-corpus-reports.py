@@ -12,7 +12,7 @@ from streaming_plan_replay import parse, strict_json, Invalid
 version, plan_dir, report_dir = sys.argv[1:]
 plans = Path(plan_dir)
 reports = Path(report_dir)
-assert version in ('0.18.0','0.19.0','0.20.0','0.21.0','0.22.0')
+assert version in ('0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0')
 paths = sorted(plans.glob('*.json'))
 assert len(paths) == 3 and len(list(reports.glob('*.json'))) == 6
 n = 0
@@ -32,13 +32,17 @@ for path in paths:
         prior = (plans.parent/'plans-021'/path.name).read_bytes()
         assert prior.count(b'"app_version": "0.21.0"')==1
         assert raw == prior.replace(b'"app_version": "0.21.0"',b'"app_version": "0.22.0"',1)
+    if version == '0.23.0':
+        prior = (plans.parent/'plans-022'/path.name).read_bytes()
+        assert prior.count(b'"app_version": "0.22.0"')==1
+        assert raw == prior.replace(b'"app_version": "0.22.0"',b'"app_version": "0.23.0"',1)
     for arm in ('a','b'):
         row = strict_json((reports/(arm+'-'+path.name)).read_bytes())
         entry = parse(row)
         assert entry.valid and entry.key==(version,doc['native_variant'],doc['native_contract'],digest,0,ticks,len(expected),moves)
         assert entry.frames==ticks and entry.verified==len(expected)
         assert [s.signature for s in entry.steps]==expected
-        future=copy.deepcopy(row);future['app_version']='0.23.0'
+        future=copy.deepcopy(row);future['app_version']='0.24.0'
         try:
             parse(future)
         except Invalid:
@@ -47,4 +51,4 @@ for path in paths:
             raise AssertionError('future report improperly accepted')
         n += 1
 assert n == 6
-print('PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.23 refused; no phone or network')
+print('PASS 6 actual host replay reports: strict local schema, authored exact digest, action/count proof, 0.24 refused; no phone or network')

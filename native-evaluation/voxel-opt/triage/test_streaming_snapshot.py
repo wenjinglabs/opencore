@@ -11,10 +11,11 @@ class StreamingSnapshot(unittest.TestCase):
         with tempfile.TemporaryDirectory()as d:
             p=BASE/"streaming-preview-android";src=p/"src/io/opencore/voxelpreview"
             compiler=[shutil.which("javac")] if shutil.which("javac") else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
-            subprocess.run([*compiler,"-encoding","UTF-8","-d",d,*[str(src/x)for x in ("StreamingNativeContract.java","StreamingRoute.java","StreamingSnapshot.java","StreamingInput.java","StreamingEntryGate.java")],str(p/"tests/StreamingRouteContractTest.java"),str(Path(__file__).with_name("Snapshot021LocalFixtures.java")),str(Path(__file__).with_name("Snapshot022LocalFixtures.java"))],check=True,capture_output=True)
+            subprocess.run([*compiler,"-encoding","UTF-8","-d",d,*[str(src/x)for x in ("StreamingNativeContract.java","StreamingRoute.java","StreamingSnapshot.java","StreamingInput.java","StreamingEntryGate.java")],str(p/"tests/StreamingRouteContractTest.java"),str(Path(__file__).with_name("Snapshot021LocalFixtures.java")),str(Path(__file__).with_name("Snapshot022LocalFixtures.java")),str(Path(__file__).with_name("Snapshot023LocalFixtures.java"))],check=True,capture_output=True)
             cls.fixture=json.loads(subprocess.check_output(["java","-cp",d,"io.opencore.voxelpreview.StreamingRouteContractTest","snapshot"]))
             cls.candidate21=json.loads(subprocess.check_output(["java","-cp",d,"io.opencore.voxelpreview.Snapshot021LocalFixtures"]))
             cls.candidate22=json.loads(subprocess.check_output(["java","-cp",d,"io.opencore.voxelpreview.Snapshot022LocalFixtures"]))
+            cls.candidate23=json.loads(subprocess.check_output(["java","-cp",d,"io.opencore.voxelpreview.Snapshot023LocalFixtures"]))
     def test_exact_actual_java(self):
         key,d,m=s.parse(self.fixture);self.assertEqual(key,("0.17.0",30,"all_rebuilt"))
         self.assertEqual(d[:4],(200,80,0,9));self.assertEqual(m[0],73728)
@@ -24,7 +25,11 @@ class StreamingSnapshot(unittest.TestCase):
         key21,_,_=s.parse(self.candidate21);self.assertEqual(key21,("0.21.0",30,"all_rebuilt"))
         key22,_,_=s.parse(self.candidate22);self.assertEqual(key22,("0.22.0",30,"all_rebuilt"))
         self.assertNotEqual(key21,key22)
-        with self.assertRaises(Invalid):s.parse(dict(self.candidate22,app_version="0.23.0"))
+        key23,_,_=s.parse(self.candidate23);self.assertEqual(key23,("0.23.0",30,"all_rebuilt"))
+        self.assertNotEqual(key22,key23)
+        with self.assertRaises(Invalid):s.parse(dict(self.candidate23,app_version="0.24.0"))
+        with self.assertRaises(Invalid):s.parse(dict(self.candidate23,kind="owned_egl_operation_window"))
+        with self.assertRaises(Invalid):s.parse(dict(self.candidate22,app_version="0.24.0"))
         with self.assertRaises(Invalid):s.parse(dict(self.candidate22,kind="owned_egl_operation_window"))
         with self.assertRaises(Invalid):s.parse(dict(self.candidate21,scope="owned_egl_3d"))
         with self.assertRaises(Invalid):s.parse(dict(self.candidate21,kind="owned_egl_operation_window"))
