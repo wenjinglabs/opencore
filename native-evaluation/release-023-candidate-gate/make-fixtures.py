@@ -9,7 +9,7 @@ r=Path(sys.argv[1]);oldapk=Path(sys.argv[2]);oldmanifest=Path(sys.argv[3]);r.mkd
 a=oldmanifest.read_bytes();req=gate.req
 req(a.count(b'android:versionCode="22"')==a.count(b'android:versionName="0.22.0"')==1,'exact old')
 b=a.replace(b'android:versionCode="22"',b'android:versionCode="23"').replace(b'android:versionName="0.22.0"',b'android:versionName="0.23.0"')
-b=b.replace(b'    </application>',b'        <activity android:name=".EditableScene3DManualActivity" android:exported="false" android:launchMode="singleTop"/>\n    </application>')
+b=b.replace(b'    </application>',b'        <activity android:name=".EditableScene3DManualActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize|keyboardHidden"/>\n    </application>')
 gate.source_manifest_pair(a,b)
 for name,c in [('valid',b),('exported',b.replace(b'.EditableScene3DManualActivity" android:exported="false"',b'.EditableScene3DManualActivity" android:exported="true"')),('permission',b.replace(b'    <application',b'    <uses-permission android:name="android.permission.INTERNET"/>\n    <application'))]:
  d=r/name;d.mkdir();(d/'AndroidManifest.xml').write_bytes(c)

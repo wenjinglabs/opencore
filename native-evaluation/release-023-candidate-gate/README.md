@@ -34,16 +34,17 @@ Run from isolated Dot cloud scratch, using current pre-release reviewed Worker
 source and exact immutable 0.22 manifest from local Git commit. Fresh output only.
 Compiles synthetic AAPT2 binary manifest fixtures (valid expected versionCode23,
 versionName0.23.0 and exact eighth internal `.EditableScene3DManualActivity`,
-`singleTop`, no intent-filter; plus malicious exported/permission fixtures),
+`singleTop`, exact `configChanges=orientation|screenSize|keyboardHidden`
+(typed AXML flag0x4a0), no intent-filter; plus malicious exported/permission fixtures),
 and D8 binder-only DEX fixtures from exact reviewed Java declaration source;
 one wrong native return type and actual extra HostTest class are explicitly
 rejected. These are **test-only** binaries, not app candidates/admissible release
 DEX. Actual D8 parser proves all 26 JVM signatures, independent explicit table.
-Further typed full-manifest mutations (SDK, bool vs int, exported, launcher,
+Further typed full-manifest mutations (SDK, bool vs int, exported, configChanges mask, launcher,
 process, permission, app backup/cleartext/debug, additional components),
 missing/altered old/new native prototypes/class, missing/extra ELF symbol,
 real corrupted PT_LOAD p_align, wrong source bytes/mode/extra/missing closure
-fail. Six host unit groups pass. No test keys or signing needed.
+fail. Seven host unit groups pass, including exact82-list pin (rehashing extra otherwise in-scope nested names still refuses). No test keys or signing needed.
 
 ## Candidate ingress remains disabled locally
 
@@ -61,6 +62,28 @@ unchanged row count. Disabled ingress returns503. Synthetic/local only, no actua
 prepared actual .23 candidate source encoder gate complements this. No Worker
 deployment, data retained outside process, network or report publication.
 
+## Independent expected full UI DEX class list (source proof, no signed APK)
+
+`run-ui-proof.sh SOURCE_REPO VERIFIED_UI_ANDROID VERIFIED_INTEGRATION_REPORT OLD_APK SDK_BUILD_TOOLS ANDROID_JAR NEW_OUT` independently snapshots the approved exact
+73 Java source files from frozen UI assembly: 58 prior0.22 Git blobs unchanged,
+12 new exact root files plus3 reviewed changes (LauncherActivity, EglOwnerLoop,
+StreamingEntryGate), verifies all15 integration SHA and manifest pin, compiles
+with SDK35 Java8 and D8 `--release --min-api 29` from that snapshot. Manifest-only
+AAPT2 link of exact planned .23 version bump passes full typed comparison including
+configChanges0x4a0. No signed candidate APK is input or output here.
+
+Independent provisional reviewed UI compile: 617 DEX class definitions, every
+old535 retained, exactly82 additions and all100 JNI method descriptors (old74 +
+new26). A second reviewer independently compiled the fully composed reviewed UI
+and root's version-only source tweaks and obtained the **same 82 exact descriptor
+list**. These two DEX binaries are not claimed byte-identical (version strings
+differ). The approved descriptor file `results/approved-added-dex-classes.txt`
+therefore hard-pins SHA
+`706b1c8da1cb2b98ce0d7a6f8bd42ba3548d1a0053e7ff49fcbeede07842cab6`, not derived
+from a final APK. The independently reviewed twelve top-level roots include the
+new form and intent helper classes. No host/test or optional diagnostic observer.
+See `results/ui-source-proof.json` and `results/ui-dex-proof.json`.
+
 ## Strict real signed APK/Core gate after UI freeze (not yet executed)
 
 Complete manifest equality compares typed full AXML tree against 0.22, changing
@@ -74,7 +97,7 @@ all74 prior native prototype declarations, new26 exactly as explicit table.
 No claim old DEX method bytecode is unchanged. The exact approved new top-level
 classes from reviewed editable Activity/glue all present, no test/host/fixture/
 observer/third-party helper scope. **Full gate requires independently approved
-exact sorted new DEX descriptor list and its separately known SHA256**; a
+exact sorted82 new DEX descriptor list and its known pinned SHA256**; a
 namespace alone is insufficient. Do not generate that approval from an
 unreviewed final APK simply to satisfy the gate. Optional read-only diagnostic
 observer classes remain excluded until a separate reviewed shared-owner merge.
@@ -84,7 +107,7 @@ Example once exact signed candidate and independently approved class list exist:
 ```
 python3 -B gate.py apk --old-apk APK022 --old-core CORE022 \
  --apk SIGNED_CANDIDATE --apk-sha APPROVED_SHA --tools SDK_BUILD_TOOLS \
- --approved-classes APPROVED_ADDED_DEX_LIST --approved-classes-sha APPROVED_LIST_SHA \
+ --approved-classes results/approved-added-dex-classes.txt --approved-classes-sha 706b1c8da1cb2b98ce0d7a6f8bd42ba3548d1a0053e7ff49fcbeede07842cab6 \
  --repo SOURCE_REPO --manifest CANDIDATE_XML --binder CANDIDATE_BINDER_JAVA
 ```
 

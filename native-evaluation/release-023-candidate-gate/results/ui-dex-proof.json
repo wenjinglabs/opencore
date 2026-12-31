@@ -1,0 +1,17 @@
+{
+  "added_classes": 82,
+  "added_classlist_sha256": "706b1c8da1cb2b98ce0d7a6f8bd42ba3548d1a0053e7ff49fcbeede07842cab6",
+  "exact_native_prototypes": 100,
+  "independent_dex_bytes": 670920,
+  "independent_dex_sha256": "5f236c2ee8bb0823a2dd2c32dd9fe84819d1fecac15a64e75e8e9ff94a0930d6",
+  "manifest_activities": 8,
+  "manifest_new_config_changes": 1184,
+  "manifest_only": true,
+  "new_classes": 617,
+  "old_classes_retained": 535,
+  "physical_install_tested": false,
+  "scope": "independent_reviewed_ui_source_d8_and_manifest_only_not_signed_apk",
+  "source_count": 73,
+  "status": "ok",
+  "version_code": 23
+}

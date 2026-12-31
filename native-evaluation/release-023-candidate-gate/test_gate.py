@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse,copy,hashlib,json,struct,unittest,zipfile
+import argparse,copy,hashlib,json,struct,tempfile,unittest,zipfile
 from pathlib import Path
 import gate
 class Gate(unittest.TestCase):
@@ -24,7 +24,7 @@ class Gate(unittest.TestCase):
    with self.subTest(n=n):self.bad(gate.manifest_pair,self.a.read('AndroidManifest.xml'),zipfile.ZipFile(self.fixture/n/'manifest.apk').read('AndroidManifest.xml'))
  def test_hostile_typed_manifest(self):
   ns=gate.ANDROID
-  for selector,key,value in [('root',(ns,'versionCode'),24),('root',(ns,'versionName'),'0.23.1'),('sdk',(ns,'minSdkVersion'),28),('sdk',(ns,'targetSdkVersion'),36),('app',(ns,'allowBackup'),True),('app',(ns,'usesCleartextTraffic'),True),('app',(ns,'debuggable'),True),('activity',(ns,'exported'),0),('activity',(ns,'exported'),True),('activity',(ns,'launchMode'),2),('activity',(ns,'process'),':other'),('activity',(ns,'permission'),'private'),('launcher',(ns,'exported'),False)]:
+  for selector,key,value in [('root',(ns,'versionCode'),24),('root',(ns,'versionName'),'0.23.1'),('sdk',(ns,'minSdkVersion'),28),('sdk',(ns,'targetSdkVersion'),36),('app',(ns,'allowBackup'),True),('app',(ns,'usesCleartextTraffic'),True),('app',(ns,'debuggable'),True),('activity',(ns,'exported'),0),('activity',(ns,'exported'),True),('activity',(ns,'launchMode'),2),('activity',(ns,'configChanges'),0),('activity',(ns,'configChanges'),0x4a1),('activity',(ns,'process'),':other'),('activity',(ns,'permission'),'private'),('launcher',(ns,'exported'),False)]:
    with self.subTest(selector=selector,key=key,value=value):
     g=copy.deepcopy(self.good);nodes={x[0][1]:x for x in g[2]};x={'root':g,'sdk':nodes['uses-sdk'],'app':nodes['application'],'activity':nodes['application'][2][-1],'launcher':nodes['application'][2][0]}[selector];x[1][key]=value;self.bad(gate.manifest_nodes,self.before,g)
   for kind in ('service','receiver','provider','activity-alias','activity'):
@@ -35,12 +35,26 @@ class Gate(unittest.TestCase):
   # Full artifact gate refuses incomplete candidate even if namespace and ABI
   # match; explicit full reviewed additions missing, no wildcard fallback.
   self.bad(gate.dex_contract,self.d,expected,{'Lio/opencore/voxelpreview/EditableScene3DPreview;'})
+  # Authored full class-name schema fixture with exactly reviewed12 roots,
+  # not a claim of compiled candidate bytecode or final signed APK.
+  additions={'Lio/opencore/voxelpreview/'+x+';'for x in gate.NEW_ROOTS}|{'Lio/opencore/voxelpreview/EditableScene3DManualActivity$1;'}
+  full={'classes':self.d['classes']|additions,'native':dict(self.d['native'],**gate.NEW_NATIVE)}
+  self.assertEqual(set(gate.dex_contract(self.d,full,additions)),additions)
+  self.bad(gate.dex_contract,self.d,full,additions-{'Lio/opencore/voxelpreview/EditableScene3DForm;'})
+  wrong=copy.deepcopy(full);wrong['classes'].remove('Lio/opencore/voxelpreview/EditableScene3DManualIntent;');self.bad(gate.dex_contract,self.d,wrong,wrong['classes']-self.d['classes'])
   bad=gate.p.dex((self.fixture/'binder-bad-proto'/'dex'/'classes.dex').read_bytes());self.bad(gate.dex_contract,self.d,self.combination(bad),None,False)
   helper=gate.p.dex((self.fixture/'binder-good'/'helper-dex'/'classes.dex').read_bytes());self.bad(gate.dex_contract,self.d,self.combination(helper),None,False)
   for mutator in (lambda e:e['native'].pop(next(iter(self.d['native']))),lambda e:e['native'].__setitem__(next(iter(self.d['native'])),'()V'),lambda e:e['classes'].remove(next(iter(self.d['classes']))),lambda e:e['native'].__setitem__('Java_io_example_Test_nativeProbe','()V')):
    m=copy.deepcopy(expected);mutator(m);self.bad(gate.dex_contract,self.d,m,None,False)
   for klass in ('Lio/opencore/voxelpreview/OwnedRouteDiagnostics;','Lio/opencore/voxelpreview/EditableScene3DRoute$Fake;','Lio/opencore/voxelpreview/Scene3DHostEgl;','Lio/opencore/voxelpreview/EditableScene3DPreviewHostTest;','Lcom/example/Added;'):
    m=copy.deepcopy(expected);m['classes'].add(klass);self.bad(gate.dex_contract,self.d,m,None,False)
+ def test_exact_final_classlist_pin(self):
+  f=Path(__file__).resolve().parent/'results'/'approved-added-dex-classes.txt';approved=gate.reviewed_classlist(f,gate.APPROVED_CLASSES_SHA);self.assertEqual(len(approved),82)
+  self.bad(gate.reviewed_classlist,f,'0'*64)
+  with tempfile.TemporaryDirectory() as t:
+   q=Path(t)/'new.txt';lines=f.read_text().splitlines();q.write_text('\n'.join(lines[:-1])+'\n');self.bad(gate.reviewed_classlist,q,gate.APPROVED_CLASSES_SHA)
+   # Rehashing a malicious but allowed root name cannot mint approval.
+   q.write_text('\n'.join(sorted(set(lines)|{'Lio/opencore/voxelpreview/EditableScene3DRoute$Unexpected;'}))+'\n');self.bad(gate.reviewed_classlist,q,gate.sha(q.read_bytes()))
  def test_symbol_and_segment(self):
   actual=gate.p.elf(self.native);gate.verify_elf_sets(actual,self.d,self.e)
   for removed,added in [(next(iter(gate.NEW_NATIVE)),None),(next(iter(self.d['native'])),None),(None,'Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeHostHelper')]:

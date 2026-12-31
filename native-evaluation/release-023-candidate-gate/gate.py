@@ -74,12 +74,12 @@ def exact_types(a,b):
  return a==b
 ANDROID=p.ANDROID
 NEW_ACTIVITY='.EditableScene3DManualActivity'
-NEW_ROOTS={'EditableScene3DManualActivity','EditableScene3DEntryHandoff','EditableScene3DManualSession','EditableScene3DPreview','EditableScene3DInfo','EditableScene3DRoute','EditableScene3DExecution','EditableScene3DOwnerPort','EditableScene3DJniCalls','EditableScene3DCpuPort'}
+NEW_ROOTS={'EditableScene3DForm','EditableScene3DManualIntent','EditableScene3DManualActivity','EditableScene3DEntryHandoff','EditableScene3DManualSession','EditableScene3DPreview','EditableScene3DInfo','EditableScene3DRoute','EditableScene3DExecution','EditableScene3DOwnerPort','EditableScene3DJniCalls','EditableScene3DCpuPort'}
 # New ordinary D8 synthetic lambdas may belong to exact modified existing
 # classes, but a final gate additionally requires the exact independent
 # reviewed class-addition allowlist pinned externally, no generic wildcard.
 CHANGED_PRIOR_ROOTS={'LauncherActivity','StreamingEntryGate','EglOwnerLoop'}
-def new_activity_axml():return ((None,'activity'),{(ANDROID,'name'):NEW_ACTIVITY,(ANDROID,'exported'):False,(ANDROID,'launchMode'):1},[])
+def new_activity_axml():return ((None,'activity'),{(ANDROID,'name'):NEW_ACTIVITY,(ANDROID,'exported'):False,(ANDROID,'launchMode'):1,(ANDROID,'configChanges'):0x4a0},[])
 def manifest_nodes(before,after):
  expected=copy.deepcopy(before);k=(ANDROID,'versionCode');v=(ANDROID,'versionName')
  req(type(expected[1].get(k))is int and expected[1][k]==22 and expected[1].get(v)=='0.22.0','exact baseline manifest')
@@ -92,7 +92,7 @@ def manifest_nodes(before,after):
 
 def manifest_pair(before,after):return manifest_nodes(p.axml(before),p.axml(after))
 def source_manifest_pair(before,after):
- a=ET.fromstring(before);b=ET.fromstring(after);ns='{'+ANDROID+'}';req(a.attrib[ns+'versionCode']=='22'and a.attrib[ns+'versionName']=='0.22.0','exact old source version');a.attrib[ns+'versionCode']='23';a.attrib[ns+'versionName']='0.23.0';app=a.find('application');req(app is not None and len(app)==7,'seven old source activities');ET.SubElement(app,'activity',{ns+'name':NEW_ACTIVITY,ns+'exported':'false',ns+'launchMode':'singleTop'})
+ a=ET.fromstring(before);b=ET.fromstring(after);ns='{'+ANDROID+'}';req(a.attrib[ns+'versionCode']=='22'and a.attrib[ns+'versionName']=='0.22.0','exact old source version');a.attrib[ns+'versionCode']='23';a.attrib[ns+'versionName']='0.23.0';app=a.find('application');req(app is not None and len(app)==7,'seven old source activities');ET.SubElement(app,'activity',{ns+'name':NEW_ACTIVITY,ns+'exported':'false',ns+'launchMode':'singleTop',ns+'configChanges':'orientation|screenSize|keyboardHidden'})
  def tree(t):return (t.tag,t.attrib,(t.text or '').strip(),[(tree(x),(x.tail or '').strip())for x in t])
  # XML formatting/tails ignored only to the extent of whitespace.
  req(tree(a)==tree(b),'source manifest exact addition only')
@@ -116,8 +116,9 @@ def dex_contract(before,after,approved_additions=None,full=True):
   req({'Lio/opencore/voxelpreview/'+x+';'for x in NEW_ROOTS}<=added,'all production reviewed editable top-level classes')
   req(approved_additions is not None and added==approved_additions,'exact independently approved added DEX class list required')
  return sorted(added)
+APPROVED_CLASSES_SHA='706b1c8da1cb2b98ce0d7a6f8bd42ba3548d1a0053e7ff49fcbeede07842cab6'
 def reviewed_classlist(path,pin):
- req(re.fullmatch('[0-9a-f]{64}',pin or '')is not None,'exact independently approved class-list SHA required');b=p.read(path,65536);req(sha(b)==pin,'approved class-list pin');lines=b.decode('ascii').splitlines();req(lines==sorted(set(lines))and len(lines)<=256 and all(class_allowed(x)for x in lines),'bounded sorted approved class-list');return set(lines)
+ req(pin==APPROVED_CLASSES_SHA,'exact independently approved class-list SHA required');b=p.read(path,65536);req(sha(b)==pin,'approved class-list pin');lines=b.decode('ascii').splitlines();req(lines==sorted(set(lines))and len(lines)==82 and all(class_allowed(x)for x in lines),'exact82 sorted approved class-list');return set(lines)
 
 def previous(oldapk,oldcore):
  ar,a=old.archive(oldapk,16*1024*1024,1466983,old.APK_SHA);cr,c=old.archive(oldcore,32*1024*1024,1428057,old.CORE_SHA)
@@ -150,6 +151,7 @@ def actual_apk(a):
  for n in p.APK_SET:
   if n.startswith('assets/license/'):req(z.read(n)==apk.read(n),'prior licenses unchanged')
  p.signature_and_alignment(a.old_apk,a.tools);p.signature_and_alignment(a.apk,a.tools)
+ req(sha(p.read(a.old_apk,16*1024*1024))==old.APK_SHA and sha(p.read(a.apk,16*1024*1024))==a.apk_sha,'exact closed signed artifact bytes after official tools')
  off=p.local_native_align(raw,z);activities=manifest_pair(apk.read('AndroidManifest.xml'),z.read('AndroidManifest.xml'))
  new=p.dex(z.read('classes.dex'));added=dex_contract(d,new,reviewed_classlist(a.approved_classes,a.approved_classes_sha))
  e2=exact_elf_contract(z.read(p.NATIVE),d,e)
