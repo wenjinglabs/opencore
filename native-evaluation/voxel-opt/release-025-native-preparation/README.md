@@ -32,3 +32,15 @@ the official locked r27c extraction. The independent ARM build script
 rebuilds old five archives, checks original hashes and re-links exact
 old100; then actual Common A and B compare byte-for-byte. No such link
 success is asserted until that script finishes.
+
+The source-only host reconstruction uses the exact previous native flags,
+the byte-identical old NDK JNI header, existing legacy test source and
+the frozen F256 fixtures. It emits a separate old100 actual host121
+(with 21 host-only helpers) checkpoint, then actual 126 JNI/27 helper
+separate and common variants against the same old four host archives.
+It runs both old Rust test sets and all prior Java native suite groups,
+then finite same-JVM isolation/independent three-profile gates. Host
+binary addresses and scratch paths are not release proof. A separate
+CPU pair harness compares explicitly scoped hot control and cold 18-slot
+teleport routes. Timings only count actual equal-work host JDK operations;
+no physical ARM or mobile performance claim.
