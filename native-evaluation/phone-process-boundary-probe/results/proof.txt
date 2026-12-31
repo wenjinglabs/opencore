@@ -1,0 +1,2 @@
+PASS 50 exact one-use process boundary cases and sample cost exclusion; synthetic only
+PASS 15 unreviewed process-metric payload envelopes denied by local schema; no network
