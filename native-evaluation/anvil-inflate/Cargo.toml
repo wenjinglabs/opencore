@@ -1,0 +1,22 @@
+[package]
+name = "anvil-inflate"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+build = "build.rs"
+
+[dependencies]
+anvil-container = { path = "../anvil-container" }
+
+[lib]
+name = "anvil_inflate"
+path = "src/lib.rs"
+
+[[bin]]
+name = "anvil-inflate-probe"
+path = "src/main.rs"
+
+[[bin]]
+name = "anvil-inflate-link-probe"
+path = "src/bin/link_probe.rs"
