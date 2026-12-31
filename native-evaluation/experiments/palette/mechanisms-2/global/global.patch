@@ -1,0 +1,166 @@
+--- a/paletted.rs
++++ b/paletted.rs
+@@ -225,6 +225,104 @@
+     }
+     (palette, ids)
+ }
++/// Stop as soon as this section cannot use a resident local palette. In
++/// particular, clear every touched dense lookup slot on an early exit.
++fn resident_ids<const LIMIT: usize>(values: &[u32], prefix: usize) -> Option<(Vec<u32>, Vec<u8>)> {
++    // This path is resident-only. Exhausting each canonical local limit
++    // returns None before an index outside u8 can be pushed. Keep saved-form
++    // collection above separate: it needs every unique value and u32 ids.
++    let mut palette: Vec<u32> = Vec::new();
++    let mut ids = Vec::with_capacity(values.len());
++    let mut last: Option<(u32, u32)> = None;
++    if prefix != 0 {
++        palette.push(values[0]);
++        ids.resize(prefix, 0);
++        last = Some((values[0], 0));
++    }
++    let mut rest = &values[prefix..];
++    while let Some((&value, tail)) = rest.split_first() {
++        let id = match last {
++            Some((v, id)) if v == value => id,
++            _ if palette.len() > 16 => break,
++            _ => match palette.iter().position(|&v| v == value) {
++                Some(id) => id as u32,
++                None => {
++                    if LIMIT <= 16 && palette.len() == LIMIT {
++                        return None;
++                    }
++                    palette.push(value);
++                    palette.len() as u32 - 1
++                }
++            },
++        };
++        last = Some((value, id));
++        ids.push(id as u8);
++        rest = tail;
++    }
++    if rest.is_empty() {
++        return Some((palette, ids));
++    }
++    if palette.iter().chain(rest).all(|&v| v < DENSE_VALUES) {
++        let fits = DENSE_IDS.with(|table| {
++            let mut table = table.borrow_mut();
++            for (id, &v) in palette.iter().enumerate() {
++                let v = v as usize;
++                if table.len() <= v {
++                    table.resize(v + 1, 0);
++                }
++                table[v] = id as u32 + 1;
++            }
++            let mut fits = true;
++            for &value in rest {
++                let v = value as usize;
++                let id = match table.get(v).copied().unwrap_or(0) {
++                    0 => {
++                        if palette.len() == LIMIT {
++                            fits = false;
++                            break;
++                        }
++                        if table.len() <= v {
++                            table.resize(v + 1, 0);
++                        }
++                        palette.push(value);
++                        table[v] = palette.len() as u32;
++                        palette.len() as u32 - 1
++                    }
++                    slot => slot - 1,
++                };
++                ids.push(id as u8);
++            }
++            for &v in &palette {
++                table[v as usize] = 0;
++            }
++            fits
++        });
++        if !fits {
++            return None;
++        }
++    } else {
++        let mut lookup: std::collections::HashMap<u32, u32> = palette
++            .iter()
++            .enumerate()
++            .map(|(i, &v)| (v, i as u32))
++            .collect();
++        for &value in rest {
++            use std::collections::hash_map::Entry;
++            let id = match lookup.entry(value) {
++                Entry::Occupied(entry) => *entry.get(),
++                Entry::Vacant(entry) => {
++                    if palette.len() == LIMIT {
++                        return None;
++                    }
++                    palette.push(value);
++                    *entry.insert(palette.len() as u32 - 1)
++                }
++            };
++            ids.push(id as u8);
++        }
++    }
++    Some((palette, ids))
++}
+ /// Words holding `ids` in `bits`-wide slots.
+ fn pack_words(bits: u8, entries: usize, ids: impl Iterator<Item = u32>) -> Vec<u64> {
+     let mut words = vec![0u64; storage_len(bits, entries)];
+@@ -578,8 +676,56 @@
+     /// container unpacked from disk.
+     pub fn from_values(strategy: Strategy, values: &[u32]) -> Self {
+         assert_eq!(values.len(), strategy.entries());
+-        let (palette, ids) = palette_ids(values);
+-        Self::build(strategy, palette, &ids)
++        // Every local id fits in a byte; a global palette stores values,
++        // not palette ids. Stop collecting ids at the first proof of overflow.
++        // A run of identical values needs no temporary ids if it fills the
++        // section. Otherwise reuse its length to seed id zero, without
++        // scanning that run a second time.
++        let first = values[0];
++        let prefix = if first != values[1] {
++            0
++        } else if let Some(diff) = values[2..].iter().position(|&v| v != first) {
++            diff + 2
++        } else {
++            return Self::new(strategy, first);
++        };
++        let local = match strategy.kind {
++            Kind::Blocks => resident_ids::<256>(values, prefix),
++            Kind::Biomes => resident_ids::<8>(values, prefix),
++        };
++        if let Some((palette, ids)) = local {
++            // These are our own local palette indices, never user values and
++            // always in range. Each word is built in a register. A short final
++            // chunk leaves the original zero padding above its last field.
++            let bits = match strategy.config(ceil_log2(palette.len())) {
++                Config::Single => return Self::new(strategy, palette[0]),
++                Config::List(bits) => bits,
++                Config::Global => unreachable!("local palette limit and configuration disagree"),
++            };
++            let per = 64 / usize::from(bits);
++            let words = ids
++                .chunks(per)
++                .map(|chunk| {
++                    chunk
++                        .iter()
++                        .rev()
++                        .fold(0u64, |w, &id| (w << bits) | u64::from(id))
++                })
++                .collect();
++            return Self {
++                strategy,
++                bits,
++                words,
++                palette: Palette::List(palette),
++            };
++        }
++        let bits = strategy.global_bits;
++        Self {
++            strategy,
++            bits,
++            words: pack_words(bits, values.len(), values.iter().copied()),
++            palette: Palette::Global,
++        }
+     }
+     /// A container over a distinct-value `palette` and an id per entry.
+     fn build(strategy: Strategy, palette: Vec<u32>, ids: &[u32]) -> Self {

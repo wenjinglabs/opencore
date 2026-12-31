@@ -1,0 +1,9 @@
+cohort,pairs,base_CPU_ns/build,cand_CPU_ns/build,paired_CPU_delta_pct,faster_pairs,paired_wall_delta_pct
+pack1,15,21,20,-1.6,14,-1.7
+pack2,15,75399,78586,9.3,6,8.1
+pack16,15,119685,128138,-0.6,8,0.0
+pack32,15,55493,66494,14.1,6,14.1
+pack256,15,73821,76255,4.3,6,4.3
+pack257,15,76734,87404,-2.0,8,-1.9
+pack512,15,49997,67143,-5.0,8,-5.0
+pack4096,15,56829,56250,1.8,6,1.8

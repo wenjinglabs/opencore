@@ -1,0 +1,4 @@
+exhaustive cases=701607; fit=72031; cannot_fit=629576; mismatches=0
+constructed no-fit example (MiB): old=24, ceiling=32, request=10, old_tail=0.5, appended=8, post_growth_max_run=8.5
+constructed exact-fit example (MiB): old=24, ceiling=32, request=10, old_tail=2, appended=8, post_growth_max_run=10
+Model checks only contiguous fit, not GPU allocation, residency, frame latency, later fragmentation, or workload frequency.

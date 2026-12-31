@@ -1,0 +1,31 @@
+
+running 27 tests
+test oracle::independent_cardinality_boundaries ... ok
+test oracle::malformed_shape_and_tail ... ok
+test oracle::seeded_edits_vs_flat_world ... ok
+test paletted::qa_internal::scratch_boundary_many_distinct_ids ... ok
+test paletted::tests::benchmark_pack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_palette_ids ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::benchmark_unpack ... ignored, microbenchmark; run with --ignored --nocapture
+test paletted::tests::containers_stored_alike_are_the_same ... ok
+test paletted::tests::division_magic_is_exact ... ok
+test paletted::tests::grows_through_vanilla_widths ... ok
+test paletted::tests::has_ignores_stale_palette_entries ... ok
+test paletted::tests::has_matches_a_scan_at_every_width ... ok
+test paletted::tests::index_check_matches_an_entry_by_entry_scan ... ignored, daily
+test paletted::tests::locate_matches_division_for_every_width ... ok
+test paletted::tests::matches_a_plain_array_under_random_edits ... ok
+test paletted::tests::pack_matches_unpacking_every_section ... ok
+test paletted::tests::palette_ids_match_first_occurrence_order ... ok
+test paletted::tests::rejects_malformed_wire_data ... ok
+test paletted::tests::runs_read_the_stored_values ... ok
+test paletted::tests::saved_validation_matches_entrywise_reference ... ok
+test paletted::tests::uniform_detection_ignores_stale_palette_entries ... ok
+test paletted::tests::uniform_sections_pack_as_one_entry ... ok
+test storage::tests::all_widths_survive_overwrites_and_unpack ... ok
+test storage::tests::imported_padding_is_preserved_and_invalid_writes_are_atomic ... ok
+test storage::tests::multiply_shift_matches_division_at_section_and_heightmap_sizes ... ok
+test storage::tests::padded_words_never_split_entries ... ok
+test storage::tests::slots_and_word_runs_write_where_index_writes ... ok
+
+test result: ok. 23 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.12s

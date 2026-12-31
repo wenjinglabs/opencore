@@ -32,6 +32,7 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [TVE 7.28 整合包的清单与候选玩法](docs/pack-review.md)
 - [152 个精确版本的元数据清单](docs/tve-7.28-inventory.csv)
 - [最初真实 Rust 区块存储实验](experiments/palette/README.md)
+- [自适应区段构造、有界 scratch 与 GPU 分配候选机制](experiments/palette/mechanisms-2/README.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）
 
 ## 性能/内存约束优先

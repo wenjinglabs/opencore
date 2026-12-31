@@ -1,0 +1,157 @@
+--- a/paletted.rs
++++ b/paletted.rs
+@@ -143,14 +143,93 @@
+     }
+     unreachable!("check_indices found no field past the palette")
+ }
+-/// Values below this are looked up in a table indexed by value once a
+-/// palette outgrows the scan: every block state and biome id of 26.3.
+-const DENSE_VALUES: u32 = 1 << 16;
+-thread_local! {
+-    /// `palette_ids`' table: 1 + the id of each value seen, 0 for the others.
+-    /// Only the entries of the palette being built are set, and they are
+-    /// cleared again before it returns.
+-    static DENSE_IDS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
++// Probe variant: fixed scratch on the caller's stack, never a resident TLS high-water.
++// Only the >16-value path materializes these arrays. Understood as separate
++// helpers so the fallback does not extend the direct table's live range.
++const WINDOW_SLOTS: usize = 1024;
++const SPARSE_SLOTS: usize = 256;
++
++#[inline(never)]
++fn try_window<'a>(palette: &mut Vec<u32>, ids: &mut Vec<u32>, rest: &'a [u32]) -> &'a [u32] {
++    let low = *palette.iter().min().expect("nonempty palette") & !255;
++    if palette
++        .iter()
++        .any(|&v| v.wrapping_sub(low) as usize >= WINDOW_SLOTS)
++    {
++        return rest;
++    }
++    let mut slots = [0u16; WINDOW_SLOTS];
++    for (i, &v) in palette.iter().enumerate() {
++        slots[v.wrapping_sub(low) as usize] = (i + 1) as u16;
++    }
++    for (i, &v) in rest.iter().enumerate() {
++        let offset = v.wrapping_sub(low) as usize;
++        if offset >= WINDOW_SLOTS {
++            return &rest[i..];
++        }
++        let slot = &mut slots[offset];
++        if *slot == 0 {
++            palette.push(v);
++            *slot = palette.len() as u16;
++        }
++        ids.push(u32::from(*slot - 1));
++    }
++    &[]
++}
++
++#[inline]
++fn sparse_bucket(v: u32) -> usize {
++    (v.wrapping_mul(0x9e3779b9) >> (32 - SPARSE_SLOTS.trailing_zeros())) as usize
++}
++
++// Zero marks an unused slot, otherwise the high 32 bits hold the full key
++// and the low 32 bits hold 1 + its first-occurrence index. Linear probing
++// preserves exactness even when all the keys hash to the same bucket.
++#[inline(never)]
++fn try_sparse<'a>(palette: &mut Vec<u32>, ids: &mut Vec<u32>, rest: &'a [u32]) -> &'a [u32] {
++    const LIMIT: usize = SPARSE_SLOTS / 2;
++    if palette.len() >= LIMIT || rest.is_empty() {
++        return rest;
++    }
++    let mut slots = [0u64; SPARSE_SLOTS];
++    for (i, &v) in palette.iter().enumerate() {
++        let mut at = sparse_bucket(v);
++        let mut probes = 0;
++        while slots[at] != 0 {
++            probes += 1;
++            if probes == 8 {
++                return rest;
++            }
++            at = (at + 1) & (SPARSE_SLOTS - 1);
++        }
++        slots[at] = (u64::from(v) << 32) | (i + 1) as u64;
++    }
++    for (i, &v) in rest.iter().enumerate() {
++        let mut at = sparse_bucket(v);
++        let mut probes = 0;
++        let id = loop {
++            let found = slots[at];
++            if found == 0 {
++                if palette.len() >= LIMIT {
++                    return &rest[i..];
++                }
++                let id = palette.len() as u32;
++                palette.push(v);
++                slots[at] = (u64::from(v) << 32) | u64::from(id + 1);
++                break id;
++            }
++            if (found >> 32) as u32 == v {
++                break (found as u32) - 1;
++            }
++            probes += 1;
++            if probes == 8 {
++                return &rest[i..];
++            }
++            at = (at + 1) & (SPARSE_SLOTS - 1);
++        };
++        ids.push(id);
++    }
++    &[]
+ }
+ /// The distinct `values` in first-occurrence order and each value's index in
+ /// them. A run of one value (most of a section) is matched once, a scan finds
+@@ -180,36 +259,13 @@
+     if rest.is_empty() {
+         return (palette, ids);
+     }
+-    if palette.iter().chain(rest).all(|&v| v < DENSE_VALUES) {
+-        DENSE_IDS.with(|table| {
+-            let mut table = table.borrow_mut();
+-            for (id, &v) in palette.iter().enumerate() {
+-                let v = v as usize;
+-                if table.len() <= v {
+-                    table.resize(v + 1, 0);
+-                }
+-                table[v] = id as u32 + 1;
+-            }
+-            for &value in rest {
+-                let v = value as usize;
+-                if table.len() <= v {
+-                    table.resize(v + 1, 0);
+-                }
+-                let id = match table[v] {
+-                    0 => {
+-                        palette.push(value);
+-                        table[v] = palette.len() as u32;
+-                        palette.len() as u32 - 1
+-                    }
+-                    slot => slot - 1,
+-                };
+-                ids.push(id);
+-            }
+-            for &v in &palette {
+-                table[v as usize] = 0;
+-            }
+-        });
+-    } else {
++    // At most WINDOW_SLOTS distinct values fit a successful window; hence
++    // the one-based index fits u16, independent of input length.
++    rest = try_window(&mut palette, &mut ids, rest);
++    if !rest.is_empty() {
++        rest = try_sparse(&mut palette, &mut ids, rest);
++    }
++    if !rest.is_empty() {
+         let mut lookup: std::collections::HashMap<u32, u32> = palette
+             .iter()
+             .enumerate()
+@@ -1485,7 +1541,7 @@
+                 "{name} again"
+             );
+         }
+-        DENSE_IDS.with(|t| assert!(t.borrow().iter().all(|&slot| slot == 0)));
++        // All lookup scratch is call-local; no thread-local state can leak.
+     }
+     /// `palette_ids` against the pre-optimization implementation over the
+     /// cases above. 25 measured rounds alternate order and report the median
