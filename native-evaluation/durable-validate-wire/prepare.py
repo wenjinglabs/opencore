@@ -60,7 +60,7 @@ if which=='B':
     s=once(s,old,pre+addition+tail+materialize)
     s=once(s,'impl Delta{',parse+'\nimpl Delta{')
     p.write_text(s)
-    if mode!='finite' or (root/'store.rs').exists():
+    if mode!="finite":
         p=root/'store.rs';s=p.read_text()
         s=once(s,'        let d=Delta::decode(bytes,self.identity,self.limits,&self.generate)?;\n        Ok(Info{identity:d.identity(),revision:d.revision(),entries:d.entries().len()})',
             '        let (revision,entries)=Delta::validate_wire(bytes,self.identity,self.limits,&self.generate)?;\n        Ok(Info{identity:self.identity,revision,entries})')
@@ -91,3 +91,19 @@ pub(crate) fn decode(p:&Pack,policy:&Policy,id:Identity,limits:Limits,b:&[u8])->
         s=once(s,'Ok(pair::decode(self.pack,&self.policy,self.id,self.limits,b)?.info)',
             'pair::validate_info(self.pack,&self.policy,self.id,self.limits,b)')
         p.write_text(s)
+
+# Independent tests invoke EXACT private store metadata validator, no disk
+# changes. Hooks exist only in generated core test/probe tree, not ABI builds.
+if mode=='core':
+    p=root/'store.rs'
+    p.write_text(p.read_text()+"""
+impl<G:Fn(Identity,Key)->u8> DeltaStore<G>{
+    #[cfg(test)]pub(crate) fn validation_probe(&self,bytes:&[u8])->Result<Info,delta::Error>{self.validate(bytes)}
+}
+""")
+    p=root/'pair_store.rs'
+    p.write_text(p.read_text()+"""
+impl PairStore<'_>{
+    #[cfg(test)]pub(crate) fn validation_probe(&self,bytes:&[u8])->Result<Info,pair::Error>{self.validate(bytes)}
+}
+""")

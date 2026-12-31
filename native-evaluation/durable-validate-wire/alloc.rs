@@ -29,6 +29,7 @@ unsafe impl GlobalAlloc for Count{
  unsafe fn realloc(&self,p:*mut u8,l:Layout,n:usize)->*mut u8{if n==FAIL_EXACT.load(Relaxed){return std::ptr::null_mut()}let q=unsafe{System.realloc(p,l,n)};if !q.is_null(){add(n,l.size())}q}
  unsafe fn dealloc(&self,p:*mut u8,l:Layout){unsafe{System.dealloc(p,l)};LIVE.fetch_sub(l.size(),Relaxed);}
 }
+#[cfg(not(wire_plain))]
 #[global_allocator]static ALLOC:Count=Count;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]pub struct Stats{pub n:usize,pub bytes:usize,pub peak:usize,pub large_n:usize,pub large_bytes:usize,pub exact_n:usize}
 pub fn begin(exact:usize){assert!(!ON.load(Relaxed));BASE.store(LIVE.load(Relaxed),Relaxed);for x in [&PEAK,&N,&BYTES,&LARGE_N,&LARGE_BYTES,&EXACT_N]{x.store(0,Relaxed)}EXACT.store(exact,Relaxed);ON.store(true,Relaxed)}

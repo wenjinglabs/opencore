@@ -12,5 +12,5 @@ metadata-only operation can now succeed under allocator pressure where the
 old unnecessary fallible entry-vector allocation refused. No reduced logical
 limit; actual return of a decoded Delta still allocates and validates capacity.
 
-WIP checkpoint only: benchmark compile/tests/ARM in progress. verify_wire.rs
-is a placeholder at this checkpoint and is **not** a verified test.
+WIP checkpoint: baseline and candidate counted A/B completed; full tests/ARM in progress. verify_wire.rs
+is actual authored test source, not yet verified at this checkpoint.
