@@ -1,0 +1,17 @@
+PASS readonly exact canonical source; sole changed presenter.rs 1b9249a5d7a66d04de183abb5d45cb4a68737749133b9bcfc9b6d67b6f931968
+PASS edit3 exact canonical source; sole changed presenter.rs 1b9249a5d7a66d04de183abb5d45cb4a68737749133b9bcfc9b6d67b6f931968
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
+PASS 184 independent real 3D JNI pending current-copy/retired cancel, historical front vs eligibility, recreate target serial, same-context foreign EGL and exact retirement guards
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 4034 checks
+test verify::actual_durable_cross_process_saved_and_crash_residue ... PASS 3 actual subprocess durable SWD2 ray saves/cuts: clean save, pending-fsynced no fallback, published explicit Ready open re-sync; independent process
+test verify::actual_indeterminate_reconcile_and_residue_no_fallback ... PASS actual post-rename indeterminate exact candidate file+dir resync, prepublication residue blocked/no fallback, explicit volatile abandon only
+test verify::actual_owner_refusal_drops_prepared_growth_and_failed_stage_atomic ... PASS exact actual owner-current rejection after prepared growth abort, tiny-negative yaw unchanged, corrupt staged MCC1/pending edit/save refusal and retry
+test verify::actual_post_save_partial_ack_and_exact_old_reconcile ... PASS actual full-byte CAS publication then injected partial stamped ack leaves global dirty blocked, explicit candidate re-sync/remaining ack; actual prepublication guard failure then exact old re-sync retains dirty until separate save
+test verify::actual_ray_negative_y_seams_save_shift_and_reopen ... PASS actual 3D ray remove across y=-17/-16 and amber placement, dirty global shift/CAS stale, exact SWD2 save+re-enter/reopen, 589824 independent cells
+PASS actual original shared Presenter/independent flat 5 RGBA8+quantizedD24 frames/96000 pixels per format, edit/save/reopen exact and epoch invalidation
+test verify::full_capacity_and_payload_budget_refusal_exact ... PASS actual full SWD2 16384 entries/262252 bytes reopen, new ray budget atomic, no-op save and tiny payload shift backpressure
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.97s
+b42994585506c98a85401bb39f2d6ce517ee3cc0fbe8b042bb818db307fc80c8  libscene3preview.so
+90488a930c65863ef385d032cf2e97b89371d237afa94deaa2a08e92d5362d3f  libeditable3d.so

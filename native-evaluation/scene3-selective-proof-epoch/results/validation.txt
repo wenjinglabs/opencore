@@ -1,0 +1,1 @@
+PASS independent exact raw 112 AB/BA pairs 8448 operation/frame rows, actual changed proof-only 4096 rows, completed pbuffer 3968 rows, full deterministic work/digest/alloc/caps parity and exact summaries; paired requested-live differing frame rows 0

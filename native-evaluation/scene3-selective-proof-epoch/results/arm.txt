@@ -1,0 +1,3 @@
+PASS A isolated actual ARM64 API29 48 scoped JNI 4x16KiB six deps NX 802856 bytes SHA256=70895cc2caa000fe7e801e440e689f620da71acf183f9191addda8e3e712bd58
+PASS B isolated actual ARM64 API29 48 scoped JNI 4x16KiB six deps NX 807080 bytes SHA256=1b9c7d587b791b7ca6acad54f51b2e032d09acbf9c2d0bf906f056e034cf98ba
+Candidate minus baseline DSO file bytes 4224

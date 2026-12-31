@@ -49,6 +49,23 @@ pub(crate) fn directed_proof_check(r:&crate::owner::Registry){
  assert_eq!(check(&mut p,&o,"corner_edit"),(14,4));
  let s=o.entry(corner).unwrap();let exact=o.snapshot(s).unwrap();o.acknowledge_saved(s,exact.bytes()).unwrap();
  assert_eq!(check(&mut p,&o,"corner_ack"),(14,4));
+ // Several actual committed changes may occur between proof requests.
+ // Reverting raw cells to original does NOT revert their epoch/stamp.
+ let old_epoch=o.epoch();let v=o.view(k).unwrap();let old=v.cells[1000];let st=v.stamp;
+ let raw=if old==ids[0]{ids[1]}else{ids[0]};
+ let line=if raw==ids[0]{crate::materials::ORIGINAL[0]}else{crate::materials::ORIGINAL[1]};
+ let st=o.edit(st,1000,old,o.bound_line(line).unwrap()).unwrap();
+ let oldline=r.canonical(r.from_raw(old).unwrap()).unwrap();
+ o.edit(st,1000,raw,o.bound_line(oldline).unwrap()).unwrap();
+ let v=o.view(corner).unwrap();let prior=v.cells[100];let st=v.stamp;
+ let other=if prior==ids[0]{1}else{0};
+ o.edit(st,100,prior,o.bound_line(crate::materials::ORIGINAL[other]).unwrap()).unwrap();
+ assert_eq!(o.epoch(),old_epoch+3);
+ let (reuse,build)=check(&mut p,&o,"multi_epoch_revert_and_edit");assert!(reuse>0&&build>=6&&reuse+build==18);
+ for key in [k,corner]{let st=o.entry(key).unwrap();let snap=o.snapshot(st).unwrap();o.acknowledge_saved(st,snap.bytes()).unwrap();}
+ let (reuse,build)=check(&mut p,&o,"multi_epoch_ack");assert!(reuse>0&&build>=6&&reuse+build==18);
+ let epoch=o.epoch();let st=o.entry(k).unwrap();assert_eq!(o.set_pin(st,false).unwrap(),st);assert_eq!(o.epoch(),epoch);
+ assert_eq!(check(&mut p,&o,"no_op_pin"),(0,0));
  // Signed horizontal shift of radius1 changes a missing/present neighbor
  // on both old retained columns, so no row is eligible despite overlap.
  let target=Frame::new(Shape::new(1,2).unwrap(),0,-1,-2).unwrap();
