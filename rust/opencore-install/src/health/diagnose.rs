@@ -56,13 +56,26 @@ pub fn diagnose_last(root: &Path, id: &str, game: Option<&Path>) -> Option<Issue
     }
     let (_, path, tail) = candidate?;
     let mut file = File::open(path).ok()?;
-    if tail {
+    let first_line_complete = if tail {
         let start = file.metadata().ok()?.len().saturating_sub(LOG_BYTES);
         file.seek(SeekFrom::Start(start)).ok()?;
-    }
+        // A nonzero seek may have removed an identifier prefix. Without
+        // reading outside the existing byte budget, do not trust that first
+        // fragment for direct-buffer exception recognition.
+        start == 0
+    } else {
+        true
+    };
     let mut bytes = Vec::new();
     file.take(LOG_BYTES).read_to_end(&mut bytes).ok()?;
-    diagnose(&String::from_utf8_lossy(&bytes))
+    // Any capped read may cut off suffix prose, including a latest.log
+    // that grows after the metadata/seek. Do not trust a final fragment.
+    let last_line_complete = bytes.len() < LOG_BYTES as usize || bytes.ends_with(b"\n");
+    diagnose_with_boundaries(
+        &String::from_utf8_lossy(&bytes),
+        first_line_complete,
+        last_line_complete,
+    )
 }
 
 // Keep returned messages independent of the raw log. In particular, stack
@@ -79,19 +92,109 @@ fn identifier(text: &str) -> Option<&str> {
     .then_some(id)
 }
 
+// Match only the standard HotSpot/JDK exception syntax, not a normal
+// capacity log or an incomplete/bare message.
+fn direct_count_prefix<'a>(text: &'a str, separator: &str) -> Option<&'a str> {
+    // A Java long has at most 19 decimal digits. Never scan an arbitrary
+    // malformed suffix searching for a number's delimiter.
+    let len = text.bytes().take(20).take_while(u8::is_ascii_digit).count();
+    if !(1..=19).contains(&len) {
+        return None;
+    }
+    let (number, rest) = text.split_at(len);
+    number.parse::<i64>().ok()?;
+    rest.strip_prefix(separator)
+}
+
+fn direct_message_end(rest: &str) -> bool {
+    // Log wrappers may close brackets/quotes or add terminal punctuation,
+    // but arbitrary trailing prose does not describe the standard exception.
+    rest.bytes().all(|b| {
+        matches!(b, b' ' | b'\t' | b']' | b')' | b'}' | b'"' | b'\'' | b'.' | b',' | b';' | b':')
+    })
+}
+
+fn direct_message(message: &str) -> bool {
+    if let Some(rest) = message.strip_prefix("direct buffer memory") {
+        return direct_message_end(rest);
+    }
+    let Some(rest) = message
+        .strip_prefix("cannot reserve ")
+        .and_then(|message| direct_count_prefix(message, " bytes of direct buffer memory"))
+    else {
+        return false;
+    };
+    // Some logs retain only the complete core wording. If allocation counters
+    // are present, require the actual standard parenthesized long fields.
+    if direct_message_end(rest) {
+        return true;
+    }
+    rest.strip_prefix(" (allocated: ")
+        .and_then(|suffix| direct_count_prefix(suffix, ", limit: "))
+        .and_then(|suffix| direct_count_prefix(suffix, ")"))
+        .is_some_and(direct_message_end)
+}
+
+fn direct_buffer_oom(text: &str) -> bool {
+    text.lines().any(|line| {
+        line.match_indices("outofmemoryerror:").any(|(offset, marker)| {
+            // Accept a bare exception token or the exact java.lang class, at
+            // a log delimiter or line start. A different dotted qualifier or
+            // longer identifier must not be treated as this JDK class.
+            let prefix = &line[..offset];
+            let prefix = prefix.strip_suffix("java.lang.").unwrap_or(prefix);
+            if !prefix.as_bytes().last().is_none_or(|b| {
+                matches!(*b, b' ' | b'\t' | b'[' | b']' | b'(' | b')' | b'{' | b'}' | b':' | b'"' | b'\'' | b'=' | b',')
+            }) {
+                return false;
+            }
+            let message = line[offset + marker.len()..].trim_start_matches([' ', '\t']);
+            direct_message(message)
+        })
+    })
+}
+
 /// Classify the last 64 KiB. Prefer specific causes over generic wrapper errors.
 pub fn diagnose(log: &str) -> Option<Issue> {
+    // The string API can receive an already capped tail. At the cap, only
+    // an in-input newline can establish the first retained line boundary.
+    diagnose_with_boundaries(log, log.len() < LOG_BYTES as usize, true)
+}
+
+fn diagnose_with_boundaries(
+    log: &str,
+    first_line_complete: bool,
+    last_line_complete: bool,
+) -> Option<Issue> {
     let mut offset = log.len().saturating_sub(LOG_BYTES as usize);
     while !log.is_char_boundary(offset) {
         offset += 1
     }
+    let first_line_complete = if offset == 0 {
+        first_line_complete
+    } else {
+        log.as_bytes()[offset - 1] == b'\n'
+    };
     let text = log[offset..].to_ascii_lowercase();
+    // Other diagnostics keep the identical bounded text, including the
+    // historic partial lines. Only the stricter direct OOM match needs proven
+    // boundaries where we know a byte cap may have cut the log.
+    let direct_text = if first_line_complete {
+        text.as_str()
+    } else {
+        text.split_once('\n').map_or("", |(_, rest)| rest)
+    };
+    let direct_text = if last_line_complete {
+        direct_text
+    } else {
+        direct_text.rsplit_once('\n').map_or("", |(head, _)| head)
+    };
     let contains = |s: &str| text.contains(s);
     let error = |code, msg| Some(Issue::error(code, msg));
     if contains("no space left on device") {
         return error("STORAGE_FULL", "Free space before retrying.");
     }
-    if contains("outofmemoryerror: direct buffer") || contains("bytes of direct buffer memory") {
+    if direct_buffer_oom(direct_text) {
         return error("DIRECT_MEMORY","Direct buffer memory exhausted. Reduce native buffer use and check the direct memory limit.");
     }
     if contains("outofmemoryerror: metaspace") {
@@ -266,6 +369,223 @@ mod tests {
         assert!(diagnose(probe).is_none());
         let log = format!("{probe}\nCaused by: java.lang.UnsatisfiedLinkError: missing library");
         assert_eq!(diagnose(&log).unwrap().code, "NATIVE_LIBRARY");
+    }
+
+    #[test]
+    fn standard_direct_buffer_oom_variants_keep_existing_issue() {
+        for log in [
+            "java.lang.OutOfMemoryError: Direct buffer memory",
+            "[main/ERROR]: Caused by: java.lang.OutOfMemoryError: Direct buffer memory\r\n\tat java.nio.Bits.reserveMemory(Bits.java:695)",
+            "OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory",
+            "Caused by: java.lang.OutOfMemoryError: Cannot reserve 1048576 bytes of direct buffer memory (allocated: 4194304, limit: 4194304)",
+            "[ERROR] java.lang.OutOfMemoryError:\tCannot reserve 9223372036854775807 bytes of direct buffer memory",
+            "java.lang.OutOfMemoryError: Cannot reserve 0 bytes of direct buffer memory",
+            "[ERROR: java.lang.OutOfMemoryError: Direct buffer memory]",
+            "[ERROR: java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: 456, limit: 789)]",
+            "Caused by: java.lang.OutOfMemoryError: Cannot reserve 0 bytes of direct buffer memory (allocated: 0, limit: 9223372036854775807)",
+        ] {
+            let issue = diagnose(&format!("--accessToken synthetic-token\n{log}")).unwrap();
+            assert_eq!(issue.code, "DIRECT_MEMORY");
+            assert_eq!(
+                issue.detail,
+                "Direct buffer memory exhausted. Reduce native buffer use and check the direct memory limit."
+            );
+        }
+        let valid = "java.lang.OutOfMemoryError: Direct buffer memory";
+        let heap = "java.lang.OutOfMemoryError: Java heap space";
+        assert_eq!(diagnose(&format!("{heap}\n{valid}")).unwrap().code, "DIRECT_MEMORY");
+        assert_eq!(
+            diagnose(&format!("{valid}\nNo space left on device"))
+                .unwrap()
+                .code,
+            "STORAGE_FULL"
+        );
+    }
+
+    #[test]
+    fn non_error_direct_buffer_logs_do_not_mask_real_diagnoses() {
+        let benign = [
+            "INFO: configured 1048576 bytes of direct buffer memory",
+            "INFO: Cannot reserve 1048576 bytes of direct buffer memory (dry-run advice)",
+            "Cannot reserve 1048576 bytes of direct buffer memory (allocated: 4194304, limit: 4194304)",
+            "OutOfMemoryError: allocation failed\nCannot reserve 123 bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve\n123 bytes of direct buffer memory",
+            "NotOutOfMemoryError: Direct buffer memory",
+            "Custom_OutOfMemoryError: Direct buffer memory",
+            "OutOfMemoryError: Direct buffer memorypool",
+            "OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memorypool",
+            "OutOfMemoryError: Cannot reserve -1 bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve 9223372036854775808 bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve 99999999999999999999 bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve +123 bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve 0x100 bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve １２３ bytes of direct buffer memory",
+            "OutOfMemoryError: Cannot reserve  bytes of direct buffer memory",
+            "com.example.OutOfMemoryError: Direct buffer memory",
+            "com.example.java.lang.OutOfMemoryError: Direct buffer memory",
+            "Notjava.lang.OutOfMemoryError: Direct buffer memory",
+            ".OutOfMemoryError: Direct buffer memory",
+            "java.lang.OutOfMemoryError: Direct buffer memory policy is not enabled",
+            "java.lang.OutOfMemoryError: Direct buffer memory. Policy is not enabled",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory if budget exceeded",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (example)",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: 5, limit: 6) extra advice",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: -1, limit: 6)",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: 5, limit: 9223372036854775808)",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: invalid, limit: 6)",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: 5, limit: 6",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: 5)",
+            "java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory (allocated: 5, limit: 6, other: 7)",
+        ];
+        let causes = [
+            ("java.lang.OutOfMemoryError: Java heap space", "JAVA_HEAP"),
+            ("java.lang.OutOfMemoryError: Metaspace", "METASPACE"),
+            ("OutOfMemoryError: unable to create native thread", "NATIVE_MEMORY"),
+            ("java.lang.UnsupportedClassVersionError: demo", "JAVA_VERSION"),
+            ("JNI_CreateJavaVM failed: -2", "JVM_INIT"),
+        ];
+        for log in benign {
+            assert_eq!(diagnose(log), None);
+            for (cause, code) in causes {
+                let output = diagnose(&format!("{log}\n{cause}")).unwrap();
+                assert_eq!(output.code, code);
+            }
+        }
+        let malformed = "OutOfMemoryError: Cannot reserve 1 bytes of direct buffer memory (allocated: ";
+        let log = format!(
+            "{}\nOutOfMemoryError: Java heap space",
+            malformed.repeat(800)
+        );
+        assert_eq!(diagnose(&log).unwrap().code, "JAVA_HEAP");
+    }
+
+    #[test]
+    fn direct_buffer_match_respects_tail_and_utf8_boundaries() {
+        let suffix = " bytes of direct buffer memory (allocated: 4194304, limit: 4194304)\n";
+        let tail = format!(
+            "{suffix}{}",
+            "x".repeat(LOG_BYTES as usize - suffix.len())
+        );
+        assert_eq!(
+            diagnose(&format!("OutOfMemoryError: Cannot reserve 123{tail}")),
+            None
+        );
+
+        let earlier = format!(
+            "OutOfMemoryError: Direct buffer memory\n{}\nOutOfMemoryError: Java heap space",
+            "x".repeat(LOG_BYTES as usize)
+        );
+        assert_eq!(diagnose(&earlier).unwrap().code, "JAVA_HEAP");
+
+        let prefix = "测".repeat(22000);
+        let mut valid = "\nCaused by: java.lang.OutOfMemoryError: Cannot reserve 123 bytes of direct buffer memory".to_string();
+        while (prefix.len() + valid.len() - LOG_BYTES as usize) % 3 == 0 {
+            valid.push(' ');
+        }
+        // The raw byte cutoff lies in a multibyte character, before a complete
+        // direct-buffer exception that remains visible in the diagnosis tail.
+        let log = format!("{prefix}{valid}");
+        assert!(!log.is_char_boundary(log.len() - LOG_BYTES as usize));
+        assert_eq!(diagnose(&log).unwrap().code, "DIRECT_MEMORY");
+    }
+
+    #[test]
+    fn direct_buffer_first_fragment_needs_proven_boundary() {
+        let fragment = "OutOfMemoryError: Direct buffer memory\n";
+        let tail = format!(
+            "{fragment}{}",
+            "x".repeat(LOG_BYTES as usize - fragment.len())
+        );
+        assert_eq!(tail.len(), LOG_BYTES as usize);
+        // An already capped public tail can have lost the initial "Not".
+        assert_eq!(diagnose(&tail), None);
+        assert_eq!(diagnose(&format!("Not{tail}")), None);
+        // A newline immediately before the known in-input byte cut proves
+        // that the same first line is complete.
+        assert_eq!(
+            diagnose(&format!("previous line\n{tail}")).unwrap().code,
+            "DIRECT_MEMORY"
+        );
+
+        let real = "OutOfMemoryError: Java heap space\n";
+        let tail = format!(
+            "{fragment}{real}{}",
+            "x".repeat(LOG_BYTES as usize - fragment.len() - real.len())
+        );
+        assert_eq!(diagnose(&format!("Not{tail}")).unwrap().code, "JAVA_HEAP");
+        assert_eq!(
+            // A full, ordinary short caller log still accepts its first line.
+            diagnose(fragment).unwrap().code,
+            "DIRECT_MEMORY"
+        );
+    }
+
+    #[test]
+    fn direct_buffer_file_cutoffs_do_not_change_other_classifiers() {
+        let stage = repair::Stage::new(&std::env::temp_dir()).unwrap();
+        let game = stage.0.canonicalize().unwrap();
+        fs::create_dir(game.join("logs")).unwrap();
+        let path = game.join("logs/latest.log");
+        let direct = "OutOfMemoryError: Direct buffer memory\n";
+        let heap = "OutOfMemoryError: Java heap space\n";
+        let diagnostic = || diagnose_last(&game, "direct-test", Some(&game));
+        fs::write(&path, direct).unwrap();
+        assert_eq!(diagnostic().unwrap().code, "DIRECT_MEMORY");
+
+        // An ordinary short, unterminated exception is still complete enough
+        // to classify. At exactly the read cap we cannot distinguish a
+        // complete final line from a still-growing line's clipped suffix.
+        let no_newline = direct.trim_end();
+        fs::write(&path, no_newline).unwrap();
+        assert_eq!(diagnostic().unwrap().code, "DIRECT_MEMORY");
+        let capped = format!(
+            "{}\n{heap}{no_newline}",
+            "x".repeat(LOG_BYTES as usize - 1 - heap.len() - no_newline.len())
+        );
+        assert_eq!(capped.len(), LOG_BYTES as usize);
+        fs::write(&path, capped).unwrap();
+        assert_eq!(diagnostic().unwrap().code, "JAVA_HEAP");
+
+        // A terminated last line in a capped read has a proven boundary.
+        let capped = format!(
+            "{}\n{heap}{direct}",
+            "x".repeat(LOG_BYTES as usize - 1 - heap.len() - direct.len())
+        );
+        assert_eq!(capped.len(), LOG_BYTES as usize);
+        fs::write(&path, capped).unwrap();
+        assert_eq!(diagnostic().unwrap().code, "DIRECT_MEMORY");
+
+        let tail = format!(
+            "{direct}{heap}{}",
+            "x".repeat(LOG_BYTES as usize - direct.len() - heap.len())
+        );
+        fs::write(&path, format!("Not{tail}")).unwrap();
+        assert_eq!(diagnostic().unwrap().code, "JAVA_HEAP");
+
+        // No proof for the first fragment, but the next complete line still
+        // supports a real direct-buffer diagnosis.
+        let tail = format!(
+            "{direct}{direct}{}",
+            "x".repeat(LOG_BYTES as usize - 2 * direct.len())
+        );
+        fs::write(&path, format!("Not{tail}")).unwrap();
+        assert_eq!(diagnostic().unwrap().code, "DIRECT_MEMORY");
+
+        // A capped crash-report head could cut off non-standard suffix prose.
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(game.join("crash-reports")).unwrap();
+        let direct = "OutOfMemoryError: Direct buffer memory";
+        let head = format!(
+            "{}\n{heap}{direct}",
+            "x".repeat(LOG_BYTES as usize - 1 - heap.len() - direct.len())
+        );
+        assert_eq!(head.len(), LOG_BYTES as usize);
+        fs::write(
+            game.join("crash-reports/crash-direct.txt"),
+            format!("{head} policy is not enabled"),
+        )
+        .unwrap();
+        assert_eq!(diagnostic().unwrap().code, "JAVA_HEAP");
     }
 
     #[test]
