@@ -79,7 +79,7 @@ s=once(s,"    private void renderSlots(){","""    private void launchFinite3D(){
 s=once(s,"refreshBenchmark();refreshEditable();refreshScene3D();refreshEditable3D();\n        if(play","refreshBenchmark();refreshEditable();refreshScene3D();refreshEditable3D();refreshFinite3D();\n        if(play")
 launch.write_text(s)
 manifest=android/"AndroidManifest.xml";s=manifest.read_text()
-s=once(s,"    </application>\n","        <activity android:name=\"io.opencore.voxelpreview.FiniteScene3DManualActivity\" android:exported=\"false\" android:launchMode=\"singleTop\"\n            android:configChanges=\"orientation|screenSize|keyboardHidden\"/>\n    </application>\n")
+s=once(s,"    </application>\n","        <activity android:name=\".FiniteScene3DManualActivity\" android:exported=\"false\" android:launchMode=\"singleTop\"\n            android:configChanges=\"orientation|screenSize|keyboardHidden\"/>\n    </application>\n")
 manifest.write_text(s)
 def files(d):return {str(f.relative_to(d)):digest(f) for f in d.rglob("*")if f.is_file()}
 x,y=files(base),files(android);changed={str(p/"LauncherActivity.java"),str(p/"StreamingEntryGate.java"),"AndroidManifest.xml"}

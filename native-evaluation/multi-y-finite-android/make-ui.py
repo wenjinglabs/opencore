@@ -87,7 +87,7 @@ s=s[:a]+'''        section(root,"4 · 有限库存与固定配方");
         note(root,"固定配方 native_demo:make_amber_tile：2 板岩 → 1 琥珀瓦。每次明确合成消耗库存；放置仅琥珀瓦，每次扣 1。移除无掉落、无返还，不自动补充。",12);
         r=row();craft=button("明确合成一次",this::craft);add(r,craft);root.addView(r);
         r=row();remove=button("移除瞄准方块（无掉落）",()->edit(1));place=button("放置 1 琥珀瓦",()->edit(2));add(r,remove);add(r,place);root.addView(r);
-        note(root,"合成／放置／移除均只在当前完整绘制及实际 EGL 提交收据核验后，明确按一次执行一次。可在动作后私有绘制＋提交刷新一次，不自动再合成、编辑或保存。",12);
+        note(root,"合成／放置／移除均只在当前完整绘制及实际 EGL 提交收据核验后，明确按一次执行一次。每次会消耗本次收据；必须手动点“刷新画面（一次）”才能获得新的操作授权。不自动渲染、再合成、编辑或保存。",12);
 '''+s[b:]
 one('note(root,"窗口移动先要已保存干净且无阻塞；显式转换期间旧场景可提交画面但不可编辑。",12);','note(root,"窗口移动先要世界与库存成对已保存、无阻塞；转换期间旧画面可提交但不可合成或编辑。",12);')
 one('save=button("明确保存",','save=button("明确保存世界＋库存",')
@@ -97,12 +97,12 @@ one('private void cancelIntent(){intent=null;frameScope=new Object();}','''priva
     private Object newIntentScope(){if(frameScope==null)frameScope=new Object();return frameScope;}''')
 one('private void edit(int action){if(live&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.edit(action),true,false);else{localNotice.setText("需当前一次明确的绘制及 EGL 接受收据；请先刷新。");refresh();}}','''private void craft(){
         FiniteScene3DInfo b=live?scene.snapshot(visit):null;
-        if(b!=null&&b.slate()>=2&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.craft(),true,false);
+        if(b!=null&&b.slate()>=2&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.craft(),false,false);
         else{localNotice.setText("合成需至少 2 板岩及当前明确提交收据。");refresh();}
     }
     private void edit(int action){
         FiniteScene3DInfo b=live?scene.snapshot(visit):null;
-        if(b!=null&&(action==1||action==2&&b.amber()>0)&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.edit(action),true,false);
+        if(b!=null&&(action==1||action==2&&b.amber()>0)&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.edit(action),false,false);
         else{localNotice.setText("放置需 1 琥珀瓦；移除无返还。均需当前绘制及提交收据。");refresh();}
     }''')
 s=s.replace("FiniteScene3DManualIntent.frame(frameScope,","FiniteScene3DManualIntent.frame(newIntentScope(),").replace("FiniteScene3DManualIntent.stages(frameScope,","FiniteScene3DManualIntent.stages(newIntentScope(),")
@@ -126,6 +126,9 @@ one('''            for(int i=0;i<materials.size();i++){Button x=materials.get(i)
             enabled(craft,editReady&&b.slate()>=2);enabled(remove,editReady);enabled(place,editReady&&b.amber()>0);''')
 one('String detail=" 当前编辑版本 "+m.live+"／已存 "+m.saved+"。";','String detail=" 当前世界＋库存配对版本 "+m.live+"／已存 "+m.saved+"。";')
 one('丢弃未保存或受阻的内存编辑：确认会释放内存 CPU 所有权，未存编辑不能恢复。','丢弃未保存或受阻的配对内存：确认释放 CPU 所有权；未存世界和库存编辑不能恢复。')
+# Scheduler cancellation must not precede actual holder drain.
+one("destroyed=true;live=false;cancelIntent();visibleModal=null;ui.removeCallbacks(poll);pollPosted=false;","destroyed=true;live=false;cancelIntent();visibleModal=null;")
+one("}finally{super.onDestroy();}","}finally{try{ui.removeCallbacks(poll);}finally{pollPosted=false;super.onDestroy();}}")
 # All lifecycle cancellation before actual holder barrier is nonallocating.
 assert "new Object()" not in s[s.index("private void cancelIntent()"):s.index("// Only a deliberate")]
 assert "Kind.SELECT" not in s and ".select(id)" not in s

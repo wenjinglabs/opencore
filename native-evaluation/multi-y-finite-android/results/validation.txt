@@ -1,0 +1,34 @@
+Restored candidate source-only on exact .24 base; selected separate126 combined host DSO:
+eb8ec04253988a3bb0ca1e242363aa5b703cf7a6ba5995b8d72d2f5a501bd6dd libvoxelpreview.so
+Full revised Java source runner (initial original-ID manifest fully qualified new Activity; same original-ID behavior):
+PASS exact finite source additions 13 Java roots, 2 Java replacements and internal manifest Activity, version24 unchanged
+PASS 45 full exact finite-source/manifest/wiring assertions (source only)
+warning: [options] bootstrap class path not set in conjunction with -source 8
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+4 warnings
+PASS full SDK35 Java8 compile of exact87 staged Java roots
+PASS exact staged Java D8 compile-only 808184 bytes (no APK/signing)
+libvoxelpreview.so: OK
+classes/io/opencore/voxelpreview/FiniteScene3DHostEgl.class: OK
+classes/android/content/Context.class: OK
+PASS 23144 pure explicit signed form, one-shot frame/receipt/stale-scope and bounded stage-intent checks
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+PASS 71 actual restored finite form/one-shot flow, 4 bounded refreshes, 3 explicit craft/edit clicks, 18 explicit stages, 5 private draws / 4 accepted pbuffer swaps; no Android runtime
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
+PASS finite source-only exact selected combined host and staged SDK; no Android runtime
+Final original-ID source manifest uses relative .FiniteScene3DManualActivity (later .next package recipe separately qualifies all names); staged Java tree byte-identical:
+PASS exact Java source tree byte-identical across manifest-only relative-name normalization.
+PASS 45 full exact finite-source/manifest/wiring assertions (source only)
+No signed APK or Android runtime/physical phone measurements.
+Fresh final relative-manifest stage Java sources, independently recompiled
+host with exact combined libvoxelpreview.so and test-only helper classes:
+PASS 23144 pure explicit signed form, one-shot frame/receipt/stale-scope and bounded stage-intent checks
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+PASS 71 actual restored finite form/one-shot flow, 4 bounded refreshes, 3 explicit craft/edit clicks, 18 explicit stages, 5 private draws / 4 accepted pbuffer swaps; no Android runtime
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production

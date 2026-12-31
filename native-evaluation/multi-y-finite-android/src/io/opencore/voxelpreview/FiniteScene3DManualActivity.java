@@ -204,7 +204,7 @@ public final class FiniteScene3DManualActivity extends Activity {
         note(root,"固定配方 native_demo:make_amber_tile：2 板岩 → 1 琥珀瓦。每次明确合成消耗库存；放置仅琥珀瓦，每次扣 1。移除无掉落、无返还，不自动补充。",12);
         r=row();craft=button("明确合成一次",this::craft);add(r,craft);root.addView(r);
         r=row();remove=button("移除瞄准方块（无掉落）",()->edit(1));place=button("放置 1 琥珀瓦",()->edit(2));add(r,remove);add(r,place);root.addView(r);
-        note(root,"合成／放置／移除均只在当前完整绘制及实际 EGL 提交收据核验后，明确按一次执行一次。可在动作后私有绘制＋提交刷新一次，不自动再合成、编辑或保存。",12);
+        note(root,"合成／放置／移除均只在当前完整绘制及实际 EGL 提交收据核验后，明确按一次执行一次。每次会消耗本次收据；必须手动点“刷新画面（一次）”才能获得新的操作授权。不自动渲染、再合成、编辑或保存。",12);
         section(root,"5 · 有符号区块转换");
         note(root,"窗口移动先要世界与库存成对已保存、无阻塞；转换期间旧画面可提交但不可合成或编辑。",12);
         r=row();for(int i=0;i<6;i++){int axis=i/2,d=i%2==0?-1:1;
@@ -249,12 +249,12 @@ public final class FiniteScene3DManualActivity extends Activity {
     private Object newIntentScope(){if(frameScope==null)frameScope=new Object();return frameScope;}
     private void craft(){
         FiniteScene3DInfo b=live?scene.snapshot(visit):null;
-        if(b!=null&&b.slate()>=2&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.craft(),true,false);
+        if(b!=null&&b.slate()>=2&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.craft(),false,false);
         else{localNotice.setText("合成需至少 2 板岩及当前明确提交收据。");refresh();}
     }
     private void edit(int action){
         FiniteScene3DInfo b=live?scene.snapshot(visit):null;
-        if(b!=null&&(action==1||action==2&&b.amber()>0)&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.edit(action),true,false);
+        if(b!=null&&(action==1||action==2&&b.amber()>0)&&scene.canEdit(visit))action(FiniteScene3DManualSession.Action.edit(action),false,false);
         else{localNotice.setText("放置需 1 琥珀瓦；移除无返还。均需当前绘制及提交收据。");refresh();}
     }
     private void action(FiniteScene3DManualSession.Action a,boolean refreshAfter,boolean acquireAction){
@@ -305,7 +305,7 @@ public final class FiniteScene3DManualActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean value){super.onWindowFocusChanged(value);focused=value;updateFocus();}
     @Override protected void onPause(){resumed=false;try{updateFocus();}finally{super.onPause();}}
     @Override protected void onDestroy(){
-        destroyed=true;live=false;cancelIntent();visibleModal=null;ui.removeCallbacks(poll);pollPosted=false;
+        destroyed=true;live=false;cancelIntent();visibleModal=null;
         try{
             if(scene!=null&&visit!=null){
                 try{scene.foreground(visit,false);}
@@ -323,7 +323,7 @@ public final class FiniteScene3DManualActivity extends Activity {
                 else ENTRY.abandonUnbound(entry);
             }
             entry=null;releaseParkedIfProof();
-        }finally{super.onDestroy();}
+        }finally{try{ui.removeCallbacks(poll);}finally{pollPosted=false;super.onDestroy();}}
     }
     private void enabled(Button b,boolean yes){if(b!=null)b.setEnabled(yes);}
     private void refresh(){refresh(true);}

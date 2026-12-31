@@ -1,0 +1,25 @@
+{
+  "added": {
+    "src/io/opencore/voxelpreview/FiniteScene3DActionProof.java": "91b42ddccc31c0b9eb7723b62a34acae541d458107646e0435a7e3d2fd68b6ce",
+    "src/io/opencore/voxelpreview/FiniteScene3DCpuPort.java": "371e37ef3a950c0a80d8ae726d285c5cefbe128a12eb4c0433aa4f42d2111eb1",
+    "src/io/opencore/voxelpreview/FiniteScene3DEntryHandoff.java": "5c21e9a135a1297a5f645a3edfd99ce4e9396a73d3deb93415cdf05f54937450",
+    "src/io/opencore/voxelpreview/FiniteScene3DExecution.java": "078bbb6e39b5b47c3f6a6999c1b626dedc33755b84dba5bb444781da8099aa82",
+    "src/io/opencore/voxelpreview/FiniteScene3DForm.java": "87b63439eea4eac71de34aedc2f78d65bebfde8aa034ee697926baacd6b0fa87",
+    "src/io/opencore/voxelpreview/FiniteScene3DInfo.java": "c1fc4f4d1af9e9720ce9ba210dbe0a4f9763a4008d409bb695d5c7952df7633c",
+    "src/io/opencore/voxelpreview/FiniteScene3DJniCalls.java": "cea2cb5ab43f2d980269364a304a3e2db331a79d189961e72398de005b6f18ed",
+    "src/io/opencore/voxelpreview/FiniteScene3DManualActivity.java": "28927f4739131c4a2cea38e6fafa44605910f079c2392dd193d808d054c82976",
+    "src/io/opencore/voxelpreview/FiniteScene3DManualIntent.java": "235d0dae71c6ed4cfda842c3410b8521e7ca61301a58cc7f5eb1acc26e917d14",
+    "src/io/opencore/voxelpreview/FiniteScene3DManualSession.java": "2afcbf6ea1f3005e72fedaacce1d78d34c1b8b8fe9eee32224e92c86e5c0ad79",
+    "src/io/opencore/voxelpreview/FiniteScene3DOwnerPort.java": "8dafa6bf42dc2ccdf8819cfd161a8ced770b636f513282ff438d1514b577718e",
+    "src/io/opencore/voxelpreview/FiniteScene3DPreview.java": "1a5481682c4e27a67c75094f08efd352b0560e9f2d3b36602928bc63c83e558e",
+    "src/io/opencore/voxelpreview/FiniteScene3DRoute.java": "eecb74798348186345e2f25939d908f0267fcd28b1cd78f8e220b5f22590f0ad"
+  },
+  "baseline_manifest_sha256": "6114c0c7247b639a8426bd9bad7163aca010b5ef66519fc0e69c38bc2c66af12",
+  "replaced": {
+    "AndroidManifest.xml": "722372f82f5047494a2ca2cd956ddb1f6b7d250c69abcbd1830a47d69ebb9011",
+    "src/io/opencore/voxelpreview/LauncherActivity.java": "76546812b9b410522d29d53fea1a8c82eeaa4882766bae2015bc0033f0c58799",
+    "src/io/opencore/voxelpreview/StreamingEntryGate.java": "506d83fab5fc2b4d03145f544c0017ab3fcc53595c0fa93093e4c6f0eaad39a2"
+  },
+  "schema": 1,
+  "scope": "restored_finite_manual_source_only"
+}
