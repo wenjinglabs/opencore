@@ -1,0 +1,10 @@
+section-payload-owner-3d/prepare.py: OK
+section-payload-owner-3d/extension.rs: OK
+PASS 8 original typed door pairs, both same-section and Y seam, exact no-op/stale proofs
+PASS actual MCC1 batch door seam/64-cell atomic changes: 24 explicit refusal/no-op checks, 589824 exact full array comparisons; no persistence
+
+running 1 test
+test owner::batch_overflow_tests::overflow_preflight_cannot_partially_edit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
