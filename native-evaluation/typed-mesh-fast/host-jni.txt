@@ -1,0 +1,80 @@
+warning: unused import: `self`
+ --> repo/native-evaluation/voxel-opt/native/../../typed-mesh-fast/candidate.rs:4:21
+  |
+4 | use crate::{slots::{self,PlayableTypedWorld,Error,manifest::registry::EXTENSION_START,CELLS},world::{Vertex,WIDTH,HEIGHT,DEPTH}};
+  |                     ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `known` and `deferred` are never read
+  --> repo/native-evaluation/voxel-opt/native/../../typed-section-preview/preview.rs:32:50
+   |
+32 | pub struct Geometry{pub vertices:Vec<Vertex>,pub known:usize,pub deferred:u32}
+   |            -------- fields in this struct        ^^^^^           ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
+
+running 36 tests
+test chunk_cache_tests::rebuild_only_dirty_and_load_invalidates ... ok
+test game::tests::diagonal_speed_dt_clamp_and_wall_bounds ... ok
+test game::tests::finite_controls_matrix_and_fixed_seed ... ok
+test game::tests::matrix_points_camera_forward_to_center ... ok
+test game::tests::raycast_and_action_roundtrip ... ok
+test game::tests::wall_and_fall_jump_collisions ... ok
+test mesh::tests::directed_and_random_coverage ... ok
+test mesh::tests::palette_matches_original_face_order ... ok
+test native_mod_inspector::manifest::hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test native_mod_inspector::manifest::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test native_mod_inspector::manifest::registry::v1::tests::exact_checked_save ... ok
+test native_mod_inspector::manifest::registry::v1::tests::exact_properties ... ok
+test native_mod_inspector::manifest::registry::v1::tests::exhaustive_registry_bijection ... ok
+test native_mod_inspector::tests::exact_demo_identity_and_empty_samples ... ok
+test native_mod_inspector::tests::exact_limits_fail_closed_and_ffi ... ok
+test slots::hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test slots::legacy::tests::checked_roundtrip ... ok
+test slots::legacy::tests::chunk_noops_wrap_and_load ... ok
+test slots::legacy::tests::edit_and_bounds ... ok
+test slots::legacy::tests::exact_chunk_dirty_boundaries ... ok
+test slots::legacy::tests::exact_faces_and_winding ... ok
+test slots::legacy::tests::spawn_and_determinism ... ok
+test slots::manifest::hash::tests::known_sha256_vectors_and_fragmentation ... ok
+test slots::manifest::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test slots::manifest::registry::v1::tests::exact_checked_save ... ok
+test slots::manifest::registry::v1::tests::exact_properties ... ok
+test slots::manifest::registry::v1::tests::exhaustive_registry_bijection ... ok
+test typed_inspector::tests::exact_import_rejections_and_ffi_limits ... ok
+test typed_inspector::tests::reference_exposure_unknown_faces_and_storage ... ok
+test typed_inspector::tests::unsupported_shape_is_not_empty_mesh ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::chunk_noops_wrap_and_load ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_chunk_dirty_boundaries ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+warning: fields `known` and `deferred` are never read
+  --> repo/native-evaluation/voxel-opt/native/../../typed-section-preview/preview.rs:32:50
+   |
+32 | pub struct Geometry{pub vertices:Vec<Vertex>,pub known:usize,pub deferred:u32}
+   |            -------- fields in this struct        ^^^^^           ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+rock,[1, 0, 0, -16, 32, 0, 1, 72, 4096, 1, 0, 4096, 0, 0, 0, 1536, -1, -1, -1, -1, 0, 0, 0, 4096, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+air,[1, 0, 0, 0, 0, 0, 1, 72, 4096, 1, 4096, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, 4096, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+mixed,[1, 0, 0, -30000000, 16, 30000000, 1, 72, 4096, 5, 4094, 2, 1, 4096, 9, 3, -1, -1, -1, -1, 4092, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+checker,[1, 0, 0, 0, 0, 0, 1, 72, 4096, 2, 2048, 2048, 1, 4096, 11520, 768, -1, -1, -1, -1, 2048, 0, 0, 2048, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+unsupported_lever,[1, 0, 16, 0, 0, 0, 1, 72, 4096, 2, 4095, 1, 1, 4096, -1, -1, 40, 4, 7, 12, 4095, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+PASS actual Java-JNI-Rust typed inspection: all72 states, exact independent exposed faces, invalid input, parallel isolation, old VXL ABI
+PASS integrated Java-JNI-EGL typed viewer: no-context/length/CRC/unsupported/NaN, nonempty pixels=16, zoom=31, context recreation, thread isolation, deferred sky and VXL unchanged
+NMI1 sample bytes=194 registry=a63d3734c68f4c134175b3fc3809c35680bdf01b559a274183f15a76d99fedfd pack=09d92d4377e8432e875427b10da6f8d7948c867cddf69422a4fc772b137a5c27
+PASS actual Java-JNI-Rust NMOD1 original demo, exact 65536-byte input/600 items, 512 parallel inspections, errors/missing dep/canonical identity and VXL isolation
+PASS creative palette actual Java-JNI-EGL: 6 selected IDs, 54 invalid IDs, default1, exact VXL placement/remove/reload, both renderer modes, wrong-thread/foreign-context/no-context and failed init rejection, context recreation keeps selection
+PASS production JNI typed slots: explicit create/copy, actual amber RGB/ID256, durable VXS2/CAS/previous, dirty switch and stale/failed GL generations, independent slots, explicit reload, recovery/corrupt blocked, original VXL+packed exact

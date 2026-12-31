@@ -15,7 +15,7 @@ PREF="native-evaluation/"
 # original sample data. Never recurse over project/private inputs.
 ROOTS=("voxel-opt/native/", "typed-core-api/", "section-world/", "section-view/",
        "typed-section-mesh/", "typed-section-preview/", "state-registry-v2/",
-       "native-mod-manifest/", "native-world-slots/", "unified-slot-game/",
+       "native-mod-manifest/", "native-world-slots/", "unified-slot-game/", "typed-mesh-fast/",
        "water-grid-reference/", "section-residency/", "comparator-reference/",
        "mixed-comparator-reference/")
 SUFFIXES={".rs",".c",".h",".sh",".py",".md",".toml",".lock",".map",".nmod"}

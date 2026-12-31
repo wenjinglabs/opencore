@@ -1,0 +1,20 @@
+host-cpu6.csv
+terrain        3.939 ->   1.352 ms, paired -62.84%, wins 14/16, batch P95 -23.59% n=16 vertices=25020 cap=32768
+empty          2.840 ->   0.751 ms, paired -72.18%, wins 15/16, batch P95 -42.88% n=128 vertices=0 cap=0
+solid          8.539 ->   2.806 ms, paired -65.34%, wins 16/16, batch P95 -58.30% n=16 vertices=30720 cap=32768
+checker        6.849 ->   4.936 ms, paired -30.46%, wins 11/16, batch P95  -1.80% n=4 vertices=442368 cap=524288
+sparse         2.070 ->   1.592 ms, paired -19.88%, wins 11/16, batch P95 -11.11% n=32 vertices=22572 cap=32768
+dense          5.531 ->   2.657 ms, paired -51.63%, wins 15/16, batch P95 -30.78% n=8 vertices=108456 cap=131072
+mixed          6.121 ->   3.746 ms, paired -36.27%, wins 16/16, batch P95 -33.14% n=8 vertices=121536 cap=131072
+boundary       3.209 ->   2.218 ms, paired -36.59%, wins 12/16, batch P95 -10.28% n=16 vertices=67116 cap=131072
+edit_terrain   4.003 ->   1.186 ms, paired -65.63%, wins 16/16, batch P95 -50.11% n=16 vertices=25020 cap=32768
+host-cpu7.csv
+terrain        5.589 ->   1.880 ms, paired -64.35%, wins 16/16, batch P95 -49.74% n=16 vertices=25020 cap=32768
+empty          3.312 ->   0.629 ms, paired -77.80%, wins 16/16, batch P95 -67.69% n=128 vertices=0 cap=0
+solid         10.093 ->   2.984 ms, paired -69.20%, wins 16/16, batch P95 -62.38% n=16 vertices=30720 cap=32768
+checker        7.056 ->   4.604 ms, paired -35.83%, wins 14/16, batch P95 -33.21% n=4 vertices=442368 cap=524288
+sparse         2.755 ->   1.434 ms, paired -37.61%, wins 15/16, batch P95 -18.90% n=32 vertices=22572 cap=32768
+dense          6.166 ->   2.740 ms, paired -44.25%, wins 16/16, batch P95 -17.38% n=8 vertices=108456 cap=131072
+mixed          7.147 ->   3.421 ms, paired -46.47%, wins 16/16, batch P95 -33.44% n=8 vertices=121536 cap=131072
+boundary       4.014 ->   2.152 ms, paired -37.08%, wins 15/16, batch P95 -33.78% n=16 vertices=67116 cap=131072
+edit_terrain   4.483 ->   1.266 ms, paired -69.71%, wins 15/16, batch P95 -32.47% n=16 vertices=25020 cap=32768

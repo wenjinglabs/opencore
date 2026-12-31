@@ -1,0 +1,1 @@
+table_setup thread CPU ns/build=293 (separate, once per activation)

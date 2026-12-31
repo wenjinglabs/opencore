@@ -1,0 +1,1 @@
+PASS exact typed mesh 512 rebuilds, 52495932 bit-exact ordered vertices, capacities/save/revision equal; 11 unusual-cap fallbacks, foreign policy rejected, larger catalog fallback; retained table 612 B

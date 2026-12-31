@@ -4,6 +4,7 @@
 use crate::{game::{Game,PlayWorld},slots::{self,Approval,BoundMaterial,Catalog,PlayableTypedWorld,TypedSlots},
     android_store::{self,AndroidStore,Ticket},store,world::{Vertex,WIDTH,HEIGHT,DEPTH}};
 use std::path::Path;
+#[path="../../typed-mesh-fast/candidate.rs"]mod typed_mesh_fast;
 include!("../../unified-slot-game/faces.rs");
 const DEMO:&str=include_str!("../../native-mod-manifest/samples/native-demo.nmod");
 const AMBER:&str="native_demo:amber_tile\tfinish=matte";
@@ -98,6 +99,8 @@ pub struct Active{
     pub game:Game<PlayableTypedWorld>,
     ticket:Ticket,
     saved_revision:u64,
+    // One tiny table for this validated active policy; no slot-wide cache.
+    face_table:Option<typed_mesh_fast::FaceTable>,
 }
 impl Active{
     pub fn load(path:&Path,slot:u8,selection:u8)->R<Self>{
@@ -107,7 +110,8 @@ impl Active{
         let world=PlayableTypedWorld::from_snapshot(slot,ticket.bytes(),catalog).map_err(slot_error)?;
         let selected=material(world.catalog(),i32::from(selection))?;
         let saved_revision=world.revision();
-        Ok(Self{game:Game::from_play_world(world,selected),ticket,saved_revision})
+        let face_table=typed_mesh_fast::FaceTable::new(&world).map_err(slot_error)?;
+        Ok(Self{game:Game::from_play_world(world,selected),ticket,saved_revision,face_table})
     }
     pub fn slot(&self)->u8{self.ticket.slot()}
     pub fn dirty(&self)->bool{self.game.world.revision()!=self.saved_revision||self.ticket.requires_reload()}
@@ -126,6 +130,16 @@ impl Active{
         self.saved_revision=self.game.world.revision();Ok(())
     }
     pub fn mesh(&self,out:&mut Vec<Vertex>)->R<()>{
+        if let Some(table)=self.face_table.as_ref(){
+            if table.build(&self.game.world,out).map_err(slot_error)?{return Ok(());}
+        }
+        self.mesh_reference(out)
+    }
+    /// Exact 0.12 fallback for unusual caller-owned capacity or a future
+    /// validated catalog beyond the bounded current face table. The original
+    /// body is also the benchmark/reference oracle.
+    #[inline(never)]
+    pub(crate) fn mesh_reference(&self,out:&mut Vec<Vertex>)->R<()>{
         // Same original float vertices, face order, shading, winding and GL
         // renderer. Only the validated bound catalog supplies the base color.
         let w=&self.game.world;out.clear();

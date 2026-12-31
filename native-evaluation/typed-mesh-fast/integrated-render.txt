@@ -1,0 +1,2 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+PASS actual typed GLES3 80 frame comparisons, 1536000 pixels RGBA8 and quantized depth24 bit-identical
