@@ -17,6 +17,8 @@ ccc153cacf1cdf9d4274cd0df50cdb6b1f5e6580ec9c85a6305d6c949bc7f240  ./results/arm-
 6560aa8944d24553bee4de5c465dcd1a060dc6803e5c6d8bd020f599476e30a2  ./results/old-stage-artifacts.sha256
 0c9d0b2583187e3ea4a40f57a8897bdbfb49d0d50c71e611d3807b6d86772640  ./results/restoration-proof.txt
 3b408c8c2693610ddbc2ca79a9a7e29556d19af116ead1a2a7ec41c4db7ed9fb  ./results/restored-old-host.sha256
+1d88f3edd08b51855f2fd5354eb512c10464d9e8711d272287ec3664d02e6d22  ./results/selected-mode.txt
+4ec04de4c1681b6e01e3c95cead9aca533b4619ecd4edaa0b21a8087e4aecf16  ./results/selected-native-host-pass.txt
 0539f2466a32dcaf4959265ba3ee3918cdcfffba08af08176f098ca9b0b1ec64  ./results/separate-builder-exports.patch
 5208ee2fb795f83f2ed3dda6697e5799af3219d0c06dded8a56a91f15ef5d61d  ./results/separate-source-331.sha256
 bd7d9076727a467a904d47ea322be18206241ad522cb1cb5fc989b10ff287ac8  ./results/source-331.modes
