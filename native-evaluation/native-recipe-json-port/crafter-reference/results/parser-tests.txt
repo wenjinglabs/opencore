@@ -1,0 +1,13 @@
+test_bounded_regular_read (test_fixture.Parser.test_bounded_regular_read) ... ok
+test_duplicate_json_and_bool (test_fixture.Parser.test_duplicate_json_and_bool) ... ok
+test_live_empty_and_order (test_fixture.Parser.test_live_empty_and_order) ... ok
+test_live_rejects (test_fixture.Parser.test_live_rejects) ... ok
+test_private_work (test_fixture.Parser.test_private_work) ... ok
+test_projection (test_fixture.Parser.test_projection) ... ok
+test_saved_plain (test_fixture.Parser.test_saved_plain) ... ok
+test_saved_reject (test_fixture.Parser.test_saved_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.017s
+
+OK

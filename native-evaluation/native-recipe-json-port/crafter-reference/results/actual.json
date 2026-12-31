@@ -1,0 +1,3308 @@
+{
+  "custom": {
+    "actual_datapack_files_verified": 3,
+    "closed_margin_cells_runner_audited": 221184,
+    "closed_stages": [
+      {
+        "block_entities": 8,
+        "margin_cells_runner_audited": 110592,
+        "phase": "temporal",
+        "recipe_count": 1409,
+        "snapshot_sha256": "2e2406731cd09b53fe0d442c3eff9beb8ab8e94fb6b819adc610f18f5d70a2c9",
+        "target_cells": 4096
+      },
+      {
+        "block_entities": 8,
+        "margin_cells_runner_audited": 110592,
+        "phase": "restart",
+        "recipe_count": 1409,
+        "snapshot_sha256": "2e2406731cd09b53fe0d442c3eff9beb8ab8e94fb6b819adc610f18f5d70a2c9",
+        "target_cells": 4096
+      }
+    ],
+    "exact_frozen_steps": 14,
+    "final": {
+      "mirror_shift": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 1,
+            "id": "minecraft:stick",
+            "slot": 4
+          },
+          {
+            "count": 1,
+            "id": "minecraft:paper",
+            "slot": 5
+          },
+          {
+            "count": 1,
+            "id": "minecraft:paper",
+            "slot": 7
+          }
+        ],
+        "output": [
+          {
+            "count": 2,
+            "id": "minecraft:flint",
+            "slot": 0
+          }
+        ],
+        "triggered": false
+      },
+      "missing": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "normal": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 1,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 1,
+            "id": "minecraft:stick",
+            "slot": 1
+          },
+          {
+            "count": 1,
+            "id": "minecraft:paper",
+            "slot": 4
+          }
+        ],
+        "output": [
+          {
+            "count": 2,
+            "id": "minecraft:flint",
+            "slot": 0
+          }
+        ],
+        "triggered": false
+      },
+      "shapeless": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 1,
+            "id": "minecraft:string",
+            "slot": 0
+          },
+          {
+            "count": 1,
+            "id": "minecraft:copper_ingot",
+            "slot": 4
+          },
+          {
+            "count": 1,
+            "id": "minecraft:string",
+            "slot": 8
+          }
+        ],
+        "output": [
+          {
+            "count": 1,
+            "id": "minecraft:redstone",
+            "slot": 0
+          }
+        ],
+        "triggered": false
+      }
+    },
+    "final_raw_independent": {
+      "block_entities_rechecked": 8,
+      "crafter_disabled_slots_empty_and_idle_int_counters": 4,
+      "margin_cells_rechecked": 110592,
+      "scope": "latest closed world only; no claim of mid-craft counter persistence"
+    },
+    "first_transfer_offsets": {
+      "mirror_shift": 4,
+      "missing": null,
+      "normal": 4,
+      "shapeless": 4
+    },
+    "inserted": {
+      "mirror_shift": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 4
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 5
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 7
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "missing": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "normal": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 4
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "shapeless": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:string",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:copper_ingot",
+            "slot": 4
+          },
+          {
+            "count": 2,
+            "id": "minecraft:string",
+            "slot": 8
+          }
+        ],
+        "output": [],
+        "triggered": false
+      }
+    },
+    "jar_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81",
+    "jar_sha256": "2349d9a8f0d4be2c40e7692890ef46a4b07015e7955b075460d02793be7fbbe7",
+    "mode": "custom",
+    "recipe_fixture": {
+      "authored_recipe_sha256": {
+        "bridge_shaped.json": "042afb40312a9843bf218f82647121c613e90e627142d4004d57dc740cdd1695",
+        "bridge_shapeless.json": "3957170da9a2d901adab23362cb99515849948fb1adfd80a540c8fe9b6681c0d"
+      },
+      "custom": true
+    },
+    "restart_frozen_samples": 1,
+    "snapshot_target_cells": 8192,
+    "temporal_frozen_samples": 19,
+    "trace": [
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 0
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 1
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 2
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 3
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 4
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 5
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 6
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 7
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": true,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 8
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 9
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 10
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 11
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 12
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 13
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 1,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [
+              {
+                "count": 2,
+                "id": "minecraft:flint",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 1,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 1,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [
+              {
+                "count": 1,
+                "id": "minecraft:redstone",
+                "slot": 0
+              }
+            ],
+            "triggered": true
+          }
+        },
+        "offset": 14
+      }
+    ]
+  },
+  "modeled_native_aggregate_commits": 6,
+  "modeled_native_atomic_refusals": 2,
+  "native_fixture_stdout": [
+    "normal,Scan,one_craft_units=3,output=2,consumed=3,aggregate_exact=true,slot_observation_exact=true",
+    "normal,Indexed,one_craft_units=3,output=2,consumed=3,aggregate_exact=true,slot_observation_exact=true",
+    "mirror_shift,Scan,one_craft_units=3,output=2,consumed=3,aggregate_exact=true,slot_observation_exact=true",
+    "mirror_shift,Indexed,one_craft_units=3,output=2,consumed=3,aggregate_exact=true,slot_observation_exact=true",
+    "missing,Scan,one_craft_units=2,output=0,consumed=0,aggregate_exact=true,slot_observation_exact=true",
+    "missing,Indexed,one_craft_units=2,output=0,consumed=0,aggregate_exact=true,slot_observation_exact=true",
+    "shapeless,Scan,one_craft_units=3,output=1,consumed=3,aggregate_exact=true,slot_observation_exact=true",
+    "shapeless,Indexed,one_craft_units=3,output=1,consumed=3,aggregate_exact=true,slot_observation_exact=true",
+    "PASS actual registry 8 scan/index transaction paths, 6 exact commits and 2 atomic NoRecipe refusals; 4 observed slot projections, no native Crafter scheduler claim"
+  ],
+  "native_scheduler_claim": false,
+  "no_pack": {
+    "actual_datapack_files_verified": 0,
+    "closed_margin_cells_runner_audited": 110592,
+    "closed_stages": [
+      {
+        "block_entities": 8,
+        "margin_cells_runner_audited": 110592,
+        "phase": "temporal",
+        "recipe_count": 1407,
+        "snapshot_sha256": "c86823a4c565e9d33d1bebd198ee69cf20efec6f9ce78c18fc652bdff1dac62a",
+        "target_cells": 4096
+      }
+    ],
+    "exact_frozen_steps": 14,
+    "final": {
+      "mirror_shift": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 4
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 5
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 7
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "missing": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "normal": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 4
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "shapeless": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:string",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:copper_ingot",
+            "slot": 4
+          },
+          {
+            "count": 2,
+            "id": "minecraft:string",
+            "slot": 8
+          }
+        ],
+        "output": [],
+        "triggered": false
+      }
+    },
+    "final_raw_independent": {
+      "block_entities_rechecked": 8,
+      "crafter_disabled_slots_empty_and_idle_int_counters": 4,
+      "margin_cells_rechecked": 110592,
+      "scope": "latest closed world only; no claim of mid-craft counter persistence"
+    },
+    "first_transfer_offsets": {
+      "mirror_shift": null,
+      "missing": null,
+      "normal": null,
+      "shapeless": null
+    },
+    "inserted": {
+      "mirror_shift": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 4
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 5
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 7
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "missing": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "normal": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:stick",
+            "slot": 1
+          },
+          {
+            "count": 2,
+            "id": "minecraft:paper",
+            "slot": 4
+          }
+        ],
+        "output": [],
+        "triggered": false
+      },
+      "shapeless": {
+        "crafting": false,
+        "input": [
+          {
+            "count": 2,
+            "id": "minecraft:string",
+            "slot": 0
+          },
+          {
+            "count": 2,
+            "id": "minecraft:copper_ingot",
+            "slot": 4
+          },
+          {
+            "count": 2,
+            "id": "minecraft:string",
+            "slot": 8
+          }
+        ],
+        "output": [],
+        "triggered": false
+      }
+    },
+    "jar_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81",
+    "jar_sha256": "2349d9a8f0d4be2c40e7692890ef46a4b07015e7955b075460d02793be7fbbe7",
+    "mode": "no-pack",
+    "recipe_fixture": {
+      "authored_recipe_sha256": {},
+      "custom": false
+    },
+    "restart_frozen_samples": 0,
+    "snapshot_target_cells": 4096,
+    "temporal_frozen_samples": 19,
+    "trace": [
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 0
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 1
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 2
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 3
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 4
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 5
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 6
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 7
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 8
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 9
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 10
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 11
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 12
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 13
+      },
+      {
+        "machines": {
+          "mirror_shift": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 5
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 7
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "missing": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "normal": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:stick",
+                "slot": 1
+              },
+              {
+                "count": 2,
+                "id": "minecraft:paper",
+                "slot": 4
+              }
+            ],
+            "output": [],
+            "triggered": true
+          },
+          "shapeless": {
+            "crafting": false,
+            "input": [
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 0
+              },
+              {
+                "count": 2,
+                "id": "minecraft:copper_ingot",
+                "slot": 4
+              },
+              {
+                "count": 2,
+                "id": "minecraft:string",
+                "slot": 8
+              }
+            ],
+            "output": [],
+            "triggered": true
+          }
+        },
+        "offset": 14
+      }
+    ]
+  },
+  "runner_verified_closed_margin_cells": 331776,
+  "same_pinned_server": true,
+  "schema_version": 1,
+  "scope": "original authored narrow Crafter pulse; one craft per valid case; no general machine or GUI compatibility",
+  "server_version": "1.21.8",
+  "status": "actual_reference_exact",
+  "verified_closed_target_cells": 12288
+}
