@@ -1,0 +1,13 @@
+editable: generated source closure 81 files, 77 literal equal, two expected generated path bindings only, intended changes ['delta.rs', 'store.rs']
+  delta.rs A=31eb393eb0c9fa6cdcfe3dfee073070b7387d4e8798330d1870736f322cca6e9 B=35bf55452490be77ffe1c44635310b6e2c4908ecfec0557bde580043ea2c212c
+  store.rs A=10b2a33c32beafcdc7c8a1e43246b5fe701756a167b194ca2ad749fc21d83c37 B=ca8fb6e711abaf4a97ea49d18fe7b19e1027c50856949e5dcd80aeefae408abe
+  A libeditable3d.so 607456B SHA256=e76767ab6994963378074e97186d9052e2724dcf773e0e3377f41b4c3980ecfb exact26 exports, 4x16KiB LOAD, GNU_STACK RW, six exact dependencies, no TEXTREL or test exports
+  B libeditable3d.so 606216B SHA256=f19b085c42bc48659c6d2cebf2b3c5cf909aa5b81c315a32419679828de9be86 exact26 exports, 4x16KiB LOAD, GNU_STACK RW, six exact dependencies, no TEXTREL or test exports
+  A/B exact same scoped JNI symbol names; actual normal ARM64 API29 cross-link, not Android execution.
+finite: generated source closure 104 files, 99 literal equal, two expected generated path bindings only, intended changes ['delta.rs', 'pair.rs', 'pair_store.rs']
+  delta.rs A=31eb393eb0c9fa6cdcfe3dfee073070b7387d4e8798330d1870736f322cca6e9 B=35bf55452490be77ffe1c44635310b6e2c4908ecfec0557bde580043ea2c212c
+  pair.rs A=c4a9eb97d299847bb985a29bc096f3c32b876ef2f0f7e4f3cd212ff80f34140f B=d167ff4d2ae3585d84c36bf6f1aca0b3a70b4aa345faf7c8732b90de19d3f6f0
+  pair_store.rs A=5abdeefaac6014d3f34b41bfdc4811228657b51cb7aa970505b6d52a71273bef B=6a6e0045eb0404bc0b26e5d08beae02298d90a8c1ce0df14cb293376823a3b20
+  A libfinite3d.so 747888B SHA256=880c1683bb67cc5abc71cd426ebcb0d0358245b6fc29ef8298fa246aa8751943 exact26 exports, 4x16KiB LOAD, GNU_STACK RW, six exact dependencies, no TEXTREL or test exports
+  B libfinite3d.so 747768B SHA256=14de169ea2ae3430d1e3ed1a6d2bdeaca4343190dfb4b2b85ab995acf46ffabb exact26 exports, 4x16KiB LOAD, GNU_STACK RW, six exact dependencies, no TEXTREL or test exports
+  A/B exact same scoped JNI symbol names; actual normal ARM64 API29 cross-link, not Android execution.

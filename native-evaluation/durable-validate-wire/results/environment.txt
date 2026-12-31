@@ -1,0 +1,7 @@
+x86_64
+model name	: INTEL(R) XEON(R) PLATINUM 8573C
+rustc 1.97.0 (2d8144b78 2026-07-07)
+Default fixture root filesystem: tmpfs
+Separate owned block-backed scratch root filesystem: ext4
+Host Mesa EGL GLES llvmpipe; thread CLOCK_THREAD_CPUTIME_ID and monotonic wall. Warm page cache; no storage cache flush. Concurrent other cloud work may affect timing.
+Normal ARM64 NDK r27c API29; exact existing JNI harness, no production APK or physical mobile execution.
