@@ -1,0 +1,26 @@
+PASS exact 58 common generated Rust leaves, only 8 known reviewed differences: bridge.rs,controller.rs,default-present.rs,lib.rs,original.rs,service.rs,session_scene.rs,verify.rs
+PASS exact common source + compact two-leaf patch (83 unchanged leaves after scratch path rebase)
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.45s
+PASS actual Java-JNI-Rust typed inspection: all72 states, exact independent exposed faces, invalid input, parallel isolation, old VXL ABI
+PASS integrated Java-JNI-EGL typed viewer: no-context/length/CRC/unsupported/NaN, nonempty pixels=16, zoom=31, context recreation, thread isolation, deferred sky and VXL unchanged
+PASS creative palette actual Java-JNI-EGL: 6 selected IDs, 54 invalid IDs, default1, exact VXL placement/remove/reload, both renderer modes, wrong-thread/foreign-context/no-context and failed init rejection, context recreation keeps selection
+PASS production JNI typed slots: explicit create/copy, actual amber RGB/ID256, durable VXS2/CAS/previous, dirty switch and stale/failed GL generations, independent slots, explicit reload, recovery/corrupt blocked, original VXL+packed exact
+PASS actual JDK/EGL streaming JNI checks=14696 initialDigest=7267711485458944797 farDigest=2542378429575985619 signed move, readonly movement, exact context generations, foreign/stale and concurrent guards
+PASS actual Java-JNI-Rust NMOD1 original demo, exact 65536-byte input/600 items, 512 parallel inspections, errors/missing dep/canonical identity and VXL isolation
+PASS second JVM exact pixel reopen and remove/save checks=281
+PASS actual JDK/EGL durable editable JNI checks=1830 base=2878834653633876970 placed=1188172040196057883 far=2086822106621954456 exact same/different context, two-process fsync/CAS/reopen, dirty/refused/confirmed discard/recovery
+PASS same JVM one DSO: editable actual durable edit/save, prior read-only signed same pixels/pose, original legacy VXL/material/slot exact unchanged
+PASS independent actual cross-thread EGL and durable JNI: 88 checks, old generation refuses, known loss only after actual teardown, exact pixel+saved bytes
+PASS actual native finite JNI/EGL phase1: stock cap, craft+place+destroy, renderer, dirty and confirmed reload, pair CAS, cross JVM busy, foreign/stale owner, legacy and typed unchanged
+PASS second actual JVM exact finite pair/no refill
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+PASS same JVM combined DSO: new 3D explicit pbuffer swap/fail/recovery while parked legacy + read-only + saved editable owners, prior CPU info/old store bytes/readonly pixels/VXL/material unchanged
+PASS actual 3D scene JNI/EGL checks=74158 frames=18 rgbaD24pixels=345600 actualCopies=9 physicalStairSteps=326 maxGlobalY=17.172515869140625 exact min-anchor pose, staged/fault/stale fronts, cache/diagnostic, explicit context retirement and bounded budget
+PASS 184 independent real 3D JNI pending current-copy/retired cancel, historical front vs eligibility, recreate target serial, same-context foreign EGL and exact retirement guards
+PASS actual original3D default pbuffer JNI checks=2709 acceptedSwaps=6 exact pre-swap RGBA pixels=115200; no display claim
+PASS actual SWD2 editable 3D JNI checks=37912 exact RGBA+D24 frames=24 pixels=460800 accepted explicit swaps=20 exact default-color pixels=384000 stamped seam/placement edits=3; four actual subprocess cuts; no physical display claim
+PASS independent three profile same rendered RGBA+D24 57600 pixels, same signed edit+durable bytes and tiny budget unchanged refusal, 41946 checks
+PASS one combined JNI DSO: actual SWD2 edit/save while prior SWD1 held and read-only 3D parked, old exact CPU info/file bytes/old 3D pixel+VXL unchanged
+PASS same JVM all old read-only 3D and D224 actual regression/deferred parked-isolation tests through one common module DSO
+16c049c9349fc2478cc61bd7b493a623bbb917e0883074d6eb2fd6d7357bf757  scene3-common-layout-proof/host/libvoxelpreview.so

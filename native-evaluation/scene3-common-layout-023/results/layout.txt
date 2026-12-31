@@ -1,0 +1,30 @@
+HOST shared
+HOST requested allocator sizes (single-threaded synthetic owner probe)
+layout session=1064 window=872 durable=1424 edit_state=232 optional_editor=232 ro_static=1752 ed_static=3056
+readonly retained_req=149376 allocated_calls=75 realloc_calls=2 frees=54 requested_peak=150548 postdrop=0
+editable_empty retained_req=149376 allocated_calls=203 realloc_calls=121 frees=182 requested_peak=150548 postdrop=0
+editable_loaded extra_retained_req=149376 inherited_delta_backing=10240 allocated_calls=203 realloc_calls=121 frees=182 requested_peak_extra=150548 postdrop=0
+PASS actual holder allocation calls=0 bytes=0 no realloc; exact drop, invalid pose drop, compact fail injection prepublication=false
+ARM_COMPILE_ONLY shared
+0000000000000000 0000000000000590 R layout_durable
+0000000000000000 0000000000000bf0 R layout_ed_static
+0000000000000000 00000000000000e8 R layout_edit_bytes
+0000000000000000 00000000000000e8 R layout_optional_editor_bytes
+0000000000000000 00000000000006d8 R layout_ro_static
+0000000000000000 0000000000000428 R layout_session
+0000000000000000 0000000000000368 R layout_window
+HOST compact
+HOST requested allocator sizes (single-threaded synthetic owner probe)
+layout session=840 window=648 durable=1200 edit_state=232 optional_editor=8 ro_static=1528 ed_static=2832
+readonly retained_req=149376 allocated_calls=75 realloc_calls=2 frees=54 requested_peak=150548 postdrop=0
+editable_empty retained_req=149608 allocated_calls=204 realloc_calls=121 frees=182 requested_peak=150548 postdrop=0
+editable_loaded extra_retained_req=149608 inherited_delta_backing=10240 allocated_calls=204 realloc_calls=121 frees=182 requested_peak_extra=150548 postdrop=0
+PASS actual holder allocation calls=1 bytes=232 no realloc; exact drop, invalid pose drop, compact fail injection prepublication=true
+ARM_COMPILE_ONLY compact
+0000000000000000 00000000000004b0 R layout_durable
+0000000000000000 0000000000000b10 R layout_ed_static
+0000000000000000 00000000000000e8 R layout_edit_bytes
+0000000000000000 0000000000000008 R layout_optional_editor_bytes
+0000000000000000 00000000000005f8 R layout_ro_static
+0000000000000000 0000000000000348 R layout_session
+0000000000000000 0000000000000288 R layout_window

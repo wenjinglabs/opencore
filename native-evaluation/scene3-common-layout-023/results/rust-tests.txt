@@ -1,0 +1,10 @@
+PASS exact 58 common generated Rust leaves, only 8 known reviewed differences: bridge.rs,controller.rs,default-present.rs,lib.rs,original.rs,service.rs,session_scene.rs,verify.rs
+PASS exact common source + compact two-leaf patch (83 unchanged leaves after scratch path rebase)
+test verify::actual_durable_cross_process_saved_and_crash_residue ... PASS 3 actual subprocess durable SWD2 ray saves/cuts: clean save, pending-fsynced no fallback, published explicit Ready open re-sync; independent process
+test verify::actual_indeterminate_reconcile_and_residue_no_fallback ... PASS actual post-rename indeterminate exact candidate file+dir resync, prepublication residue blocked/no fallback, explicit volatile abandon only
+test verify::actual_owner_refusal_drops_prepared_growth_and_failed_stage_atomic ... PASS exact actual owner-current rejection after prepared growth abort, tiny-negative yaw unchanged, corrupt staged MCC1/pending edit/save refusal and retry
+test verify::actual_post_save_partial_ack_and_exact_old_reconcile ... PASS actual full-byte CAS publication then injected partial stamped ack leaves global dirty blocked, explicit candidate re-sync/remaining ack; actual prepublication guard failure then exact old re-sync retains dirty until separate save
+test verify::actual_ray_negative_y_seams_save_shift_and_reopen ... PASS actual 3D ray remove across y=-17/-16 and amber placement, dirty global shift/CAS stale, exact SWD2 save+re-enter/reopen, 589824 independent cells
+PASS actual original shared Presenter/independent flat 5 RGBA8+quantizedD24 frames/96000 pixels per format, edit/save/reopen exact and epoch invalidation
+test verify::full_capacity_and_payload_budget_refusal_exact ... PASS actual full SWD2 16384 entries/262252 bytes reopen, new ray budget atomic, no-op save and tiny payload shift backpressure
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.39s

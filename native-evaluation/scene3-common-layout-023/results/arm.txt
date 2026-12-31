@@ -1,0 +1,5 @@
+PASS exact A/B optional editor candidate 1320448 B SHA256=aa5082811ad4c98283d9132a6cc3d0c632ef1a2e576a5e9c774ca0b1a48ea23a common baseline 1321232 difference -784 canonical 1456488 same100 scoped JNI / 4x16KiB / six deps, no F256
+aa5082811ad4c98283d9132a6cc3d0c632ef1a2e576a5e9c774ca0b1a48ea23a  scene3-common-layout-proof/arm/A/compact/libvoxelpreview.so
+aa5082811ad4c98283d9132a6cc3d0c632ef1a2e576a5e9c774ca0b1a48ea23a  scene3-common-layout-proof/arm/B/compact/libvoxelpreview.so
+c969e02b151f150acdd4909ae10da0ad90af0b74bcf6bda093860462f8b9eb35  scene3-common-layout-proof/arm/A/compact/libscene3_common.a
+c969e02b151f150acdd4909ae10da0ad90af0b74bcf6bda093860462f8b9eb35  scene3-common-layout-proof/arm/B/compact/libscene3_common.a

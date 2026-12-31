@@ -1,0 +1,4 @@
+17e1e739947de6782338afac84295e2d4e25c82d1f3cb5098c36169960cca0a7 shared/editor.rs (normalized immutable stage prefix)
+be250bda1e2dd9d1651d03c17067dacd3037e2278165942e56f7498c57130b6d shared/session_scene.rs (normalized immutable stage prefix)
+9026016a5e1132dce547afb16edcd95b7d442d4a4e9c3be12b6effab054723c7 compact/editor.rs (normalized immutable stage prefix)
+fc299f7f31d7f6395dd84ea01f6d89be94597bb8a10bed5d39285cc7557eac07 compact/session_scene.rs (normalized immutable stage prefix)
