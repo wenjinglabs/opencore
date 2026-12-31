@@ -1,0 +1,326 @@
+{
+  "actual_ui_accepted_swaps": 26,
+  "actual_ui_receipts_taken": 71,
+  "checked_predicates": 1090,
+  "invalid_windows": 10,
+  "schema_version": 1,
+  "scope": "source_only_owned_owner_postcheck_observer_host",
+  "valid_windows": [
+    {
+      "accepted_color_read_write_logical_bytes": 921600,
+      "accepted_swaps": 6,
+      "buffer_height": 120,
+      "buffer_width": 160,
+      "cache_draws": 4,
+      "clock": "monotonic_wall_and_owner_thread_cpu_ns",
+      "diagnostic_draws": 0,
+      "distinct_source_fronts": 4,
+      "draw_operations": 4,
+      "draw_upload_bytes": 0,
+      "jump_operations": 1,
+      "kind": "owned_egl_operation_window",
+      "look_operations": 1,
+      "named_bytes": {
+        "native_lifetime_peaks_observed": {
+          "cache_cpu": 402112,
+          "cache_logical_gpu": 917424,
+          "description": "may_predate_window",
+          "diagnostic_cpu": 0,
+          "diagnostic_logical_gpu": 0,
+          "owner_metadata": 1440,
+          "owner_reserved": 163960,
+          "proof_inline_metadata": 8104,
+          "proof_scratch": 393216
+        },
+        "sampled_current_max": {
+          "description": "before_and_after_info_observations",
+          "owner_metadata": 1440,
+          "owner_reserved": 147456,
+          "owner_resident": 147456,
+          "private_attachments_logical": 307200,
+          "renderer_cpu": 402112,
+          "renderer_logical_gpu": 917424
+        }
+      },
+      "operation_limit": 32,
+      "render_profile": 0,
+      "requested_accepted_swaps": 6,
+      "schema_version": 1,
+      "status": "ok",
+      "step_operations": 4,
+      "successful_operations": 16,
+      "timing": {
+        "all": {
+          "owner_thread_cpu": {
+            "max_ns": 4295708,
+            "p50_nearest_rank_ns": 237737,
+            "p95_nearest_rank_ns": 4295708,
+            "p99_nearest_rank_ns": 4295708,
+            "samples": 16,
+            "sum_ns": 12854762
+          },
+          "wall": {
+            "max_ns": 5124755,
+            "p50_nearest_rank_ns": 454405,
+            "p95_nearest_rank_ns": 5124755,
+            "p99_nearest_rank_ns": 5124755,
+            "samples": 16,
+            "sum_ns": 17643350
+          }
+        },
+        "description": "successful_owner_operations_only",
+        "draw": {
+          "owner_thread_cpu": {
+            "max_ns": 4295708,
+            "p50_nearest_rank_ns": 1611046,
+            "p95_nearest_rank_ns": 4295708,
+            "p99_nearest_rank_ns": 4295708,
+            "samples": 4,
+            "sum_ns": 9733702
+          },
+          "wall": {
+            "max_ns": 5124755,
+            "p50_nearest_rank_ns": 2775284,
+            "p95_nearest_rank_ns": 5124755,
+            "p99_nearest_rank_ns": 5124755,
+            "samples": 4,
+            "sum_ns": 12706520
+          }
+        },
+        "jump": {
+          "owner_thread_cpu": {
+            "max_ns": 80022,
+            "p50_nearest_rank_ns": 80022,
+            "p95_nearest_rank_ns": 80022,
+            "p99_nearest_rank_ns": 80022,
+            "samples": 1,
+            "sum_ns": 80022
+          },
+          "wall": {
+            "max_ns": 82050,
+            "p50_nearest_rank_ns": 82050,
+            "p95_nearest_rank_ns": 82050,
+            "p99_nearest_rank_ns": 82050,
+            "samples": 1,
+            "sum_ns": 82050
+          }
+        },
+        "look": {
+          "owner_thread_cpu": {
+            "max_ns": 71458,
+            "p50_nearest_rank_ns": 71458,
+            "p95_nearest_rank_ns": 71458,
+            "p99_nearest_rank_ns": 71458,
+            "samples": 1,
+            "sum_ns": 71458
+          },
+          "wall": {
+            "max_ns": 73697,
+            "p50_nearest_rank_ns": 73697,
+            "p95_nearest_rank_ns": 73697,
+            "p99_nearest_rank_ns": 73697,
+            "samples": 1,
+            "sum_ns": 73697
+          }
+        },
+        "present_default": {
+          "owner_thread_cpu": {
+            "max_ns": 806621,
+            "p50_nearest_rank_ns": 237737,
+            "p95_nearest_rank_ns": 806621,
+            "p99_nearest_rank_ns": 806621,
+            "samples": 6,
+            "sum_ns": 2096182
+          },
+          "wall": {
+            "max_ns": 1130339,
+            "p50_nearest_rank_ns": 454405,
+            "p95_nearest_rank_ns": 1130339,
+            "p99_nearest_rank_ns": 1130339,
+            "samples": 6,
+            "sum_ns": 3897168
+          }
+        },
+        "step": {
+          "owner_thread_cpu": {
+            "max_ns": 587422,
+            "p50_nearest_rank_ns": 106525,
+            "p95_nearest_rank_ns": 587422,
+            "p99_nearest_rank_ns": 587422,
+            "samples": 4,
+            "sum_ns": 873398
+          },
+          "wall": {
+            "max_ns": 589920,
+            "p50_nearest_rank_ns": 110718,
+            "p95_nearest_rank_ns": 589920,
+            "p99_nearest_rank_ns": 589920,
+            "samples": 4,
+            "sum_ns": 883915
+          }
+        }
+      },
+      "window_limit_ns": 120000000000,
+      "window_owner_thread_cpu_ns": 17124784,
+      "window_wall_ns": 25868665
+    },
+    {
+      "accepted_color_read_write_logical_bytes": 921600,
+      "accepted_swaps": 6,
+      "buffer_height": 120,
+      "buffer_width": 160,
+      "cache_draws": 0,
+      "clock": "monotonic_wall_and_owner_thread_cpu_ns",
+      "diagnostic_draws": 4,
+      "distinct_source_fronts": 4,
+      "draw_operations": 4,
+      "draw_upload_bytes": 3669696,
+      "jump_operations": 1,
+      "kind": "owned_egl_operation_window",
+      "look_operations": 1,
+      "named_bytes": {
+        "native_lifetime_peaks_observed": {
+          "cache_cpu": 0,
+          "cache_logical_gpu": 0,
+          "description": "may_predate_window",
+          "diagnostic_cpu": 196608,
+          "diagnostic_logical_gpu": 196416,
+          "owner_metadata": 1440,
+          "owner_reserved": 163960,
+          "proof_inline_metadata": 8104,
+          "proof_scratch": 393216
+        },
+        "sampled_current_max": {
+          "description": "before_and_after_info_observations",
+          "owner_metadata": 1440,
+          "owner_reserved": 147456,
+          "owner_resident": 147456,
+          "private_attachments_logical": 307200,
+          "renderer_cpu": 196608,
+          "renderer_logical_gpu": 2592
+        }
+      },
+      "operation_limit": 32,
+      "render_profile": 1,
+      "requested_accepted_swaps": 6,
+      "schema_version": 1,
+      "status": "ok",
+      "step_operations": 4,
+      "successful_operations": 16,
+      "timing": {
+        "all": {
+          "owner_thread_cpu": {
+            "max_ns": 3,
+            "p50_nearest_rank_ns": 3,
+            "p95_nearest_rank_ns": 3,
+            "p99_nearest_rank_ns": 3,
+            "samples": 16,
+            "sum_ns": 48
+          },
+          "wall": {
+            "max_ns": 10,
+            "p50_nearest_rank_ns": 10,
+            "p95_nearest_rank_ns": 10,
+            "p99_nearest_rank_ns": 10,
+            "samples": 16,
+            "sum_ns": 160
+          }
+        },
+        "description": "successful_owner_operations_only",
+        "draw": {
+          "owner_thread_cpu": {
+            "max_ns": 3,
+            "p50_nearest_rank_ns": 3,
+            "p95_nearest_rank_ns": 3,
+            "p99_nearest_rank_ns": 3,
+            "samples": 4,
+            "sum_ns": 12
+          },
+          "wall": {
+            "max_ns": 10,
+            "p50_nearest_rank_ns": 10,
+            "p95_nearest_rank_ns": 10,
+            "p99_nearest_rank_ns": 10,
+            "samples": 4,
+            "sum_ns": 40
+          }
+        },
+        "jump": {
+          "owner_thread_cpu": {
+            "max_ns": 3,
+            "p50_nearest_rank_ns": 3,
+            "p95_nearest_rank_ns": 3,
+            "p99_nearest_rank_ns": 3,
+            "samples": 1,
+            "sum_ns": 3
+          },
+          "wall": {
+            "max_ns": 10,
+            "p50_nearest_rank_ns": 10,
+            "p95_nearest_rank_ns": 10,
+            "p99_nearest_rank_ns": 10,
+            "samples": 1,
+            "sum_ns": 10
+          }
+        },
+        "look": {
+          "owner_thread_cpu": {
+            "max_ns": 3,
+            "p50_nearest_rank_ns": 3,
+            "p95_nearest_rank_ns": 3,
+            "p99_nearest_rank_ns": 3,
+            "samples": 1,
+            "sum_ns": 3
+          },
+          "wall": {
+            "max_ns": 10,
+            "p50_nearest_rank_ns": 10,
+            "p95_nearest_rank_ns": 10,
+            "p99_nearest_rank_ns": 10,
+            "samples": 1,
+            "sum_ns": 10
+          }
+        },
+        "present_default": {
+          "owner_thread_cpu": {
+            "max_ns": 3,
+            "p50_nearest_rank_ns": 3,
+            "p95_nearest_rank_ns": 3,
+            "p99_nearest_rank_ns": 3,
+            "samples": 6,
+            "sum_ns": 18
+          },
+          "wall": {
+            "max_ns": 10,
+            "p50_nearest_rank_ns": 10,
+            "p95_nearest_rank_ns": 10,
+            "p99_nearest_rank_ns": 10,
+            "samples": 6,
+            "sum_ns": 60
+          }
+        },
+        "step": {
+          "owner_thread_cpu": {
+            "max_ns": 3,
+            "p50_nearest_rank_ns": 3,
+            "p95_nearest_rank_ns": 3,
+            "p99_nearest_rank_ns": 3,
+            "samples": 4,
+            "sum_ns": 12
+          },
+          "wall": {
+            "max_ns": 10,
+            "p50_nearest_rank_ns": 10,
+            "p95_nearest_rank_ns": 10,
+            "p99_nearest_rank_ns": 10,
+            "samples": 4,
+            "sum_ns": 40
+          }
+        }
+      },
+      "window_limit_ns": 120000000000,
+      "window_owner_thread_cpu_ns": 141,
+      "window_wall_ns": 470
+    }
+  ]
+}
