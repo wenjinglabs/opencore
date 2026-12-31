@@ -1,0 +1,6 @@
+PASS unicode
+PASS cap
+PASS oversize
+PASS empty
+PASS null
+PASS configured quick report, single case (mask 64), operations=24, through actual JVM C JNI + Rust on host

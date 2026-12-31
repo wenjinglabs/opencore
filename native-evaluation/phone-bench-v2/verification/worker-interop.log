@@ -1,0 +1,6 @@
+PASS host/JNI report and exact two ACKs quick 511 1
+PASS host/JNI report and exact two ACKs full 511 1
+PASS host/JNI report and exact two ACKs quick 64 2
+PASS row cap 499 + 12 scheduled overlapping POST requests -> exactly 500
+PASS exact Android-facing default+updated manifest; no release URL, credentials or device data exposed
+Worker integration tested in local Node adapter + real SQLite, not deployed Cloudflare runtime.

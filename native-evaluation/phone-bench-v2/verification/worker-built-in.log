@@ -1,0 +1,13 @@
+✔ Python wire fixture: ACK, canonical repeat, conflict, invalid/private fields (162.64899ms)
+✔ separate report and admin auth; bounded archive listing and private GET by ID (32.348107ms)
+✔ monotonic admin config updates plus no APK by default; private bucket opt-in only (20.488087ms)
+✔ stream size/UTF-8/duplicates, strict keys and no compressed body (20.079581ms)
+✔ row cap, existing ACK still replays at cap, cron removes >30 day old rows (31.632379ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1578.302981

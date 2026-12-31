@@ -1,0 +1,27 @@
+name = "opencore-bench-receiver"
+main = "src/worker.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[triggers]
+crons = ["13 3 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "opencore-bench-private"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
+migrations_dir = "migrations"
+
+# Optional, requires a private R2 bucket. Do not enable before uploading and
+# verifying a release signed by the same Android signing key.
+# [vars]
+# APK_ENABLED = "true"
+# APK_VERSION = "3"
+# APK_SHA256 = "REPLACE_WITH_VERIFIED_APK_SHA256"
+# [[r2_buckets]]
+# binding = "RELEASES"
+# bucket_name = "your-private-release-bucket"

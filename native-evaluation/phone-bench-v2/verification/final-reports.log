@@ -1,0 +1,20 @@
+PASS five invalid invocations
+quick topk_shuffled 8192 64 12 a2ffcd4ec121e015 [196608, 3072, 3072] 6
+quick topk_descending 8192 64 12 a2ffcd4ec121e015 [196608, 3072, 1536] 6
+quick topk_ascending 8192 64 12 a2ffcd4ec121e015 [196608, 3072, 3072] 6
+quick topk_late_break 8192 64 12 a2ffcd4ec121e015 [196608, 3072, 3072] 6
+quick topk_runs 8192 64 12 a2ffcd4ec121e015 [196608, 3072, 3072] 6
+quick topk_early_break 8192 64 12 a2ffcd4ec121e015 [196608, 3072, 3072] 6
+quick topk_small_random 256 32 12 5b0a486009dcf975 [6144, 1536, 1536] 6
+quick topk_wide_shuffled 8192 64 12 5d8fb97ba49f2a5e [393216, 6144, 6144] 6
+quick topk_wide_descending 8192 64 12 5d8fb97ba49f2a5e [393216, 6144, 3072] 6
+full topk_shuffled 8192 64 24 a2ffcd4ec121e015 [196608, 3072, 3072] 12
+full topk_descending 8192 64 24 a2ffcd4ec121e015 [196608, 3072, 1536] 12
+full topk_ascending 8192 64 24 a2ffcd4ec121e015 [196608, 3072, 3072] 12
+full topk_late_break 8192 64 24 a2ffcd4ec121e015 [196608, 3072, 3072] 12
+full topk_runs 8192 64 24 a2ffcd4ec121e015 [196608, 3072, 3072] 12
+full topk_early_break 8192 64 24 a2ffcd4ec121e015 [196608, 3072, 3072] 12
+full topk_small_random 256 32 24 5b0a486009dcf975 [6144, 1536, 1536] 12
+full topk_wide_shuffled 8192 64 24 5d8fb97ba49f2a5e [393216, 6144, 6144] 12
+full topk_wide_descending 8192 64 24 5d8fb97ba49f2a5e [393216, 6144, 3072] 12
+PASS 18 profiled cases, independent digests, raw times, all permutations
