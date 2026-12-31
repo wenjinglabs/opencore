@@ -33,7 +33,11 @@ fn main(){
  let r=registry();let p=pack();let out=io::stdout();let mut w=io::BufWriter::new(out.lock());
  // Actual direct OriginalSession, settled ground then zero-dt jump.
  let mut o=original::OriginalSession::new(&r,u32::try_from(SEED).unwrap(),CENTER,FEET,BUDGET).unwrap();
- for _ in 0..60{o.step(0.016,0.,0.).unwrap()}o.jump(0.,0.,0.).unwrap();
+ for _ in 0..60{o.step(0.016,0.,0.).unwrap()}
+ // Exactly representable X/Z quarter-cell coordinates for checked
+ // signed rebase (the original 8.2 can correctly refuse Precision).
+ o.teleport_current([8.25,o.pose()[1],12.25]).unwrap();
+ o.jump(0.,0.,0.).unwrap();
  assert_eq!(o.pose()[5].to_bits(),7.6f32.to_bits());record(&mut w,&o);
  // Camera-only does not alter any ground/vertical velocity, resident
  // raw content, owner epoch, dirty/metadata stamps or counters except
@@ -63,7 +67,7 @@ fn main(){
  }}
  // Actual finite authority: successful look increments only scene,
  // stale/pending leave even inner counters exact, no NWP2 byte change.
- let mut s=new(&p,&r);let h=s.horizon();let wire=s.snapshot(h).unwrap().0;let stock=s.inventory().clone();let raw=raw_digest(s.game());let before=pose(s.game());let mut c=s.game().counters();
+ let mut s=new(&p,&r);s.teleport_current(s.horizon(),[8.25,s.game().pose()[1],12.25]).unwrap();let h=s.horizon();let wire=s.snapshot(h).unwrap().0;let stock=s.inventory().clone();let raw=raw_digest(s.game());let before=pose(s.game());let mut c=s.game().counters();
  s.look(h,0.4,-0.2).unwrap();let next=s.horizon();assert_eq!(next.scene_revision,h.scene_revision+1);
  assert_eq!((next.owner,next.owner_epoch,next.delta_revision,next.generation),(h.owner,h.owner_epoch,h.delta_revision,h.generation));
  c.steps+=1;c.look_requests+=1;assert_eq!(s.game().counters(),c);

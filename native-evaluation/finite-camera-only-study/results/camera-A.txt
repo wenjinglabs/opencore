@@ -1,0 +1,1 @@
+PASS 512 direct original raw-control looks, 400 test-only invalid raw poses/angles, exact pending/partial/cancel/commit/revision-max/saturation/ground/vertical; finite stale and pending exact counters, current scene-only and NWP2/stock unchanged
