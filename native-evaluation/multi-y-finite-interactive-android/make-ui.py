@@ -37,6 +37,17 @@ s=(out/n).read_text()
 s=one(s,"return visit==null&&pending==null&&port==null&&owner==null","return visit==null&&interactive==null&&pending==null&&port==null&&owner==null")
 s=one(s,"明确开始固定 30 Hz 交互；不自动编辑或保存。","明确开始固定 30 Hz 交互；不自动合成、放置、移除、保存或提交转换。")
 s=one(s,"交互已停止；可以明确尝试一次当前已提交方块编辑。","交互已停止；当前新收据只允许手动尝试一次合成或编辑。")
+# Finite stock authority after a late/zero-frame Stop requires a new
+# explicitly dispatched and accepted manual DRAW, not a historical front.
+s=one(s,"private boolean manualFrameRequired;","private boolean manualFrameRequired,manualDrawProved;")
+s=s.replace("manualFrameRequired=true;","manualFrameRequired=true;manualDrawProved=false;")
+s=one(s,"interactive=null;manualFrameRequired=!editReady;","interactive=null;manualFrameRequired=!editReady;manualDrawProved=false;")
+s=one(s,"return interactive==null&&currentGl(v)&&pending==null&&route.freshDrawForUi();","return interactive==null&&(!manualFrameRequired||manualDrawProved)&&currentGl(v)&&pending==null&&route.freshDrawForUi();")
+s=one(s,"return interactive==null&&canInner(v,kind);","return interactive==null&&(kind!=Kind.PRESENT||!manualFrameRequired||manualDrawProved)&&canInner(v,kind);")
+s=one(s,"return c.surface==null?cpuCommand(v,c):glCommand(v,c,null,null);","if(c.kind!=Kind.PRESENT){manualFrameRequired=true;manualDrawProved=false;}\n        return c.surface==null?cpuCommand(v,c):glCommand(v,c,null,null);")
+s=one(s,"if(i==null){if(c.kind==Kind.PRESENT&&got.nativeStatus==0&&route.canEdit())manualFrameRequired=false;deliver(v,epoch,got);}",'if(i==null){\n                    if(c.kind==Kind.DRAW)manualDrawProved=got.nativeStatus==0&&route.freshDrawForUi();\n                    else if(c.kind==Kind.PRESENT){\n                        if(got.nativeStatus==0&&route.canEdit()&&(!manualFrameRequired||manualDrawProved))manualFrameRequired=false;\n                        manualDrawProved=false;\n                    }else manualDrawProved=false;\n                    deliver(v,epoch,got);\n                }')
+s=one(s,"observer=o;notice=\"等待明确操作；上次原生快照不是当前成功收据。\";return visit=new Visit();","observer=o;manualFrameRequired=true;manualDrawProved=false;notice=\"等待明确操作；上次原生快照不是当前成功收据。\";return visit=new Visit();")
+s=one(s,"port=p;lease=exact;owner=null;retireRequested=false;","port=p;lease=exact;owner=null;retireRequested=false;manualFrameRequired=true;manualDrawProved=false;")
 (out/n).write_text(s)
 # One scheduler and one owner transaction chain, adapted from the exact
 # approved D224 ticker. The finite parser already compares paired stock and
