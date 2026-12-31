@@ -1,0 +1,27 @@
+Variant B
+4465152 bytes
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x016914 0x016914 R   0x4000
+  LOAD           0x016914 0x000000000001a914 0x000000000001a914 0x047f3c 0x047f3c R E 0x4000
+  LOAD           0x05e850 0x0000000000066850 0x0000000000066850 0x0022b0 0x0027b0 RW  0x4000
+  LOAD           0x060b00 0x000000000006cb00 0x000000000006cb00 0x0009a0 0x001290 RW  0x4000
+    47: 00000000000272d8    72 FUNC    GLOBAL DEFAULT    13 mcc1_encode
+    48: 0000000000027320   164 FUNC    GLOBAL DEFAULT    13 mcc1_reopen
+    49: 00000000000273c4 15540 FUNC    GLOBAL DEFAULT    13 mcc1_session
+  3002: 00000000000272d8    72 FUNC    GLOBAL DEFAULT    13 mcc1_encode
+  3003: 0000000000027320   164 FUNC    GLOBAL DEFAULT    13 mcc1_reopen
+  3004: 00000000000273c4 15540 FUNC    GLOBAL DEFAULT    13 mcc1_session
+0000000000000250 t arm::owner::owned_decode
+0000000000000548 t <arm::owner::codec::CheckedSection>::parse
+0000000000000868 t <arm::owner::codec::ColdSection>::encode
+b8fa4382505fdace74e68ac7f22b73d8862562fd973884b5ef88fda2c5acb224
+_RNvMs_NtNtCs4tW5FLlq0Nk_3arm5owner5codecNtB4_14CheckedSection5parse
+   24aa0: a9ba7bfd     	stp	x29, x30, [sp, #-0x60]!
+   24abc: d10943ff     	sub	sp, sp, #0x250
+   24b24: 910943ff     	add	sp, sp, #0x250
+_RNvMNtNtCs4tW5FLlq0Nk_3arm5owner5codecNtB2_11ColdSection6encode
+   1f174: a9ba7bfd     	stp	x29, x30, [sp, #-0x60]!
+   1f190: d14007ff     	sub	sp, sp, #0x1, lsl #12   // =0x1000
+   1f198: d10d83ff     	sub	sp, sp, #0x360
+   1f2f4: 914007ff     	add	sp, sp, #0x1, lsl #12   // =0x1000
+   1f2f8: 910d83ff     	add	sp, sp, #0x360

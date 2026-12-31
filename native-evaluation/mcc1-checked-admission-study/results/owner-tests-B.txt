@@ -1,0 +1,39 @@
+
+running 34 tests
+test adapter::transition::rebase_tests::independent_integer_fraction_oracle_all_axes_near_float_boundaries ... ok
+test adapter::transition::rebase_tests::subnormal_both_directions_and_zero_delta_bits ... ok
+test controller::tests::diagonal_speed_dt_clamp_and_wall_bounds ... ok
+test controller::tests::finite_controls_matrix_and_fixed_seed ... ok
+test controller::tests::matrix_points_camera_forward_to_center ... ok
+test controller::tests::raycast_and_action_roundtrip ... ok
+test controller::tests::wall_and_fall_jump_collisions ... ok
+test owner::budget::budget_tests::actual_crc_origin_registry_failures_keep_pending_and_live_buffers ... ok
+test owner::budget::budget_tests::actual_max_wire_allocation_cap_exact_and_minus_one ... ok
+test owner::budget::budget_tests::all_32_shapes_small_shift_and_exact_budget_ceiling ... ok
+test owner::budget::budget_tests::edits_pins_snapshot_explicit_cancel_keep_workers_and_exact_stamp ... ok
+test owner::budget::budget_tests::foreign_jobs_and_snapshots_and_successful_supersession ... ok
+test owner::budget::budget_tests::max_bootstrap_exact_cap_and_fail_before_source ... ok
+test owner::budget::budget_tests::opposite_teleports_canceled_live_jobs_keep_memory_and_authority ... ok
+test owner::budget::budget_tests::worker_thread_drop_after_owner_cancel_and_owner_drop ... ok
+test owner::codec::crc::tests::selected_known_all_lengths_alignment_and_fallback ... ok
+test owner::codec::registry::sha256::tests::known_sha256_vectors_and_fragmentation ... ok
+test owner::codec::registry::v1::tests::exact_checked_save ... ok
+test owner::codec::registry::v1::tests::exact_properties ... ok
+test owner::codec::registry::v1::tests::exhaustive_registry_bijection ... ok
+test owner::owner_tests::actual_mcc1_all_shapes_and_signed_seams ... ok
+test owner::owner_tests::capacity_supersession_and_early_failure_preserves_authority ... ok
+test owner::owner_tests::current_stamp_registry_pin_and_exact_save_readback ... ok
+test owner::owner_tests::incomplete_foreign_crc_and_origin_stage_atomic ... ok
+test owner::owner_tests::randomized_3d_owner_exact_payload_and_retained_stamps ... ok
+test owner::tests::atomic_refusals ... ok
+test owner::tests::exact_bijection_signed_extreme ... ok
+test owner::tests::randomized_exact_moves_and_identity ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::chunk_noops_wrap_and_load ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_chunk_dirty_boundaries ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.66s
+
