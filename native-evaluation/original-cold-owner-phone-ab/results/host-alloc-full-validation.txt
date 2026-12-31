@@ -1,0 +1,1 @@
+PASS source-matched self-reported x86_64/linux full allocation_only; 13 workloads; 0 balanced pairs; thermal=unavailable; no attestation or scene/FPS claim

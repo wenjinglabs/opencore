@@ -1,0 +1,3 @@
+io/opencore/coldownerbench/AndroidColdOwner.class
+io/opencore/coldownerbench/NativeColdOwner$Profile.class
+io/opencore/coldownerbench/NativeColdOwner.class
