@@ -1,0 +1,61 @@
+--- a/native-evaluation/voxel-opt/native/build.sh
++++ b/native-evaluation/voxel-opt/native/build.sh
+@@ -28,14 +28,18 @@
+ scene_gen="$scene_tmp/generated"
+ python3 "$scene/prepare.py" "$scene_gen"
+ "$RUSTC" "${remap[@]}" "--remap-path-prefix=$scene_gen=/OpenCoreScene3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name scene3_preview --crate-type staticlib "$scene_gen/lib.rs" -o "$out/libscene3_preview.a"
+-# Exact reviewed editable multi-Y SWD2 build closure. Generate separately
+-# within the existing scratch directory; use remapped paths for rebuild parity.
++# Exact frozen F256/D224 common52 source (same reviewed controller and
++# renderer modules, distinct immutable route states). RO3D and all prior
++# non-editable/legacy archives remain separate byte for byte.
+ edit3="$root/../../multi-y-editable-jni"
+-edit3_gen="$scene_tmp/edit3-generated"
+-python3 "$edit3/prepare.py" "$edit3_gen"
+-"$RUSTC" "${remap[@]}" "--remap-path-prefix=$edit3_gen=/OpenCoreEdit3" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_scene3d --crate-type staticlib "$edit3_gen/lib.rs" -o "$out/libeditable_scene3d.a"
++finite="$root/../../multi-y-finite-jni"
++finite_common="$scene_tmp/finite-common"
++python3 "$finite/prepare-shared.py" "$finite_common"
++finite_gen="$finite_common/finite"
++common_gen="$finite_common/shared"
++"$RUSTC" "${remap[@]}" "--remap-path-prefix=$common_gen=/OpenCoreFiniteShared" --edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0 -Coverflow-checks=yes -Awarnings --target aarch64-linux-android --crate-name editable_finite_scene3d --crate-type staticlib "$common_gen/lib.rs" -o "$out/libeditable_finite_scene3d.a"
+ llvm="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+-"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$edit3/native/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" "$out/libeditable_scene3d.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
++"$llvm/aarch64-linux-android29-clang" -Wall -Wextra -Werror -fPIC -O2 -shared "-ffile-prefix-map=$source_root=/OpenCore" "-ffile-prefix-map=$out=/OpenCoreBuild" "$root/jni.c" "$streaming/jni.c" "$editable/jni.c" "-ffile-prefix-map=$scene_gen=/OpenCoreScene3" "$scene_gen/jni.c" "$edit3/native/jni.c" "-ffile-prefix-map=$finite_gen=/OpenCoreFinite3" "$finite_gen/jni.c" "$out/libvoxelpreview.a" "$out/libstreaming_preview.a" "$out/libeditable_streaming.a" "$out/libscene3_preview.a" "$out/libeditable_finite_scene3d.a" -lGLESv3 -lEGL -llog -ldl -lm -Wl,--no-undefined,--gc-sections,-z,max-page-size=16384,-z,common-page-size=16384,"--version-script=$root/exports.map" -o "$out/libvoxelpreview.so"
+ "$llvm/llvm-strip" --strip-unneeded "$out/libvoxelpreview.so"
+ "$llvm/llvm-readelf" -h -l -d --dyn-syms "$out/libvoxelpreview.so" > "$out/elf.txt"
+ sha256sum "$out/libvoxelpreview.so"
+--- a/native-evaluation/voxel-opt/native/exports.map
++++ b/native-evaluation/voxel-opt/native/exports.map
+@@ -100,5 +100,31 @@
+   Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DPrepareCloseRecovery;
+   Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DConfirmCloseRecovery;
+   Java_io_opencore_voxelpreview_EditableScene3DPreview_nativeEditable3DInfo;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DOpen;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DRendererCreate;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DDefaultAcquire;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DControl;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DCraft;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DBeginShift;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DBeginTeleport;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DStage;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DCommit;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DCancel;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DTeleportCurrent;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DDraw;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DPresentDefault;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DEdit;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DSave;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DReconcile;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DReset;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DDefaultRetire;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DRelease;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DContextLost;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DClose;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DPrepareDiscard;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DConfirmDiscard;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DPrepareCloseRecovery;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DConfirmCloseRecovery;
++  Java_io_opencore_voxelpreview_FiniteScene3DPreview_nativeFinite3DInfo;
+  local: *;
+ };
