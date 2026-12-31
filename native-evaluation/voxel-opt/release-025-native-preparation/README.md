@@ -8,8 +8,8 @@ they will be rebuilt from exact source, not treated as retained binaries.
 
 prepare.py takes that exact extracted .24 Core source directory and
 an empty external scratch destination, plus common or separate. It
-checks every old native leaf and exact frozen F256 three manifests;
-copies 41 additional bounded source leaves (313 total), changes only
+checks every old native leaf and exact frozen F256 three manifests plus the full frozen D224 manifest;
+copies 59 additional bounded source leaves (331 total), changes only
 the staged native builder and JNI export map, appends exact26 finite
 JNI names and retains previous100 byte-for-byte. Both static closure
 variants and exact export set are recorded. No production edits, APK,
@@ -23,3 +23,12 @@ regressions. Separate control retains every old100 archive and adds
 one F256 archive. Actual full ARM/host regression and paired code-path
 measurements are still pending. Shared process mode gate/UI already
 separately reviewed, but no new Activity integrated from this WIP.
+
+After restoring the omitted exact D224 manifest closure (18 leaves), the
+actual common generator now passes all 22 explicit and 18 nested engine
+module comparisons after scratch-only #[path] rebasing. The existing
+D224 manifest and every leaf hash remain unchanged. NDK/JNI headers use
+the official locked r27c extraction. The independent ARM build script
+rebuilds old five archives, checks original hashes and re-links exact
+old100; then actual Common A and B compare byte-for-byte. No such link
+success is asserted until that script finishes.

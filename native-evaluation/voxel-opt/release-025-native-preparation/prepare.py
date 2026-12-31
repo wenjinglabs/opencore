@@ -34,6 +34,7 @@ for n,d in old.items():
     pin(base/n,d);dst=out/n;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(base/n,dst)
 added={}
 for dirname,msha in {
+ "multi-y-editable-jni":"4ab248598e5852864254bb84f2e2cbaa7c6510f5a2951504bfbd437b88f6df75",
  "multi-y-finite-pack":"e55919cf6ba5cffdbc5bf221b4282d0dea6f9376969d46250969a7f3e5400a82",
  "multi-y-finite-durable":"2c837670b963b18b1a0bcd59073342013c884e80ea0c33426c2d9c05786756ac",
  "multi-y-finite-jni":"eee3fabb35cefb422f4e5244edc6ff2af5eb0a7fae4377762202cdd3f31e456f",
@@ -41,7 +42,10 @@ for dirname,msha in {
     droot=repo_ne/dirname;m=droot/"results/SHA256SUMS";pin(m,msha);rows=parse(m);rows["results/SHA256SUMS"]=msha
     for local,d in rows.items():
         p=droot/local;pin(p,d);n="native-evaluation/"+dirname+"/"+local
-        if n in old or n in added:raise SystemExit("unexpected duplicate source leaf")
+        if n in old:
+            if old[n]!=d:raise SystemExit("old source / frozen manifest mismatch "+n)
+            continue
+        if n in added:raise SystemExit("unexpected duplicate source leaf")
         dst=out/n;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dst);added[n]=d
 native=out/"native-evaluation/voxel-opt/native";builder=native/"build.sh";exports=native/"exports.map"
 pin(builder,"bbbcc868f0ab718045da7a71306cf8d5883f9b1c85ca82fc9118ff63982666e1")
