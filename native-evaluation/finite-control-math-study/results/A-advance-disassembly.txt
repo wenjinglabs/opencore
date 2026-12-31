@@ -1,0 +1,126 @@
+
+
+Disassembly of section .text:
+
+0000000000032f40 <<bench::original::OriginalSession>::advance>:
+   32f40:	55                   	push   %rbp
+   32f41:	41 57                	push   %r15
+   32f43:	41 56                	push   %r14
+   32f45:	41 55                	push   %r13
+   32f47:	41 54                	push   %r12
+   32f49:	53                   	push   %rbx
+   32f4a:	48 81 ec c8 00 00 00 	sub    $0xc8,%rsp
+   32f51:	48 89 f3             	mov    %rsi,%rbx
+   32f54:	b8 32 00 00 00       	mov    $0x32,%eax
+   32f59:	be 00 04 00 00       	mov    $0x400,%esi
+   32f5e:	80 bb 68 03 00 00 00 	cmpb   $0x0,0x368(%rbx)
+   32f65:	0f 85 6f 06 00 00    	jne    335da <<bench::original::OriginalSession>::advance+0x69a>
+   32f6b:	4c 8b b3 b0 03 00 00 	mov    0x3b0(%rbx),%r14
+   32f72:	49 83 fe ff          	cmp    $0xffffffffffffffff,%r14
+   32f76:	0f 84 89 06 00 00    	je     33605 <<bench::original::OriginalSession>::advance+0x6c5>
+   32f7c:	b8 2b 00 00 00       	mov    $0x2b,%eax
+   32f81:	80 bb 64 03 00 00 02 	cmpb   $0x2,0x364(%rbx)
+   32f88:	0f 85 4c 06 00 00    	jne    335da <<bench::original::OriginalSession>::advance+0x69a>
+   32f8e:	0f 29 54 24 20       	movaps %xmm2,0x20(%rsp)
+   32f93:	0f 29 64 24 50       	movaps %xmm4,0x50(%rsp)
+   32f98:	0f 29 44 24 60       	movaps %xmm0,0x60(%rsp)
+   32f9d:	0f 29 4c 24 30       	movaps %xmm1,0x30(%rsp)
+   32fa2:	89 4c 24 70          	mov    %ecx,0x70(%rsp)
+   32fa6:	89 54 24 4c          	mov    %edx,0x4c(%rsp)
+   32faa:	48 89 bc 24 a8 00 00 	mov    %rdi,0xa8(%rsp)
+   32fb1:	00 
+   32fb2:	66 0f 7e d8          	movd   %xmm3,%eax
+   32fb6:	25 ff ff ff 7f       	and    $0x7fffffff,%eax
+   32fbb:	3d 00 00 80 7f       	cmp    $0x7f800000,%eax
+   32fc0:	7c 04                	jl     32fc6 <<bench::original::OriginalSession>::advance+0x86>
+   32fc2:	66 0f ef db          	pxor   %xmm3,%xmm3
+   32fc6:	f3 0f 10 0d 1e 6c fd 	movss  -0x293e2(%rip),%xmm1        # 9bec <GCC_except_table0+0x38>
+   32fcd:	ff 
+   32fce:	f3 0f 5f cb          	maxss  %xmm3,%xmm1
+   32fd2:	f3 0f 10 05 da 6c fd 	movss  -0x29326(%rip),%xmm0        # 9cb4 <GCC_except_table0+0x100>
+   32fd9:	ff 
+   32fda:	f3 0f 5d c1          	minss  %xmm1,%xmm0
+   32fde:	f3 0f 58 83 04 03 00 	addss  0x304(%rbx),%xmm0
+   32fe5:	00 
+   32fe6:	f3 0f 10 0d e2 6b fd 	movss  -0x2941e(%rip),%xmm1        # 9bd0 <GCC_except_table0+0x1c>
+   32fed:	ff 
+   32fee:	ff 15 c4 7d 06 00    	call   *0x67dc4(%rip)        # 9adb8 <_DYNAMIC+0x3c0>
+   32ff4:	f3 0f 10 1d d4 6b fd 	movss  -0x2942c(%rip),%xmm3        # 9bd0 <GCC_except_table0+0x1c>
+   32ffb:	ff 
+   32ffc:	f3 0f 58 d8          	addss  %xmm0,%xmm3
+   33000:	0f 28 c8             	movaps %xmm0,%xmm1
+   33003:	0f 57 d2             	xorps  %xmm2,%xmm2
+   33006:	f3 0f c2 ca 01       	cmpltss %xmm2,%xmm1
+   3300b:	0f 54 d9             	andps  %xmm1,%xmm3
+   3300e:	0f 55 c8             	andnps %xmm0,%xmm1
+   33011:	0f 56 cb             	orps   %xmm3,%xmm1
+   33014:	f3 0f 11 8b 04 03 00 	movss  %xmm1,0x304(%rbx)
+   3301b:	00 
+   3301c:	f3 0f 10 83 08 03 00 	movss  0x308(%rbx),%xmm0
+   33023:	00 
+   33024:	f3 0f 11 84 24 90 00 	movss  %xmm0,0x90(%rsp)
+   3302b:	00 00 
+   3302d:	0f 28 44 24 60       	movaps 0x60(%rsp),%xmm0
+   33032:	0f 14 44 24 50       	unpcklps 0x50(%rsp),%xmm0
+   33037:	0f 28 54 24 30       	movaps 0x30(%rsp),%xmm2
+   3303c:	0f 14 54 24 20       	unpcklps 0x20(%rsp),%xmm2
+   33041:	0f 29 54 24 30       	movaps %xmm2,0x30(%rsp)
+   33046:	0f 16 d0             	movlhps %xmm0,%xmm2
+   33049:	0f 29 54 24 20       	movaps %xmm2,0x20(%rsp)
+   3304e:	48 8d 7c 24 7c       	lea    0x7c(%rsp),%rdi
+   33053:	48 8d 74 24 78       	lea    0x78(%rsp),%rsi
+   33058:	0f 28 c1             	movaps %xmm1,%xmm0
+   3305b:	ff 15 4f 7d 06 00    	call   *0x67d4f(%rip)        # 9adb0 <sincosf@GLIBC_2.2.5>
+   33061:	66 0f 6f 44 24 20    	movdqa 0x20(%rsp),%xmm0
+   33067:	66 0f db 05 e1 6f fd 	pand   -0x2901f(%rip),%xmm0        # a050 <GCC_except_table0+0x49c>
+   3306e:	ff 
+   3306f:	66 0f 66 05 f9 6c fd 	pcmpgtd -0x29307(%rip),%xmm0        # 9d70 <GCC_except_table0+0x1bc>
+   33076:	ff 
+   33077:	66 0f 7f 44 24 20    	movdqa %xmm0,0x20(%rsp)
+   3307d:	66 0f 7f 84 24 b0 00 	movdqa %xmm0,0xb0(%rsp)
+   33084:	00 00 
+   33086:	f6 84 24 bc 00 00 00 	testb  $0x1,0xbc(%rsp)
+   3308d:	01 
+   3308e:	66 0f ef c0          	pxor   %xmm0,%xmm0
+   33092:	75 06                	jne    3309a <<bench::original::OriginalSession>::advance+0x15a>
+   33094:	66 0f 6f 44 24 50    	movdqa 0x50(%rsp),%xmm0
+   3309a:	f3 0f 10 0d 4a 6b fd 	movss  -0x294b6(%rip),%xmm1        # 9bec <GCC_except_table0+0x38>
+   330a1:	ff 
+   330a2:	f3 0f 5f c8          	maxss  %xmm0,%xmm1
+   330a6:	f3 0f 10 05 06 6c fd 	movss  -0x293fa(%rip),%xmm0        # 9cb4 <GCC_except_table0+0x100>
+   330ad:	ff 
+   330ae:	f3 0f 5d c1          	minss  %xmm1,%xmm0
+   330b2:	f3 0f 10 8c 24 90 00 	movss  0x90(%rsp),%xmm1
+   330b9:	00 00 
+   330bb:	f3 0f 5c c8          	subss  %xmm0,%xmm1
+   330bf:	f3 0f 10 05 7d 6b fd 	movss  -0x29483(%rip),%xmm0        # 9c44 <GCC_except_table0+0x90>
+   330c6:	ff 
+   330c7:	f3 0f 5f c1          	maxss  %xmm1,%xmm0
+   330cb:	f3 0f 10 0d 21 6c fd 	movss  -0x293df(%rip),%xmm1        # 9cf4 <GCC_except_table0+0x140>
+   330d2:	ff 
+   330d3:	f3 0f 5d c8          	minss  %xmm0,%xmm1
+   330d7:	f3 0f 11 8b 08 03 00 	movss  %xmm1,0x308(%rbx)
+   330de:	00 
+   330df:	f6 84 24 b8 00 00 00 	testb  $0x1,0xb8(%rsp)
+   330e6:	01 
+   330e7:	0f 57 c0             	xorps  %xmm0,%xmm0
+   330ea:	8b 44 24 4c          	mov    0x4c(%rsp),%eax
+   330ee:	75 05                	jne    330f5 <<bench::original::OriginalSession>::advance+0x1b5>
+   330f0:	0f 28 44 24 60       	movaps 0x60(%rsp),%xmm0
+   330f5:	0f b6 e8             	movzbl %al,%ebp
+   330f8:	0f 57 c9             	xorps  %xmm1,%xmm1
+   330fb:	f3 0f 5f c8          	maxss  %xmm0,%xmm1
+   330ff:	f3 0f 10 05 b9 6b fd 	movss  -0x29447(%rip),%xmm0        # 9cc0 <GCC_except_table0+0x10c>
+   33106:	ff 
+   33107:	f3 0f 5d c1          	minss  %xmm1,%xmm0
+   3310b:	0f 29 44 24 50       	movaps %xmm0,0x50(%rsp)
+   33110:	f3 0f 10 44 24 7c    	movss  0x7c(%rsp),%xmm0
+   33116:	0f 29 44 24 60       	movaps %xmm0,0x60(%rsp)
+   3311b:	f3 0f 10 44 24 78    	movss  0x78(%rsp),%xmm0
+   33121:	0f 29 84 24 90 00 00 	movaps %xmm0,0x90(%rsp)
+   33128:	00 
+   33129:	40 84 ed             	test   %bpl,%bpl
+   3312c:	74 45                	je     33173 <<bench::original::OriginalSession>::advance+0x233>
+   3312e:	48 8b 83 f8 02 00 00 	mov    0x2f8(%rbx),%rax
+   33135:	48 89 44 24 08       	mov    %rax,0x8(%rsp)
+   3313a:	8b 83 00 03 00 00    	mov    0x300(%rbx),%eax

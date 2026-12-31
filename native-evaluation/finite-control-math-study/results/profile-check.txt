@@ -1,0 +1,1 @@
+PASS 24 actual P records, exact cross-affinity source counts and digests; seven prior original A digests exact; normalization rounded-one cases observed

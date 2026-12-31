@@ -44,3 +44,45 @@ for any **used** trig. Actual same-toolchain state bitwise
 test required including nonfinite and signed zero, boundary
 rounding, dt-zero jump/actions and public legacy invalid
 yaw. Pending measurement/verification at checkpoint, no default.
+
+## Actual original-source attribution, before candidate timing
+
+Pinned A previously compiled host binary SHA in results;
+normalized `A-advance-disassembly.txt` shows accepted
+OriginalSession::advance direct sincosf at 0x3305b before
+its later sanitized dt flow. No architecture-specific
+handwritten code, no claim about physical ARM instruction
+latency. Actual original source math work counted by
+separate P instrumented on 12 routes×10,000 controls,
+logical CPU5 and CPU7. All 24 exact counts/digests match
+between affinities, and all seven original replay routes
+also match prior original A. Clock/TLS probes themselves
+add large overhead, are not a measured speed estimate or
+actual physical libm dispatch count. Scope: sanitized
+vector math block, excludes angle updates and movement.
+
+|actual route|Z eligible skip both sqrt/trig|N sqrt skip|sum>1 but sqrt rounded exactly1|
+|---|---:|---:|---:|
+|idle|10,000|10,000|0|
+|square|0|10,000|0|
+|wall+jump|0|10,000|0|
+|mixed|2,046|6,591|0|
+|seam|10,000|10,000|0|
+|edited|2,046|6,591|0|
+|look-only|10,000|10,000|0|
+|zero-dt jump|10,000|10,000|0|
+|diagonal|0|0|0|
+|fractional|178|7,855|178|
+|nonfinite|6,064|8,838|12|
+|alternating|6,000|8,000|0|
+
+N still honors actual rounded threshold. In fractional
+and nonfinite workloads there really are 178/12 inputs
+per 10k where sum>1 but sqrt==1.0; a direct squared threshold
+division without original mag>1 check is not an exact
+substitution. All observed actual yaw finite after original
+sanitation, but legacy public mutable yaw can be invalid,
+covered separately and Z keeps old nonfinite movement path.
+Extra workload ranges and exact control dispatch in
+`math_routes.rs`. These are work opportunity counts, not
+a percentage performance prediction.
