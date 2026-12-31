@@ -1,0 +1,2 @@
+   Compiling atis-manual-inspection v0.1.0 (<repo>/native-evaluation/atis-manual-inspection)
+    Finished `release` profile [optimized] target(s) in 1.47s

@@ -1,0 +1,9 @@
+[package]
+name = "atis-manual-inspection"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+anvil-typed-import = { path = "../anvil-typed-import" }

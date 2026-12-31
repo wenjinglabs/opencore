@@ -1,0 +1,4 @@
+Host architecture x86_64
+Inspector ELF SHA 7e0c26cf8dcbf751c17dd8e2f441093015021e461679eb1aae8dcb5dee2c3f2c
+Inspector ELF size 541296
+rustc 1.97.0 (2d8144b78 2026-07-07)

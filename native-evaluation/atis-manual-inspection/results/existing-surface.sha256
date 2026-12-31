@@ -1,0 +1,7 @@
+76546812b9b410522d29d53fea1a8c82eeaa4882766bae2015bc0033f0c58799  ../voxel-opt/android/src/io/opencore/voxelpreview/LauncherActivity.java
+ff64fd3bda81f004f915191cca7ca8ac91fcc3d09910b9aa6d9a7ed8c9ae4830  ../voxel-opt/android/src/io/opencore/voxelpreview/VoxelApplication.java
+6af9949c0527346c1531a4a9665a6030bec6e2efc5e2c66f0bd7242c4c5bcfe8  ../voxel-opt/android/src/io/opencore/voxelpreview/TypedSectionInspector.java
+0b84f05212731f2e84c0582b33b320debcf8b2afc4b7ca6522a33dc75c1f9411  ../voxel-opt/android/src/io/opencore/voxelpreview/WorldBackup.java
+13563f1e47b116916be8b869bbe3974ec2871d4e8b1bdba0dfd7ff4521b889e3  ../voxel-opt/native/jni.c
+6134709071d5ed58427ef241db1f5f0f174968c641630595aa4c05df1ce06fee  ../voxel-opt/native/typed_inspector.rs
+b68cc62597b9c2b199eceb3d92e447d0e802658f2ed3e0831bb169bf9f1bd554  ../typed-core-api/typed_core.h
