@@ -40,7 +40,14 @@ data class LaunchConfig(
      * unless the host already supplied that agent in [jvmArgs].
      */
     val optimizer: OptimizerConfig? = null,
-)
+) {
+    /** Diagnostic formatting must never dump host-supplied paths, arguments or identities. */
+    override fun toString(): String =
+        "LaunchConfig(account=<redacted>, versionId=<redacted>, renderer=<redacted>, " +
+            "allowRendererFallback=$allowRendererFallback, jvmArgsCount=${jvmArgs.size}, " +
+            "memoryMb=$memoryMb, renderScale=$renderScale, gameDirectorySet=${gameDirectory != null}, " +
+            "extraEnvCount=${extraEnv.size}, optimizerSet=${optimizer != null})"
+}
 
 /** Lifecycle of a game session, observed via [LaunchHandle.state]. */
 sealed interface LaunchState {
@@ -54,7 +61,10 @@ sealed interface LaunchState {
     data object GameRunning : LaunchState
 
     /** The game terminated abnormally; [logTail] carries a diagnostic or fallback reason. */
-    data class Crashed(val logTail: String?) : LaunchState
+    data class Crashed(val logTail: String?) : LaunchState {
+        /** The host may deliberately inspect logTail; routine state dumps do not contain it. */
+        override fun toString(): String = "Crashed(logTailPresent=${logTail != null})"
+    }
 
     /** The game exited normally with the given process exit code. */
     data class Exited(val exitCode: Int) : LaunchState

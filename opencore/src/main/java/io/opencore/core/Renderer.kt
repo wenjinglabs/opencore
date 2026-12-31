@@ -23,7 +23,12 @@ data class RendererMetadata(
     val minLwjgl: String? = null,
     /** Maximum LWJGL version (numeric dotted, e.g. `"3.4"`). */
     val maxLwjgl: String? = null,
-)
+) {
+    /** Custom renderer metadata may carry arbitrary host-provided environment values. */
+    override fun toString(): String =
+        "RendererMetadata(librarySet=${library != null}, envCount=${env.size}, abiCount=${abis.size}, " +
+            "minApi=$minApi, maxApi=$maxApi, minLwjglSet=${minLwjgl != null}, maxLwjglSet=${maxLwjgl != null})"
+}
 
 /**
  * Graphics backend used to translate desktop OpenGL into Android GPU work.
@@ -71,5 +76,7 @@ sealed interface Renderer {
     data class Custom(
         val id: String,
         val metadata: RendererMetadata? = null,
-    ) : Renderer
+    ) : Renderer {
+        override fun toString(): String = "Custom(id=<redacted>, metadataSet=${metadata != null})"
+    }
 }
