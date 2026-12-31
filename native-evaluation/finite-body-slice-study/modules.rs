@@ -35,10 +35,10 @@ fn prepared<'r>(p:&'r Pack,r:&'r Registry,route:&str)->Session<'r>{
  if route=="edited"{edited(&mut s,p);}
  if route=="seam"{
   // Exact existing signed frame, local x/z straddle section seams; search
-  // deterministic whole-cell y above ground via actual pose gate only.
+  // deterministic whole-cell clear pose via actual pose gate only,
+  // then actual gravity settles against whatever neighboring column is tallest.
   let mut found=false;
   for y in 1..30{
-   if s.game().cell([15,y-1,16])==controller::CellKind::KnownAir{continue;}
    if s.teleport_current(s.horizon(),[15.95,y as f32+0.001,16.05]).is_ok(){found=true;break}
   }assert!(found,"actual seam spawn");
  }

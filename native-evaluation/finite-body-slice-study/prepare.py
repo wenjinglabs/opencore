@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Pinned actual F256 engine core; isolated exact committed same-section body check.
-A baseline, B candidate, P attribution-only baseline; no production change."""
+A baseline, B single-section, C bounded grouped seams, P attribution-only baseline; no production change."""
 from pathlib import Path
 import hashlib,sys,subprocess,shutil
 here=Path(__file__).resolve().parent;root=here.parent;base=root/'multi-y-finite-pack'
 pins={base/'prepare.py':'1d2d4dec99cfe2ce2c6141f9fb8c3561f62d7a6399f8120d5a07b2bd05f4f7e3',base/'results/generated.sha256':'838a0d3e6fff5203ffd9b36b80ed5226032c8cbfeb29dadbc4575c3ef688c912',root/'multi-y-finite-jni/prepare.py':'784e48190386c55afd3582e9bafa8a181e117648d5f47b1d2f896b651d935cac',root/'streaming-edit-bridge/controller.rs':'c57564e82e56422dbfc7c8b3e2ba2a0928b14e72889b49831302a79e1006613d'}
 for p,h in pins.items():assert hashlib.sha256(p.read_bytes()).hexdigest()==h,str(p)
-out=Path(sys.argv[1]).resolve();v=sys.argv[2];assert v in ('A','B','P');assert not out.exists()
+out=Path(sys.argv[1]).resolve();v=sys.argv[2];assert v in ('A','B','C','P');assert not out.exists()
 subprocess.run([sys.executable,str(base/'prepare.py'),str(out)],check=True)
 def rep(s,a,b):assert s.count(a)==1,a[:160];return s.replace(a,b)
 p=out/'controller.rs';s=p.read_text()
@@ -23,7 +23,7 @@ contact='''    // Same original cell bounds/order and same solid() predicate.
         if solid(w,[x,y,z]){return true}
     }}}
     false'''
-if v=='B':
+if v in ('B','C'):
  s=rep(s,'    #[inline]fn collision_wall(&self,p:Vec3)->bool{fixed_contact_wall(p)}','''    #[inline]fn collision_wall(&self,p:Vec3)->bool{fixed_contact_wall(p)}
     #[inline]fn collision_box(&self,min:Cell,max:Cell)->bool{collision_box_scalar(self,min,max)}''')
  s=rep(s,collide,'    w.collision_box(min,max)')
@@ -46,9 +46,9 @@ elif v=='P':
     crate::prof::end(false);false''')
 p.write_text(s)
 p=out/'session_scene.rs';s=p.read_text()
-if v=='B':
+if v in ('B','C'):
  old='    #[inline]fn collision_solid(&self,c:Cell)->bool{self.cell(c)!=CellKind::KnownAir}'
- s=rep(s,old,old+'\n'+(here/'body.inc.rs').read_text())
+ s=rep(s,old,old+'\n'+(here/('body.inc.rs' if v=='B' else 'body_group.inc.rs')).read_text())
  b=out/'budget.rs';t=b.read_text()+'''
 impl<'r> BudgetedOwner<'r>{
     /// Borrow exact current hot cells only; no pending/staged or mutable escape.
@@ -59,7 +59,7 @@ impl<'r> BudgetedOwner<'r>{
 elif v=='P':
  s=rep(s,'    #[inline]fn collision_solid(&self,c:Cell)->bool{self.cell(c)!=CellKind::KnownAir}','    #[inline]fn collision_solid(&self,c:Cell)->bool{crate::prof::cell();self.cell(c)!=CellKind::KnownAir}')
 # Narrow diagnostic/test accessor, no new mutable world API.
-body='self.game.world.collision_box(min,max)' if v=='B' else '''{for x in min[0]..=max[0]{for y in min[1]..=max[1]{for z in min[2]..=max[2]{if self.game.world.collision_solid([x,y,z]){return true}}}}false}'''
+body='self.game.world.collision_box(min,max)' if v in ('B','C') else '''{for x in min[0]..=max[0]{for y in min[1]..=max[1]{for z in min[2]..=max[2]{if self.game.world.collision_solid([x,y,z]){return true}}}}false}'''
 s+=f"\nimpl WindowSession<'_>{{pub(crate) fn study_collision_box(&self,min:Cell,max:Cell)->bool{{{body}}}}}\n"
 p.write_text(s)
 for f in here.glob('*.rs'):
