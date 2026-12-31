@@ -1,0 +1,1 @@
+PASS combined read-only actual signed 3D controller+GLES 72 exact frames / 1382400 RGBA+D24 pixels, 4 poses above vertical seam; 4 signed translations identical; incorrect center anchor demonstrably different
