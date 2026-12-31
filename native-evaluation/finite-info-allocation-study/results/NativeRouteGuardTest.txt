@@ -1,0 +1,1 @@
+PASS actual route 6 known native effects with missing/foreign/consumed/older dispatch/wrong phase, strict no fresh completion, wrong readback rejected, exact recover once, cross-thread token refusal

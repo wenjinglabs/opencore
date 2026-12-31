@@ -1,0 +1,1 @@
+PASS 5 actual JNI+caller traces x256, complete immutable snapshots, 30000 hostile raw mutations +256 field cases, actual route craft/place/depletion/save/reopen, stale no-dispatch and RGBA+D24

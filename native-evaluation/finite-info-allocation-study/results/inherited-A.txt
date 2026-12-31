@@ -1,0 +1,3 @@
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production

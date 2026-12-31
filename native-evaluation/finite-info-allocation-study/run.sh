@@ -7,6 +7,15 @@ apk="$(realpath "$1")";host="$(realpath "$2")";stage="$(realpath -m "$3")";out="
 [[ ! -e "$stage" && -d "$out" && -z "$(ls -A "$out")" ]];mkdir "$stage"
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true
 python3 prepare.py "$apk" "$host" "$stage/gen" >"$out/source-check.txt"
+python3 - "$stage" >"$out/raw-prefix.txt" <<'PYTHON'
+from pathlib import Path
+import sys,hashlib
+p=Path(sys.argv[1]);a=(p/'gen/A/FiniteScene3DInfo.java').read_bytes();b=(p/'gen/B/FiniteScene3DInfo.java').read_bytes()
+assert a.endswith(b'}\n') and b.startswith(a[:-2])
+pred=b'return durable(a)&&cpu(a,expected)&&rendering(a)?new FiniteScene3DInfo(a):null;'
+assert a.count(pred)==1 and b.count(pred)==2
+print('PASS exact original Info prefix',len(a)-2,'bytes; predicate A once B exact two; A',hashlib.sha256(a).hexdigest(),'B',hashlib.sha256(b).hexdigest())
+PYTHON
 sha256sum -c regression-source.sha256
 git -C ../.. show b6b356e153dfa37c1ab32e09f7b16fe8c97c0512:native-evaluation/voxel-opt/android/src/io/opencore/voxelpreview/FiniteScene3DPreview.java >"$stage/FiniteScene3DPreview.java"
 launch(){ local v="$1" cpu="$2" class="$3";shift 3;taskset -c "$cpu" java -XX:-UsePerfData -Xcheck:jni -ea "-Djava.library.path=$host" -cp "$stage/$v/classes:$host/classes" "io.opencore.voxelpreview.$class" "$@"; }
