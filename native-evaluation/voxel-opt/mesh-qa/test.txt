@@ -1,0 +1,12 @@
+
+running 8 tests
+test world::tests::edit_and_bounds ... ok
+test world::tests::chunk_noops_wrap_and_load ... ok
+test mesh::tests::palette_matches_original_face_order ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::exact_chunk_dirty_boundaries ... ok
+test world::tests::spawn_and_determinism ... ok
+test world::tests::exact_faces_and_winding ... ok
+test mesh::tests::directed_and_random_coverage ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s

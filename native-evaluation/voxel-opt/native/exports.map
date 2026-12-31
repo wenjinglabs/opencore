@@ -1,0 +1,11 @@
+{
+ global:
+  Java_io_opencore_voxelpreview_MainActivity_nativeSurfaceCreated;
+  Java_io_opencore_voxelpreview_MainActivity_nativeResize;
+  Java_io_opencore_voxelpreview_MainActivity_nativeFrame;
+  Java_io_opencore_voxelpreview_MainActivity_nativeSave;
+  Java_io_opencore_voxelpreview_MainActivity_nativeLoad;
+  Java_io_opencore_voxelpreview_MainActivity_nativeStats;
+  Java_io_opencore_voxelpreview_MainActivity_nativeSetPacked;
+ local: *;
+};

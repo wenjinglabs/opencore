@@ -1,0 +1,38 @@
+GL_RENDERER: llvmpipe (LLVM 19.1.7, 256 bits)
+GL_VERSION: OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+first-person: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+overhead: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+NON_EDGE_MISMATCH 231,79
+independent camera 0: pixels_exact=76798/76800 coverage_difference=1 rgb_error_gt2=2 max_channel_error=159
+independent camera 1: pixels_exact=76798/76800 coverage_difference=2 rgb_error_gt2=2 max_channel_error=200
+independent camera 2: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 3: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=179
+independent camera 4: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 5: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 6: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=183
+independent camera 7: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 8: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 9: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+NON_EDGE_MISMATCH 85,114
+independent camera 10: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=183
+NON_EDGE_MISMATCH 118,196
+independent camera 11: pixels_exact=76798/76800 coverage_difference=2 rgb_error_gt2=2 max_channel_error=200
+independent camera 12: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 13: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 14: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 15: pixels_exact=76798/76800 coverage_difference=1 rgb_error_gt2=2 max_channel_error=174
+independent camera 16: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=174
+independent camera 17: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 18: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+independent camera 19: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=179
+independent camera 20: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=179
+independent camera 21: pixels_exact=76798/76800 coverage_difference=1 rgb_error_gt2=2 max_channel_error=179
+NON_EDGE_MISMATCH 88,79
+independent camera 22: pixels_exact=76798/76800 coverage_difference=1 rgb_error_gt2=2 max_channel_error=159
+NON_EDGE_MISMATCH 102,214
+independent camera 23: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=184
+NON_EDGE_MISMATCH 58,115
+turned camera: pixels_exact=76799/76800 coverage_difference=1 rgb_error_gt2=1 max_channel_error=159
+interior edit: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+chunk seam edit: pixels_exact=76800/76800 coverage_difference=0 rgb_error_gt2=0 max_channel_error=0
+PASS packed GLES3 pixel/coverage/dirty-chunk/revision/empty/destroy

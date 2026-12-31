@@ -1,0 +1,30 @@
+
+running 14 tests
+test baseline::tests::checked_roundtrip ... ok
+test baseline::tests::edit_and_bounds ... ok
+test baseline::tests::exact_faces_and_winding ... ok
+test baseline::tests::spawn_and_determinism ... ok
+test dirty_cache_random_seam_mutations_and_save_compat ... saved-edited roundtrip: exact_exposed_faces=4378 baseline_vertices=26268 packed_vertices=7140 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=49152
+ok
+test empty_seeded_seams_material_and_checkerboard ... empty: exact_exposed_faces=0 baseline_vertices=0 packed_vertices=0 baseline_scratch_capacity_B=0 packed_scratch_capacity_B=0
+all materials, all six directions: exact_exposed_faces=36 baseline_vertices=216 packed_vertices=216 baseline_scratch_capacity_B=6144 packed_scratch_capacity_B=960
+seam-corner boundary blocks: exact_exposed_faces=64 baseline_vertices=384 packed_vertices=384 baseline_scratch_capacity_B=12288 packed_scratch_capacity_B=2400
+multimaterial spanning seams: exact_exposed_faces=680 baseline_vertices=4080 packed_vertices=2304 baseline_scratch_capacity_B=98304 packed_scratch_capacity_B=12288
+seed-0: exact_exposed_faces=3996 baseline_vertices=23976 packed_vertices=6222 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=36864
+seed-1: exact_exposed_faces=4182 baseline_vertices=25092 packed_vertices=6042 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=36864
+seed-44: exact_exposed_faces=4096 baseline_vertices=24576 packed_vertices=5958 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=36864
+seed-4289401396: exact_exposed_faces=3822 baseline_vertices=22932 packed_vertices=5682 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=30720
+seed-4294967295: exact_exposed_faces=3956 baseline_vertices=23736 packed_vertices=5376 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=30720
+checkerboard: exact_exposed_faces=73728 baseline_vertices=442368 packed_vertices=442368 baseline_scratch_capacity_B=12582912 packed_scratch_capacity_B=3145728
+solid all: exact_exposed_faces=5120 baseline_vertices=30720 packed_vertices=96 baseline_scratch_capacity_B=786432 packed_scratch_capacity_B=384
+ok
+test mesh::tests::directed_and_random_coverage ... ok
+test mesh::tests::palette_matches_original_face_order ... ok
+test world::tests::checked_roundtrip ... ok
+test world::tests::chunk_noops_wrap_and_load ... ok
+test world::tests::edit_and_bounds ... ok
+test world::tests::exact_chunk_dirty_boundaries ... ok
+test world::tests::exact_faces_and_winding ... ok
+test world::tests::spawn_and_determinism ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s

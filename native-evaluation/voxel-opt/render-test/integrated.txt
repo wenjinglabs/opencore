@@ -1,0 +1,2 @@
+visible terrain pixels: 3371/4096
+PASS actual Rust C ABI frame, input, save, corrupt rejection GL-context recreation and explicit baseline/packed switches
