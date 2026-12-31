@@ -79,12 +79,13 @@ struct Args {
     fixture: PathBuf,
     instance: String,
     prewarm: usize,
+    prewarm_first: bool,
     strict: bool,
     timing_only: bool,
 }
 
 const USAGE: &str =
-    "headless_modpack --fixture DIR --instance ID [--prewarm 0..20] [--strict] [--timing-only]";
+    "headless_modpack --fixture DIR --instance ID [--prewarm 0..20] [--prewarm-first] [--strict] [--timing-only]";
 
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
@@ -101,6 +102,7 @@ fn parse_args(args: impl Iterator<Item = OsString>) -> Result<Args, &'static str
     let mut fixture = None;
     let mut instance = None;
     let mut prewarm = None;
+    let mut prewarm_first = false;
     let mut strict = false;
     let mut timing_only = false;
     while let Some(arg) = args.next() {
@@ -124,15 +126,20 @@ fn parse_args(args: impl Iterator<Item = OsString>) -> Result<Args, &'static str
                         .ok_or("prewarm count must be 0..20")?,
                 );
             }
+            Some("--prewarm-first") if !prewarm_first => prewarm_first = true,
             Some("--strict") if !strict => strict = true,
             Some("--timing-only") if !timing_only => timing_only = true,
             _ => return Err("unknown or duplicate argument"),
         }
     }
+    if prewarm_first && prewarm.unwrap_or(0) == 0 {
+        return Err("--prewarm-first requires a nonzero --prewarm count");
+    }
     Ok(Args {
         fixture: fixture.ok_or("missing fixture")?,
         instance: instance.ok_or("missing instance ID")?,
         prewarm: prewarm.unwrap_or(0),
+        prewarm_first,
         strict,
         timing_only,
     })
@@ -187,12 +194,43 @@ fn check_fixture(root: &Path, id: &str, prewarm: bool) -> Result<(), &'static st
     Ok(())
 }
 
+fn run_prewarms(args: &Args, rt: &tokio::runtime::Runtime) -> Vec<Value> {
+    // Only explicit opt-in on a disposable fixture. Actual prewarm may write
+    // its existing advisory startup/runtime verification hints; it skips the
+    // managed receipt scan and does not expose an issue list. Do not confuse
+    // its first observation with cold disk or its result with launch success.
+    let mut prewarm = Vec::with_capacity(args.prewarm);
+    for _ in 0..args.prewarm {
+        let (stats, elapsed_ms, peak_heap_bytes) = measure(!args.timing_only, || {
+            rt.block_on(health::prewarm(&args.fixture, &args.instance))
+        });
+        prewarm.push(json!({
+            "elapsed_ms": elapsed_ms,
+            "peak_heap_bytes": peak_heap_bytes,
+            "runtime_verified": stats.runtime_verified,
+            "jars_reused": stats.jars_reused,
+            "jars_checked": stats.jars_checked,
+            "mods_reused": stats.mods_reused,
+            "mods_opened": stats.mods_opened,
+            "graph_reused": stats.graph_reused,
+            "published": stats.published,
+        }));
+    }
+    prewarm
+}
+
 fn report(args: &Args) -> Result<Value, &'static str> {
     check_fixture(&args.fixture, &args.instance, args.prewarm != 0)?;
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|_| "could not initialize local Core runtime")?;
+    // Optional first operation for no-hint measurements before reading mod ZIPs.
+    let first_prewarms = if args.prewarm_first {
+        run_prewarms(args, &rt)
+    } else {
+        Vec::new()
+    };
     // The read-only check never creates a Downloader or a startup cache, and
     // returns the actual Core issue codes. Do not print Issue.detail, paths,
     // account data, launch arguments or mod-defined identifiers.
@@ -223,27 +261,11 @@ fn report(args: &Args) -> Result<Value, &'static str> {
     });
     drop(issues);
 
-    // Only explicit opt-in on a disposable fixture. Actual prewarm may write
-    // its existing advisory startup/runtime verification hints; it skips the
-    // managed receipt scan and does not expose an issue list. Do not confuse
-    // its first observation with cold disk or its result with launch success.
-    let mut prewarm = Vec::with_capacity(args.prewarm);
-    for _ in 0..args.prewarm {
-        let (stats, elapsed_ms, peak_heap_bytes) = measure(!args.timing_only, || {
-            rt.block_on(health::prewarm(&args.fixture, &args.instance))
-        });
-        prewarm.push(json!({
-            "elapsed_ms": elapsed_ms,
-            "peak_heap_bytes": peak_heap_bytes,
-            "runtime_verified": stats.runtime_verified,
-            "jars_reused": stats.jars_reused,
-            "jars_checked": stats.jars_checked,
-            "mods_reused": stats.mods_reused,
-            "mods_opened": stats.mods_opened,
-            "graph_reused": stats.graph_reused,
-            "published": stats.published,
-        }));
-    }
+    let prewarm = if args.prewarm_first {
+        first_prewarms
+    } else {
+        run_prewarms(args, &rt)
+    };
     Ok(json!({
         "schema": 1,
         "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
@@ -252,6 +274,7 @@ fn report(args: &Args) -> Result<Value, &'static str> {
         "network_enabled": false,
         "account_accessed": false,
         "prewarm_may_write_hints": args.prewarm != 0,
+        "prewarm_first": args.prewarm_first,
         "timings_include_allocator_tracking": !args.timing_only,
         "strict": args.strict,
         "passed": passed,

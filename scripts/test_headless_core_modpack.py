@@ -14,7 +14,7 @@ def core_report(passed=True, samples=0):
     return {
         "schema": 1, "scope": "read-only Core health and optional advisory prewarm; no game or mod execution",
         "game_started": False, "graphics_tested": False, "network_enabled": False,
-        "account_accessed": False, "prewarm_may_write_hints": bool(samples),
+        "account_accessed": False, "prewarm_may_write_hints": bool(samples), "prewarm_first": False,
         "timings_include_allocator_tracking": True, "strict": True, "passed": passed,
         "readonly": {"elapsed_ms": 3.0, "peak_heap_bytes": 100,
                      "issue_counts": {} if passed else {"WARNING": {"MOD_DEPENDENCY_MISSING": 1}}},
@@ -86,6 +86,25 @@ class CoreModpackDispatchTest(unittest.TestCase):
         self.assertIsNone(result["readonly"]["peak_heap_bytes"])
         self.assertFalse(result["timings_include_allocator_tracking"])
 
+    def test_first_operation_release_flags_and_order_validation(self):
+        args = self.args("--core-prewarm", "2", "--core-prewarm-first", "--core-release")
+        data = core_report(samples=2)
+        data["prewarm_first"] = True
+        with patch.object(headless.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 0, json.dumps(data), "")) as run:
+            result = {}
+            headless.core_modpack(args, result)
+        command = run.call_args.args[0]
+        self.assertIn("--release", command[:command.index("--")])
+        self.assertEqual(command[-1], "--prewarm-first")
+        self.assertEqual(result["cargo_profile"], "release")
+        self.assertTrue(result["prewarm_first"])
+        data["prewarm_first"] = False
+        with patch.object(headless.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 0, json.dumps(data), "")):
+            with self.assertRaisesRegex(RuntimeError, "valid report"):
+                headless.core_modpack(args, {})
+
     def test_strict_failure_keeps_actual_core_diagnostics(self):
         args = self.args("--core-strict")
         with patch.object(headless.subprocess, "run",
@@ -112,6 +131,9 @@ class CoreModpackDispatchTest(unittest.TestCase):
             ["--core-modpack", "--levels", "1"],
             ["--core-prewarm", "1", "--levels", "2"],
             ["--core-timing-only", "--levels", "2"],
+            ["--core-release", "--levels", "2"],
+            ["--core-prewarm-first", "--levels", "2"],
+            ["--core-modpack", "--levels", "2", "--core-prewarm-first"],
             ["--core-modpack", "--levels", "2", "--core-prewarm", "21"],
             ["--core-modpack", "--levels", "2", "--core-prewarm", "-1"],
             ["--core-modpack", "--levels", "2", "--fixture", str(self.root), "--instance", "../bad"],

@@ -62,7 +62,11 @@ python -B scripts/headless.py --levels 2 --core-modpack \
   第一项只是当前缓存状态的第一次观测，已有缓存时可能已命中；之后
   的条目记录 Core 的 `mods_opened/reused`、`jars_checked/reused`、
   `graph_reused` 等。要对比无提示状态，应使用新建的测试副本，不清空
-  用户真实缓存。目录存在性及直接结构符号链接会被检查，预热还拒绝
+  用户真实缓存。默认先只读检查再预热；使用 `--core-prewarm-first`
+  （要求非零预热次数）可先测预热，避免同一进程中的只读检查先扫描模组。
+  `--core-release` 使用仓库的 release 优化配置；报告记录 Cargo profile
+  和操作顺序。无提示不等于冷磁盘，请分别记录操作系统页面缓存状态。
+  目录存在性及直接结构符号链接会被检查，预热还拒绝
   非真实目录的 `opencore/startup`、`runtime/{verify-cache,blobs,extracted}`
   和非普通文件的对应启动提示。但这不是针对恶意归档或并发修改的文件
   系统沙箱。

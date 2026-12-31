@@ -128,9 +128,12 @@ def core_modpack(args, result):
     if not args.fixture or not args.instance:
         raise FileNotFoundError("provide --fixture and --instance for --core-modpack")
     command = ["cargo", "run", "--quiet", "--locked", *([] if args.online else ["--offline"]),
+               *(["--release"] if args.core_release else []),
                "-p", "opencore-install", "--example", "headless_modpack", "--",
                "--fixture", str(args.fixture.absolute()), "--instance", args.instance,
                "--prewarm", str(args.core_prewarm)]
+    if args.core_prewarm_first:
+        command.append("--prewarm-first")
     if args.core_strict:
         command.append("--strict")
     if args.core_timing_only:
@@ -148,6 +151,8 @@ def core_modpack(args, result):
             raise ValueError("wrong Core report schema")
         if not isinstance(data["prewarm"], list) or len(data["prewarm"]) != args.core_prewarm:
             raise ValueError("wrong Core prewarm sample count")
+        if data.get("prewarm_first") is not args.core_prewarm_first:
+            raise ValueError("wrong Core operation order")
         if any(data[key] is not False for key in ("game_started", "graphics_tested", "network_enabled", "account_accessed")):
             raise ValueError("unexpected Core report scope")
     except (ValueError, TypeError, KeyError):
@@ -155,6 +160,7 @@ def core_modpack(args, result):
     # Keep diagnostics and prewarm stats even when health itself fails.
     result.update(data)
     result["cargo_offline"] = not args.online
+    result["cargo_profile"] = "release" if args.core_release else "dev"
     if proc.returncode or not data["passed"]:
         raise RuntimeError("Core preflight reported blocking issues" if proc.returncode == 1 and not data["passed"]
                            else f"Core modpack runner failed (exit {proc.returncode})")
@@ -213,6 +219,8 @@ def arguments():
     parser.add_argument("--core-prewarm", type=int, default=0, metavar="N",
                         help="also measure N Core prewarms (0..20; writes advisory hints, disposable fixture only)")
     parser.add_argument("--core-strict", action="store_true", help="treat Core preflight warnings as failures")
+    parser.add_argument("--core-prewarm-first", action="store_true", help="prewarm before read-only health (requires nonzero --core-prewarm)")
+    parser.add_argument("--core-release", action="store_true", help="build Core with its release profile")
     parser.add_argument("--core-timing-only", action="store_true", help="disable allocation accounting for Core timings")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--avd", help="boot a temporary read-only AVD with -no-window")
@@ -228,8 +236,10 @@ def arguments():
         parser.error("--agent requires level 3")
     if args.core_modpack and "2" not in args.levels:
         parser.error("--core-modpack requires level 2")
-    if (args.core_prewarm or args.core_strict or args.core_timing_only) and not args.core_modpack:
-        parser.error("--core-prewarm, --core-strict and --core-timing-only require --core-modpack")
+    if (args.core_prewarm or args.core_strict or args.core_timing_only or args.core_prewarm_first or args.core_release) and not args.core_modpack:
+        parser.error("Core prewarm, strict, timing, order and release options require --core-modpack")
+    if args.core_prewarm_first and args.core_prewarm == 0:
+        parser.error("--core-prewarm-first requires nonzero --core-prewarm")
     if not 0 <= args.core_prewarm <= 20:
         parser.error("--core-prewarm requires 0..20 samples")
     if not args.levels <= {"1", "2", "3"} or args.timeout < 1:
