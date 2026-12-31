@@ -1,11 +1,13 @@
-# Isolated local-only durable coded-feedback outbox study (WIP)
+# Isolated local-only durable coded-feedback outbox study
 
 No Android production change, network/HTTP adapter, URL/config endpoint,
 permission, collector, automatic queue/retry/upload, remote update, real
 server call or actual delivery. No new report type or .26 Worker admission.
-This source-only experiment is NOT a released APK feature. Initial host
-compile with JDK21/source8 passed; crash-cut/host/race/cap tests pending
-this WIP checkpoint.
+This source-only experiment is NOT a released APK feature. Fresh JDK21/source8
+compile, actual local host/crash-cut/lock and ephemeral SQLite Worker tests
+passed; Android/power-loss/real network remain untested. See PROFILE.md and
+aggregate results. Historical WIP-SHA256SUMS records the earlier source
+checkpoint, not the final files; SHA256SUMS pins the final study.
 
 ## Current path review / scope
 
@@ -41,7 +43,12 @@ this WIP checkpoint.
 
 Explicit user opt-in in a pre-existing dedicated trusted 0700 local
 directory. No automatic creation on open or missing/invalid primary. One
-cooperative nonblocking process lock and exact closed primary.
+cooperative nonblocking process lock and exact closed primary. Actual host QA
+found that closing a refused second same-process lock FD can release the
+first process POSIX lock. Process-local exact directory fileKey reservation
+now occurs before opening any competing descriptor, held until actual close;
+unverified close retains the reservation (fail closed until process retirement).
+Same-process duplicate/normalized alias and external process refusals proved.
 Binary OQ01 wire: fixed header20 + up to64 records x24 + CRC32, maximum
 1,560 bytes. At most32 active drafts; no silent eviction or overflow.
 Each active record is exact event UUIDv4 + closed state/version/code/
@@ -53,7 +60,10 @@ cannot be enqueued again while its tombstone is retained; no hash-only
 equality shortcut. Active exact UUID and same typed content is recognized
 without another row, different content with same UUID is rejected. No
 time-based or silent pruning: explicit forget of terminal receipt removes
-its dedupe horizon; withdraw clears all rows and opt-in. Count/file caps
+its dedupe horizon; withdraw clears all rows and opt-in. If unpublished
+residue blocks mutation, first explicitly confirm discard of that exact
+unpublished (never authoritative) stage with primary intact; no implicit
+consent or cleanup. Count/file caps
 remain hard.
 
 User must be foreground, preview exact local typed event, independently
@@ -97,5 +107,33 @@ stage with no-follow file open and cooperative locking. No malicious
 non-cooperative same-UID namespace race guarantee. Android integration
 would require framework trusted dedicated no-backup 0700 child and actual
 device/restart verification; this study does not access user app files.
-No raw report/UUIDs/fixture file bytes published; eventual aggregate test
-results only.
+No raw report/UUIDs/fixture file bytes published; aggregate test results only.
+
+## Actual fresh host proof
+
+`./run.sh` compiles exact pinned production emitter and existing offline ACK
+parser plus study classes, runs isolated fixtures, deletes fixture temp
+directories, then invokes existing .24 Worker function locally against
+ephemeral SQLite (reserved .invalid local Request only, never global fetch).
+803 assertions passed;15 real subprocess crash cuts over attempt, ACK and
+withdraw publication at five boundaries;2 actual external-process lock
+refusals before/after same-process duplicate open, normalized alias refusal;
+size/caps, malformed/CRC/reserved/order, exact dedupe/ACK, tombstone privacy,
+wrong version, foreground/visit withdrawal, static symlink/hardlink/mode
+and constructor/indeterminate I/O cleanup. The initially found same-process
+FD lock-release bug is documented in results/lock-regression.txt; fixed
+before final tests. No raw test UUIDs published.
+
+Actual local Worker restart fixture: first process explicitly reserves
+and exposes exact typed event, Worker in-memory DB returns accepted but
+ACK is intentionally not delivered before that process ends. Second
+process opens same durable pending row, explicitly retries same UUID/
+byte-exact body, actual local Worker returns duplicate, local row count1;
+third process reopens terminal receipt without body. No automatic retry,
+server contact, real transmission, device or remote-delivery claim. This
+demonstrates acknowledged committed state/process recovery and idempotency
+on the test host, not power-loss or Android guarantees.
+
+See results/host-pass.txt for exact aggregate result. Mutation of any pinned
+emitter/transport/Worker version requires isolated reproduction from the
+reviewed source or explicit new review, not silently adopting later code.

@@ -1,0 +1,12 @@
+Actual focused Linux/host JVM cooperative-lock regression (synthetic private fixture)
+Before process-local directory reservation fix:
+before_second_open_child=0 (child observed Busy)
+same_process_refused=Busy
+after_second_open_child=3 (child unexpectedly opened; no production change)
+After exact directory fileKey reservation before opening any competing FD:
+before_second_open_child=0
+same_process_refused=Busy
+after_second_open_child=0 (child observed Busy)
+Full source test independently checks both subprocess lock refusals and same-process normalized alias refusal.
+Cause supported by observed behavior: closing the second refused competing lock channel on POSIX can release first same-process fcntl locks. Registry retained until actual descriptor close; close failure fail-closed until process retirement.
+No user files, network or Android device claim.
