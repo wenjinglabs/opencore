@@ -1,0 +1,72 @@
+--- wheel.rs
++++ wheel.rs
+@@ -5,16 +5,14 @@
+ const PHASES:usize=4;
+ /// Exactly one pending bit across the four phases for each node whose
+ /// absolute due exists (always current clock+1 or +2 in this model).
+-/// Counters allow a proven empty due phase to advance in O(1). Each
+-/// phase also summarizes nonempty 64-node words in one u64 (not actual
+-/// pending-node bits); sparse steps need not scan unused words.
++/// Counters allow a proven empty due phase to advance in O(1).
+ /// FULL_WORD optionally uses sequential processing for all-64-due words.
+-pub struct DueWheel<const FULL_WORD:bool>{nodes:Vec<Node>,bits:[Vec<u64>;PHASES],counts:[u32;PHASES],words:[u64;PHASES],clock:u64}
++pub struct DueWheel<const FULL_WORD:bool>{nodes:Vec<Node>,bits:[Vec<u64>;PHASES],counts:[u32;PHASES],clock:u64}
+ #[inline]fn phase(t:u64)->usize{(t&3)as usize}
+ impl<const F:bool> DueWheel<F>{
+     pub fn new(count:usize,clock:u64)->Result<Self,Error>{
+         if !(1..=4096).contains(&count){return Err(Error::Bounds)}
+-        Ok(Self{nodes:vec![Node::default();count],bits:std::array::from_fn(|_|vec![0;count.div_ceil(64)]),counts:[0;PHASES],words:[0;PHASES],clock})
++        Ok(Self{nodes:vec![Node::default();count],bits:std::array::from_fn(|_|vec![0;count.div_ceil(64)]),counts:[0;PHASES],clock})
+     }
+     pub fn nodes(&self)->&[Node]{&self.nodes}
+     pub fn clock(&self)->u64{self.clock}
+@@ -29,11 +27,9 @@
+         let changed=n.edit(self.clock,value)?;
+         if !was{
+             if let Some(due)=n.due{
+-                let p=phase(due);let bit=1u64<<(i%64);let group=i/64;
+-                let prior=self.bits[p][group];
+-                debug_assert_eq!(prior&bit,0);
+-                if prior==0{self.words[p]|=1u64<<group;}
+-                self.bits[p][group]=prior|bit;self.counts[p]+=1;
++                let p=phase(due);let bit=1u64<<(i%64);
++                debug_assert_eq!(self.bits[p][i/64]&bit,0);
++                self.bits[p][i/64]|=bit;self.counts[p]+=1;
+             }
+         }
+         Ok(changed)
+@@ -54,14 +50,10 @@
+         // consume next_due. No wheel arithmetic based on unchecked time.
+         let next_due=now.checked_add(2);
+         self.counts[p]=0;
+-        let mut words=std::mem::take(&mut self.words[p]);
+         let mut w=Work::default();let mut moved=0u32;
+-        // Exact word mask visits nonempty groups in ascending order.
+-        // At most 64 groups because bank <=4096. No scan of empty words.
+-        while words!=0{
+-            let group=words.trailing_zeros()as usize;words&=words-1;
++        for group in 0..self.bits[p].len(){
+             let mut bits=std::mem::take(&mut self.bits[p][group]);
+-            debug_assert_ne!(bits,0);
++            if bits==0{continue}
+             let mut requeue=0u64;
+             if F&&bits==u64::MAX{
+                 // Full group is necessarily inside node bounds; final
+@@ -84,7 +76,7 @@
+             }
+             if requeue!=0{
+                 debug_assert_eq!(self.bits[next][group]&requeue,0);
+-                self.bits[next][group]|=requeue;self.words[next]|=1u64<<group;moved+=requeue.count_ones();
++                self.bits[next][group]|=requeue;moved+=requeue.count_ones();
+             }
+         }
+         debug_assert_eq!(w.edges,expected);
+@@ -100,8 +92,6 @@
+     pub fn invariant(&self)->bool{
+         for p in 0..PHASES{
+             if self.bits[p].iter().map(|x|x.count_ones()).sum::<u32>()!=self.counts[p]{return false}
+-            let words=self.bits[p].iter().enumerate().fold(0u64,|mask,(i,&b)|mask|(u64::from(b!=0)<<i));
+-            if words!=self.words[p]{return false}
+             let tail=self.nodes.len()%64;
+             if tail!=0&&self.bits[p].last().is_some_and(|v|*v>>tail!=0){return false}
+         }

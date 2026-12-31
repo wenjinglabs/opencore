@@ -1,0 +1,3 @@
+Linux x86_64 Rust1.97, CPU5 & CPU8 pinned, 10 balanced five-way groups per case; thread CPU CLOCK_THREAD_CPUTIME_ID, monotonic wall.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+aarch64-linux-android --emit=obj compile-only (no link/phone). Initial unmasked word scan trial exact source recoverable via word-scan-reverse.patch.
