@@ -1,0 +1,2 @@
+PASS 803 durable local queue/codec/consent/ACK/duplicate/overflow/hostile assertions; 15 actual subprocess crash cuts; 2 actual cross-process lock refusal; no network or Android
+{"status":"ok","scope":"actual_existing_local_worker_ephemeral_sqlite_restart_fixture_no_network","first_process_accepted":1,"lost_ack_simulated_by_process_exit":true,"second_process_same_exact_body_uuid_duplicate":1,"stored_rows":1,"third_process_terminal_receipt_without_body":1,"physical_device":false,"network":false,"deployed":false}

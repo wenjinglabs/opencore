@@ -23,6 +23,14 @@ import java.util.*;
 final class DurableOutbox implements AutoCloseable {
     private static final String LOCK="outbox.lock",PRIMARY="outbox.oq01",PENDING_FILE="outbox.pending";
     private static final Set<PosixFilePermission> PRIVATE_FILE=PosixFilePermissions.fromString("rw-------");
+    // POSIX record locks may be released by closing ANY descriptor for the
+    // same inode in the same process. Never open a second lock channel
+    // (even a refused FileLock attempt) while this exact directory is held.
+    // Same trusted classloader/process plus cooperative external processes.
+    private static final Set<Object> OPEN_DIRECTORIES=new HashSet<>();
+    private static synchronized boolean reserveDirectory(Object k){return OPEN_DIRECTORIES.add(k);}
+    private static synchronized void releaseDirectory(Object k){OPEN_DIRECTORIES.remove(k);}
+
     static final class Busy extends IOException {Busy(){super("outbox busy");}}
     static final class Indeterminate extends IOException {Indeterminate(){super("outbox publication unverified; reopen exact primary");}}
     enum Cut { PENDING_CREATED,PENDING_FORCED,BEFORE_RENAME,AFTER_RENAME,DIRECTORY_FORCED }
@@ -47,6 +55,7 @@ final class DurableOutbox implements AutoCloseable {
             throw new IOException("dedicated private directory required");
         dirKey=da.fileKey();owner=Files.getOwner(dir,LinkOption.NOFOLLOW_LINKS);
         if(create){try(DirectoryStream<Path> entries=Files.newDirectoryStream(dir)){if(entries.iterator().hasNext())throw new IOException("explicit create requires empty directory");}}
+        if(!reserveDirectory(dirKey))throw new Busy();
         FileChannel lc=null;FileLock l=null;
         try{
             if(create)lc=FileChannel.open(lockPath,EnumSet.of(StandardOpenOption.CREATE_NEW,StandardOpenOption.READ,StandardOpenOption.WRITE),PosixFilePermissions.asFileAttribute(PRIVATE_FILE));
@@ -70,8 +79,10 @@ final class DurableOutbox implements AutoCloseable {
                 if(Files.exists(pendingFile,LinkOption.NOFOLLOW_LINKS))unpublished=readFile(pendingFile,0,OutboxCodec.MAX_BYTES);
             }
         }catch(IOException|RuntimeException|Error e){
-            if(l!=null)try{l.release();}catch(IOException ignored){}
-            if(lc!=null)try{lc.close();}catch(IOException ignored){}
+            boolean retired=true;
+            if(l!=null)try{l.release();}catch(IOException|RuntimeException unavailable){retired=false;}
+            if(lc!=null)try{lc.close();}catch(IOException|RuntimeException unavailable){retired=false;}
+            if(retired)releaseDirectory(dirKey); // otherwise fail closed until process retirement
             throw e;
         }
     }
@@ -232,6 +243,9 @@ final class DurableOutbox implements AutoCloseable {
     // Only an OFFLINE fixture outcome. Existing exact tiny ACK parser reused;
     // non-200 requires exact bounded rejected body, not arbitrary text.
     static int classifySimulated(int status,byte[] bytes,UUID id){
+        if(bytes==null||bytes.length==0||bytes.length>ManualReportTransport.MAX_ACK_BYTES)return OutboxCodec.UNCERTAIN;
+        // Defensive bounded immutable local receipt sample, never retained.
+        bytes=bytes.clone();
         if(status==200){
             ManualReportTransport.Outcome o=ManualReportTransport.ack(bytes,id);
             return o==ManualReportTransport.Outcome.ACCEPTED?OutboxCodec.ACCEPTED:o==ManualReportTransport.Outcome.DUPLICATE?OutboxCodec.DUPLICATE:OutboxCodec.UNCERTAIN;
@@ -303,6 +317,8 @@ final class DurableOutbox implements AutoCloseable {
     }
     @Override public synchronized void close()throws IOException{
         if(closed)return;closed=true;invalidate();visit=null;
-        try{lock.release();}finally{lockChannel.close();}
+        boolean retired=false;
+        try{try{lock.release();}finally{lockChannel.close();}retired=true;}
+        finally{if(retired)releaseDirectory(dirKey);}
     }
 }
