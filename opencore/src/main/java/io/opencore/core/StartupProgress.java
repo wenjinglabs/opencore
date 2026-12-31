@@ -31,6 +31,23 @@ public final class StartupProgress {
     public StartupProgress(Phase phase, int completed, int total, long elapsedMs, long phaseElapsedMs,
                            long idleMs, long remainingMs, int historySamples, boolean stalled,
                            StartupTask task, List<StartupTask> recent, Map<Phase, Long> phaseTimesMs) {
+        this(phase, completed, total, elapsedMs, phaseElapsedMs, idleMs, remainingMs, historySamples,
+                stalled, task, recent, phaseTimesMs, false);
+    }
+
+    /** Snapshot the launch-owned collections once, including the current phase age. */
+    static StartupProgress sessionSnapshot(Phase phase, int completed, int total, long elapsedMs,
+                                            long phaseElapsedMs, long idleMs, long remainingMs, int historySamples,
+                                            boolean stalled, StartupTask task, Collection<StartupTask> recent,
+                                            Map<Phase, Long> phaseTimesMs) {
+        return new StartupProgress(phase, completed, total, elapsedMs, phaseElapsedMs, idleMs,
+                remainingMs, historySamples, stalled, task, recent, phaseTimesMs, true);
+    }
+
+    private StartupProgress(Phase phase, int completed, int total, long elapsedMs, long phaseElapsedMs,
+                            long idleMs, long remainingMs, int historySamples, boolean stalled,
+                            StartupTask task, Collection<StartupTask> recent, Map<Phase, Long> phaseTimesMs,
+                            boolean includeCurrentPhaseAge) {
         if (phase == null || total < 0 || completed < 0 || (total != 0 && completed > total))
             throw new IllegalArgumentException("Invalid startup progress");
         this.phase = phase;
@@ -46,6 +63,7 @@ public final class StartupProgress {
         this.recent = Collections.unmodifiableList(new ArrayList<>(recent));
         EnumMap<Phase, Long> times = new EnumMap<>(Phase.class);
         times.putAll(phaseTimesMs);
+        if (includeCurrentPhaseAge) times.merge(phase, phaseElapsedMs, Long::sum);
         this.phaseTimesMs = Collections.unmodifiableMap(times);
     }
 

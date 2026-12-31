@@ -117,10 +117,8 @@ public final class StartupSession {
         boolean monitor = current.phase != Phase.READY && current.phase.ordinal() < Phase.PLAYING.ordinal();
         boolean slow = monitor && stallMs > 0 && idle >= stallMs;
         long remaining = loaded && !slow ? history.remaining(current.phase, age) : -1;
-        EnumMap<Phase, Long> durations = new EnumMap<>(times);
-        durations.merge(current.phase, age, Long::sum);
-        return new StartupProgress(current.phase, current.completed, current.total, now, age, idle, remaining,
-                loaded ? history.samples() : 0, slow, task, new ArrayList<>(recent), durations);
+        return StartupProgress.sessionSnapshot(current.phase, current.completed, current.total, now, age, idle,
+                remaining, loaded ? history.samples() : 0, slow, task, recent, times);
     }
 
     /** No file access occurs on the game log callback thread. */
