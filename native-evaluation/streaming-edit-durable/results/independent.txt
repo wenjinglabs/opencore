@@ -1,0 +1,1 @@
+PASS independent actual durable SWD 47 ray edits/1553 misses/215 dirty window refusals, 128 actual fsynced exact CAS saves, 128 signed/far moves, 9732096 exact resident cells per independent model/CRC and 8 actual reopen leases; full16384 MAX+1 capacity actual reopen/no-op/close
