@@ -1,0 +1,17 @@
+PASS D1 migration, default manifest and disabled cold-download route
+PASS report/admin credentials separated
+PASS store, canonical repeat, payload conflict and private-field rejection
+PASS private archive read, bounded list, stable pagination
+PASS six concurrent POSTs for one report: 1 stored and 5 duplicate
+PASS hot config monotonicity, authorization and unknown field rejection
+PASS six concurrent new IDs at 499 rows: exactly one stored, duplicate allowed at cap
+PASS scheduled event prunes old rows, preserves recent rows, reopens capacity
+PASS manifest keeps hot config and advertises no cold update while the exact R2 key is absent
+PASS D1 reports and hot config survive a local workerd restart
+PASS R2 unprefixed lookalike object never exposed
+PASS R2 missing/wrong identity metadata and unexpected length suppress the manifest and fail downloads closed
+PASS manifest adds only the validated exact R2 object, preserving hot config
+PASS local R2 binding: pinned fixture fetched byte-for-byte, missing/wrong key and listing denied
+PASS deleted object disappears from manifest and cannot be downloaded
+PASS cold option explicitly disabled: R2 entirely unbound, hot config remains readable
+SUMMARY 16 scenario groups passed (synthetic only)

@@ -22,22 +22,40 @@ async function body(req,limit){
 }
 const now=()=>Math.floor(Date.now()/1000);
 const baseManifest=r=>({schema_version:1,config_version:r.version,case_mask:r.mask,work_multiplier:r.mult,latest_version_code:2});
+// Private bucket can be shared with unrelated apps; never accept an object key,
+// URL or other bucket prefix from a request (or from the release configuration).
+const RELEASE_PREFIX='opencore-bench/';
+const MAX_APK=32*1024*1024;
+const decimal=(s,max)=>typeof s==='string'&&/^[1-9][0-9]{0,9}$/.test(s)&&String(Number(s))===s&&Number(s)<=max;
 function apk(env){
  if(env.APK_ENABLED!=='true')return null;
- const v=Number(env.APK_VERSION),hash=env.APK_SHA256;
- check(Number.isInteger(v)&&v>2&&v<=2147483647&&typeof hash==='string'&&/^[a-f0-9]{64}$/.test(hash)&&env.RELEASES,503);
- return {v,hash,key:'releases/v'+v+'/'+hash+'.apk',path:'/v1/apk/v'+v+'/'+hash+'.apk'};
+ const v=env.APK_VERSION,hash=env.APK_SHA256,size=env.APK_SIZE;
+ check((env.RELEASE_PREFIX===undefined||env.RELEASE_PREFIX===RELEASE_PREFIX)&&
+   decimal(v,2147483647)&&Number(v)>2&&decimal(size,MAX_APK)&&
+   typeof hash==='string'&&hash.length===64&&/^[a-f0-9]+$/.test(hash)&&env.RELEASES,503);
+ return {v:Number(v),hash,size:Number(size),key:RELEASE_PREFIX+'releases/v'+v+'/'+hash+'.apk',path:'/v1/apk/v'+v+'/'+hash+'.apk'};
+}
+// Publisher-declared identity and R2-reported length, not a cryptographic proof
+// of the body. Android independently verifies the bytes, signer and package.
+function matchingApkObject(a,f){return !!f&&f.size===a.size&&f.customMetadata?.sha256===a.hash&&f.customMetadata?.version===String(a.v)}
+async function availableApk(env){
+ // Cold-update misconfiguration, a missing object or a transient R2 issue
+ // must not prevent fetching the independent hot configuration.
+ try{
+   const a=apk(env);return a&&matchingApkObject(a,await env.RELEASES.head(a.key))?a:null;
+ }catch{return null}
 }
 async function route(req,env){
  const u=new URL(req.url),path=u.pathname,m=req.method;check(u.protocol==='https:',400);
  if(!(m==='GET'&&path==='/v1/admin/reports'))check(!u.search);
  if(m==='GET'&&path==='/v1/manifest'){
    const r=await env.DB.prepare('SELECT version,mask,mult FROM config WHERE singleton=1').first();check(r,503);
-   const man=baseManifest(r),a=apk(env);if(a){man.latest_version_code=a.v;man.apk_url=u.origin+a.path;man.apk_sha256=a.hash}return reply(200,man);
+   const man=baseManifest(r),a=await availableApk(env);if(a){man.latest_version_code=a.v;man.apk_url=u.origin+a.path;man.apk_sha256=a.hash}return reply(200,man);
  }
  if(m==='GET'&&path.startsWith('/v1/apk/')){
-   const a=apk(env);check(a&&path===a.path,404);const f=await env.RELEASES.get(a.key);check(f,404);check(f.size>0&&f.size<=32*1024*1024,503);
-   return new Response(f.body,{headers:{'content-type':'application/vnd.android.package-archive','content-length':String(f.size),'x-content-type-options':'nosniff','cache-control':'public,max-age=31536000,immutable'}});
+   const a=apk(env);check(a&&path===a.path,404);const f=await env.RELEASES.get(a.key);check(f,404);
+   check(matchingApkObject(a,f),503);
+   return new Response(f.body,{headers:{'content-type':'application/vnd.android.package-archive','content-length':String(f.size),'x-content-type-options':'nosniff','cache-control':'no-store'}});
  }
  if(m==='POST'&&path==='/v1/reports'){
    await auth(req,env,false);const id=req.headers.get('idempotency-key');check(typeof id==='string'&&UUID.test(id));

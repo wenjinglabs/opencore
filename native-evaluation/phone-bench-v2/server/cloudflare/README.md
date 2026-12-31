@@ -25,7 +25,7 @@
 
 只接受严格递增配置版本、1–511 的场景位掩码、1–4 倍操作数。手机检查后确认应用，影响下次测试。恢复旧参数也需更高版本；服务重启不影响 D1 里的配置。管理接口**不能**远程改变上报目标、上传脚本、更换原生代码或发布新 APK。
 
-冷更为可选独立流程：先拿到与已装版本同包名、**同签名**、更高 versionCode 的成品，先做 `apksigner verify --print-certs` 并核对签名，记录实际 APK SHA-256。上限 32 MiB。运维人员自行创建并绑定一个**私有** R2 桶 `RELEASES`，不启用公有 r2.dev 域名。上传到 `releases/v<VERSION>/<sha256>.apk`，验证对象完整性/权限后才在 Worker 的 vars 显式配置 `APK_ENABLED="true"`、`APK_VERSION`、`APK_SHA256` 并重新部署。默认不绑定 R2、不返回下载地址。此开关启用后，**该签名 APK 在 Worker 的指定 URL 可供知道地址的人下载**；其余对象/列表不可读。Worker 不接收上传。Android 客户端仍检查大小、哈希、包名、签名和版本，并由系统安装器请求授权；不会绕过确认、不会动态执行 DEX/so。先发布并实际验证 APK，再公开清单；不要将签名私钥传入 Worker。
+冷更为可选独立流程：先拿到与已装版本同包名、**同签名**、更高 versionCode 的成品，先做 `apksigner verify --print-certs` 并核对签名，记录实际 APK SHA-256。上限 32 MiB。运维人员绑定一个**私有** R2 桶 `RELEASES`，不启用公有 r2.dev 域名。只写专用对象键 `opencore-bench/releases/v<VERSION>/<sha256>.apk`，不改变桶的访问权限。R2 自定义元数据必须有 `sha256`（64 位小写摘要）与 `version`（十进制 versionCode）。验证对象完整性后才在 Worker 的 vars 显式配置字符串 `APK_ENABLED="true"`、`APK_VERSION`、`APK_SIZE`（实际字节数）与 `APK_SHA256`。可省略 `RELEASE_PREFIX`；如设置，只接受固定的 `opencore-bench/`。配置错误时拒绝冷更，而非降级为桶根目录读。仅在冷更明确启用且配置合法时，清单请求额外对这一对象执行一次 R2 HEAD；缺少对象、长度或元数据不符、配置无效或 R2 查询失败时仍返回独立的热更配置（不含 APK 地址）。实际下载重新检查对象；校验只代表当时的对象元数据，不保证之后仍可下载。HEAD 会计入 R2 读取次数。默认不绑定 R2、不返回下载地址。此开关启用后，**该签名 APK 在 Worker 的指定 URL 可供知道地址的人下载**；下载路由不列举、不修改、不删除桶内对象，只读取当前配置的唯一键；旧版本、任意外部路径与查询参数均不能选取对象。发布后禁用开关可停止新的下载，但不能收回已经下载的副本。Worker 校验对象长度和发布方写入的元数据，不对下载流重算哈希，不把元数据当成内容证明。R2 绑定本身不是对象前缀级 IAM 权限；需要硬隔离时应绑定专桶。Worker 不接收上传。Android 客户端仍检查大小、哈希、包名、签名和版本，并由系统安装器请求授权；不会绕过确认、不会动态执行 DEX/so。先发布并实际验证 APK，再公开清单；不要将签名私钥传入 Worker。
 
 ### 收集范围与运维边界
 
@@ -34,3 +34,15 @@
 - 不保证零费用：容量/行数限制不等同于网络请求、重复鉴权或 CPU 的计费上限。验证账号计划、用量告警/访问限速；必要时在边缘阻止滥用、撤销泄漏的测试令牌。R2 不启用就不需要它。对于共用令牌被泄漏等情况，不应把它当作公网多租户系统。
 - 本地测试不验证线上域名、账号权限、免费配额、远端 Cron、R2 出口或 Android 真机升级。上线前务必在自有域名检查一份合成报告的 201/200 及未授权 401，再用真机自愿上传。
 - 官方文档：[D1 入门](https://developers.cloudflare.com/d1/get-started/)、[D1 绑定与预编译语句](https://developers.cloudflare.com/d1/worker-api/prepared-statements/)、[Workers Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)、[Cron](https://developers.cloudflare.com/workers/configuration/cron-triggers/)、[R2 Workers API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)。
+
+### 发布工具和本地 workerd 验收
+本目录新增 publisher/：先用原始签名成品做离线 dry run，严格核对 app ID、SDK、ABI、版本、
+当前 cohort 的证书 pin、SHA256和大小。仅在所有者明确批准对象及桶公开状态后才可执行
+原子条件 PutObject，不覆盖原对象、不枚举、不删除。已有 0.2 APK 可作为
+bootstrap 私有归档（或用户另行接受既有公开访问），**不能作为 v2 的覆盖升级**。
+无更高版本同一签名时，不能产生有效冷更。见 [publisher README](publisher/README.md)。
+
+本目录新增 [runtime README](runtime/README.md)：使用 Cloudflare 官方 Miniflare/workerd
+本地真实运行时，D1/R2 为本地模拟资源；16 组测试包括 D1 重启持久化、同 ID 并发和容量边界、
+冷更开关、固定前缀、元数据/长度校验，以及删除对象后热配置继续且不再发布下载 URL。
+没有使用线上账号、真实报告或真实 R2 测试资源。线上账户与配额仍需实际授权验证。
