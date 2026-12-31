@@ -1,0 +1,16 @@
+{
+  "added": 25,
+  "dex_bytes": 692564,
+  "dex_sha256": "c1c71dc422af6fb27340643749abe42c91f859ba82e3bf020e80318e14e5f638",
+  "manifest_activities": 8,
+  "manifest_version_only": true,
+  "native_closure_unchanged": 272,
+  "native_prototypes": 100,
+  "new_classes": 642,
+  "old_classes": 617,
+  "physical_install_tested": false,
+  "removed": 0,
+  "scope": "independent_actual_candidate_source_d8_and_manifest_only",
+  "source_count": 74,
+  "status": "ok"
+}

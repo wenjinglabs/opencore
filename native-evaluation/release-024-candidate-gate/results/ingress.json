@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "scope": "actual_024_candidate_java_and_host_legacy_reports_local_worker_only",
+  "old023_positive": 29,
+  "old023_duplicates": 29,
+  "actual024_denied": 29,
+  "future025_denied": 29,
+  "version_mismatch_or_malformed_denied": 117,
+  "owned_actual_report_envelopes_denied": 252,
+  "phone_process_synthetic_envelopes_denied": 28,
+  "direct_report_payload_denials": 75,
+  "denied_db_operations": 0,
+  "disabled_status": 503,
+  "network": false,
+  "deployed": false,
+  "physical_device": false
+}

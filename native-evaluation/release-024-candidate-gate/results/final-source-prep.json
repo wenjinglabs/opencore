@@ -1,0 +1,10 @@
+{
+  "changed_paths": 37,
+  "java_count": 74,
+  "java_text_bytes": 799841,
+  "manifest_sha256": "6114c0c7247b639a8426bd9bad7163aca010b5ef66519fc0e69c38bc2c66af12",
+  "source_commit": "1a5dddcc6409fbf554b2bb191ff3b97c6248fff4",
+  "source_hash_list_sha256": "58aedcd2ff874e17eeb883a766ab1b6d57a6e31dd1bf2249572552625ad73bb7",
+  "status": "ok",
+  "tree": "808b76277d5652da8545c21bf9bcb6b219698bb0"
+}

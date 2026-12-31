@@ -1,0 +1,12 @@
+test_actual_binary_hostile_manifest (__main__.QA.test_actual_binary_hostile_manifest) ... ok
+test_actual_independent_dex_manifest (__main__.QA.test_actual_independent_dex_manifest) ... ok
+test_core_same_exact_bytes (__main__.QA.test_core_same_exact_bytes) ... ok
+test_dex_hostile (__main__.QA.test_dex_hostile) ... ok
+test_exact_approval_pins (__main__.QA.test_exact_approval_pins) ... ok
+test_typed_manifest_hostile (__main__.QA.test_typed_manifest_hostile) ... ok
+test_worker_unchanged_stage (__main__.QA.test_worker_unchanged_stage) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.621s
+
+OK
