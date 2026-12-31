@@ -1,0 +1,3 @@
+Linux x86_64, CPU6 and CPU5 pinned, Rust1.97 -O, thread CPU CLOCK_THREAD_CPUTIME_ID and monotonic wall. Ten balanced five-path orders per layout and case, 1200 runs.
+rustc 1.97.0 (2d8144b78 2026-07-07)
+aarch64-linux-android --emit=obj compile-only, no link or phone execution.
