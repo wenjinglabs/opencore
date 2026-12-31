@@ -275,31 +275,41 @@ static void describe_java_exception(JNIEnv *jvm_env) {
     (*jvm_env)->DeleteLocalRef(jvm_env, ex);
 }
 
+/* Best effort for the target game VM only. Stop at the first failed
+ * lookup or pending exception; cleanup/clear preserves the optional
+ * class-loader binding policy, never using an invalid JNI result. */
 static void bind_system_class_loader(JNIEnv *jvm_env) {
-    jclass cl_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/ClassLoader");
-    jclass thread_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/Thread");
-    if (cl_cls == NULL || thread_cls == NULL) {
-        (*jvm_env)->ExceptionClear(jvm_env);
-        return;
-    }
+    jclass cl_cls = NULL, thread_cls = NULL;
+    jobject sys_cl = NULL, thread = NULL;
+    cl_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/ClassLoader");
+    if ((*jvm_env)->ExceptionCheck(jvm_env) || cl_cls == NULL) goto done;
+    thread_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/Thread");
+    if ((*jvm_env)->ExceptionCheck(jvm_env) || thread_cls == NULL) goto done;
+
     jmethodID get_sys = (*jvm_env)->GetStaticMethodID(
         jvm_env, cl_cls, "getSystemClassLoader", "()Ljava/lang/ClassLoader;");
+    if ((*jvm_env)->ExceptionCheck(jvm_env) || get_sys == NULL) goto done;
     jmethodID cur_thread = (*jvm_env)->GetStaticMethodID(
         jvm_env, thread_cls, "currentThread", "()Ljava/lang/Thread;");
+    if ((*jvm_env)->ExceptionCheck(jvm_env) || cur_thread == NULL) goto done;
     jmethodID set_ccl = (*jvm_env)->GetMethodID(
         jvm_env, thread_cls, "setContextClassLoader", "(Ljava/lang/ClassLoader;)V");
-    if (get_sys != NULL && cur_thread != NULL && set_ccl != NULL) {
-        jobject sys_cl = (*jvm_env)->CallStaticObjectMethod(jvm_env, cl_cls, get_sys);
-        jobject thread = (*jvm_env)->CallStaticObjectMethod(jvm_env, thread_cls, cur_thread);
-        if (sys_cl != NULL && thread != NULL) {
-            (*jvm_env)->CallVoidMethod(jvm_env, thread, set_ccl, sys_cl);
-        }
-        if (sys_cl != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, sys_cl);
-        if (thread != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, thread);
+    if ((*jvm_env)->ExceptionCheck(jvm_env) || set_ccl == NULL) goto done;
+
+    sys_cl = (*jvm_env)->CallStaticObjectMethod(jvm_env, cl_cls, get_sys);
+    if ((*jvm_env)->ExceptionCheck(jvm_env)) goto done;
+    thread = (*jvm_env)->CallStaticObjectMethod(jvm_env, thread_cls, cur_thread);
+    if ((*jvm_env)->ExceptionCheck(jvm_env)) goto done;
+    if (sys_cl != NULL && thread != NULL) {
+        (*jvm_env)->CallVoidMethod(jvm_env, thread, set_ccl, sys_cl);
     }
-    (*jvm_env)->ExceptionClear(jvm_env);
-    (*jvm_env)->DeleteLocalRef(jvm_env, cl_cls);
-    (*jvm_env)->DeleteLocalRef(jvm_env, thread_cls);
+
+done:
+    if ((*jvm_env)->ExceptionCheck(jvm_env)) (*jvm_env)->ExceptionClear(jvm_env);
+    if (sys_cl != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, sys_cl);
+    if (thread != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, thread);
+    if (cl_cls != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, cl_cls);
+    if (thread_cls != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, thread_cls);
 }
 
 /* Cache the host's AWT mode before client mods have a chance to change
@@ -308,17 +318,55 @@ static void bind_system_class_loader(JNIEnv *jvm_env) {
  * Minimal JREs may omit java.desktop altogether. */
 static void initialize_awt_mode(JNIEnv *env) {
     jclass graphics = (*env)->FindClass(env, "java/awt/GraphicsEnvironment");
-    if (graphics) {
+    if (!(*env)->ExceptionCheck(env) && graphics != NULL) {
         jmethodID is_headless = (*env)->GetStaticMethodID(env, graphics, "isHeadless", "()Z");
-        if (is_headless) {
+        if (!(*env)->ExceptionCheck(env) && is_headless != NULL) {
             jboolean headless = (*env)->CallStaticBooleanMethod(env, graphics, is_headless);
             if (!(*env)->ExceptionCheck(env)) {
                 __android_log_print(ANDROID_LOG_INFO, TAG, "AWT headless=%d", headless);
             }
         }
-        (*env)->DeleteLocalRef(env, graphics);
     }
+    if (graphics != NULL) (*env)->DeleteLocalRef(env, graphics);
     if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+}
+
+/* Preserve the existing direct lookup first, then the dotted JPMS
+ * fallback. The latter's pending exception is left for the game's
+ * existing fatal-startup diagnostic; do not clear it and call onward. */
+static jclass find_game_main_class(JNIEnv *env, const char *slash_class, const char *dotted_class) {
+    jclass main_cls = (*env)->FindClass(env, slash_class);
+    if (!(*env)->ExceptionCheck(env) && main_cls != NULL) return main_cls;
+    if (main_cls != NULL) (*env)->DeleteLocalRef(env, main_cls);
+    main_cls = NULL;
+    (*env)->ExceptionClear(env);
+
+    jclass cl_cls = NULL;
+    jobject sys_cl = NULL;
+    jstring dotted = NULL;
+    cl_cls = (*env)->FindClass(env, "java/lang/ClassLoader");
+    if ((*env)->ExceptionCheck(env) || cl_cls == NULL) goto done;
+    jmethodID get_sys = (*env)->GetStaticMethodID(
+        env, cl_cls, "getSystemClassLoader", "()Ljava/lang/ClassLoader;");
+    if ((*env)->ExceptionCheck(env) || get_sys == NULL) goto done;
+    jmethodID load_cls = (*env)->GetMethodID(
+        env, cl_cls, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
+    if ((*env)->ExceptionCheck(env) || load_cls == NULL) goto done;
+    sys_cl = (*env)->CallStaticObjectMethod(env, cl_cls, get_sys);
+    if ((*env)->ExceptionCheck(env) || sys_cl == NULL) goto done;
+    dotted = (*env)->NewStringUTF(env, dotted_class);
+    if ((*env)->ExceptionCheck(env) || dotted == NULL) goto done;
+    main_cls = (jclass)(*env)->CallObjectMethod(env, sys_cl, load_cls, dotted);
+    if ((*env)->ExceptionCheck(env)) {
+        if (main_cls != NULL) (*env)->DeleteLocalRef(env, main_cls);
+        main_cls = NULL;
+    }
+
+done:
+    if (dotted != NULL) (*env)->DeleteLocalRef(env, dotted);
+    if (sys_cl != NULL) (*env)->DeleteLocalRef(env, sys_cl);
+    if (cl_cls != NULL) (*env)->DeleteLocalRef(env, cl_cls);
+    return main_cls;
 }
 
 static void *jvm_main_thread(void *arg) {
@@ -367,29 +415,7 @@ static void *jvm_main_thread(void *arg) {
     bind_system_class_loader(jvm_env);
     initialize_awt_mode(jvm_env);
 
-    jclass main_cls = (*jvm_env)->FindClass(jvm_env, slash_class);
-    if (main_cls == NULL) {
-        (*jvm_env)->ExceptionClear(jvm_env);
-        /* Fallback for JPMS modular entrypoints (e.g. Forge BootstrapLauncher):
-         * resolve through ClassLoader.getSystemClassLoader().loadClass(dotted). */
-        jclass cl_cls = (*jvm_env)->FindClass(jvm_env, "java/lang/ClassLoader");
-        if (cl_cls != NULL) {
-            jmethodID get_sys = (*jvm_env)->GetStaticMethodID(
-                jvm_env, cl_cls, "getSystemClassLoader", "()Ljava/lang/ClassLoader;");
-            jmethodID load_cls = (*jvm_env)->GetMethodID(
-                jvm_env, cl_cls, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
-            if (get_sys != NULL && load_cls != NULL) {
-                jobject sys_cl = (*jvm_env)->CallStaticObjectMethod(jvm_env, cl_cls, get_sys);
-                jstring dotted = (*jvm_env)->NewStringUTF(jvm_env, ctx->main_class);
-                if (sys_cl != NULL && dotted != NULL) {
-                    main_cls = (jclass)(*jvm_env)->CallObjectMethod(jvm_env, sys_cl, load_cls, dotted);
-                }
-                if (dotted != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, dotted);
-                if (sys_cl != NULL) (*jvm_env)->DeleteLocalRef(jvm_env, sys_cl);
-            }
-            (*jvm_env)->DeleteLocalRef(jvm_env, cl_cls);
-        }
-    }
+    jclass main_cls = find_game_main_class(jvm_env, slash_class, ctx->main_class);
     if (main_cls == NULL) {
         char msg[512];
         snprintf(msg, sizeof(msg), "FindClass/loadClass failed: %s", ctx->main_class);
@@ -407,7 +433,7 @@ static void *jvm_main_thread(void *arg) {
 
     jmethodID main_mid = (*jvm_env)->GetStaticMethodID(
         jvm_env, main_cls, "main", "([Ljava/lang/String;)V");
-    if (main_mid == NULL) {
+    if ((*jvm_env)->ExceptionCheck(jvm_env) || main_mid == NULL) {
         emit_both("GetStaticMethodID main([Ljava/lang/String;)V failed");
         describe_java_exception(jvm_env);
         pthread_mutex_lock(&g_game_vm_lock);
