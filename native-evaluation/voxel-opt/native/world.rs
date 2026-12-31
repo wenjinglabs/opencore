@@ -113,6 +113,54 @@ impl World {
     /// capacity again; six nonindexed vertices per quad. Winding: CCW from outside.
     /// The fixed world bounds work and allocation independently of input files.
     pub fn mesh(&self,out:&mut Vec<Vertex>){
+        // The renderer starts with an empty Vec and preserves its capacity.
+        // Keep the original push growth behavior for arbitrary externally
+        // preallocated capacities instead of changing their memory contract.
+        let capacity=out.capacity();
+        if capacity!=0&&(capacity<4||!capacity.is_power_of_two()){
+            self.mesh_original(out);return
+        }
+        out.clear();
+        let blocks=self.mesh_blocks();
+        if blocks.iter().all(|&b|b==0){return}
+        const W:usize=WIDTH as usize;
+        const H:usize=HEIGHT as usize;
+        const D:usize=DEPTH as usize;
+        const PLANE:usize=W*D;
+        for y in 0..H{for z in 0..D{
+            let base=(y*D+z)*W;
+            for x in 0..W{
+                let i=base+x;let b=blocks[i]as usize;
+                if b==0{continue}
+                let mut faces=0u8;
+                // The coordinate guard precedes every neighbor index; outside
+                // the finite world remains air exactly as in get().
+                if x==W-1||blocks[i+1]==0{faces|=1}
+                if x==0||blocks[i-1]==0{faces|=2}
+                if y==H-1||blocks[i+PLANE]==0{faces|=4}
+                if y==0||blocks[i-PLANE]==0{faces|=8}
+                if z==D-1||blocks[i+W]==0{faces|=16}
+                if z==0||blocks[i-W]==0{faces|=32}
+                while faces!=0{
+                    // Lowest bit first preserves exact face/triangle order.
+                    let f=faces.trailing_zeros()as usize;faces&=faces-1;
+                    let face=&FACES[f];let color=FACE_COLORS[b][f];
+                    // Match the original first four-slot Vec growth seed.
+                    // Appending six vertices together reduces hot push checks.
+                    if out.capacity()==0{out.reserve(4)}
+                    let quad=[0,1,2,0,2,3].map(|c|{
+                        let [u,v,w]=face.corners[c];
+                        Vertex{position:[x as f32+u,y as f32+v,z as f32+w],color}
+                    });
+                    out.extend_from_slice(&quad);
+                }
+            }
+        }}
+    }
+
+    // Cold compatibility fallback for unusual caller-owned capacity.
+    #[inline(never)]
+    fn mesh_original(&self,out:&mut Vec<Vertex>){
         out.clear();
         for y in 0..HEIGHT {
             for z in 0..DEPTH {
@@ -205,6 +253,15 @@ const FACES:[Face;6]=[
     Face{normal:[0,0,1],corners:[[1.,0.,1.],[1.,1.,1.],[0.,1.,1.],[0.,0.,1.]],brightness:0.72},
     Face{normal:[0,0,-1],corners:[[0.,0.,0.],[0.,1.,0.],[1.,1.,0.],[1.,0.,0.]],brightness:0.86},
 ];
+// Original palette × original face brightness, evaluated once by Rust's
+// const f32 arithmetic. The independent oracle verifies every emitted bit.
+const fn face_colors()->[[[f32;3];6];7]{
+    let mut result=[[[0.;3];6];7];let mut b=0;
+    while b<7{let mut f=0;while f<6{let mut c=0;while c<3{
+        result[b][f][c]=PALETTE[b][c]*FACES[f].brightness;c+=1
+    }f+=1}b+=1}result
+}
+const FACE_COLORS:[[[f32;3];6];7]=face_colors();
 
 #[cfg(test)]
 mod tests {
