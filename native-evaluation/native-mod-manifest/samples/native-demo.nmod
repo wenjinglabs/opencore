@@ -1,0 +1,8 @@
+NMOD1	native_demo	1.0.0
+block	native_demo:amber_tile	storage_only
+state	native_demo:amber_tile	finish=matte
+block	native_demo:slate_chunk	storage_only
+state	native_demo:slate_chunk	grade=rough
+item	native_demo:amber_tile	32	block_state	native_demo:amber_tile	finish=matte
+item	native_demo:slate_chunk	64	block_state	native_demo:slate_chunk	grade=rough
+recipe	native_demo:make_amber_tile	shapeless	native_demo:amber_tile	1	native_demo:slate_chunk=2
