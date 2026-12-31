@@ -1,0 +1,15 @@
+PASS exact .24 272 native leaves + 59 frozen F256 leaves, 2 staged builder/export changes, exact 126 JNI names (separate)
+PASS exact .24 272 native leaves + 59 frozen F256 leaves, 2 staged builder/export changes, exact 126 JNI names (common)
+PASS exact .24 272 native leaves + 59 frozen F256 leaves, 2 staged builder/export changes, exact 126 JNI names (common)
+PASS restored old five canonical ARM archives exactly match pre-reset .24 pins
+PASS exact shipped .24 old100 DSO restored byte-for-byte
+PASS 22 explicit engine/controller/renderer modules + 18 nested Rust sources exact after scratch #[path] rebasing only
+PASS actual generated F256 C wrapper exact26
+PASS 22 explicit engine/controller/renderer modules + 18 nested Rust sources exact after scratch #[path] rebasing only
+PASS common A/B native bytes exact; all four old archives unchanged
+old-relink 1456488 B 8fc741581c7c91e31797b8091a76c6796f6a03f3e156ab8247fcfc76629ba1c1 100 exact JNI,4x16KiB,nonexec stack,six exact dependencies
+separate 1873544 B 8e4e11444b8a1b17f066fde05bd337aa735af46a7796422bba1ace50f5ef3643 126 exact JNI,4x16KiB,nonexec stack,six exact dependencies
+common-A 1696480 B 0db66a4985755c7af0255049bfb71c3db6ec8c97309f8863c64d769cb1b33157 126 exact JNI,4x16KiB,nonexec stack,six exact dependencies
+common-B 1696480 B 0db66a4985755c7af0255049bfb71c3db6ec8c97309f8863c64d769cb1b33157 126 exact JNI,4x16KiB,nonexec stack,six exact dependencies
+PASS actual ARM code footprint separate−old 417056 B; common−separate -177064 B; not physical RAM or phone performance
+PASS exact closed source331 preserved by builds

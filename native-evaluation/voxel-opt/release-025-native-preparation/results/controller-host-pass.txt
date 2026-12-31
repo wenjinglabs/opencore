@@ -1,0 +1,9 @@
+PASS 29 original exact .24 host classes + 4 JNI/header/map/helper bytes; host full DSO scratch path differs
+PASS exact reviewed F256 controller Android SDK Java8 (no Activity)
+PASS 32249 synthetic F256 structure, immutable fields, strict fresh-attempt/paired disk comparison and hostile refusals
+PASS 40 F256 synthetic exact gate/bound process, actions and hostile malformed known-result quarantine
+===== actual F256 typed session on separate =====
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
+===== actual F256 typed session on common =====
+PASS 283 actual F256 finite main-session/gate assertions; 70 JNI calls, 4/4 actual EGL creates/destroys, 10 private draws, 10 accepted swaps, 6 explicit crafts, 1 placements, 1 no-drop removals; no Android/production
+PASS exact reviewed F256 Java session on both actual combined126 host DSOs

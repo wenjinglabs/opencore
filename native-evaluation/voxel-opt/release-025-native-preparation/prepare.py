@@ -94,6 +94,20 @@ if set(after)!=set(old)|set(added):raise SystemExit("unexpected source set")
 changed={n for n,d in old.items() if after[n]!=d}
 assert changed=={"native-evaluation/voxel-opt/native/build.sh","native-evaluation/voxel-opt/native/exports.map"}
 assert all(after[n]==d for n,d in added.items())
+# Preserve exact archived old mode bits plus newly added tracked source modes.
+# Mode audit is separate from byte closure; no active/old extraction changes.
+mode_manifest=h/"results/source-331.modes"
+pin(mode_manifest,"bd7d9076727a467a904d47ea322be18206241ad522cb1cb5fc989b10ff287ac8")
+modes={}
+for line in mode_manifest.read_text().splitlines():
+    perm,name=line.split(maxsplit=1)
+    if perm not in ("644","755") or name in modes:raise SystemExit("invalid mode manifest")
+    modes[name]=int(perm,8)
+if set(modes)!=set(after):raise SystemExit("mode closure mismatch")
+for name,perm in modes.items():
+    (out/name).chmod(perm)
+    if ((out/name).stat().st_mode&0o777)!=perm:raise SystemExit("source mode mismatch")
+(out/"source-modes.tsv").write_bytes(mode_manifest.read_bytes())
 (out/"source-closure.sha256").write_text(''.join(f"{after[n]}  {n}\n" for n in sorted(after)))
 (out/"exports126.txt").write_text('\n'.join(sorted(oldnames+finitenames))+'\n')
 (out/"lineage.json").write_text(json.dumps({"mode":mode,"old":len(old),"added":len(added),"total":len(after),"changed":sorted(changed),"old_JNI":100,"added_F256":26,"total_JNI":126},indent=2)+'\n')
