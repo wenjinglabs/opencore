@@ -1,0 +1,18 @@
+GL_RENDERER,llvmpipe (LLVM 19.1.7, 256 bits)
+ACTUAL_PROOF,initial,epoch=1,reused=0,built=18,bytes=1580544
+ACTUAL_PROOF,same_epoch,epoch=1,reused=0,built=0,bytes=1580544
+ACTUAL_PROOF,foreign_same_frame,epoch=1,reused=0,built=18,bytes=1580544
+ACTUAL_PROOF,original_again,epoch=1,reused=0,built=18,bytes=1580544
+ACTUAL_PROOF,center_edit,epoch=2,reused=12,built=6,bytes=1581120
+ACTUAL_PROOF,exact_metadata_ack,epoch=3,reused=12,built=6,bytes=1581120
+ACTUAL_PROOF,pin_metadata,epoch=4,reused=12,built=6,bytes=1581120
+ACTUAL_PROOF,unpin_metadata,epoch=5,reused=12,built=6,bytes=1581120
+ACTUAL_PROOF,corner_edit,epoch=6,reused=14,built=4,bytes=1581408
+ACTUAL_PROOF,corner_ack,epoch=7,reused=14,built=4,bytes=1581408
+ACTUAL_PROOF,staged_committed_only,epoch=7,reused=0,built=0,bytes=1581408
+ACTUAL_PROOF,cancel,epoch=7,reused=0,built=0,bytes=1581408
+ACTUAL_PROOF,staged_committed_only,epoch=7,reused=0,built=0,bytes=1581408
+ACTUAL_PROOF,committed_overlap,epoch=8,reused=0,built=18,bytes=1580976
+ACTUAL_PROOF,tiny_initial,epoch=1,reused=0,built=18,bytes=0
+PASS late cap failure after 14 reused/4 attempted builds preserves prior proof exactly
+PASS all actual selective proof row authority gates
