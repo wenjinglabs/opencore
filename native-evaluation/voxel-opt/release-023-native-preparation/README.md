@@ -52,3 +52,17 @@ No physical ARM device, Android DEX/Activity runtime, display/GPU FPS,
 temperature, power or process memory has been measured by this patch.
 The existing signed 0.22 artifacts remain the release until the complete
 candidate lifecycle and exact package hold all gates.
+
+### Cross-language link-time optimization probe
+
+The installed pinned Rust 1.97.0 uses LLVM 22.1.6, while NDK r27c uses
+Clang/LLD LLVM 18.0.3. An original two-function Android ARM64 baseline
+C→Rust static archive link succeeds. Merely enabling Rust
+`-Clinker-plugin-lto` makes the same link fail with
+`Invalid attribute group entry` and exact producer22.1.6 / reader18.0.3.
+The included `run-lto-probe.sh` reproduces the isolated capability check
+and distinguishes a successful normal link from a failed plugin link.
+This disproves using that particular switch as a drop-in shared-code
+optimization on the pinned pair; it is not proof about same-language
+LTO, other versions or future shared Rust library refactors. No build
+flag or production toolchain changed.
