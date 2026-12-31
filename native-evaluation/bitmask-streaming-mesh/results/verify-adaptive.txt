@@ -1,0 +1,1 @@
+PASS independent section geometry 324 rebuilds, 6051474 exact ordered local vertices, known 1008579 deferred 166411 unsupported 159298, max vertices 72156 cap 131072; foreign policy and tiny cap fail
