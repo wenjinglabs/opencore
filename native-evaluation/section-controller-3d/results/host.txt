@@ -1,0 +1,1 @@
+PASS actual MCC1 3D controller: 340000 independent cells, 24000 exact pose/projection steps, 3923 above vertical seam; signed ±30M, no mutation
