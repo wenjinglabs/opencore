@@ -1,0 +1,13 @@
+case,path,cells,requested,peak_requested,initial_allocs,edit_tick_allocs,edit_tick_reallocs,net_after_drop,digest
+tiny_line,scan,9,18,18,2,0,0,0,1049d704c4ef735d
+tiny_line,frontier,9,50,50,6,0,0,0,1049d704c4ef735d
+sparse_line65536,scan,65536,131072,131072,2,0,0,0,8c1876eda29e0ee5
+sparse_line65536,frontier,65536,147712,147712,6,0,0,0,8c1876eda29e0ee5
+sparse_clusters262144,scan,262144,524288,524288,2,0,0,0,e9976770e4c7123d
+sparse_clusters262144,frontier,262144,590848,590848,6,0,0,0,e9976770e4c7123d
+idle_dense65536,scan,65536,131072,131072,2,0,0,0,fae7991b52102325
+idle_dense65536,frontier,65536,147712,147712,6,0,0,0,fae7991b52102325
+dense_log_sources32768,scan,32768,65536,65536,2,0,0,0,cd10e241f7cc6765
+dense_log_sources32768,frontier,32768,73856,73856,6,0,0,0,cd10e241f7cc6765
+dense_restate32768,scan,32768,65536,65536,2,0,0,0,169f56219ea05026
+dense_restate32768,frontier,32768,73856,73856,6,0,0,0,169f56219ea05026

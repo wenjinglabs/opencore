@@ -1,0 +1,10 @@
+
+running 5 tests
+test tests::exact_line_add_remove_alternating_wave ... ok
+test tests::no_row_wrap_no_diagonal_and_barrier_distinction ... ok
+test tests::edits_bounds_noop_duplicate_and_overflow_atomic ... ok
+test tests::hierarchical_dirty_every_boundary_and_duplicate ... ok
+test tests::randomized_full_grid_oracle_all_cells_every_tick ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
