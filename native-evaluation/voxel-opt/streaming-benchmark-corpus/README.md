@@ -74,7 +74,7 @@ each route, 23 exact ordered step digests per pass, identical to the
 prior 0.20 host traces under the same host graphics environment. 86 actual
 session checks include exact earlier/future-version refusal. Six actual
 production-format terminal JSON reports pass strict offline parsing,
-exact plan SHA-256 and step/count verification; 0.22 is refused. Host
+exact plan SHA-256 and step/count verification; at that historical gate 0.22 was refused. Host
 reports are generated in an ephemeral test directory and deleted;
 only step-digest/counter evidence is retained in results/host021.txt.
 
@@ -87,3 +87,30 @@ allowlist is maintained separately.
 These are explicit imported data-only test scenarios, not executable OTA
 updates, Minecraft modpacks or physical-device measurements. No phone
 FPS, power, temperature, compatibility or displayed-frame claim follows.
+
+## 0.22.0 separately revalidated corpus (post-release)
+
+The same original authored read-only routes in plans-022/ differ from
+plans-021/ **only** in the single exact app_version field. The independently
+verified signed 0.22 APK/Core's actual host JNI library and unchanged original
+streaming native contract 1 are used here. These routes do not exercise its
+newer interactive multi-height editable/manual scene, new diagnostics kinds,
+or settings. Choose only the exact installed version.
+
+```sh
+HOST_JNI_DIR=/path/to/verified-0.22-host ./run.sh 0.22.0
+```
+
+Actual 0.22 JDK/JNI/Mesa: 89 checks, three plans with 23 ordered verified-step
+pixel digests per pass, two fresh sessions per plan. Exact step traces match
+the prior 0.21 host in the same host graphics environment. Six genuine
+terminal reports pass strict local schema, exact plan SHA-256, action/count
+proof. Explicit 0.23 runtime and report substitutions are refused; runner
+selection of 0.23 exits 2. With CANDIDATE_WORKER_SCHEMA pointing to the
+unchanged pre-0.22-release local Worker schema, all six actual 0.22 replay
+payloads and envelopes are rejected. That is historical pre-release denial
+proof; the post-release Worker allowlist is a separate review and never
+selected automatically. No real request/deployment/read of a user report;
+temporary reports removed. Retain only synthetic host counters and pixel
+digests in results/host022.txt. No Android runtime, physical FPS, power or
+compatibility claim.
