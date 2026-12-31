@@ -4,7 +4,11 @@ from pathlib import Path
 import sustained_triage as s
 from triage import Invalid
 
-P=Path(__file__).resolve().parent.parent/"android/src/io/opencore/voxelpreview"
+ROOT=Path(__file__).resolve().parent.parent
+P=ROOT/"android/src/io/opencore/voxelpreview"
+# Before the reviewed integration commit, the isolated exact encoder is
+# the source fixture; the production path is preferred when available.
+if not (P/"SustainedReport.java").is_file():P=ROOT/"sustained-feedback-prototype"
 JAVA=r'''
 package io.opencore.voxelpreview;
 import io.opencore.voxelpreview.SustainedTiming.*;
