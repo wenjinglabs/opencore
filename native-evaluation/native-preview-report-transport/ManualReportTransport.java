@@ -38,7 +38,7 @@ final class ManualReportTransport {
         // local Worker schema review confirmed by owner of this task. Keep
         // this distinct from prospective local-only draft version approval.
         private static boolean reviewedOfflineRelease(String version){
-            return "0.17.0".equals(version)||"0.18.0".equals(version)||"0.19.0".equals(version)||"0.20.0".equals(version)||"0.21.0".equals(version)||"0.22.0".equals(version)||"0.23.0".equals(version);
+            return "0.17.0".equals(version)||"0.18.0".equals(version)||"0.19.0".equals(version)||"0.20.0".equals(version)||"0.21.0".equals(version)||"0.22.0".equals(version)||"0.23.0".equals(version)||"0.24.0".equals(version);
         }
         boolean configured(){return endpoint!=null;}
     }

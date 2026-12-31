@@ -56,8 +56,8 @@ final class ManualReportTransportTest {
         check(!Policy.offlineFixture(false,DEST,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://other.invalid"+PATH,"0.19.0").configured());
         check(!Policy.offlineFixture(true,"https://www.example.com"+PATH,"0.19.0").configured());
-        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0"})check(policy(version).configured());
-        for(String version:new String[]{null,"","0.24.0","0.23","0.23.0-beta","0.23.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
+        for(String version:new String[]{"0.17.0","0.18.0","0.19.0","0.20.0","0.21.0","0.22.0","0.23.0","0.24.0"})check(policy(version).configured());
+        for(String version:new String[]{null,"","0.25.0","0.24","0.24.0-beta","0.24.0\n","0.21.0-beta","0.17.0 "})check(!policy(version).configured());
         TestClock t=new TestClock();ManualFeedback.Event e=feedback("0.19.0");
         for(Policy p:new Policy[]{Policy.disabled(),null,policy("0.18.0")}){
             ManualReportTransport g=new ManualReportTransport(p,"0.19.0",t);g.foreground(true);
@@ -131,6 +131,23 @@ final class ManualReportTransportTest {
         check(g23.hasRetryDraft());outcome(g23,exchange(g23,queue(g23,marker23),marker23,ackResponse(marker23,"duplicate")),Outcome.DUPLICATE);check(!g23.select(marker23));
         ManualReportTransport future24=new ManualReportTransport(policy("0.23.0"),"0.24.0",t);future24.foreground(true);check(!future24.select(feedback("0.24.0")));
         check(!future24.enabled()&&!future24.select(marker23)&&future24.preview()==null&&future24.submit(null)==null);
+        // Explicitly reviewed offline simulated release0.24, same reserved
+        // synthetic endpoint only; no new transport capability or HTTP code.
+        check(!Policy.offlineFixture(false,DEST,"0.24.0").configured());
+        ManualFeedback.Event event24=feedback("0.24.0");
+        ManualReportTransport off24=new ManualReportTransport(Policy.disabled(),"0.24.0",t);off24.foreground(true);
+        check(!off24.enabled()&&!off24.select(event24)&&off24.preview()==null);
+        ManualReportTransport g24=new ManualReportTransport(policy("0.24.0"),"0.24.0",t);g24.foreground(true);
+        check(g24.enabled()&&!g24.select(marker23)&&!g24.select(current));
+        check(!g24.select(ManualFeedback.crash("0.24.0",ManualFeedback.Component.DIAGNOSTICS,ManualFeedback.CrashEvidence.JAVA_UNCAUGHT).confirm()));
+        check(!g24.select(ManualFeedback.crash("0.24.0",ManualFeedback.Component.LAUNCHER,ManualFeedback.CrashEvidence.PRIOR_RUN_UNCLEAN).confirm()));
+        for(ManualFeedback.Feedback f:ManualFeedback.Feedback.values())check(g24.select(ManualFeedback.feedback("0.24.0",f).confirm()));
+        check(g24.select(event24));outcome(g24,exchange(g24,queue(g24,event24),event24,ackResponse(event24,"accepted")),Outcome.ACCEPTED);
+        check(!g24.select(event24));ManualFeedback.Event marker24=marker("0.24.0");check(g24.select(marker24));
+        outcome(g24,exchange(g24,queue(g24,marker24),marker24,reply(503,DEST,false,MIME,null,"{\"status\":\"rejected\"}")),Outcome.RETRYABLE);
+        check(g24.hasRetryDraft());outcome(g24,exchange(g24,queue(g24,marker24),marker24,ackResponse(marker24,"duplicate")),Outcome.DUPLICATE);check(!g24.select(marker24));
+        ManualReportTransport future25=new ManualReportTransport(policy("0.24.0"),"0.25.0",t);future25.foreground(true);
+        check(!future25.enabled()&&!future25.select(marker24)&&future25.preview()==null&&future25.submit(null)==null);
     }
     static void receipts(){
         ManualFeedback.Event e=feedback("0.19.0");UUID id=e.id;String accepted="{\"status\":\"accepted\",\"event_id\":\""+id+"\"}";
