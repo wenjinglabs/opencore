@@ -1,0 +1,24 @@
+[package]
+name = "atis-window-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+anvil-container = { path = "../anvil-container" }
+anvil-inflate = { path = "../anvil-inflate" }
+anvil-nbt = { path = "../anvil-nbt" }
+anvil-typed-import = { path = "../anvil-typed-import" }
+
+[lib]
+name = "atis_window_host"
+path = "src/lib.rs"
+
+[[bin]]
+name = "atis-window-probe"
+path = "src/bin/probe.rs"
+
+[[bin]]
+name = "atis-window-link-probe"
+path = "src/bin/link_probe.rs"
