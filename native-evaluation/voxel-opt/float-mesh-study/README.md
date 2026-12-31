@@ -82,3 +82,29 @@ Raw [CPU5](results/production-cpu5.csv), [CPU8](results/production-cpu8.csv),
 
 Run with `BASELINE_WORLD=... OUT=... RUSTC=... CPU=... bash run.sh`.
 Linux host EGL/GLES libraries and installed Android Rust target required.
+
+## End-to-end-ish software renderer check (negative/mixed result)
+
+`egl_perf.rs` separately measures actual unchanged software GLES3 renderer
+through 40 frames per sample. Both worlds use identical camera matrices,
+and both render using the same renderer code, compiled for the equivalent
+old/new Vertex types (only module import differs, avoiding a timed
+vertex conversion). No-edit workload skips rebuild and is a deliberately
+identical-code control. Edit workload does one deterministic changed cell,
+full mesh rebuild, VBO upload, draw, and `glFinish` each frame. Final
+saved world bytes and RGBA readback agree after every paired sample.
+CPU5 and CPU8, 12 AB/BA pairs each, single llvmpipe worker, surfaceless
+160×120. This is software host timing, not actual Android FPS or display.
+
+| Workload | CPU5 paired wall / thread CPU | CPU8 paired wall / thread CPU |
+|---|---:|---:|
+| Steady draw+finish (identical control) | +6.36% / +2.54% | +9.66% / +8.71% |
+| Edit+rebuild+draw+finish | -7.04% / -9.63% | +6.40% / +6.01% |
+
+The identical control itself is noisy; edit result mixed across CPUs
+(9/12 wall wins CPU5 vs 4/12 CPU8). No reliable end-to-end host gain
+established. Keep the isolated mesh improvement because exact parity,
+same capacity and repeated kernel gains were verified; do not convert
+them to FPS or steady frame claims. Raw
+[CPU5](results/egl-perf-cpu5.csv) / [CPU8](results/egl-perf-cpu8.csv).
+`RUN_EGL_TIMING=1` optionally runs this longer test in run.sh.
