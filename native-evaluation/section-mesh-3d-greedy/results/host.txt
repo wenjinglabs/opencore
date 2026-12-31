@@ -1,0 +1,42 @@
+section-mesh-3d/prepare.py: OK
+section-mesh-3d/mesh3.rs: OK
+section-mesh-3d/reference.rs: OK
+section-mesh-3d/fixtures.rs: OK
+section-mesh-3d/modules.rs: OK
+/tmp/tmp.y8NyN7Pac6/generated
+vertical,sections=18,unit_faces=10936,rectangles=9004,float_bytes=1574784->1296576,rect_record_bytes=63028
+raster,vertical,camera=0,color_diff=0,depth_diff=0
+raster,vertical,camera=1,color_diff=0,depth_diff=0
+raster,vertical,camera=2,color_diff=0,depth_diff=0
+raster,vertical,camera=3,color_diff=2,depth_diff=248
+sparse,sections=9,unit_faces=5359,rectangles=5319,float_bytes=771696->765936,rect_record_bytes=37233
+raster,sparse,camera=0,color_diff=0,depth_diff=0
+raster,sparse,camera=1,color_diff=0,depth_diff=0
+raster,sparse,camera=2,color_diff=0,depth_diff=0
+raster,sparse,camera=3,color_diff=0,depth_diff=6
+checker,sections=2,unit_faces=23296,rectangles=23296,float_bytes=3354624->3354624,rect_record_bytes=163072
+raster,checker,camera=0,color_diff=0,depth_diff=0
+raster,checker,camera=1,color_diff=0,depth_diff=0
+raster,checker,camera=2,color_diff=0,depth_diff=0
+raster,checker,camera=3,color_diff=0,depth_diff=0
+dense,sections=2,unit_faces=3602,rectangles=3536,float_bytes=518688->509184,rect_record_bytes=24752
+raster,dense,camera=0,color_diff=0,depth_diff=0
+raster,dense,camera=1,color_diff=0,depth_diff=0
+raster,dense,camera=2,color_diff=0,depth_diff=0
+raster,dense,camera=3,color_diff=1,depth_diff=19
+uniform,sections=18,unit_faces=0,rectangles=0,float_bytes=0->0,rect_record_bytes=0
+raster,uniform,camera=0,color_diff=0,depth_diff=0
+raster,uniform,camera=1,color_diff=0,depth_diff=0
+raster,uniform,camera=2,color_diff=0,depth_diff=0
+raster,uniform,camera=3,color_diff=0,depth_diff=0
+empty,sections=18,unit_faces=0,rectangles=0,float_bytes=0->0,rect_record_bytes=0
+raster,empty,camera=0,color_diff=0,depth_diff=0
+raster,empty,camera=1,color_diff=0,depth_diff=0
+raster,empty,camera=2,color_diff=0,depth_diff=0
+raster,empty,camera=3,color_diff=0,depth_diff=0
+layer,sections=18,unit_faces=6912,rectangles=27,float_bytes=995328->3888,rect_record_bytes=189
+raster,layer,camera=0,color_diff=0,depth_diff=0
+raster,layer,camera=1,color_diff=0,depth_diff=0
+raster,layer,camera=2,color_diff=0,depth_diff=0
+raster,layer,camera=3,color_diff=0,depth_diff=885
+PASS exact unit face coverage sections=85, faces=50105, rectangles=41182, frames=28, pixels=537600, color_diffs=3, depth_diffs=1158; pixel differences are explicit rejection evidence
