@@ -46,6 +46,7 @@ Horizon 当前 fbc7984 为 LGPL-3.0-or-later 自有代码且桌面支持为主�
 - [启动器 0.1 预览、反馈及性能/崩溃上报闭环](launcher-preview/README.md)
 - [原创 Rust 可交互体素世界最小切片](voxel-slice/README.md)
 - [体素 0.2：四分区缓存、紧凑网格及原始路径对照](voxel-opt/README.md)
+- [真实 Minecraft 1.21.8 无头参考与只读存档探针](mc-headless/README.md)
 - [Android ARM64 构建条件与 A/B 真机验证计划](docs/android-ab-plan.md)
 - [同画质流畅度、每瓦性能、正确性与全指标验收门槛](docs/quality-gates.md)
 - [原创配方内容包静态 pilot](pack-pilot/README.md)（只有 manifest/recipe/ZIP 验证，尚未加载进游戏）

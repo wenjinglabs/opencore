@@ -1,0 +1,13 @@
+{
+  "minecraft_version": "1.21.8",
+  "metadata_url": "https://piston-meta.mojang.com/v1/packages/f66bfcd08d0935fa057515172329eea519146b3b/1.21.8.json",
+  "metadata_sha1": "f66bfcd08d0935fa057515172329eea519146b3b",
+  "server_url": "https://piston-data.mojang.com/v1/objects/6bce4ef400e4efaa63a13d5e6f6b500be969ef81/server.jar",
+  "server_sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81",
+  "server_size": 57555044,
+  "java": {
+    "component": "java-runtime-delta",
+    "majorVersion": 21
+  },
+  "status": "metadata_only_no_server_download"
+}
