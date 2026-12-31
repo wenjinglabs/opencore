@@ -95,5 +95,5 @@ with tempfile.TemporaryDirectory() as td:
     f=t/"TypedFixture.java";f.write_text(code,encoding="utf8")
     javac=shutil.which("javac")
     compiler=[javac] if javac else ["java","-m","jdk.compiler/com.sun.tools.javac.Main"]
-    subprocess.run(compiler+["-encoding","UTF-8","-d",str(t),str(java),str(f)],check=True)
+    subprocess.run(compiler+["-encoding","UTF-8","-d",str(t),str(java),str(java.with_name("TypedPreviewHandoff.java")),str(f)],check=True)
     subprocess.run(["java","-cp",str(t),"io.opencore.voxelpreview.TypedFixture",str(t)],check=True)

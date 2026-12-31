@@ -8,5 +8,9 @@
   Java_io_opencore_voxelpreview_MainActivity_nativeStats;
   Java_io_opencore_voxelpreview_MainActivity_nativeSetPacked;
   Java_io_opencore_voxelpreview_TypedSectionInspector_nativeInspectTypedSection;
+  Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerCreate;
+  Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerResize;
+  Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerDraw;
+  Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerRelease;
  local: *;
 };

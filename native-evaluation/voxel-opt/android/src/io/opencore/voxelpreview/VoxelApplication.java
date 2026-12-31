@@ -129,22 +129,22 @@ public final class VoxelApplication extends Application implements Application.A
     // One isolated, manually requested MCSR inspection at a time, with no backlog.
     private final ExecutorService typedInspector=Executors.newSingleThreadExecutor();
     private final java.util.concurrent.atomic.AtomicBoolean typedBusy=new java.util.concurrent.atomic.AtomicBoolean();
-    interface TypedInspection {void received(String text);}
+    interface TypedInspection {void received(TypedSectionInspector.Result result);}
     boolean inspectTypedSectionDocument(Uri uri,TypedInspection callback){
         if(!typedBusy.compareAndSet(false,true))return false;
         typedInspector.execute(() -> {
-            String message;
+            TypedSectionInspector.Result result;
             try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
                 byte[] bytes=WorldBackup.boundedRead(in,TypedSectionInspector.FILE_BYTES);
-                if(bytes.length!=TypedSectionInspector.FILE_BYTES)message="文件必须是恰好 4120 字节的 MCSR v1 侧车。未调用原生检查。";
+                if(bytes.length!=TypedSectionInspector.FILE_BYTES)result=TypedSectionInspector.Result.message("文件必须是恰好 4120 字节的 MCSR v1 侧车。未调用原生检查。");
                 else {
-                    try{message=TypedSectionInspector.inspect(bytes);}
-                    catch(IOException|RuntimeException|LinkageError bad){message="原生检查未返回通过一致性校验的结果。未显示网格或存储成绩，也未修改世界。";}
+                    try{result=TypedSectionInspector.inspectForPreview(bytes);}
+                    catch(IOException|RuntimeException|LinkageError bad){result=TypedSectionInspector.Result.message("原生检查未返回通过一致性校验的结果。未显示网格或存储成绩，也未修改世界。");}
                 }
-            }catch(WorldBackup.Invalid oversized){message="所选文件超过 MCSR v1 的 4120 字节限制。未调用原生检查。";}
-            catch(IOException|RuntimeException bad){message="无法读取所选文件。没有导入或修改世界。";}
+            }catch(WorldBackup.Invalid oversized){result=TypedSectionInspector.Result.message("所选文件超过 MCSR v1 的 4120 字节限制。未调用原生检查。");}
+            catch(IOException|RuntimeException bad){result=TypedSectionInspector.Result.message("无法读取所选文件。没有导入或修改世界。");}
             finally{typedBusy.set(false);}
-            final String result=message;main.post(() -> callback.received(result));
+            final TypedSectionInspector.Result response=result;main.post(() -> callback.received(response));
         });
         return true;
     }

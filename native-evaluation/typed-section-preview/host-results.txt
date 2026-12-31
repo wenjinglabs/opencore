@@ -1,0 +1,22 @@
+geometry,all_air,0,0,0,0
+geometry,all_uniform_solid,0,1536,0,0
+geometry,single_interior,6,0,36,864
+geometry,boundary_only,6,6,36,864
+geometry,palette_and_log_axes,42,0,252,6048
+geometry,interior_checker,8232,0,49392,1185408
+geometry,random_mixed,4826,1058,28956,694944
+render,0,all_air,5,96000
+render,0,all_uniform_solid,5,96000
+render,0,single_interior,5,96000
+render,0,boundary_only,5,96000
+render,0,palette_and_log_axes,5,96000
+render,0,interior_checker,5,96000
+render,0,random_mixed,5,96000
+render,1,all_air,5,96000
+render,1,all_uniform_solid,5,96000
+render,1,single_interior,5,96000
+render,1,boundary_only,5,96000
+render,1,palette_and_log_axes,5,96000
+render,1,interior_checker,5,96000
+render,1,random_mixed,5,96000
+PASS_TYPED_PREVIEW vertices=78672 frames=70 pixels=1344000 rgba8_and_quantized_depth24

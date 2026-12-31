@@ -72,3 +72,37 @@ JNIEXPORT jintArray JNICALL Java_io_opencore_voxelpreview_TypedSectionInspector_
     if(result)(*e)->SetIntArrayRegion(e,result,0,TYPED_REPORT_COUNT,out);
     return (*e)->ExceptionCheck(e)?NULL:result;
 }
+
+// One independent view-only typed geometry scene. Exact fixed stack input,
+// no Java pointer survives JNI, no save/game APIs. GL thread entry points.
+extern int32_t voxel_typed_viewer_create(const uint8_t *src,size_t len);
+extern void voxel_typed_viewer_resize(int32_t w,int32_t h);
+extern int32_t voxel_typed_viewer_draw(float yaw,float pitch,float zoom);
+extern void voxel_typed_viewer_release(void);
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerCreate
+    (JNIEnv *e,jclass c,jbyteArray section){
+    (void)c;
+    uint8_t input[TYPED_SECTION_BYTES];
+    const uint8_t *src=NULL;
+    jsize n=section?(*e)->GetArrayLength(e,section):0;
+    if((*e)->ExceptionCheck(e))return 26; // pending JVM exception; no new JNI work
+    if(n==TYPED_SECTION_BYTES){
+        (*e)->GetByteArrayRegion(e,section,0,n,(jbyte*)input);
+        if((*e)->ExceptionCheck(e))return 26;
+        src=input;
+    }
+    // Wrong length rejected before any pointer access/allocation.
+    return (jint)voxel_typed_viewer_create(src,(size_t)n);
+}
+JNIEXPORT void JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerResize
+    (JNIEnv *e,jclass c,jint w,jint h){
+    (void)e;(void)c;voxel_typed_viewer_resize(w,h);
+}
+JNIEXPORT jint JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerDraw
+    (JNIEnv *e,jclass c,jfloat yaw,jfloat pitch,jfloat zoom){
+    (void)e;(void)c;return (jint)voxel_typed_viewer_draw(yaw,pitch,zoom);
+}
+JNIEXPORT void JNICALL Java_io_opencore_voxelpreview_TypedSectionViewerActivity_nativeViewerRelease
+    (JNIEnv *e,jclass c){
+    (void)e;(void)c;voxel_typed_viewer_release();
+}

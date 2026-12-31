@@ -13,10 +13,14 @@ cp "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/jni.h" "$out/
 flags=(--edition=2024 -Copt-level=3 -Ccodegen-units=1 -Cpanic=unwind -Cdebuginfo=0)
 "$RUSTC" "${flags[@]}" --crate-name typed_core_safe --crate-type rlib "$native/typed_core_safe.rs" -o "$out/libtyped_core_safe.rlib"
 link=(--extern "typed_core_safe=$out/libtyped_core_safe.rlib" -L "dependency=$out")
-"$RUSTC" "${flags[@]}" "${link[@]}" --test "$native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -o "$out/core-tests"
+"$RUSTC" "${flags[@]}" "${link[@]}" --test "$native/lib.rs" -Clink-arg=-l:libGLESv2.so.2 -Clink-arg=-l:libEGL.so.1 -o "$out/core-tests"
 "$out/core-tests" --test-threads=1
 "$RUSTC" "${flags[@]}" "${link[@]}" --crate-name voxelpreview --crate-type staticlib "$native/lib.rs" -o "$out/libvoxelpreview.a"
 "$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$native/jni.c" "$out/libvoxelpreview.a" \
- -l:libGLESv2.so.2 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
+ -l:libGLESv2.so.2 -l:libEGL.so.1 -ldl -lm -lpthread "-Wl,--no-undefined,--gc-sections,--version-script=$native/exports.map" -o "$out/libvoxelpreview.so"
 "$JAVAC" -encoding UTF-8 -d "$out/classes" "$qa"/java/io/opencore/voxelpreview/*.java
 "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionInspector
+
+# Host-only test EGL helper, never packaged or linked into Android DSO.
+"$CC" -Wall -Wextra -Werror -O2 -fPIC -shared -I "$out/include" "$qa/host-egl.c" -l:libEGL.so.1 -l:libGLESv2.so.2 -Wl,--no-undefined -o "$out/libhostegl.so"
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true "$JAVA" -Xcheck:jni -Djava.library.path="$out" -cp "$out/classes" io.opencore.voxelpreview.TypedSectionViewerActivity

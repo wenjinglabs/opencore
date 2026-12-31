@@ -9,10 +9,29 @@ final class TypedSectionInspector {
     private static native int[] nativeInspectTypedSection(byte[] section);
     private TypedSectionInspector(){}
 
-    static String inspect(byte[] bytes)throws IOException {
+    static final class Result {
+        final String text;
+        private TypedPreviewHandoff.Payload preview;
+        Result(String text,TypedPreviewHandoff.Payload preview){this.text=text;this.preview=preview;}
+        static Result message(String text){return new Result(text,null);}
+        boolean canPreview(){return preview!=null;}
+        int knownFaces(){return preview==null?-1:preview.knownFaces;}
+        TypedPreviewHandoff.Payload takePreview(){TypedPreviewHandoff.Payload result=preview;preview=null;return result;}
+        void discardPreview(){preview=null;}
+    }
+    private static int[] nativeReport(byte[] bytes)throws IOException{
         if(bytes==null||bytes.length!=FILE_BYTES)throw new IOException("MCSR length");
         System.loadLibrary("voxelpreview");
-        return describe(bytes,nativeInspectTypedSection(bytes));
+        return nativeInspectTypedSection(bytes);
+    }
+    static String inspect(byte[] bytes)throws IOException {
+        return describe(bytes,nativeReport(bytes));
+    }
+    static Result inspectForPreview(byte[] bytes)throws IOException {
+        int[] nativeReport=nativeReport(bytes);
+        String text=describe(bytes,nativeReport);
+        // Only a completely verified successful UNIT mesh gets the read-only preview offer.
+        return new Result(text,TypedPreviewHandoff.fromVerified(bytes,nativeReport));
     }
 
     /** Trust native success only when its fixed report agrees with the input and conservative UNIT counts. */
@@ -120,5 +139,5 @@ final class TypedSectionInspector {
         "标记无效","非规范编码","不支持的形状/状态","模式无效","没有可用网格","范围无效","句柄不存在",
         "句柄限制","忙","传输不存在","传输未完成","参数无效","内部错误","传输预算限制"
     };
-    private static String status(int code){return code>=0&&code<STATUS.length?STATUS[code]:"未知错误";}
+    static String status(int code){return code>=0&&code<STATUS.length?STATUS[code]:"未知错误";}
 }

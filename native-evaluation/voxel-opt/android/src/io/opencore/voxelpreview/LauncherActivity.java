@@ -14,7 +14,8 @@ public final class LauncherActivity extends Activity {
     private static String pendingExit="";
     private static byte[] pendingWorld;
     private static boolean pendingWorldValid;
-    private String pendingInspection,pendingTypedInspection;
+    private String pendingInspection;
+    private TypedSectionInspector.Result pendingTypedInspection;
     private static boolean typedPickerPending;
     private boolean worldReading,typedReading;
     private LinearLayout content;
@@ -77,9 +78,13 @@ public final class LauncherActivity extends Activity {
             .setPositiveButton("知道了",null).show());
         label("完全本地运行，无网络权限。手动文件导出后，所选文档提供方可能自行同步。",13);
     }
-    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);showPendingInspection();showPendingTypedInspection();}
+    @Override protected void onResume(){super.onResume();resumed=true;opening=false;if(play!=null)play.setEnabled(true);TypedPreviewHandoff.cancelUnclaimed();showPendingInspection();showPendingTypedInspection();}
     @Override protected void onPause(){resumed=false;super.onPause();}
-    @Override protected void onDestroy(){if(isFinishing())typedPickerPending=false;super.onDestroy();}
+    @Override protected void onDestroy(){
+        if(isFinishing())typedPickerPending=false;
+        if(pendingTypedInspection!=null){pendingTypedInspection.discardPreview();pendingTypedInspection=null;}
+        super.onDestroy();
+    }
     private void openWorld(){
         if(!resumed||opening||isFinishing())return;
         opening=true;play.setEnabled(false);
@@ -150,13 +155,28 @@ public final class LauncherActivity extends Activity {
     }
     private void showPendingTypedInspection(){
         if(!resumed||isDestroyed()||isFinishing()||pendingTypedInspection==null)return;
-        String text=pendingTypedInspection;pendingTypedInspection=null;
+        TypedSectionInspector.Result result=pendingTypedInspection;pendingTypedInspection=null;
         ScrollView scroll=new ScrollView(this);
         TextView report=new TextView(this);
-        report.setText(text+"\n\n本地只读检查；用户选中的文档提供方可能需要自己的同步机制。应用不自动上传。");
+        String previewNote=result.canPreview()
+            ? "\n\n可在独立原生 GLES3 查看器中预览已支持网格（原创纯色，不是 Minecraft 纹理）。"+
+                (result.knownFaces()==0?"已知面为 0，预览应为空场景；未知边界不生成面。":"")
+            : "\n\n当前结果不提供几何预览。";
+        report.setText(result.text+previewNote+"\n\n本地只读检查；用户选中的文档提供方可能需要自己的同步机制。应用不自动上传。");
         report.setTextIsSelectable(true);report.setPadding(dp(16),dp(8),dp(16),dp(8));scroll.addView(report);
-        new AlertDialog.Builder(this).setTitle("MCSR v1 类型化区块检查").setView(scroll)
-            .setPositiveButton("关闭",null).show();
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("MCSR v1 类型化区块检查").setView(scroll)
+            .setNegativeButton("关闭",null);
+        if(result.canPreview())builder.setPositiveButton("预览已支持区块",(d,w)->openTypedViewer(result));
+        AlertDialog dialog=builder.create();
+        dialog.setOnDismissListener(d->result.discardPreview());
+        dialog.show();
+    }
+    private void openTypedViewer(TypedSectionInspector.Result result){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        TypedPreviewHandoff.Payload payload=result.takePreview();
+        if(!TypedPreviewHandoff.offer(payload)){toast("预览已失效或已有查看器，请重新选择区块。");return;}
+        try{startActivity(new Intent(this,TypedSectionViewerActivity.class));}
+        catch(RuntimeException error){TypedPreviewHandoff.cancelPending(payload);toast("无法打开独立区块查看器");}
     }
     private void showExitReport(){
         if(!resumed||isFinishing())return;
@@ -188,9 +208,11 @@ public final class LauncherActivity extends Activity {
             if(result!=RESULT_OK||data==null||data.getData()==null)return;
             if(!matched){toast("文件选择已失效，请重新检查");return;}
             typedReading=true;
-            boolean started=((VoxelApplication)getApplication()).inspectTypedSectionDocument(data.getData(),text->{
-                typedReading=false;if(isDestroyed()||isFinishing())return;
-                pendingTypedInspection=text;showPendingTypedInspection();
+            boolean started=((VoxelApplication)getApplication()).inspectTypedSectionDocument(data.getData(),resultData->{
+                typedReading=false;
+                if(isDestroyed()||isFinishing()){resultData.discardPreview();return;}
+                if(pendingTypedInspection!=null)pendingTypedInspection.discardPreview();
+                pendingTypedInspection=resultData;showPendingTypedInspection();
             });
             if(!started){typedReading=false;toast("已有类型化检查正在进行，请完成后再试。");}
             return;

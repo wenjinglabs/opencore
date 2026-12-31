@@ -1,0 +1,20 @@
+# Isolated read-only typed section geometry preview
+
+After selecting and successfully checking one MCSR v1 file in the launcher, a **预览已支持区块** action is offered only for a native-supported UNIT mesh result that passed all existing Java consistency checks. Unsupported or invalid input has no preview action. A successful zero-known-face report is previewable as an intentionally empty native scene; the UI states that exterior neighbors are unknown and deferred faces are not drawn.
+
+The viewer is an internal, non-exported singleTask Activity, with its own GLES3 GLSurfaceView and dedicated native viewer JNI. The actual Rust viewer revalidates the selected 4,120-byte MCSR and constructs geometry with the linked typed core; Java only passes selected bytes, control values and the surface lifecycle. It never calls gameplay JNI, accesses the original world STATE, reads/writes VXL1, or claims Minecraft texture, lighting, behavior, modpack or world parity. Colors are original native palette colors. Counts shown are the verified known UNIT faces and deferred boundary faces, not FPS, GPU draw timing or full-world geometry. The isolated native mesh cap is 4,096 cells × 6 unit faces × 6 vertices = 147,456 vertices, each 24 logical bytes, i.e. at most 3,538,944 bytes (3.375 MiB) of logical vertex payload before upload. This is not a process PSS, allocation-capacity, or GL-driver memory bound. Temporary typed storage and CPU geometry are released after construction/upload; draw-on-demand does not remesh or reupload each frame.
+
+## Local handoff / lifecycle
+
+- The inspector's current in-memory report may hold one cloned 4,120-byte preview payload. Closing/canceling/discarding the report drops it. Explicit preview transfers it through a single pending process-memory slot (no file, URI, Bundle, Intent extra, persistent cache or network). The viewer claims the slot once; a second active/pending viewer is refused. A process restart or missing payload displays an expired-preview message, not a reconstructed or substituted world.
+- Orbit drag and explicit zoom/angle reset buttons are view-only; yaw/pitch/positive distance factor are bounded/finite. Rendering is on demand (GLSurfaceView WHEN_DIRTY), not a continuously running game simulation. A successful draw status reports native draw call completion, not display presentation.
+- On pause, first disable scene creation, queue dedicated native release on the GL thread, and pause the surface with context preservation disabled. On context recreation the native viewer revalidates and recreates the scene from the same immutable Activity-held payload. On finish/destroy release/abandon the scene and clear the Activity/pending ownership. A lost process naturally releases its memory; there is no persisted viewer scene. The native code is responsible for avoiding deletion of mismatched-context GL handles. No guarantee of Android lifecycle/driver behavior is inferred from host tests.
+- No network or storage permission added. The MCSR is only selected through the existing manual inspector document picker; the viewer does not re-read the provider. The chosen document provider may have its own sync behavior.
+
+## Validation
+
+- TypedSectionInspector.java: actual checked native report → optional in-memory preview Result, only on successful supported UNIT mesh.
+- TypedPreviewHandoff.java: single pending/active ownership and bounded immutable handoff, clear/discard/claim behavior.
+- TypedSectionViewerActivity.java: native-only independent surface, draw-on-demand, orbit and release lifecycle.
+- LauncherActivity.java / VoxelApplication.java: existing read-only document inspection, explicit preview action, no gameplay path mutation.
+- tests/typed_viewer_contract.py: actual pure handoff/cancellation/immutable-copy/orbit limits, optionally actual host JDK inspector JNI preview gating (41 checks with HOST_JNI_DIR). tests/typed_inspector_contract.py still runs 80 real Rust fixtures and 360 report consistency/rejection checks. These do not establish physical phone rendering or EGL context/lifecycle correctness; native viewer tests separately cover host EGL/GLES and Android ARM linkage.
