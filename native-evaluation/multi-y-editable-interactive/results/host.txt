@@ -1,0 +1,18 @@
+PASS Android SDK Java8 isolated editable interactive (no Activity/APK/run)
+PASS 199 isolated editable process entry/explicit UI consent/authority/refusal/retirement fake assertions
+PASS 202 isolated editable paced interactive assertions; synthetic D224/owner, one chain/timer, bounded fixed step, strict Stop and stale receipt
+classes/io/opencore/voxelpreview/EditableScene3DPreview.class: OK
+classes/io/opencore/voxelpreview/EditableScene3DHostEgl.class: OK
+libhostegl.so: OK
+libeditableegl.so: OK
+classes/io/opencore/voxelpreview/MainActivity.class: OK
+classes/io/opencore/voxelpreview/TypedSectionViewerActivity.class: OK
+classes/io/opencore/voxelpreview/EditableStreamingActivity.class: OK
+classes/io/opencore/voxelpreview/EditableHostEgl.class: OK
+classes/io/opencore/voxelpreview/OriginalScene3DPreview.class: OK
+classes/io/opencore/voxelpreview/Scene3DPresentHostEgl.class: OK
+classes/io/opencore/voxelpreview/Scene3DHostEgl.class: OK
+classes/android/content/Context.class: OK
+PASS 141 actual D224 main-side session assertions, 48 actual native calls, 4/4 EGL creates/destroys, 4 private draws, 3 accepted pbuffer swaps, 3 actual stamped edits; no phone/production
+PASS 22 actual editable interactive assertions, 31 native calls, 2/2 EGL creates/destroys, 6 private draws, 6 accepted pbuffer swaps, 1 deliberate actual edits; no phone/FPS/production
+PASS six additional fresh JVM repeats (202 assertions each, 1212 total)
