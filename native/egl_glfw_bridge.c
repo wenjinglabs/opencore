@@ -172,7 +172,8 @@ static void record_frame_stats(const OcEglContext *ctx, unsigned long long submi
 static pthread_mutex_t g_input_cb_lock = PTHREAD_MUTEX_INITIALIZER;
 static long long g_showing_window = 0;
 static int g_input_ready = 0;
-static int g_grabbing = 0;
+/* The UI JNI query needs only this published flag, not cursor/callback state. */
+static atomic_int g_grabbing = 0;
 static double g_cursor_x = 0.0;
 static double g_cursor_y = 0.0;
 static GlfwCharCb g_char_cb = NULL;
@@ -699,24 +700,23 @@ int opencore_glfw_set_input_ready(int ready) {
 
 void opencore_glfw_set_grabbing(int grabbing) {
     pthread_mutex_lock(&g_input_cb_lock);
-    g_grabbing = grabbing ? 1 : 0;
+    atomic_store_explicit(&g_grabbing, grabbing ? 1 : 0, memory_order_release);
     pthread_mutex_unlock(&g_input_cb_lock);
-    __android_log_print(ANDROID_LOG_DEBUG, TAG, "pointer grab=%d", g_grabbing);
+    __android_log_print(ANDROID_LOG_DEBUG, TAG, "pointer grab=%d",
+                        atomic_load_explicit(&g_grabbing, memory_order_relaxed));
 }
 
 JNIEXPORT jboolean JNICALL Java_io_opencore_core_Native_nativeIsPointerGrabbed(
     JNIEnv *env, jobject thiz) {
     (void)env;
     (void)thiz;
-    pthread_mutex_lock(&g_input_cb_lock);
-    int grabbed = g_grabbing;
-    pthread_mutex_unlock(&g_input_cb_lock);
+    int grabbed = atomic_load_explicit(&g_grabbing, memory_order_acquire);
     return grabbed ? JNI_TRUE : JNI_FALSE;
 }
 
 int opencore_glfw_move_cursor(float dx, float dy, double *x, double *y) {
     pthread_mutex_lock(&g_input_cb_lock);
-    int grabbed = g_grabbing;
+    int grabbed = atomic_load_explicit(&g_grabbing, memory_order_relaxed);
     if (grabbed) {
         *x = (g_cursor_x += dx);
         *y = (g_cursor_y += dy);
