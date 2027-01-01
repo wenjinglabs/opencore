@@ -622,12 +622,11 @@ impl MojangVersionJson {
         }
         if let Some(index) = asset_index {
             let base = asset_base_url.trim_end_matches('/');
-            for (name, object) in &index.objects {
-                if object.hash.len() < 2 {
-                    return Err(ManifestError::Invalid(format!(
-                        "invalid asset hash for {name}: {}",
-                        object.hash
-                    )));
+            for object in index.objects.values() {
+                if object.hash.len() != 40
+                    || !object.hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+                {
+                    return Err(ManifestError::Invalid("invalid asset SHA-1".into()));
                 }
                 let prefix = &object.hash[..2];
                 files.push(PlannedFile {
